@@ -198,3 +198,54 @@ export function inventoryFromRows(rows: string[][]): { comps: ComponentDraft[]; 
   });
   return { comps, errors };
 }
+
+/* ---------- a system's inventory summed, and across systems ---------- */
+
+/**
+ * A system's components compared with the hosts its scans and tools saw: each component's end-of-support status, the
+ * reference dates that could be applied, hosts not in the hardware inventory, and the counts its Inventory tab and the
+ * org-wide page show.
+ */
+export function summarizeInventory<H extends HostRef>(comps: Component[], hosts: H[], seol: { host: string; plugin: string }[], today: string) {
+  const status = new Map<number, EolStatus>(comps.map((c) => [c.id, eolStatus(c, today)]));
+  // Reference dates the user could apply: components without a date whose OS or product is in the table.
+  const suggest = new Map(comps.filter((c) => !c.eol_date).map((c) => [c.id, eolLookup(c)] as const).filter((x): x is [number, { product: string; eol: string }] => !!x[1]));
+  const unmanaged = unmanagedHosts(comps, hosts);
+  const count = (s: EolStatus) => [...status.values()].filter((x) => x === s).length;
+  return {
+    status, suggest, unmanaged,
+    summary: {
+      hw: comps.filter((c) => c.kind === "Hardware").length, sw: comps.filter((c) => c.kind === "Software").length, other: comps.filter((c) => c.kind !== "Hardware" && c.kind !== "Software").length,
+      unsupported: count("Unsupported"), exception: count("Exception"), soon: count("Ending soon"),
+      unknown: comps.filter((c) => (c.kind === "Hardware" || c.kind === "Software") && status.get(c.id) === "Unknown").length,
+      unmanaged: unmanaged.length, scanned: hosts.length, seolHosts: new Set(seol.map((x) => x.host)).size, suggest: suggest.size,
+    },
+  };
+}
+export type InventorySummary = ReturnType<typeof summarizeInventory>["summary"];
+
+export const INVENTORY_FILTERS = [["attention", "Need attention"], ["unsupported", "Past end of support"], ["seol", "Scans report unsupported software"], ["unmanaged", "Hosts not in the inventory"],
+  ["soon", "Support ending within a year"], ["unknown", "End of support unknown"], ["none", "No inventory"], ["all", "All systems"]] as const;
+export type InventoryFilter = (typeof INVENTORY_FILTERS)[number][0];
+export const inventoryFilterOf = (v: string | null | undefined): InventoryFilter => (INVENTORY_FILTERS.some(([k]) => k === v) ? v as InventoryFilter : "attention");
+
+const total = (s: InventorySummary) => s.hw + s.sw + s.other;
+/** Whether a system's summary shows under a filter. Need attention: a component past end of support with no exception (SA-22), a host whose scan reports unsupported software, or a host not in the hardware inventory (CM-8). */
+export function inventoryMatches(s: InventorySummary, f: InventoryFilter): boolean {
+  if (f === "all") return true;
+  if (f === "unsupported") return s.unsupported > 0;
+  if (f === "seol") return s.seolHosts > 0;
+  if (f === "unmanaged") return s.unmanaged > 0;
+  if (f === "soon") return s.soon > 0;
+  if (f === "unknown") return s.unknown > 0;
+  if (f === "none") return total(s) === 0;
+  return s.unsupported > 0 || s.seolHosts > 0 || s.unmanaged > 0;
+}
+
+const inventoryRank = (s: InventorySummary) => (s.unsupported ? 0 : s.seolHosts ? 1 : s.unmanaged ? 2 : s.soon ? 3 : s.unknown ? 4 : total(s) ? 5 : 6);
+/** Past end of support first, then scans reporting unsupported software, hosts not in the inventory, support ending soon, dates unknown, the rest, then no inventory. */
+export const inventoryOrder = (a: InventorySummary, b: InventorySummary) =>
+  inventoryRank(a) - inventoryRank(b) || b.unsupported - a.unsupported || b.seolHosts - a.seolHosts || b.unmanaged - a.unmanaged || b.soon - a.soon || b.unknown - a.unknown;
+
+export const INVENTORY_CSV_HEAD = ["Hardware", "Software", "Other components", "Past end of support", "Support exception", "Support ending within a year", "End of support unknown", "Reference dates available", "Hosts seen", "Hosts not in the inventory", "Hosts with unsupported software"];
+export const inventoryCsvRow = (s: InventorySummary) => [s.hw, s.sw, s.other, s.unsupported, s.exception, s.soon, s.unknown, s.suggest, s.scanned, s.unmanaged, s.seolHosts].map(String);
