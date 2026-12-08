@@ -13,7 +13,7 @@ import type { System } from "./systems";
 import { systemIdsUnder } from "./orgs";
 import { registrationPicture, isDod } from "./registration";
 import { reviewSummary } from "./reviews";
-import { scanSummary } from "./scan";
+import { scanSummaries } from "./scan";
 import { privacyPicture } from "./privacy";
 import { incidentPicture, reportHours } from "./incidents";
 import { incidentFacts } from "./incident-core";
@@ -77,9 +77,9 @@ export function integFacts(systemId: number): IntegFacts {
     agentCovered: cov.filter((r) => r.state.endpoint === "Current").length, unmanaged: inv.unmanaged.length, connectorsFailing: connectors.failing ?? 0 };
 }
 
-function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelines): SysFacts {
+function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelines, scanOf: ReturnType<typeof scanSummaries>): SysFacts {
   const b = blf(s);
-  const rgp = registrationPicture(s.id), reg = rgp.reg, sc = scanSummary(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
+  const rgp = registrationPicture(s.id), reg = rgp.reg, sc = scanOf(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
   const atoDays = daysUntil(s.ato_expiration);
   const cp = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test'", s.id)?.d;
   const yearAgo = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
@@ -150,8 +150,8 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelin
 /** Metrics over the live systems the user can see, optionally within a unit and only FISMA-reportable systems. */
 export function orgMetrics(u: User, unit: number | null, fismaOnly: boolean) {
   const under = unit ? systemIdsUnder(unit) : null;
-  const blf = baselineFieldsFor(), tl = remediationTimelines();
-  const xs = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => facts(s, blf, tl)).filter((f) => !fismaOnly || f.fisma);
+  const blf = baselineFieldsFor(), tl = remediationTimelines(), scanOf = scanSummaries();
+  const xs = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => facts(s, blf, tl, scanOf)).filter((f) => !fismaOnly || f.fisma);
   return forModules(metrics(xs), enabledModules());
 }
 

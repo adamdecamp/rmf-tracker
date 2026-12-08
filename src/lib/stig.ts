@@ -109,12 +109,18 @@ export const stigSummary = (systemId: number) => summarizeChecklists(checklists(
 export function stigAcross(u: User) {
   const ids = visibleSystemIds(u);
   const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  const sumOf = stigSummaries();
+  return systems.map((s) => ({ s, sum: sumOf(s.id) })).sort((a, b) => stigOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
+}
+
+/** Every system's STIG summary, read in one query: a lookup by system id that gives what stigSummary(id) gives. */
+export function stigSummaries() {
   const by = new Map<number, ChecklistCounts[]>();
   for (const c of all<ChecklistCounts & { system_id: number }>(
     `SELECT c.system_id, c.host_name, c.open_cat1, c.open_cat2, c.open_cat3, c.naf, c.na, c.not_reviewed, c.imported_at, COALESCE(n.total, 0) AS total
      FROM stig_checklists c LEFT JOIN (SELECT checklist_id, COUNT(*) AS total FROM stig_findings GROUP BY checklist_id) n ON n.checklist_id = c.id
      WHERE c.superseded = 0`)) { const xs = by.get(c.system_id) ?? []; xs.push(c); by.set(c.system_id, xs); }
-  return systems.map((s) => ({ s, sum: summarizeChecklists(by.get(s.id) ?? []) })).sort((a, b) => stigOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
+  return (systemId: number) => summarizeChecklists(by.get(systemId) ?? []);
 }
 
 export { catOf };

@@ -59,12 +59,18 @@ export function inventoryPicture(systemId: number) {
 }
 
 /**
- * Every live system the user can see, with its inventory summed as its Inventory tab sums it, in five queries: components,
- * scanned hosts, integration hosts and the scan findings that name unsupported software.
+ * Every live system the user can see, with its inventory summed as its Inventory tab sums it, in five queries: systems,
+ * components, scanned hosts, integration hosts and the scan findings that name unsupported software.
  */
 export function inventoryAcross(u: User) {
   const ids = visibleSystemIds(u);
   const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  const sumOf = inventorySummaries();
+  return systems.map((s) => ({ s, sum: sumOf(s.id) })).sort((a, b) => inventoryOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
+}
+
+/** Every system's inventory summary, read in four queries: a lookup by system id that gives what inventoryPicture(id).summary gives. */
+export function inventorySummaries() {
   const today = new Date().toISOString().slice(0, 10);
   const comps = new Map<number, Component[]>(), seol = new Map<number, { host: string; plugin: string }[]>();
   for (const c of all<Component & { system_id: number }>(`SELECT * FROM components ORDER BY system_id, ${COMPONENT_ORDER}`)) { const xs = comps.get(c.system_id); if (xs) xs.push(c); else comps.set(c.system_id, [c]); }
@@ -76,8 +82,7 @@ export function inventoryAcross(u: User) {
     const x = { host: v.host_key, plugin: `${v.plugin_id} ${v.plugin_name}` }, xs = seol.get(v.system_id); if (xs) xs.push(x); else seol.set(v.system_id, [x]);
   }
   const hosts = seenHostsBy();
-  return systems.map((s) => ({ s, sum: summarizeInventory(comps.get(s.id) ?? [], hosts.get(s.id) ?? [], seol.get(s.id) ?? [], today).summary }))
-    .sort((a, b) => inventoryOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
+  return (systemId: number) => summarizeInventory(comps.get(systemId) ?? [], hosts.get(systemId) ?? [], seol.get(systemId) ?? [], today).summary;
 }
 
 export function inventoryResults(systemId: number) {

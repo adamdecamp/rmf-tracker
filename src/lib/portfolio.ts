@@ -46,9 +46,9 @@ export function portfolio(u: User) {
 import { privacyPicture } from "./privacy";
 import { interconnectPicture } from "./interconnect";
 import { reviewSummary } from "./reviews";
-import { scanSummary } from "./scan";
-import { stigSummary } from "./stig";
-import { inventoryPicture } from "./inventory";
+import { scanSummaries } from "./scan";
+import { stigSummaries } from "./stig";
+import { inventorySummaries } from "./inventory";
 import { rowForModules, type PortfolioRow } from "./portfolio-core";
 import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
@@ -125,8 +125,10 @@ export function baselineFieldsFor() {
 
 function portfolioRowsAll(u: User): PortfolioRow[] {
   const blFields = baselineFieldsFor(), tl = remediationTimelines(), day = new Date().toISOString().slice(0, 10);
+  // Scans, STIGs and inventory are read for every system at once: per system they repeat the same lookups (due dates, hosts seen).
+  const scanOf = scanSummaries(), stigOf = stigSummaries(), invOf = inventorySummaries();
   return visibleSystems(u).map((s) => {
-    const st = systemStats(s.id), ic = interconnectPicture(s.id).summary, rv = reviewSummary(s.id), sc = scanSummary(s.id), pv = privacyText(s.id);
+    const st = systemStats(s.id), ic = interconnectPicture(s.id).summary, rv = reviewSummary(s.id), sc = scanOf(s.id), pv = privacyText(s.id);
     return {
       id: s.id, name: s.name, acronym: s.acronym, disposed: !!s.disposed_at, impact: overallImpact(s), ccp: !!s.is_ccp,
       atoStatus: s.ato_status, atoExpiration: s.ato_expiration, atoDays: daysUntil(s.ato_expiration),
@@ -135,7 +137,7 @@ function portfolioRowsAll(u: User): PortfolioRow[] {
       reviewsTotal: rv.total, reviewsOverdue: rv.overdue, privacy: pv.text, privacyAttention: pv.attention,
       icActive: ic.active, icNoAgreement: ic.noAgreement + ic.expired, icRenewal: ic.expiring + ic.review,
       scanHosts: sc.hosts, scanCat1: sc.cat1, scanOverdue: sc.overdue, scanStale: sc.stale, kevOpen: sc.kev, kevOverdue: sc.kevOverdue,
-      stigCat1: stigSummary(s.id).cat1, unsupported: inventoryPicture(s.id).summary.unsupported,
+      stigCat1: stigOf(s.id).cat1, unsupported: invOf(s.id).unsupported,
       ...regFields(s.id),
       ...blFields(s),
       recordChecks: recordChecks(s.id),
