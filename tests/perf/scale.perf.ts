@@ -25,6 +25,13 @@ for (let i = 0; i < N; i++) {
     last_assessed = CASE WHEN rowid % 4 = 3 THEN NULL ELSE date('now', '-' || (rowid % 500) || ' days') END WHERE system_id = ?`, id);
   for (let k = 0; k < 15; k++) run("INSERT INTO poam_items(system_id, control_id, weakness, severity, status, scheduled_completion) VALUES (?,?,?,?,?,?)",
     id, ["ac-2", "si-2", "cm-6", "ra-5", "au-6"][k % 5], `Perf weakness ${k + 1}`, SEV[(i + k) % 5], ST[(i + k) % 5], `2027-0${(k % 9) + 1}-01`);
+  // Five scanned hosts with twenty findings each, and two STIG checklists, so the scan and STIG summaries have work to do.
+  const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'perf.nessus', ?, 5)", id, `sha-perf-${id}`).lastInsertRowid);
+  for (let h = 0; h < 5; h++) {
+    const hid = Number(run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, ip, scan_end, credentialed) VALUES (?,?,?,?,?,datetime('now', ?),1)", imp, id, `host${h}`, `host${h}`, `10.${i % 250}.0.${h}`, `-${(i + h) % 40} days`).lastInsertRowid);
+    for (let k = 0; k < 20; k++) run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen) VALUES (?,?,?,?,?,date('now', ?))", hid, 10000 + k, `Perf plugin ${k}${k === 7 ? " Unsupported Version Detection" : ""}`, k % 5, ["high", "medium", "low"][k % 3], `-${(k * 7) % 90} days`);
+  }
+  for (let c = 0; c < 2; c++) run("INSERT INTO stig_checklists(system_id, host_name, stig_id, stig_title, format, filename, sha256, open_cat1, not_reviewed) VALUES (?,?,?,'PERF STIG','CKLB','p.cklb',?,?,?)", id, `host${c}`, `PERF_${c}`, `sha-perf-stig-${id}-${c}`, (i + c) % 3, c * 4);
   ids.push(id);
 }
 console.log(`${N} systems seeded in ${((performance.now() - s0) / 1000).toFixed(1)} s`);
