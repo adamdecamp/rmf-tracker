@@ -1,6 +1,7 @@
-import { reminderSettings, smtpConfig, smtpPasswordSet, previewDigests, reminderLog, FREQUENCIES } from "@/lib/reminders";
+import Link from "next/link";
+import { reminderSettings, smtpConfig, smtpPasswordSet, reminderLog, FREQUENCIES } from "@/lib/reminders";
 import { networkMode } from "@/lib/network";
-import { saveReminderSettings, testReminderEmail, runRemindersNow } from "@/app/actions";
+import { saveReminderSettings, testReminderEmail } from "@/app/actions";
 import { Back, Chip, KeyedSelect } from "@/components/ui";
 
 const LOG_TONE: Record<string, string> = { Sent: "ok", Failed: "bad", "Nothing due": "" };
@@ -8,7 +9,6 @@ const LOG_TONE: Record<string, string> = { Sent: "ok", Failed: "bad", "Nothing d
 export function ReminderSettings({ back, adminEmail }: { back: string; adminEmail: string | null }) {
   const r = reminderSettings();
   const smtp = smtpConfig();
-  const digests = previewDigests();
   const log = reminderLog(15);
   const ready = !!smtp.host && !!smtp.from;
   return (
@@ -46,19 +46,12 @@ export function ReminderSettings({ back, adminEmail }: { back: string; adminEmai
             <input name="to" type="email" aria-label="Send a test email to" defaultValue={adminEmail ?? ""} placeholder="you@example.mil" />
             <button className="auto" disabled={!ready}>Send test email</button>
           </form>
-          <form action={runRemindersNow} style={{ marginTop: 8 }}>
-            <Back to={back} />
-            <button disabled={!ready || !digests.length}>Send reminders now ({digests.length} user{digests.length === 1 ? "" : "s"})</button>
-          </form>
           {!ready && <p className="small mut">Set the SMTP server and From address to send.</p>}
         </div>
         <div>
           <h3>Who would get a digest now</h3>
-          {digests.length ? (
-            <table className="small"><thead className="sr-only"><tr><th scope="col">User</th><th scope="col">Email</th><th scope="col">Items</th></tr></thead><tbody>{digests.map((d) => (
-              <tr key={d.user_id}><td>{d.name}</td><td className="mut">{d.email}</td><td title={d.items.map((i) => `${i.system}: [${i.urgency}] ${i.title}`).join("\n")}>{d.items.length} item(s){d.items.some((i) => i.urgency === "Overdue") && <> · <span style={{ color: "var(--bad)" }}>{d.items.filter((i) => i.urgency === "Overdue").length} overdue</span></>}</td></tr>
-            ))}</tbody></table>
-          ) : <p className="small mut">No one: nothing is due, or no user with a role has an email address.</p>}
+          {/* Working this out runs the daily reminder job for every system, so it has its own page rather than slowing this one. */}
+          <p className="small">See each user who would get a digest if reminders ran now, with their items, and send them now: <Link href="/admin/reminders">Reminder preview</Link>.</p>
         </div>
       </div>
 

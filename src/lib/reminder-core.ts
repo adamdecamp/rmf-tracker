@@ -153,6 +153,14 @@ export function approvalReminder(w: { system_id: number; system: string; name: s
 export type RosterEntry = { user_id: number; email: string; name: string; system_id: number; role: string };
 export type Digest = { user_id: number; email: string; name: string; items: Reminder[] };
 
+const overdueIn = (d: Pick<Digest, "items">) => d.items.filter((i) => i.urgency === "Overdue").length;
+/** Digests with the most overdue items first, then the most items, then by name. */
+export const digestOrder = (a: Pick<Digest, "items" | "name">, b: Pick<Digest, "items" | "name">) => overdueIn(b) - overdueIn(a) || b.items.length - a.items.length || a.name.localeCompare(b.name);
+
+/** A digest's items as one line each (system, urgency, title), the first max of them, then how many more. */
+export const digestTip = (items: Pick<Reminder, "system" | "urgency" | "title">[], max = 10) =>
+  items.slice(0, max).map((i) => `${i.system}: [${i.urgency}] ${i.title}`).join("\n") + (items.length > max ? `\n…and ${items.length - max} more` : "");
+
 /** One digest per user: every reminder on a system where the user holds one of the reminder's roles, without duplicates. */
 export function buildDigests(items: Reminder[], roster: RosterEntry[]): Digest[] {
   const by = new Map<number, Digest>();
