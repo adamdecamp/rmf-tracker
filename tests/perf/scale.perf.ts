@@ -66,7 +66,7 @@ for (const pass of [1, 2]) {
   console.log(`-- pass ${pass}`);
   t("visibleSystems", () => visibleSystems(admin));
   t("portfolio (dashboard)", () => portfolio(admin));
-  t("moduleAttention, scans left out (dashboard)", () => moduleAttention(admin, new Set([...enabledModules()].filter((m) => m !== "scans"))));
+  t("moduleAttention (dashboard)", () => moduleAttention(admin, enabledModules()));
   t("portfolioRows (portfolio page)", () => portfolioRows(admin));
   t("myQueue", () => myQueue(admin.id, true));
   t("directiveList", () => directiveList(admin));

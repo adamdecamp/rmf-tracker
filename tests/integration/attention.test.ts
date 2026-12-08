@@ -10,9 +10,12 @@ test("module attention: each module's count is what its org-wide page's default 
   const { stigAcross, stigMatches } = await import("../../src/lib/stig.ts");
   const { inventoryAcross, inventoryMatches } = await import("../../src/lib/inventory.ts");
   const { contingencyAcross, cpMatches } = await import("../../src/lib/contingency.ts");
+  const { scanAcross, scanMatches } = await import("../../src/lib/scan.ts");
   const a = system("TEST attn a"), b = system("TEST attn b"), hidden = system("TEST attn hidden"), gone = system("TEST attn gone");
   run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
-  // A CAT I open on a's checklist, and a component past end of support on b and on the hidden and disposed systems.
+  // A CAT I open on a's checklist, a host on b not scanned in 45 days, and a component past end of support on b and on the hidden and disposed systems.
+  const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'a.nessus', 'sha-attn-scan', 1)", b).lastInsertRowid);
+  run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, scan_end) VALUES (?, ?, 'old', 'old', datetime('now', '-45 days'))", imp, b);
   run("INSERT INTO stig_checklists(system_id, host_name, stig_id, stig_title, format, filename, sha256, open_cat1) VALUES (?, 'h', 'S', 'TEST', 'CKLB', 'x.cklb', 'sha-attn', 2)", a);
   for (const sid of [b, hidden, gone]) run("INSERT INTO components(system_id, name, kind, eol_date) VALUES (?, 'old', 'Hardware', '2019-01-01')", sid);
   const viewer = user({ name: "attn-view" });
@@ -26,8 +29,10 @@ test("module attention: each module's count is what its org-wide page's default 
   assert.deepEqual({ n: by.get("stigs")!.n, of: by.get("stigs")!.of }, page(stigAcross(viewer), (s) => stigMatches(s, "attention")));
   assert.deepEqual({ n: by.get("inventory")!.n, of: by.get("inventory")!.of }, page(inventoryAcross(viewer), (s) => inventoryMatches(s, "attention")));
   assert.deepEqual({ n: by.get("contingency")!.n, of: by.get("contingency")!.of }, page(contingencyAcross(viewer), (s) => cpMatches(s, "attention")));
+  assert.deepEqual({ n: by.get("scans")!.n, of: by.get("scans")!.of }, page(scanAcross(viewer), (s) => scanMatches(s, "attention")), "scans counted from scanAttention, as the Scans page counts");
   const mine = (id: string) => by.get(id as never)!;
   assert.equal(mine("stigs").n, 1, "a's open CAT I");
+  assert.equal(mine("scans").n, 1, "b's host not scanned lately");
   assert.equal(mine("inventory").n, 1, "b's component past end of support; the hidden and disposed systems' don't count");
   assert.ok(xs.every((x) => x.of === 2), "the viewer's two live systems");
 

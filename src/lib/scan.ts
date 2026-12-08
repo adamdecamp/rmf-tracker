@@ -140,12 +140,39 @@ export function scanSummaries() {
 
 type HostCounts = Pick<ScanHostRow, "credentialed" | "scan_end" | "crit">;
 
+/** A host with no scan end time, or one older than SCAN_MAX_AGE_DAYS. */
+const isStale = (scanEnd: string | null, now: number) => !scanEnd || (now - Date.parse(scanEnd)) / 86_400_000 > SCAN_MAX_AGE_DAYS;
+
+const CAT_BY_RANK: Cat[] = ["high", "medium", "low"];
+
+/**
+ * Every system's plugins past their remediation date and hosts not scanned lately, as scanSummary counts them, without
+ * reading each finding: SQLite groups the current findings by system and plugin (earliest first seen, worst category,
+ * the IAVM and CVE lists), and each group's due date is worked out as groupByPlugin works it out. Cheap enough for the
+ * dashboard.
+ */
+export function scanAttention() {
+  const { today, notices, kev, days } = dueContext(), now = Date.now();
+  const list = (s: string | null) => (s ? s.split("|").flatMap((x) => JSON.parse(x) as string[]) : []);
+  const overdue = new Map<number, number>(), stale = new Map<number, number>();
+  for (const g of all<{ system_id: number; first_seen: string; catr: number; iavm: string | null; cves: string | null }>(
+    `SELECT h.system_id, MIN(f.first_seen) AS first_seen, MIN(CASE f.cat WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END) AS catr,
+       group_concat(CASE WHEN f.iavm NOT IN ('', '[]') THEN f.iavm END, '|') AS iavm, group_concat(CASE WHEN f.cves NOT IN ('', '[]') THEN f.cves END, '|') AS cves
+     FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.superseded = 0 GROUP BY h.system_id, f.plugin_id`)) {
+    const iavm = [...new Set(list(g.iavm))], cves = [...new Set(list(g.cves))];
+    if (effectiveDue(g.first_seen, CAT_BY_RANK[g.catr], iavm, notices, cves, kev, days).due < today) overdue.set(g.system_id, (overdue.get(g.system_id) ?? 0) + 1);
+  }
+  for (const h of all<{ system_id: number; scan_end: string | null }>("SELECT system_id, scan_end FROM scan_hosts WHERE superseded = 0"))
+    if (isStale(h.scan_end, now)) stale.set(h.system_id, (stale.get(h.system_id) ?? 0) + 1);
+  return (systemId: number) => ({ overdue: overdue.get(systemId) ?? 0, stale: stale.get(systemId) ?? 0 });
+}
+
 /** A system's current hosts, vulnerability instances and plugin groups summed: what its Scans tab and the org page show. */
 function summarizeScan(hosts: HostCounts[], inst: Pick<VulnRow, "cat">[], groups: PluginGroup[], now: number) {
   const cnt = (c: Cat) => inst.filter((v) => v.cat === c).length;
   return {
     hosts: hosts.length, credentialed: hosts.filter((h) => h.credentialed).length,
-    stale: hosts.filter((h) => !h.scan_end || (now - Date.parse(h.scan_end)) / 86_400_000 > SCAN_MAX_AGE_DAYS).length,
+    stale: hosts.filter((h) => isStale(h.scan_end, now)).length,
     oldest: hosts.reduce<string | null>((m, h) => (h.scan_end && (!m || h.scan_end < m) ? h.scan_end : m), null),
     newest: hosts.reduce<string | null>((m, h) => (h.scan_end && (!m || h.scan_end > m) ? h.scan_end : m), null),
     cat1: cnt("high"), cat2: cnt("medium"), cat3: cnt("low"), instances: inst.length,

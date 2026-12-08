@@ -43,9 +43,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // PKI certificates expired or within the urgent window, and facilities needing attention, on the user's systems.
   const certsDue = !mods.has("pki") ? [] : certsAcross(u).filter((x) => x.k.daysLeft !== null && x.k.daysLeft <= EXPIRY_URGENT_DAYS);
   const facsDue = !mods.has("facilities") ? [] : facilitiesAcross(u).filter((x) => x.k.tone !== "ok");
-  // The org-wide module pages with systems their "Need attention" filter would show, for modules that are on. Scans are
-  // left out: their count needs every finding's due date, which at a large organization's size would slow every visit here.
-  const attn = moduleAttention(u, new Set([...mods].filter((m) => m !== "scans"))).filter((x) => x.n > 0);
+  // The org-wide module pages with systems their "Need attention" filter would show, for modules that are on.
+  const attn = moduleAttention(u, mods).filter((x) => x.n > 0);
   // Administrators keep personnel records: counts only.
   const ps = u.is_admin && mods.has("personnel") ? allPersonnel() : [];
   const psShort = ps.filter((p) => p.highest && p.check.tone === "bad").length, psLeavers = u.is_admin && mods.has("personnel") ? disabledPersonnel().length : 0;
