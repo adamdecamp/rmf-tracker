@@ -42,3 +42,21 @@ test("vulnerability scans across systems: visibility, disposed systems, supersed
   const of = scanSummaries();
   for (const id of [...every, gone]) assert.deepEqual(of(id), scanSummary(id), `scanSummaries for system ${id}, disposed ones too (the portfolio report shows them)`);
 });
+
+test("a scan summary read from the summary columns counts what the full plugin groups on the Scans tab count", async () => {
+  const { scanSummary, scanSummaries, vulnsByPlugin } = await import("../../src/lib/scan.ts");
+  const sid = system("TEST scx lean");
+  const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'a.nessus', 'sha-scx-lean', 2)", sid).lastInsertRowid);
+  const host = (key: string) => Number(run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, credentialed, scan_end) VALUES (?,?,?,?,1,?)", imp, sid, key, key, ago(1)).lastInsertRowid);
+  const a = host("lean01"), b = host("lean02");
+  const vuln = (hid: number, plugin: number, cat: string, days: number, o: { cves?: string[]; iavm?: string[]; exploit?: number } = {}) =>
+    run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen, exploit, cves, iavm, synopsis, solution, output) VALUES (?,?,?,3,?,?,?,?,?,?,?,?)",
+      hid, plugin, `TEST lean ${plugin}`, cat, ago(days).slice(0, 10), o.exploit ?? 0, JSON.stringify(o.cves ?? []), JSON.stringify(o.iavm ?? []), "synopsis ".repeat(20), "solution ".repeat(20), "output\n".repeat(500));
+  vuln(a, 98001, "high", 40, { cves: ["CVE-2021-44228"], exploit: 1 }); vuln(b, 98001, "high", 20, { cves: ["CVE-2021-44228", "CVE-2021-45046"] });
+  vuln(a, 98002, "medium", 200, { iavm: ["2024-A-0001"] }); vuln(b, 98003, "low", 3);
+  const sum = scanSummary(sid), g = vulnsByPlugin(sid);
+  assert.deepEqual([sum.plugins, sum.overdue, sum.overdueCat1, sum.exploitable, sum.kev, sum.iavmTracked, sum.instances],
+    [g.length, g.filter((x) => x.overdue).length, g.filter((x) => x.overdue && x.cat === "high").length, g.filter((x) => x.exploit).length, g.filter((x) => x.kev.length).length, g.filter((x) => x.dueBasis.startsWith("IAV")).length, 4]);
+  assert.deepEqual([sum.plugins, sum.overdue, sum.exploitable], [3, 2, 1], "the CAT I plugin past its window on its earlier host, the old CAT II");
+  assert.deepEqual(scanSummaries()(sid), sum);
+});

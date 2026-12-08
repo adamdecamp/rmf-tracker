@@ -29,7 +29,12 @@ for (let i = 0; i < N; i++) {
   const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'perf.nessus', ?, 5)", id, `sha-perf-${id}`).lastInsertRowid);
   for (let h = 0; h < 5; h++) {
     const hid = Number(run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, ip, scan_end, credentialed) VALUES (?,?,?,?,?,datetime('now', ?),1)", imp, id, `host${h}`, `host${h}`, `10.${i % 250}.0.${h}`, `-${(i + h) % 40} days`).lastInsertRowid);
-    for (let k = 0; k < 20; k++) run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen) VALUES (?,?,?,?,?,date('now', ?))", hid, 10000 + k, `Perf plugin ${k}${k === 7 ? " Unsupported Version Detection" : ""}`, k % 5, ["high", "medium", "low"][k % 3], `-${(k * 7) % 90} days`);
+    // Plugin output, synopsis and solution about as long as Nessus's.
+    for (let k = 0; k < 20; k++) run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen, cves, synopsis, solution, output) VALUES (?,?,?,?,?,date('now', ?),?,?,?,?)", hid, 10000 + k, `Perf plugin ${k}${k === 7 ? " Unsupported Version Detection" : ""}`, k % 5, ["high", "medium", "low"][k % 3], `-${(k * 7) % 90} days`,
+      k % 4 ? "[]" : JSON.stringify([`CVE-2024-${1000 + k}`]), "The remote host is affected by a vulnerability. ".repeat(3), "Apply the vendor's latest security update. ".repeat(4), `  Path : C:\Windows\System32\perf${k}.dll
+  Installed version : 10.0.${k}
+  Fixed version : 10.0.${k + 1}
+`.repeat(25));
   }
   for (let c = 0; c < 2; c++) run("INSERT INTO stig_checklists(system_id, host_name, stig_id, stig_title, format, filename, sha256, open_cat1, not_reviewed) VALUES (?,?,?,'PERF STIG','CKLB','p.cklb',?,?,?)", id, `host${c}`, `PERF_${c}`, `sha-perf-stig-${id}-${c}`, (i + c) % 3, c * 4);
   ids.push(id);
