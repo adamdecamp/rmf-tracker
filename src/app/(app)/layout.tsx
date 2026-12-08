@@ -33,6 +33,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const banner = getSetting("classification_banner");
   const notice = await sessionNotice();
   const rb = robGateOn() ? robStatus(u.id) : null;
+  // A heading over its links, left out when none of them is shown (every module in the group turned off).
+  const section = (title: string, links: React.ReactNode[]) => links.some(Boolean) && <><div className="sec">{title}</div>{links}</>;
   return (
     <>
       <a className="skip" href="#main">Skip to main content</a>
@@ -50,30 +52,37 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div className="sec">Work</div>
             <NavLink href="/" exact>Dashboard</NavLink>
             <NavLink href="/my-work">My work {mine > 0 && <span className="count">{mine}</span>}</NavLink>
+            <NavLink href="/approvals">Approvals {queue > 0 && <span className="count">{queue}</span>}</NavLink>
             <NavLink href="/systems">Systems</NavLink>
+            <div className="sec">Oversight</div>
             <NavLink href="/portfolio">Portfolio report</NavLink>
+            <NavLink href="/conmon">Continuous monitoring</NavLink>
+            <NavLink href="/metrics">Security metrics</NavLink>
             <NavLink href="/poam">POA&amp;M (all systems)</NavLink>
             <NavLink href="/reviews">Recurring reviews</NavLink>
             {navOn("/compliance") && <NavLink href="/compliance">Frameworks (all systems)</NavLink>}
-            {navOn("/incidents") && <NavLink href="/incidents">Incidents</NavLink>}
-            {navOn("/directives") && <NavLink href="/directives">Security directives</NavLink>}
-            {navOn("/stigs") && <NavLink href="/stigs">STIG checklists</NavLink>}
-            {navOn("/scans") && <NavLink href="/scans">Vulnerability scans</NavLink>}
-            {navOn("/ppsm") && <NavLink href="/ppsm">Ports and protocols (PPSM)</NavLink>}
-            {navOn("/packages") && <NavLink href="/packages">Software packages</NavLink>}
-            {navOn("/supply-chain") && <NavLink href="/supply-chain">Supply chain</NavLink>}
-            {navOn("/certificates") && <NavLink href="/certificates">PKI certificates</NavLink>}
-            {navOn("/crypto") && <NavLink href="/crypto">Cryptography</NavLink>}
-            {navOn("/pentest") && <NavLink href="/pentest">Penetration tests</NavLink>}
-            {navOn("/contingency") && <NavLink href="/contingency">Contingency plans</NavLink>}
-            {navOn("/privacy") && <NavLink href="/privacy">Privacy (PTA and PIA)</NavLink>}
-            {navOn("/facilities") && <NavLink href="/facilities">Facilities</NavLink>}
-            <NavLink href="/metrics">Security metrics</NavLink>
-            {navOn("/integrations") && <NavLink href="/integrations">Integrations</NavLink>}
-            <NavLink href="/conmon">Continuous monitoring</NavLink>
             {activePrograms().length > 0 && <NavLink href="/accreditation">Accreditation</NavLink>}
             {canViewPosture(u) && <NavLink href="/posture-reports">Reported posture</NavLink>}
-            <NavLink href="/approvals">Approvals {queue > 0 && <span className="count">{queue}</span>}</NavLink>
+            {navOn("/integrations") && <NavLink href="/integrations">Integrations</NavLink>}
+            {section("Security operations", [
+              navOn("/incidents") && <NavLink key="incidents" href="/incidents">Incidents</NavLink>,
+              navOn("/pentest") && <NavLink key="pentest" href="/pentest">Penetration tests</NavLink>,
+              navOn("/contingency") && <NavLink key="contingency" href="/contingency">Contingency plans</NavLink>,
+              navOn("/scans") && <NavLink key="scans" href="/scans">Vulnerability scans</NavLink>,
+              navOn("/stigs") && <NavLink key="stigs" href="/stigs">STIG checklists</NavLink>,
+              navOn("/ppsm") && <NavLink key="ppsm" href="/ppsm">Ports and protocols (PPSM)</NavLink>,
+              navOn("/directives") && <NavLink key="directives" href="/directives">Security directives</NavLink>,
+            ])}
+            {section("Assets", [
+              navOn("/packages") && <NavLink key="packages" href="/packages">Software packages</NavLink>,
+              navOn("/supply-chain") && <NavLink key="supply" href="/supply-chain">Supply chain</NavLink>,
+              navOn("/crypto") && <NavLink key="crypto" href="/crypto">Cryptography</NavLink>,
+              navOn("/certificates") && <NavLink key="certificates" href="/certificates">PKI certificates</NavLink>,
+            ])}
+            {section("Physical and personnel", [
+              navOn("/facilities") && <NavLink key="facilities" href="/facilities">Facilities</NavLink>,
+              navOn("/privacy") && <NavLink key="privacy" href="/privacy">Privacy (PTA and PIA)</NavLink>,
+            ])}
             <div className="sec">Reference</div>
             <NavLink href="/organization">Organization (Prepare)</NavLink>
             <NavLink href="/catalog">800-53 catalog</NavLink>
