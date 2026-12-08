@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -225,4 +225,19 @@ test("CAC/PIV reminders for administrators: CA expiry and lapsing CRLs, only whi
   want.forEach(([u, re], i) => { assert.equal(r[i].urgency, u); assert.match(r[i].title, re); });
   assert.ok(r.every((x) => x.system_id === 0 && x.kind === "CAC/PIV" && x.roles.join() === "ADMIN" && x.path === "/admin/settings#pki"));
   assert.equal(pkiReminders({ enabled: true, revocationRequired: false, cas }, now).length, 2, "CRLs don't matter when revocation checking is off");
+});
+
+test("a digest's tooltip lists at most ten items, then how many more", () => {
+  const it = (n: number) => ({ system: "SYS", urgency: n % 2 ? "Overdue" : "Due soon", title: `Item ${n}` }) as const;
+  assert.equal(digestTip([it(1), it(2)]), "SYS: [Overdue] Item 1\nSYS: [Due soon] Item 2");
+  const many = digestTip(Array.from({ length: 25 }, (_, k) => it(k + 1)));
+  assert.equal(many.split("\n").length, 11);
+  assert.ok(many.endsWith("…and 15 more") && many.includes("Item 10\n") && !many.includes("Item 11"));
+  assert.equal(digestTip([]), "");
+});
+
+test("digests are listed with the most overdue items first, then the most items, then by name", () => {
+  const d = (name: string, overdue: number, soon: number) => ({ name, items: [...Array(overdue).fill({ urgency: "Overdue" }), ...Array(soon).fill({ urgency: "Due soon" })] });
+  const xs = [d("Ann", 0, 5), d("Bob", 2, 0), d("Cy", 2, 1), d("Al", 0, 5), d("Di", 0, 1)];
+  assert.deepEqual([...xs].sort(digestOrder).map((x) => x.name), ["Cy", "Bob", "Al", "Ann", "Di"]);
 });
