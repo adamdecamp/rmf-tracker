@@ -87,24 +87,36 @@ export function vulnsByPlugin(systemId: number, opts: { cat?: string; host?: str
   return groupByPlugin(currentVulns(systemId, opts), dueContext());
 }
 
+/** A finding's IAVM or CVE list, stored as JSON; most are empty. */
+const ids = (s: string): string[] => (!s || s === "[]" ? [] : JSON.parse(s) as string[]);
+
+/**
+ * The finding columns a scan summary needs. The plugin output, synopsis and solution (often kilobytes a finding) are
+ * read as empty: summaries count, they don't show them.
+ */
+const SUMMARY_COLS = "f.id, f.host_id, f.plugin_id, f.plugin_name, f.family, f.severity, f.cat, f.port, f.protocol, f.cves, f.iavm, f.cvss3, f.vpr, f.exploit, f.first_seen, '' AS synopsis, '' AS solution, '' AS output";
+
 /** Vulnerability rows grouped by plugin, each with its due date (CAT window, or an earlier IAVM or KEV date). */
 function groupByPlugin(rows: VulnRow[], { today, notices, kev, days }: DueContext): PluginGroup[] {
   const by = new Map<number, VulnRow[]>();
   for (const v of rows) { const xs = by.get(v.plugin_id); if (xs) xs.push(v); else by.set(v.plugin_id, [v]); }
   return [...by.values()].map((list) => {
     const v = list[0], first = list.reduce((m, x) => (x.first_seen < m ? x.first_seen : m), v.first_seen), cat = list.reduce<Cat>((c, x) => (x.cat === "high" || (x.cat === "medium" && c === "low") ? x.cat : c), v.cat);
-    const iavm = [...new Set(list.flatMap((x) => JSON.parse(x.iavm) as string[]))];
-    const cves = [...new Set(list.flatMap((x) => JSON.parse(x.cves) as string[]))];
+    const iavm = [...new Set(list.flatMap((x) => ids(x.iavm)))];
+    const cves = [...new Set(list.flatMap((x) => ids(x.cves)))];
     const { due, basis } = effectiveDue(first, cat, iavm, notices, cves, kev, days);
     return {
       plugin_id: v.plugin_id, plugin_name: v.plugin_name, cat, severity: Math.max(...list.map((x) => x.severity)), hosts: [...new Set(list.map((x) => x.host_key))], first_seen: first, due, dueBasis: basis, overdue: due < today,
-      exploit: list.some((x) => x.exploit), kev: kevMatches(cves, kev), cves, iavm: [...new Set(list.flatMap((x) => JSON.parse(x.iavm) as string[]))],
+      exploit: list.some((x) => x.exploit), kev: kevMatches(cves, kev), cves, iavm,
       solution: v.solution, synopsis: v.synopsis, cvss3: v.cvss3, family: v.family, output: v.output,
     };
   });
 }
 
-export const scanSummary = (systemId: number) => { const inst = currentVulns(systemId); return summarizeScan(scanHosts(systemId), inst, groupByPlugin(inst, dueContext()), Date.now()); };
+export const scanSummary = (systemId: number) => {
+  const inst = all<VulnRow>(`SELECT ${SUMMARY_COLS}, h.host_key, h.ip, h.scan_end FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.system_id = ? AND h.superseded = 0`, systemId);
+  return summarizeScan(scanHosts(systemId), inst, groupByPlugin(inst, dueContext()), Date.now());
+};
 
 /**
  * Every live system the user can see, with its current scan picture summed as its Scans tab sums it, in two queries
@@ -121,7 +133,7 @@ export function scanAcross(u: User) {
 export function scanSummaries() {
   const hosts = new Map<number, HostCounts[]>(), vulns = new Map<number, VulnRow[]>();
   for (const h of all<HostCounts & { system_id: number }>("SELECT system_id, credentialed, scan_end, crit FROM scan_hosts WHERE superseded = 0")) { const xs = hosts.get(h.system_id); if (xs) xs.push(h); else hosts.set(h.system_id, [h]); }
-  for (const v of all<VulnRow & { system_id: number }>("SELECT f.*, h.host_key, h.ip, h.scan_end, h.system_id FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.superseded = 0")) { const xs = vulns.get(v.system_id); if (xs) xs.push(v); else vulns.set(v.system_id, [v]); }
+  for (const v of all<VulnRow & { system_id: number }>(`SELECT ${SUMMARY_COLS}, h.host_key, h.ip, h.scan_end, h.system_id FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.superseded = 0`)) { const xs = vulns.get(v.system_id); if (xs) xs.push(v); else vulns.set(v.system_id, [v]); }
   const ctx = dueContext(), now = Date.now();
   return (systemId: number) => { const inst = vulns.get(systemId) ?? []; return summarizeScan(hosts.get(systemId) ?? [], inst, groupByPlugin(inst, ctx), now); };
 }
