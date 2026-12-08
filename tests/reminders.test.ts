@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import net from "node:net";
-import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, supplierReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
+import { atoReminder, poamReminders, privacyReminder, agreementReminders, csspReminder, policyReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, digestTip, digestOrder, contingencyReminders, supplierReminders, scanReminders, DEFAULT_POLICY, type PoamRow } from "../src/lib/reminder-core.ts";
 import { sendMail, buildMessage, validAddress } from "../src/lib/smtp.ts";
 
 const today = "2026-11-28";
@@ -264,4 +264,15 @@ test("supplier reminders: High and Moderate suppliers never assessed, past due o
     "Overdue 2026-11-30: Reassessment of Bolt (Moderate criticality, SR-6) was due 2026-11-30. [ISSM,SO] /systems/7/supply-chain",
     "Due soon 2027-01-07: Reassessment of Cog (High criticality, SR-6) due 2027-01-07. Request its current attestation. [ISSM,SO] /systems/7/supply-chain",
   ], "30 days out is due soon, 31 is not");
+});
+
+test("scan reminders: one for vulnerabilities past their remediation date and one for hosts not scanned lately", () => {
+  const s = { id: 7, name: "SYS" };
+  const one = (a: { overdue: number; stale: number }) => scanReminders(s, a, 30).map((r) => `${r.urgency}: ${r.title} [${r.roles.join()}] ${r.path}`);
+  assert.deepEqual(one({ overdue: 0, stale: 0 }), []);
+  assert.deepEqual(one({ overdue: 1, stale: 3 }), [
+    "Overdue: 1 vulnerability is past the remediation date on the current scans (SI-2). Remediate, or open a POA&M item. [ISSO,ISSM] /systems/7/scans",
+    "Overdue: 3 hosts have not been scanned in 30 days (RA-5). [ISSO,ISSM] /systems/7/scans",
+  ]);
+  assert.deepEqual(one({ overdue: 2, stale: 1 }).map((x) => x.split(" (")[0]), ["Overdue: 2 vulnerabilities are past the remediation date on the current scans", "Overdue: 1 host has not been scanned in 30 days"]);
 });
