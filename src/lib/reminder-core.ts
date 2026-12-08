@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan" | "STIG";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan" | "STIG" | "PPSM";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -101,6 +101,17 @@ export function stigReminders(s: { id: number; name: string }, a: { cat1: number
   const out: Reminder[] = [];
   if (a.cat1) out.push({ ...base, title: `${a.cat1} CAT I ${a.cat1 === 1 ? "finding is" : "findings are"} open on the current STIG checklists. Fix, or open a POA&M item.` });
   if (a.notReviewed) out.push({ ...base, title: `${a.notReviewed} STIG ${a.notReviewed === 1 ? "rule has" : "rules have"} not been reviewed on the current checklists.` });
+  return out;
+}
+
+/** A system's PPSM registry against its current scans (CM-7), as its PPSM tab counts them: CAL Red entries in use, listening ports not registered, and entries pending review. */
+export function ppsmReminders(s: { id: number; name: string }, a: { red: number; undeclared: number; undeclaredHosts: number; pending: number }): Reminder[] {
+  const base = { system_id: s.id, system: s.name, kind: "PPSM" as const, due: null, path: `/systems/${s.id}/ppsm`, roles: ["ISSO", "ISSM"] };
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const out: Reminder[] = [];
+  if (a.red) out.push({ ...base, urgency: "Overdue", title: `${n(a.red, "port, protocol or service in use is", "ports, protocols or services in use are")} CAL Red (CM-7). Remove, or record the mitigation and approval.` });
+  if (a.undeclared) out.push({ ...base, urgency: "Overdue", title: `${n(a.undeclared, "listening port", "listening ports")} on ${n(a.undeclaredHosts, "host", "hosts")} not in the PPSM registry (CM-7). Register, or disable the service.` });
+  if (a.pending) out.push({ ...base, urgency: "Waiting", title: `${n(a.pending, "PPSM registry entry is", "PPSM registry entries are")} pending review.` });
   return out;
 }
 

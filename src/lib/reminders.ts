@@ -36,7 +36,7 @@ import { conditionsFor } from "./ato-conditions";
 import { conditionReminders } from "./ato-conditions-core";
 import { reciprocityFor } from "./reciprocity";
 import { reciprocityReminders } from "./reciprocity-core";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, contingencyReminders, supplierReminders, scanReminders, stigReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, contingencyReminders, supplierReminders, scanReminders, stigReminders, ppsmReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
 import { certificates, certReminders, systemIsDod } from "./certs";
 import { facilities, facilityReminders } from "./facility";
@@ -55,6 +55,7 @@ import { contingencySummaries } from "./contingency";
 import { supplierDue } from "./scrm";
 import { scanAttention, SCAN_MAX_AGE_DAYS } from "./scan";
 import { stigSummaries } from "./stig";
+import { ppsmSummaries } from "./ppsm";
 import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives, pullsFromHere } from "./posture-report";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { libEvidenceReminders } from "./lib-evidence-core";
@@ -121,6 +122,7 @@ export function gatherReminders(day = today()): Reminder[] {
   const cpReviewed = new Set(all<{ system_id: number }>("SELECT DISTINCT system_id FROM recurring_reviews WHERE active = 1 AND control_id = 'cp-4'").map((r) => r.system_id));
   const scanOf = enabledModules().has("scans") ? scanAttention() : null; // every system's, from two grouped queries
   const stigOf = enabledModules().has("stigs") ? stigSummaries() : null; // every system's, from one query
+  const ppsmOf = enabledModules().has("ppsm") ? ppsmSummaries() : null; // every system's, from three queries
   // High and Moderate suppliers, for every system in one query, when the supply chain module is on. A system with an active
   // SR-6 recurring review already hears about supplier reviews from that review's own reminder.
   const supBy = new Map<number, { name: string; criticality: string; due: string | null }[]>();
@@ -170,6 +172,7 @@ export function gatherReminders(day = today()): Reminder[] {
     if (sup) out.push(...supplierReminders(s, sup, day));
     if (scanOf) out.push(...scanReminders(s, scanOf(s.id), SCAN_MAX_AGE_DAYS));
     if (stigOf) out.push(...stigReminders(s, stigOf(s.id)));
+    if (ppsmOf) out.push(...ppsmReminders(s, ppsmOf(s.id)));
     const ic = interconnectPicture(s.id);
     const rg = registrationPicture(s.id);
     const cr = csspReminder({ system_id: s.id, system: s.name, provider: rg.reg.cssp_provider, status: rg.cssp.status, expires: rg.reg.cssp_expires });

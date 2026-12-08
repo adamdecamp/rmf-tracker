@@ -140,6 +140,7 @@ Informational plugins are not stored, and policy compliance (audit file) results
 - CM-7 is suggested Satisfied when every listening port is registered, nothing in use is CAL Red, and nothing is pending. It can be recorded as an assessment.
 - Entries are checked against the registration profile: a boundary on NIPRNet, SIPRNet or the Internet that the profile does not list among the system's networks, or data above the classification the system is registered to process, is flagged on the entry and in the system's next actions.
 - The registry appears in the SSP and exports as CSV, which re-imports unchanged.
+- Reminder digests tell the ISSO and ISSM about CAL Red entries in use, listening ports not registered, and entries pending review.
 
 The app does not ship the PPSM CAL (it is distributed through DoD channels), so the CAL color is entered from the current list. Scans imported before PPSM support carry no port data; import those `.nessus` files again to include them.
 

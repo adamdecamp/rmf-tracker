@@ -25,13 +25,8 @@ export function ppsmPicture(systemId: number) {
   return { entries, scan, ...ppsmOf(entries, scan, registration(systemId)) };
 }
 
-/**
- * Every live system the user can see, with its registry compared with its current scans as its PPSM tab compares them,
- * in four queries.
- */
-export function ppsmAcross(u: User) {
-  const ids = visibleSystemIds(u);
-  const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+/** Every system's registry compared with its current scans, read in three queries: a lookup by system id that gives what ppsmPicture(id).summary gives. */
+export function ppsmSummaries() {
   const entries = new Map<number, PpsEntry[]>(), scans = new Map<number, { hosts: { key: string; ports: OpenPort[] }[]; withoutPorts: number }>();
   for (const e of all<PpsEntry & { system_id: number }>("SELECT * FROM ppsm_entries")) { const xs = entries.get(e.system_id); if (xs) xs.push(e); else entries.set(e.system_id, [e]); }
   for (const h of all<{ system_id: number; host_key: string; ports: string | null }>("SELECT system_id, host_key, ports FROM scan_hosts WHERE superseded = 0")) {
@@ -43,7 +38,18 @@ export function ppsmAcross(u: User) {
     try { networks = JSON.parse(r.networks); } catch { /* as registration() does: keep empty */ }
     return [r.system_id, { networks, classification: r.classification }];
   }));
-  return systems.map((s) => ({ s, sum: ppsmOf(entries.get(s.id) ?? [], scans.get(s.id) ?? { hosts: [], withoutPorts: 0 }, regs.get(s.id) ?? { networks: [], classification: "" }).summary }))
+  return (systemId: number) => ppsmOf(entries.get(systemId) ?? [], scans.get(systemId) ?? { hosts: [], withoutPorts: 0 }, regs.get(systemId) ?? { networks: [], classification: "" }).summary;
+}
+
+/**
+ * Every live system the user can see, with its registry compared with its current scans as its PPSM tab compares them,
+ * in four queries.
+ */
+export function ppsmAcross(u: User) {
+  const ids = visibleSystemIds(u);
+  const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => ids === "all" || ids.includes(s.id));
+  const sumOf = ppsmSummaries();
+  return systems.map((s) => ({ s, sum: sumOf(s.id) }))
     .sort((a, b) => ppsmOrder(a.sum, b.sum) || a.s.name.localeCompare(b.s.name));
 }
 

@@ -37,3 +37,32 @@ test("PPSM across systems: visibility, disposed systems, superseded hosts, regis
   const every = ppsmAcross(admin).map((x) => x.s.id);
   assert.ok(every.includes(hidden) && !every.includes(gone));
 });
+
+test("PPSM reminders are gathered from each live system's summary, and not while the module is off", async () => {
+  const { ppsmSummaries, ppsmPicture } = await import("../../src/lib/ppsm.ts");
+  const { gatherReminders } = await import("../../src/lib/reminders.ts");
+  const { setModules, MODULE_IDS } = await import("../../src/lib/modules.ts");
+  const bad = system("TEST ppr bad"), clean = system("TEST ppr clean"), gone = system("TEST ppr gone");
+  run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
+  const pps = (sid: number, port: number, cal: string, status = "Registered") =>
+    run("INSERT INTO ppsm_entries(system_id, port_low, port_high, protocol, direction, cal, status) VALUES (?,?,?,'TCP','Inbound',?,?)", sid, port, port, cal, status);
+  const host = (sid: number, key: string, ports: number[]) => {
+    const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'a.nessus', ?, 1)", sid, `sha-ppr-${key}`).lastInsertRowid);
+    run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, scan_end, ports) VALUES (?,?,?,?,datetime('now'),?)", imp, sid, key, key, JSON.stringify(ports.map((p) => ({ port: p, protocol: "tcp", service: "" }))));
+  };
+  pps(bad, 23, "Red"); pps(bad, 8443, "Not checked", "Pending review"); host(bad, "ppr1", [23, 3389]);
+  pps(clean, 443, "Green"); host(clean, "ppr2", [443]);
+  pps(gone, 23, "Red");
+  const of = ppsmSummaries();
+  for (const id of [bad, clean]) assert.deepEqual(of(id), ppsmPicture(id).summary, "the lookup gives what the tab gives");
+  const mine = () => gatherReminders().filter((r) => r.kind === "PPSM" && r.system.startsWith("TEST ppr")).map((r) => `${r.system}: ${r.urgency} ${r.title.split(" (")[0]}`).sort();
+  assert.deepEqual(mine(), [
+    "TEST ppr bad: Overdue 1 listening port on 1 host not in the PPSM registry",
+    "TEST ppr bad: Overdue 1 port, protocol or service in use is CAL Red",
+    "TEST ppr bad: Waiting 1 PPSM registry entry is pending review.",
+  ], "the clean system and the disposed one aren't reminded");
+  try {
+    setModules(null, MODULE_IDS.filter((x) => x !== "ppsm"));
+    assert.deepEqual(mine(), []);
+  } finally { setModules(null, [...MODULE_IDS]); }
+});
