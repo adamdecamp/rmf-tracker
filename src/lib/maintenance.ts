@@ -14,8 +14,8 @@ export const maintenanceRecords = (systemId: number) => systemRows<MaintRow>("ma
    LEFT JOIN users u ON u.id = m.created_by WHERE ${where} ORDER BY ${by}m.performed_on DESC, m.id DESC`);
 
 /** The authorized maintenance organizations and personnel (MA-5a), people before whole organizations. */
-export const maintenanceRoster = (systemId: number) => all<RosterEntry>(
-  "SELECT id, name, organization, access, unescorted, authorized_until, notes FROM maintenance_personnel WHERE system_id = ? ORDER BY name = '', lower(name), lower(organization)", systemId);
+export const maintenanceRoster = (systemId: number) => systemRows<RosterEntry>("maintenanceRoster", systemId, "system_id", (where, by) =>
+  `SELECT id, name, organization, access, unescorted, authorized_until, notes${by ? ", system_id" : ""} FROM maintenance_personnel WHERE ${where} ORDER BY ${by}name = '', lower(name), lower(organization)`, true);
 
 export function maintenancePicture(systemId: number) {
   const today = new Date().toISOString().slice(0, 10);

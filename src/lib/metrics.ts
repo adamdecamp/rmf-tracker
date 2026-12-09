@@ -1,5 +1,5 @@
 import { enabledModules } from "./modules";
-import { orgBatch } from "./org-batch";
+import { orgBatch, perSystem, systemRows } from "./org-batch";
 import { ctlEvidenceGapCount } from "./ctl-evidence";
 import { ownerPicture } from "./ownership";
 import { findingCounts } from "./findings";
@@ -79,12 +79,29 @@ export function integFacts(systemId: number): IntegFacts {
     agentCovered: cov.filter((r) => r.state.endpoint === "Current").length, unmanaged: unmanagedHosts(comps, hosts).length, connectorsFailing: connectors.failing ?? 0 };
 }
 
+/** One row of a per-system query (`sql(where, group)`, with `group` "" or " GROUP BY system_id" and selecting system_id first when set), read for every system at once inside orgBatch. */
+function one<R>(key: string, systemId: number, sql: (where: string, group: string) => string): R | undefined {
+  return perSystem<R | undefined>(key, systemId, () => get<R>(sql("system_id = ?", ""), systemId),
+    () => new Map(all<R & { system_id: number }>(sql("1", " GROUP BY system_id")).map((r) => { const x: Partial<typeof r> = Object.assign(Object.create(null), r); delete x.system_id; return [r.system_id, x as R]; })), undefined);
+}
+
+/** Last contingency plan test, last backup restoration test, and the result of the last plan test that measured one. */
+function contingencyFacts(systemId: number) {
+  const B = "'Backup restoration test'";
+  const f = one<{ cp: string | null; backup: string | null }>("cpTests", systemId, (w, g) => `SELECT ${g && "system_id, "}MAX(CASE WHEN kind <> ${B} THEN test_date END) AS cp, MAX(CASE WHEN kind = ${B} THEN test_date END) AS backup FROM contingency_tests WHERE ${w}${g}`);
+  const last = systemRows<{ result: string }>("cpLastResult", systemId, "system_id", (where, by) =>
+    `SELECT result${by && ", system_id"} FROM contingency_tests WHERE ${where} AND kind <> ${B} AND result IS NOT NULL ORDER BY ${by}test_date DESC, id DESC`, true)[0];
+  return { cp: f?.cp ?? null, backup: f?.backup ?? null, lastResult: last?.result ?? null };
+}
+
 function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelines, scanOf: ReturnType<typeof scanCounts>): SysFacts {
   const b = blf(s);
   const rgp = registrationPicture(s.id), reg = rgp.reg, sc = scanOf(s.id), st = systemStats(s.id), pv = privacyPicture(s.id), ip = incidentPicture(s.id), ic = interconnectPicture(s.id).summary;
   const atoDays = daysUntil(s.ato_expiration);
-  const cp = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test'", s.id)?.d;
   const yearAgo = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+  const cpt = contingencyFacts(s.id), cp = cpt.cp;
+  const inc = systemRows<{ category: string; pii: number; stage: string; detected_at: string; reported_at: string | null; closed_at: string | null }>("metricIncidents", s.id, "system_id", (where, by) =>
+    `SELECT category, pii, stage, detected_at, reported_at, closed_at${by && ", system_id"} FROM incidents WHERE ${where}${by && ` ORDER BY ${by}id`}`, true);
   return {
     impact: overallImpact(s), authorized: AUTHORIZED.includes(s.ato_status) && (atoDays == null || atoDays >= 0), atoDays, notAuthorized: s.ato_status === "Not Authorized",
     hva: reg.hva, nss: reg.nss, cloud: !!reg.cloud_model, fisma: reg.updated_at ? reg.fisma_reportable : true, operatedBy: reg.operated_by,
@@ -93,29 +110,30 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelin
       return { records: m.summary.total, attention: m.summary.attention, noMfa90: m.list.filter((r) => r.mode === "Nonlocal (remote)" && !r.mfa && r.performed_on >= since).length };
     })(),
     dod: isDod(reg) ? { csspCurrent: rgp.cssp.status === "Current" || rgp.cssp.status === "Expiring", disn: reg.networks.some((x) => x === "NIPRNet" || x === "SIPRNet"), disnCurrent: rgp.conn.status === "Current" || rgp.conn.status === "Expiring" } : undefined,
-    assessedWithinYear: !!get("SELECT 1 AS x FROM assessments WHERE system_id = ? AND status = 'Complete' AND COALESCE(end_date, start_date, created_at) >= ?", s.id, yearAgo),
+    assessedWithinYear: (one<{ d: string | null }>("lastAssessed", s.id, (w, g) => `SELECT ${g && "system_id, "}MAX(COALESCE(end_date, start_date, created_at)) AS d FROM assessments WHERE ${w} AND status = 'Complete'${g}`)?.d ?? "") >= yearAgo,
     conmonStrategy: !!s.conmon_strategy.trim(), reviewsCurrent: !reviewSummary(s.id).overdue, scanned: sc.hosts > 0, scansCurrent: sc.hosts > 0 && !sc.stale,
     piaRequired: pv.det.required === true, piaApproved: pv.summary.status === "Approved", cpTestedWithinYear: !!cp && cp >= yearAgo,
     cat1Open: sc.cat1, kevOverdue: sc.kevOverdue, vulnOverdue: sc.overdue, poamOpen: st.poamOpen, poamLate: st.poamLate,
     ...(() => { const o = ownerPicture(s.id), all = [...o.poam, ...o.controls]; return { poamUnownedHigh: all.filter((x) => x.gap === "No owner").length, ownerOrphaned: all.filter((x) => x.gap !== "No owner").length }; })(),
-    incidents12mo: get<{ n: number }>("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND detected_at >= ?", s.id, yearAgo)!.n,
+    incidents12mo: inc.filter((i) => i.detected_at >= yearAgo).length,
     incidentsOpen: ip.open, incidentReportsOverdue: ip.overdueReports, icActive: ic.active, icCurrent: Math.max(0, ic.active - ic.noAgreement - ic.expired),
     integ: integFacts(s.id),
     cpx: (() => {
-      const prof = get<{ plan_approved_on: string | null }>("SELECT plan_approved_on FROM contingency_profiles WHERE system_id = ?", s.id);
-      const bk = get<{ d: string | null }>("SELECT MAX(test_date) AS d FROM contingency_tests WHERE system_id = ? AND kind = 'Backup restoration test'", s.id)?.d;
-      const last = get<{ result: string | null }>("SELECT result FROM contingency_tests WHERE system_id = ? AND kind <> 'Backup restoration test' AND result IS NOT NULL ORDER BY test_date DESC, id DESC LIMIT 1", s.id);
-      return { planCurrent: !!prof?.plan_approved_on && prof.plan_approved_on >= yearAgo, backupTested: !!bk && bk >= yearAgo, lastResult: last?.result ?? "", icExpiring: ic.expiring, privacyOverdue: pv.summary.review === "Overdue" };
+      const prof = one<{ plan_approved_on: string | null }>("cpProfile", s.id, (w, g) => `SELECT ${g && "system_id, "}plan_approved_on FROM contingency_profiles WHERE ${w}`);
+      const bk = cpt.backup;
+      return { planCurrent: !!prof?.plan_approved_on && prof.plan_approved_on >= yearAgo, backupTested: !!bk && bk >= yearAgo, lastResult: cpt.lastResult ?? "", icExpiring: ic.expiring, privacyOverdue: pv.summary.review === "Overdue" };
     })(),
     cm: (() => {
       const now = new Date(), last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7), today = now.toISOString().slice(0, 10);
-      const r = get<{ acknowledged_at: string | null }>("SELECT acknowledged_at FROM conmon_reports WHERE system_id = ? AND month = ? ORDER BY id DESC LIMIT 1", s.id, last);
+      const r = systemRows<{ acknowledged_at: string | null }>(`conmonReport ${last}`, s.id, "system_id", (where, by) =>
+        `SELECT acknowledged_at${by && ", system_id"} FROM conmon_reports WHERE ${where} AND month = '${last}' ORDER BY ${by}id DESC`, true)[0];
       return { reportedLast: !!r, acknowledgedLast: !!r?.acknowledged_at,
-        evidenceOverdue: get<{ n: number }>("SELECT COUNT(*) AS n FROM evidence_requests WHERE system_id = ? AND status IN ('Open', 'Returned') AND due_date IS NOT NULL AND due_date < ?", s.id, today)!.n };
+        evidenceOverdue: systemRows<{ due_date: string }>("evidenceOpen", s.id, "system_id", (where, by) =>
+          `SELECT due_date${by && ", system_id"} FROM evidence_requests WHERE ${where} AND status IN ('Open', 'Returned') AND due_date IS NOT NULL`, true).filter((x) => x.due_date < today).length };
     })(),
-    auth: (() => { const c = conditionSummary(all<Condition>("SELECT * FROM ato_conditions WHERE system_id = ?", s.id), new Date().toISOString().slice(0, 10)); return { status: s.ato_status, condOpen: c.open, condOverdue: c.overdue }; })(),
-    poam: poamFacts(all(`SELECT severity, status, scheduled_completion, created_at, completed_at, acceptance_expires, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = poam_items.id AND m.status <> 'Complete' AND m.due_date IS NOT NULL AND substr(m.due_date, 1, 10) < date('now')) AS ms_overdue FROM poam_items WHERE system_id = ?`, s.id) as never, new Date().toISOString().slice(0, 10), tl),
-    inc: incidentFacts(all("SELECT category, pii, stage, detected_at, reported_at, closed_at FROM incidents WHERE system_id = ?", s.id) as never, reportHours(), Date.now()),
+    auth: (() => { const c = conditionSummary(systemRows<Condition>("metricConditions", s.id, "system_id", (where, by) => `SELECT * FROM ato_conditions WHERE ${where}${by && ` ORDER BY ${by}id`}`), new Date().toISOString().slice(0, 10)); return { status: s.ato_status, condOpen: c.open, condOverdue: c.overdue }; })(),
+    poam: poamFacts(systemRows(`metricPoam`, s.id, "poam_items.system_id", (where, by) => `SELECT severity, status, scheduled_completion, created_at, completed_at, acceptance_expires, (SELECT COUNT(*) FROM poam_milestones m WHERE m.poam_id = poam_items.id AND m.status <> 'Complete' AND m.due_date IS NOT NULL AND substr(m.due_date, 1, 10) < date('now')) AS ms_overdue${by && ", poam_items.system_id"} FROM poam_items WHERE ${where}${by && ` ORDER BY ${by}poam_items.id`}`, true) as never, new Date().toISOString().slice(0, 10), tl),
+    inc: incidentFacts(inc as never, reportHours(), Date.now()),
     fw: fwFacts(s.id),
     ctl: { total: st.total, implemented: st.implemented, satisfied: st.satisfiedNa, ots: st.ots, notAssessed: st.notAssessed, overdue: st.overdueAssessments, dueSoon: st.dueSoonAssessments, implLate: st.implLate, implNoDate: st.implNoDate, ...(() => { const f = findingCounts(s.id); return { otsUntracked: f.untracked, regressed: f.regressed, evidenceGaps: ctlEvidenceGapCount(s.id) }; })() },
     bl: { family: baselineFamily(s.baseline), missing: b.baselineMissing ?? 0, agency: !!b.agencyFreqSource, agencyShort: b.agencyFreqShort ?? 0 },
@@ -147,6 +165,11 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelin
       };
     })(),
   };
+}
+
+/** One system's metric facts, as orgMetrics builds them (for tests: orgMetrics reads them inside orgBatch). */
+export function systemFacts(s: System) {
+  return facts(s, baselineFieldsFor(), remediationTimelines(), scanCounts());
 }
 
 /** Metrics over the live systems the user can see, optionally within a unit and only FISMA-reportable systems. */

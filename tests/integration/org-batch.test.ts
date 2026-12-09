@@ -41,6 +41,11 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   const { msPicture } = await import("../../src/lib/poam-ms.ts");
   const { resultRows, findingCounts } = await import("../../src/lib/findings.ts");
   const { systemStats } = await import("../../src/lib/systems.ts");
+  const { systemFacts } = await import("../../src/lib/metrics.ts");
+  const { reviews, reviewEvents } = await import("../../src/lib/reviews.ts");
+  const { maintenanceRoster } = await import("../../src/lib/maintenance.ts");
+  const { providerMarketplace } = await import("../../src/lib/fedramp-mkt.ts");
+  const { incidentPicture } = await import("../../src/lib/incidents.ts");
 
   const admin = user({ admin: true }), isso = user(), ao = user(), gone = user();
   const u1 = unit("TEST batch unit");
@@ -107,6 +112,23 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'test.nessus', 'sha-test-batch-scan', 1)", a).lastInsertRowid);
   run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, ip, scan_end, credentialed) VALUES (?,?, 'host1', 'host1', '10.0.0.1', datetime('now'), 1)", imp, a);
 
+  // Read by the metrics page.
+  run("INSERT INTO contingency_tests(system_id, test_date, kind, result) VALUES (?, '2026-06-01', 'Tabletop exercise', 'Met'), (?, '2026-07-01', 'Tabletop exercise', NULL), (?, '2026-05-01', 'Backup restoration test', 'Met')", a, a, a);
+  run("INSERT INTO contingency_profiles(system_id, plan_approved_on) VALUES (?, '2026-06-01')", a);
+  run("UPDATE assessments SET status = 'Complete', end_date = '2026-10-01' WHERE id = ?", as1);
+  const rv = Number(run("INSERT INTO recurring_reviews(system_id, title, first_due) VALUES (?, 'TEST review', '2020-01-01'), (?, 'TEST review 2', NULL)", a, a).lastInsertRowid);
+  run("INSERT INTO review_events(review_id, done_on, outcome) VALUES (?, '2026-01-01', 'Completed'), (?, '2026-02-01', 'Completed')", rv, rv);
+  run("INSERT INTO maintenance_personnel(system_id, name, organization) VALUES (?, 'TEST Zed', 'Acme'), (?, '', 'TEST Org'), (?, 'TEST Amy', 'Acme')", a, a, a);
+  run("INSERT INTO external_providers(system_id, name) VALUES (?, 'TEST Zcloud'), (?, 'TEST Acloud')", a, a);
+  const it = Number(run("INSERT INTO info_types(code, name, conf, integ, avail) VALUES ('PII', 'TEST PII', 'Moderate', 'Moderate', 'Low')").lastInsertRowid);
+  run("INSERT INTO system_info_types(system_id, info_type_id, conf, integ, avail) VALUES (?, ?, 'Moderate', 'Moderate', 'Low')", b, it);
+  run("UPDATE interconnections SET pii_shared = 1 WHERE name = 'TEST link A'");
+  run("UPDATE privacy_assessments SET collects_pii = 'No' WHERE system_id = ?", b);
+  run("INSERT INTO interconnections(system_id, name, pii_shared) VALUES (?, 'TEST pii link', 1)", b);
+  run("INSERT INTO evidence_requests(system_id, title, due_date) VALUES (?, 'TEST overdue', '2020-01-01'), (?, 'TEST later', '2999-01-01')", a, a);
+  run("INSERT INTO conmon_reports(system_id, month, posture, activity, summary, submitted_by, submitted_at) VALUES (?, ?, '{}', '{}', '', ?, ?)",
+    b, new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 7), admin.id, new Date().toISOString());
+
   const look = (id: number) => ({
     holders: roleHolders(id), appts: [...appointments(id)], appt: appointmentPicture(id).conflicts, people: systemPersonnel(id), disabled: disabledRoleHolders(id),
     owners: ownerPicture(id), privacy: privacyRecord(id), privacyConflicts: privacyPicture(id).conflicts, sys: getSystem(id), reg: registrationPicture(id).checks,
@@ -118,6 +140,7 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
     frameworks: requiredFrameworks(id), standings: systemStandings(id), audit: auditEvidence(id),
     ppsAll: ppsEntries(id), ppsLive: ppsEntries(id, false), providers: inheritedProviders(id), inherit: inheritPicture(id), ms: msPicture(id), results: resultRows(id),
     findings: findingCounts(id), sysStats: systemStats(id),
+    metricFacts: systemFacts(getSystem(id)!), reviews: reviews(id), events: reviewEvents(id), roster: maintenanceRoster(id), mkt: providerMarketplace(id, null), incPic: incidentPicture(id),
   });
   for (const id of [a, b, c]) assert.deepEqual(orgBatch(() => look(id)), look(id), `system ${id}`);
   // And the data is really there, so the comparison means something.
@@ -133,6 +156,11 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
     [1, 1, ["AC-6(1)", "SA-22"], "DATO", "2026-11", ["TEST"], "In Review"]);
   assert.deepEqual(x.frameworks.map((f) => f.target), ["cmmc-l1", "cmmc-l2-self"]);
   assert.deepEqual([x.ppsAll.length, x.ppsLive.length, x.providers.length, x.inherit.problems.length >= 0, x.ms.overdue.length, y.results.length], [2, 1, 1, true, 1, 2]);
+  const mf = x.metricFacts, mfb = y.metricFacts;
+  assert.deepEqual([mf.cpTestedWithinYear, mf.cpx!.planCurrent, mf.cpx!.backupTested, mf.cpx!.lastResult, mf.cm!.evidenceOverdue, mf.incidents12mo, mf.inc ? 1 : 0, mfb.assessedWithinYear, mfb.cm!.reportedLast, mf.auth!.condOpen, mf.reviewsCurrent],
+    [true, true, true, "Met", 1, 1, 1, true, true, 1, false]);
+  assert.deepEqual([x.roster.map((r) => r.name), x.mkt.map((p) => p.name), x.events.length, x.reviews.length, x.incPic.open, look(b).privacyConflicts.length],
+    [["TEST Amy", "TEST Zed", ""], ["TEST Acloud", "TEST Zcloud"], 2, 2, 1, 2]);
   assert.deepEqual(orgBatch(() => risksFor(0)), risksFor(0)); // organization-level risks
   assert.equal(risksFor(0).length, 1);
 });

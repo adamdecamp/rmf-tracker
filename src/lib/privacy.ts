@@ -1,6 +1,6 @@
 import "server-only";
 import { all, get } from "./db";
-import { perSystem } from "./org-batch";
+import { perSystem, systemRows } from "./org-batch";
 import { getSystem } from "./systems";
 import { visibleSystemIds, type User } from "./auth";
 import { blankPrivacy, determination, privacyConflicts, PII_INFO_TYPES, obligations, privacyControlResults, reviewState, privacySummary, privacyOrder, ARRAY_FIELDS, type Privacy } from "./privacy-core";
@@ -43,9 +43,9 @@ export function privacyPicture(systemId: number) {
     rec, p, ctx, obs, det: determination(p), results: privacyControlResults(p, ctx),
     conflicts: privacyConflicts(p.collects_pii, {
       systemPii: !!sys.privacy_pii,
-      piiConnections: all<{ name: string }>("SELECT name FROM interconnections WHERE system_id = ? AND pii_shared = 1 AND status <> 'Disconnected' ORDER BY name", systemId).map((r) => r.name),
+      piiConnections: systemRows<{ name: string }>("piiConnections", systemId, "system_id", (where, by) => `SELECT name${by ? ", system_id" : ""} FROM interconnections WHERE ${where} AND pii_shared = 1 AND status <> 'Disconnected' ORDER BY ${by}name`, true).map((r) => r.name),
       piiIncidents: get<{ n: number }>("SELECT COUNT(*) AS n FROM incidents WHERE system_id = ? AND pii = 1", systemId)?.n ?? 0,
-      piiInfoTypes: all<{ code: string; name: string }>("SELECT t.code, t.name FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", systemId)
+      piiInfoTypes: systemRows<{ code: string; name: string }>("piiInfoTypes", systemId, "s.system_id", (where, by) => `SELECT t.code, t.name${by ? ", s.system_id" : ""} FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE ${where} ORDER BY ${by}s.id`, true)
         .filter((t) => PII_INFO_TYPES.has(t.code)).map((t) => `${t.code} ${t.name}`),
     }),
     summary: { started: !!rec, collects: p.collects_pii, status: p.status, review: reviewState(p, today), nextReview: p.next_review, open: obs.filter((o) => o.state === "Open").length, impact: p.pii_impact },

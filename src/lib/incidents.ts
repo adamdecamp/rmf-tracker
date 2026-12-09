@@ -133,7 +133,7 @@ export function poamFromIncident(u: User, systemId: number, id: number) {
 
 /** Open incidents and overdue reports, for the ConMon report. */
 export function incidentPicture(systemId: number, now = Date.now()) {
-  const open = all<Incident>(`${SELECT} WHERE i.system_id = ? AND i.stage <> 'Closed'`, systemId);
+  const open = systemRows<Incident>("incidentsOpen", systemId, "i.system_id", (where, by) => `${SELECT} WHERE ${where} AND i.stage <> 'Closed'${by ? ` ORDER BY ${by}i.id` : ""}`);
   return { open: open.length, overdueReports: open.filter((i) => statusOf(i, now).state === "Overdue").length, openIncidents: open.filter((i) => CATEGORIES.find((c) => c.cat === i.category)?.kind === "Incident").length };
 }
 
