@@ -141,10 +141,18 @@ export function isoDate(v: string) {
   if (!t) return null;
   // A date cell read from an .xlsx workbook arrives as its serial day number (Excel's 1900 date system).
   if (/^\d{4,5}(\.\d+)?$/.test(t)) { const n = Number(t); if (n > 20000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86_400_000).toISOString().slice(0, 10); }
+  // Only a day that exists: 2026-02-31 or 13/01/2026 would be stored as text no date function can read, and quietly
+  // drop out of every due-date and overdue check.
+  const day = (y: string, mo: string, d: string) => {
+    const iso = `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+    const ms = Date.parse(`${iso}T00:00:00Z`);
+    if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== iso) throw new Error(`"${t}" is not a date: there is no ${iso}.`);
+    return iso;
+  };
   let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  if (m) return day(m[1], m[2], m[3]);
   m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  if (m) return day(m[3], m[1], m[2]);
   const d = Date.parse(t);
   // Date.parse accepts odd inputs such as "123456" as a far-off year; only a four-digit year is a date here.
   if (Number.isFinite(d)) { const iso = new Date(d).toISOString().slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso; }

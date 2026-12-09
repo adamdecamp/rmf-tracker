@@ -103,6 +103,9 @@ test("dates from spreadsheets, including Excel's serial day numbers", async () =
   assert.equal(isoDate("2026-11-20"), "2026-11-20");
   assert.equal(isoDate("2026-11-20T08:30:00Z"), "2026-11-20");
   assert.equal(isoDate("11/20/2026"), "2026-11-20");
+  // A day that doesn't exist is refused, not stored as text that no due-date check can read.
+  assert.equal(isoDate("2/29/2024"), "2024-02-29");
+  for (const bad of ["2026-02-31", "2026-04-31", "2025-02-29", "2026-13-01", "2026-00-10", "13/01/2026", "2/30/2026"]) assert.throws(() => isoDate(bad), /is not a date/, bad);
   assert.equal(isoDate("  "), null);
   assert.throws(() => isoDate("123456"), /is not a date/, "not a far-off year");
   assert.throws(() => isoDate("soon"), /is not a date/);
