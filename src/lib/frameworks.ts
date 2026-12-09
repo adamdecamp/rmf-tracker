@@ -2,6 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { APP_ROOT, all, get, run, tx, getSetting, setSetting } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, type User } from "./auth";
 import { getSystem } from "./systems";
 import { withRev } from "./rev";
@@ -467,7 +468,8 @@ export function fwCsvRows(a: FwAssessment, file: (typeof FW_FILES)[number], sysN
 
 export type Required = { target: string; basis: string; added_at: string; added_by: string | null };
 export const requiredFrameworks = (systemId: number) =>
-  all<Required>("SELECT f.target, f.basis, f.added_at, u.display_name AS added_by FROM system_frameworks f LEFT JOIN users u ON u.id = f.added_by WHERE f.system_id = ?", systemId)
+  systemRows<Required>("requiredFrameworks", systemId, "f.system_id", (where, by) =>
+    `SELECT f.target, f.basis, f.added_at, u.display_name AS added_by${by ? ", f.system_id" : ""} FROM system_frameworks f LEFT JOIN users u ON u.id = f.added_by WHERE ${where}${by ? ` ORDER BY ${by}f.rowid` : ""}`, true)
     .filter((r) => target(r.target))
     .sort((a, b) => TARGETS.findIndex((t) => t.id === a.target) - TARGETS.findIndex((t) => t.id === b.target));
 
