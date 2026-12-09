@@ -5,7 +5,7 @@ import { parseGroupMap, claimGroups, groupsOverage, desiredAccess, roleChanges, 
 import { audit, hashPassword, loginBanner, type User } from "./auth";
 import { unitRefs } from "./orgs";
 import {
-  checkDiscovery, authorizationUrl, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError,
+  checkDiscovery, authorizationUrl, emailUnverified, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError,
   MATCH_FIELDS, type Discovery, type Jwk, type Claims, type MatchField,
 } from "./oidc-core";
 export * from "./oidc-core";
@@ -108,6 +108,8 @@ function accountFor(c: Claims): { user: Row; created?: boolean; linked?: boolean
   if (bound) return { user: bound };
   const val = claimText(c, cfg.matchClaim);
   if (!val) throw new Error(`The IdP did not send the "${cfg.matchClaim}" claim this app matches accounts on. Ask an administrator to check the SSO settings.`);
+  // An address the IdP says it hasn't verified could be anyone's: matching on it would hand over that person's account.
+  if (cfg.matchClaim === "email" && emailUnverified(c)) throw new Error("Your identity provider has not verified your email address, so it can't be used to find your account. Verify it with your identity provider, or ask an administrator.");
   const found = get<Row>(`SELECT * FROM users WHERE ${cfg.matchField} = ? COLLATE NOCASE`, val);
   if (found) {
     if (found.oidc_sub) throw new Error("This account is already linked to a different single sign-on identity. Ask an administrator.");
@@ -116,7 +118,7 @@ function accountFor(c: Claims): { user: Row; created?: boolean; linked?: boolean
   }
   if (!cfg.provision || (cfg.matchField !== "username" && cfg.matchField !== "email")) throw new Error(`No account matches ${val}. Ask an administrator to create your account.`);
   const email = claimText(c, "email");
-  const verifiedEmail = email && c.email_verified !== false ? email : null;
+  const verifiedEmail = email && !emailUnverified(c) ? email : null;
   const base = usernameFrom(val) || usernameFrom(verifiedEmail ?? "");
   if (!base) throw new Error(`Cannot make a username from ${val}. Ask an administrator to create your account.`);
   let username = base;
