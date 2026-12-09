@@ -41,4 +41,8 @@ test("inventory across systems: visibility, disposed systems, superseded hosts, 
   assert.ok(every.includes(hidden) && !every.includes(gone));
   const of = inventorySummaries();
   for (const id of [...every, gone]) assert.deepEqual(of(id), inventoryPicture(id).summary, `inventorySummaries for system ${id}, disposed ones too (the portfolio report shows them)`);
+  const { unmanagedCounts } = await import("../../src/lib/inventory.ts");
+  const un = unmanagedCounts();
+  for (const id of [...every, gone]) assert.equal(un(id), inventoryPicture(id).unmanaged.length, `unmanagedCounts for system ${id}`);
+  assert.equal(un(rogue), 2);
 });
