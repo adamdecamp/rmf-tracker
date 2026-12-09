@@ -1,7 +1,7 @@
 import "server-only";
 import { all } from "./db";
 import { currentVulns } from "./scan";
-import { isSeolPlugin, inventoryControlResults, componentMatches, summarizeInventory, inventoryOrder, type Component } from "./inventory-core";
+import { isSeolPlugin, inventoryControlResults, componentMatches, summarizeInventory, inventoryOrder, unmanagedHosts, type Component } from "./inventory-core";
 import { visibleSystemIds, type User } from "./auth";
 import { mergeSeen, hardwareCoverage, coverageSummary, type SeenHost } from "./inventory-coverage-core";
 import { CATALOG } from "./integ-catalog-core";
@@ -83,6 +83,17 @@ export function inventorySummaries() {
   }
   const hosts = seenHostsBy();
   return (systemId: number) => summarizeInventory(comps.get(systemId) ?? [], hosts.get(systemId) ?? [], seol.get(systemId) ?? [], today).summary;
+}
+
+/**
+ * Every system's count of hosts seen by a scan or a connector but not in its inventory, as inventoryPicture(id).unmanaged
+ * counts them, from three queries and without reading scan findings.
+ */
+export function unmanagedCounts() {
+  const comps = new Map<number, Component[]>();
+  for (const c of all<Component & { system_id: number }>("SELECT * FROM components")) { const xs = comps.get(c.system_id); if (xs) xs.push(c); else comps.set(c.system_id, [c]); }
+  const hosts = seenHostsBy();
+  return (systemId: number) => { const h = hosts.get(systemId); return h ? unmanagedHosts(comps.get(systemId) ?? [], h).length : 0; };
 }
 
 export function inventoryResults(systemId: number) {
