@@ -8,7 +8,8 @@ import { revalidatePath } from "next/cache";
 import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
 import { personFromForm, WHO } from "@/lib/people";
 import {
-  audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
+  audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, type User,
+  confirmCurrentPassword,
 } from "@/lib/auth";
 import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
@@ -285,8 +286,8 @@ export async function logoutAction() {
 
 export async function changePassword(fd: FormData) {
   await handle(fd, (u) => {
-    const row = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", u.id)!;
-    if (!verifyPassword(String(fd.get("current") ?? ""), row.password_hash)) throw new Error("Current password is incorrect.");
+    const wrong = confirmCurrentPassword(u.id, String(fd.get("current") ?? ""));
+    if (wrong) { audit(u, "Password change refused: wrong current password"); throw new Error(wrong); }
     const pw = String(fd.get("password") ?? "");
     const p = passwordProblem(pw) ?? (pw !== String(fd.get("confirm") ?? "") ? "Passwords do not match." : null);
     if (p) throw new Error(p);
