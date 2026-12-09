@@ -9,6 +9,7 @@ import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db"
 import { personFromForm, WHO } from "@/lib/people";
 import {
   audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
+  endOtherSessions,
 } from "@/lib/auth";
 import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
@@ -284,15 +285,17 @@ export async function logoutAction() {
 }
 
 export async function changePassword(fd: FormData) {
-  await handle(fd, (u) => {
+  await handle(fd, async (u) => {
     const row = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", u.id)!;
     if (!verifyPassword(String(fd.get("current") ?? ""), row.password_hash)) throw new Error("Current password is incorrect.");
     const pw = String(fd.get("password") ?? "");
     const p = passwordProblem(pw) ?? (pw !== String(fd.get("confirm") ?? "") ? "Passwords do not match." : null);
     if (p) throw new Error(p);
     run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(pw), u.id);
-    audit(u, "Changed own password");
-    return "Password changed.";
+    // Whoever knew the old password may still be signed in elsewhere: those sessions end now.
+    const ended = await endOtherSessions(u.id);
+    audit(u, "Changed own password", { details: ended ? { other_sessions_ended: ended } : undefined });
+    return ended ? `Password changed. You were signed out on ${ended} other browser${ended === 1 ? "" : "s"}.` : "Password changed.";
   });
 }
 

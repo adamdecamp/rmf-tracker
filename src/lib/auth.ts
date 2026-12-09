@@ -91,6 +91,14 @@ export async function destroySession() {
   c.delete(COOKIE);
 }
 
+/** End the user's sessions on other browsers and devices, keeping this one (after a password change: IA-5, AC-12). Returns how many ended. */
+export async function endOtherSessions(userId: number) {
+  return endSessionsExcept(userId, (await cookies()).get(COOKIE)?.value);
+}
+/** End every session of the user but the one with this cookie token (all of them with none). */
+export const endSessionsExcept = (userId: number, token: string | undefined) =>
+  Number(run("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", userId, token ? tokenHash(token) : "").changes);
+
 type SessionRow = User & { token_hash: string; created_at: string; last_seen_at: string | null; expires_at: string };
 
 /**
