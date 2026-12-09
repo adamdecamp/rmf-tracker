@@ -101,3 +101,27 @@ test("scan reminders are gathered from each live system's current scans, and not
     assert.deepEqual(mine(), []);
   } finally { setModules(null, [...MODULE_IDS]); }
 });
+
+test("scanCounts gives what scanSummary gives for hosts, staleness, CAT I, overdue and KEV, from grouped queries", async () => {
+  const { scanSummary, scanCounts, scanAttention } = await import("../../src/lib/scan.ts");
+  const sid = system("TEST scc counts"), empty = system("TEST scc empty");
+  run("INSERT OR REPLACE INTO kev_catalog(cve, vendor, product, name, added, due, action, ransomware) VALUES ('CVE-2099-0001', 'TEST', 'TEST', 'TEST', ?, ?, 'Patch', 0)", ago(400).slice(0, 10), ago(380).slice(0, 10));
+  run("INSERT OR REPLACE INTO kev_catalog(cve, vendor, product, name, added, due, action, ransomware) VALUES ('CVE-2099-0002', 'TEST', 'TEST', 'TEST', ?, ?, 'Patch', 0)", ago(1).slice(0, 10), ago(-20).slice(0, 10));
+  try {
+    const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'a.nessus', 'sha-scc', 3)", sid).lastInsertRowid);
+    const host = (key: string, end: string | null, superseded = 0) => Number(run("INSERT INTO scan_hosts(import_id, system_id, host_key, name, credentialed, scan_end, superseded) VALUES (?,?,?,?,1,?,?)", imp, sid, key, key, end, superseded).lastInsertRowid);
+    const a = host("scc01", ago(1)), b = host("scc02", ago(45)), c = host("scc03", null), old = host("scc04", ago(90), 1);
+    const f = (h: number, plugin: number, cat: string, seen: number, cves = "[]") =>
+      run("INSERT INTO scan_findings(host_id, plugin_id, plugin_name, severity, cat, first_seen, cves) VALUES (?, ?, 'TEST p', 3, ?, ?, ?)", h, plugin, cat, ago(seen).slice(0, 10), cves);
+    f(a, 98001, "high", 2); f(b, 98001, "high", 60); // CAT I, overdue from the earliest host
+    f(a, 98002, "low", 2, '["CVE-2099-0001"]'); // on KEV and past the KEV due date
+    f(c, 98003, "medium", 1, '["CVE-2099-0002"]'); // on KEV, not yet due
+    f(c, 98004, "medium", 5);
+    f(old, 98005, "high", 400); // superseded host: not counted
+    const s = scanSummary(sid), got = scanCounts()(sid);
+    assert.deepEqual(got, { hosts: s.hosts, stale: s.stale, cat1: s.cat1, overdue: s.overdue, kev: s.kev, kevOverdue: s.kevOverdue });
+    assert.deepEqual(got, { hosts: 3, stale: 2, cat1: 2, overdue: 2, kev: 2, kevOverdue: 1 });
+    assert.deepEqual(scanAttention()(sid), { overdue: 2, stale: 2 });
+    assert.deepEqual(scanCounts()(empty), { hosts: 0, stale: 0, cat1: 0, overdue: 0, kev: 0, kevOverdue: 0 });
+  } finally { run("DELETE FROM kev_catalog WHERE cve LIKE 'CVE-2099-%'"); }
+});

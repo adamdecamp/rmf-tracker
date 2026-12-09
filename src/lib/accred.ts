@@ -89,14 +89,24 @@ export function itemStates(systemId: number, program: string): Record<string, It
 /** Where a system stands in a program. */
 export function programStatus(systemId: number, programId: string, today = new Date().toISOString().slice(0, 10), f: Facts = facts(systemId)) {
   const p = programById(programId);
-  if (!p) return null;
+  return p ? statusIn(systemId, p, today, f) : null;
+}
+function statusIn(systemId: number, p: Program, today: string, f: Facts) {
   const states = itemStates(systemId, p.id);
   return { program: p, facts: f, applies: p.appliesTo(withEntered(f, states)), ...evaluate(p, f, states, today) };
 }
 
-export const allPrograms = (systemId: number, today = new Date().toISOString().slice(0, 10)) => { const f = facts(systemId); return activePrograms().map((p) => programStatus(systemId, p.id, today, f)!); };
+/**
+ * Where a system stands in each active program (facts gathered once, and not at all with no program on). Loops over
+ * systems pass `programs` (activePrograms(), read once) rather than reading the module settings for every system.
+ */
+export const allPrograms = (systemId: number, today = new Date().toISOString().slice(0, 10), programs: Program[] = activePrograms()) => {
+  if (!programs.length) return [];
+  const f = facts(systemId);
+  return programs.map((p) => statusIn(systemId, p, today, f));
+};
 /** The programs that apply to a system, with where it stands in each (facts gathered once). */
-export const systemPrograms = (systemId: number, today = new Date().toISOString().slice(0, 10)) => allPrograms(systemId, today).filter((x) => x.applies);
+export const systemPrograms = (systemId: number, today = new Date().toISOString().slice(0, 10), programs: Program[] = activePrograms()) => allPrograms(systemId, today, programs).filter((x) => x.applies);
 
 /** Record an item's values or attestation (editors of the system). Artifacts must be the system's own. */
 export function saveItem(u: User, systemId: number, programId: string, itemId: string, x: { values?: Values; attested?: boolean }) {
@@ -120,8 +130,8 @@ export function saveItem(u: User, systemId: number, programId: string, itemId: s
 export const ACCRED_LEAD_DAYS = 60;
 
 /** Reminders for the programs that apply to a system: steps whose due date has passed or is within the lead time. */
-export function accredReminders(systemId: number, system: string, today: string): Reminder[] {
-  return systemPrograms(systemId, today).flatMap((st) => deadlines(st, today, ACCRED_LEAD_DAYS).map((d): Reminder => ({
+export function accredReminders(systemId: number, system: string, today: string, programs: Program[] = activePrograms()): Reminder[] {
+  return systemPrograms(systemId, today, programs).flatMap((st) => deadlines(st, today, ACCRED_LEAD_DAYS).map((d): Reminder => ({
     system_id: systemId, system, kind: "Accreditation", urgency: d.overdue ? "Overdue" : "Due soon", due: d.due, roles: ["SO", "ISSM", "ISSO"],
     path: `/systems/${systemId}/accreditation/${st.program.id}#${d.stage.id}`,
     title: `${st.program.name}: ${d.item.title} ${d.overdue ? "was due" : "is due"} ${d.due}.`,
@@ -130,7 +140,8 @@ export function accredReminders(systemId: number, system: string, today: string)
 
 /** The given systems' applicable programs, for the organization-wide view and My work. */
 export function portfolioAccreditation(systems: { id: number; name: string; acronym: string | null }[], today = new Date().toISOString().slice(0, 10)) {
-  return systems.flatMap((s) => systemPrograms(s.id, today).map((st) => ({ system: s, st, deadlines: deadlines(st, today, ACCRED_LEAD_DAYS) })));
+  const programs = activePrograms();
+  return systems.flatMap((s) => systemPrograms(s.id, today, programs).map((st) => ({ system: s, st, deadlines: deadlines(st, today, ACCRED_LEAD_DAYS) })));
 }
 
 export type StepChange = { at: string; by: string; item: string; title: string; values: Values; attested?: boolean };

@@ -7,7 +7,7 @@ import { orgMetrics } from "./metrics";
 import { portfolioRows, flags } from "./portfolio";
 import { systemIdsUnder, unitPath } from "./orgs";
 import { enabledModules } from "./modules";
-import { allPrograms, standing } from "./accred";
+import { allPrograms, activePrograms, standing } from "./accred";
 import { systemStandings } from "./frameworks";
 import { directiveSummary, type Directive, type DirResponse } from "./directives-core";
 import { sealed, reportProblem, flattenIncludes, expectedProblem, expectedStatus, unexpectedReporters, targetsProblem, sealTargets, targetsFileProblem, signReport, signTargets, signingKeyInfo, signatureState, keyFingerprint, remarksProblem, dutyProblem, dutyStatus, type ReportingDuty, STATEMENT_MAX, REMARK_MAX, TARGETS_FORMAT, type PostureRemarks, type TargetsFile, type PostureTargets, type PostureMetric, type PostureReport, type PostureSystem, type PostureDirective, type DirectiveHead, type ExpectedReporter, type ExpectedInput, type Reported, PULL_ACTIONS, pullers, type PullRead, sealPassedOn, signPassedOn, type PassedOnFile } from "./posture-report-core";
@@ -70,11 +70,12 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
   const rows = portfolioRows(u).filter((r) => !r.disposed && (!under || under.has(r.id)) && (!o.fismaOnly || r.fisma !== false));
   const fl = new Map(rows.map((r) => [r.id, flags(r)]));
   const count = (lv: "red" | "amber") => rows.reduce((a, r) => a + fl.get(r.id)!.filter((f) => f.level === lv).length, 0);
+  const programs = activePrograms();
   const systems: PostureSystem[] | undefined = o.systems ? rows.map((r) => ({
     name: r.name, acronym: r.acronym, impact: r.impact, ...(r.baselineName ? { baseline: r.baselineName } : {}), authorization: r.atoStatus, ato_expires: r.atoExpiration,
     poam_open: r.poamOpen, poam_late: r.poamLate,
     attention_red: fl.get(r.id)!.filter((f) => f.level === "red").length, attention_amber: fl.get(r.id)!.filter((f) => f.level === "amber").length,
-    accreditation: allPrograms(r.id).filter((x) => x.applies).map((x) => ({ program: x.program.name, standing: standing(x).text })),
+    accreditation: allPrograms(r.id, undefined, programs).filter((x) => x.applies).map((x) => ({ program: x.program.name, standing: standing(x).text })),
     ...(r.controls ? { controls: { total: r.controls, implemented_pct: r.implPct, assessed_pct: r.assessPct, overdue: r.overdueAssessments } } : {}),
     ...(r.frameworks?.length ? { frameworks: (() => {
       const via = new Map(systemStandings(r.id).map((x) => [x.t.label, x.standing.via]));

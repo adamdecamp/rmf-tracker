@@ -145,26 +145,42 @@ const isStale = (scanEnd: string | null, now: number) => !scanEnd || (now - Date
 
 const CAT_BY_RANK: Cat[] = ["high", "medium", "low"];
 
+/** The scan counts the dashboard, portfolio, metrics and reminders read; each field as scanSummary gives it. */
+export type ScanCounts = { hosts: number; stale: number; cat1: number; overdue: number; kev: number; kevOverdue: number };
+const NO_SCANS: ScanCounts = { hosts: 0, stale: 0, cat1: 0, overdue: 0, kev: 0, kevOverdue: 0 };
+
 /**
- * Every system's plugins past their remediation date and hosts not scanned lately, as scanSummary counts them, without
- * reading each finding: SQLite groups the current findings by system and plugin (earliest first seen, worst category,
- * the IAVM and CVE lists), and each group's due date is worked out as groupByPlugin works it out. Cheap enough for the
- * dashboard.
+ * Every system's current hosts, hosts not scanned lately, CAT I instances, and plugins past their remediation date, on the
+ * KEV list, and both, as scanSummary counts them, without reading each finding: SQLite groups the current findings by
+ * system and plugin (earliest first seen, worst category, CAT I instances, the IAVM and CVE lists), and each group's due
+ * date and KEV matches are worked out as groupByPlugin works them out.
  */
-export function scanAttention() {
+export function scanCounts() {
   const { today, notices, kev, days } = dueContext(), now = Date.now();
   const list = (s: string | null) => (s ? s.split("|").flatMap((x) => JSON.parse(x) as string[]) : []);
-  const overdue = new Map<number, number>(), stale = new Map<number, number>();
-  for (const g of all<{ system_id: number; first_seen: string; catr: number; iavm: string | null; cves: string | null }>(
-    `SELECT h.system_id, MIN(f.first_seen) AS first_seen, MIN(CASE f.cat WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END) AS catr,
+  const by = new Map<number, ScanCounts>();
+  const of = (id: number) => { let c = by.get(id); if (!c) by.set(id, c = { ...NO_SCANS }); return c; };
+  for (const g of all<{ system_id: number; first_seen: string; catr: number; high: number; iavm: string | null; cves: string | null }>(
+    `SELECT h.system_id, MIN(f.first_seen) AS first_seen, MIN(CASE f.cat WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END) AS catr, SUM(f.cat = 'high') AS high,
        group_concat(CASE WHEN f.iavm NOT IN ('', '[]') THEN f.iavm END, '|') AS iavm, group_concat(CASE WHEN f.cves NOT IN ('', '[]') THEN f.cves END, '|') AS cves
      FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.superseded = 0 GROUP BY h.system_id, f.plugin_id`)) {
-    const iavm = [...new Set(list(g.iavm))], cves = [...new Set(list(g.cves))];
-    if (effectiveDue(g.first_seen, CAT_BY_RANK[g.catr], iavm, notices, cves, kev, days).due < today) overdue.set(g.system_id, (overdue.get(g.system_id) ?? 0) + 1);
+    const iavm = [...new Set(list(g.iavm))], cves = [...new Set(list(g.cves))], c = of(g.system_id);
+    const late = effectiveDue(g.first_seen, CAT_BY_RANK[g.catr], iavm, notices, cves, kev, days).due < today, onKev = kevMatches(cves, kev).length > 0;
+    c.cat1 += g.high;
+    if (late) c.overdue++;
+    if (onKev) { c.kev++; if (late) c.kevOverdue++; }
   }
-  for (const h of all<{ system_id: number; scan_end: string | null }>("SELECT system_id, scan_end FROM scan_hosts WHERE superseded = 0"))
-    if (isStale(h.scan_end, now)) stale.set(h.system_id, (stale.get(h.system_id) ?? 0) + 1);
-  return (systemId: number) => ({ overdue: overdue.get(systemId) ?? 0, stale: stale.get(systemId) ?? 0 });
+  for (const h of all<{ system_id: number; scan_end: string | null }>("SELECT system_id, scan_end FROM scan_hosts WHERE superseded = 0")) {
+    const c = of(h.system_id); c.hosts++;
+    if (isStale(h.scan_end, now)) c.stale++;
+  }
+  return (systemId: number): ScanCounts => by.get(systemId) ?? NO_SCANS;
+}
+
+/** Every system's plugins past their remediation date and hosts not scanned lately (scanCounts). Cheap enough for the dashboard. */
+export function scanAttention() {
+  const of = scanCounts();
+  return (systemId: number) => { const c = of(systemId); return { overdue: c.overdue, stale: c.stale }; };
 }
 
 /** A system's current hosts, vulnerability instances and plugin groups summed: what its Scans tab and the org page show. */
