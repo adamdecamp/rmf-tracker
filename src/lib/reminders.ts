@@ -49,7 +49,7 @@ import { directiveReminders, directiveReportReminder, closedAboveReminder, direc
 import { iaProducts, iaReminders } from "./niap";
 import { fedrampOpsInput } from "./fedramp-ver";
 import { fedrampReminders } from "./fedramp-ops-core";
-import { accredReminders } from "./accred";
+import { accredReminders, activePrograms } from "./accred";
 import { enabledModules, reminderOn, workflowOn } from "./modules";
 import { contingencySummaries } from "./contingency";
 import { supplierDue } from "./scrm";
@@ -119,6 +119,7 @@ export function gatherReminders(day = today()): Reminder[] {
   const policy = { atoLeadDays: cfg.atoLeadDays, poamLeadDays: cfg.poamLeadDays };
   const systems = all<System>("SELECT * FROM systems WHERE disposed_at IS NULL ORDER BY name");
   const out: Reminder[] = [];
+  const programs = activePrograms(); // read once rather than for every system
   const ptOn = enabledModules().has("pentest"); // skip the per-system reads when the module is off
   const cpOf = enabledModules().has("contingency") ? contingencySummaries(day) : null; // every system's, read once
   // A system with an active CP-4 recurring review already hears about the test from that review's own reminder.
@@ -221,7 +222,7 @@ export function gatherReminders(day = today()): Reminder[] {
     out.push(...iaReminders(s, iaProducts(s.id), day));
     const fo = fedrampOpsInput(s.id, s.name);
     if (fo) out.push(...fedrampReminders(fo, day));
-    out.push(...accredReminders(s.id, s.name, day));
+    out.push(...accredReminders(s.id, s.name, day, programs));
     const fw = fwReminderInput(s.id, s.name);
     if (fw) out.push(...fwReminders(fw, day));
     out.push(...agreementReminders(ic.list.filter((c) => c.status === "Active").map((c) => { const k = ic.check.get(c.id)!; return { system_id: s.id, system: s.name, name: c.name, state: k.state, due: k.due, expiration: c.expiration_date }; })));
