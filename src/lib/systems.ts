@@ -332,8 +332,9 @@ export type Workflow = { id: number; system_id: number; kind: string; stage: num
 
 export const activeWorkflow = (systemId: number, kind: string) =>
   get<Workflow>("SELECT * FROM workflows WHERE system_id = ? AND kind = ? AND status = 'In Review' ORDER BY id DESC LIMIT 1", systemId, kind);
-export const lastWorkflow = (systemId: number, kind: string) =>
-  get<Workflow>("SELECT * FROM workflows WHERE system_id = ? AND kind = ? ORDER BY id DESC LIMIT 1", systemId, kind);
+export const lastWorkflow = (systemId: number, kind: string) => perSystem(`lastWorkflow:${kind}`, systemId,
+  () => get<Workflow>("SELECT * FROM workflows WHERE system_id = ? AND kind = ? ORDER BY id DESC LIMIT 1", systemId, kind),
+  () => { const m = new Map<number, Workflow>(); for (const w of all<Workflow>("SELECT * FROM workflows WHERE kind = ? ORDER BY system_id, id DESC", kind)) if (!m.has(w.system_id)) m.set(w.system_id, w); return m; }, undefined);
 
 export function workflowEvents(id: number) {
   return all<{ stage: number; role: string; action: string; comment: string; at: string; display_name: string }>(

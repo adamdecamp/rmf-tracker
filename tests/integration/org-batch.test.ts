@@ -31,6 +31,8 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   const { conditionsFor } = await import("../../src/lib/ato-conditions.ts");
   const { sboms, suppliers, sbomVulns } = await import("../../src/lib/scrm.ts");
   const { poamAcceptPicture } = await import("../../src/lib/poam-accept.ts");
+  const { facts, itemStates } = await import("../../src/lib/accred.ts");
+  const { lastWorkflow } = await import("../../src/lib/systems.ts");
 
   const admin = user({ admin: true }), isso = user(), ao = user(), gone = user();
   const u1 = unit("TEST batch unit");
@@ -69,6 +71,17 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   run("INSERT INTO maintenance_records(system_id, performed_on, kind, mode) VALUES (?, '2026-01-01', 'Inspection', 'On site')", a);
   run("INSERT INTO pentests(system_id, title) VALUES (?, 'TEST pentest')", b);
   run("INSERT INTO suppliers(system_id, name) VALUES (?, 'TEST supplier')", a);
+  // Accreditation facts: an appointed AO, a non-tailorable control, an authorization, a ConMon report, an item and a workflow.
+  run("INSERT INTO role_appointments(system_id, user_id, role, signed_on) VALUES (?,?,?,?)", a, ao.id, "AO", "2026-01-02");
+  run("INSERT INTO role_appointments(system_id, user_id, role, signed_on, expires_on) VALUES (?,?,?,?,?)", b, gone.id, "SO", "2020-01-02", "2021-01-01");
+  run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES ('sc-28', 'rev5', 'sc', 'SC-28', 'TEST control', 'zz-ob-sc28')");
+  run("INSERT INTO system_controls(system_id, control_id) VALUES (?, 'sc-28')", a);
+  run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date) VALUES (?, 'ATO', 'Low', '2025-01-01')", a);
+  run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date) VALUES (?, 'DATO', 'High', '2026-01-01')", a);
+  run("INSERT INTO conmon_reports(system_id, month, posture, activity, summary, submitted_by, submitted_at) VALUES (?, '2026-11', '{}', '{}', '', ?, '2026-12-01')", a, admin.id);
+  run("INSERT INTO accred_items(system_id, program, item_id, vals, attested) VALUES (?, 'icd503', 'TEST', '{}', 1)", a);
+  run("INSERT INTO workflows(system_id, kind, stage, status, submitted_by) VALUES (?, 'ato', 0, 'Approved', ?)", a, admin.id);
+  run("INSERT INTO workflows(system_id, kind, stage, status, submitted_by) VALUES (?, 'ato', 0, 'In Review', ?)", a, admin.id);
   const sb = Number(run("INSERT INTO sbom_documents(system_id, filename, sha256, format) VALUES (?, 'test.json', 'sha-test-batch', 'CycloneDX')", b).lastInsertRowid);
   run("INSERT INTO sbom_vulns(sbom_id, vuln_id) VALUES (?, 'CVE-2026-0001')", sb);
   const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'test.nessus', 'sha-test-batch-scan', 1)", a).lastInsertRowid);
@@ -81,16 +94,20 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
     stats: postureStats(id), maint: maintenanceRecords(id), changes: changesFor(id), changePic: changePicture(id), risks: risksFor(id), facilities: facilities(id),
     stigs: checklists(id), stigsAll: checklists(id, true), comps: components(id), hosts: seenHosts(id), incidents: incidentsFor(id), ia: iaProducts(id), pentests: pentestsFor(id),
     conditions: conditionsFor(id), sboms: sboms(id), suppliers: suppliers(id), sbomVulns: sbomVulns(id), accept: poamAcceptPicture(id),
+    facts: facts(id), items: itemStates(id, "icd503"), workflow: lastWorkflow(id, "ato"),
   });
   for (const id of [a, b, c]) assert.deepEqual(orgBatch(() => look(id)), look(id), `system ${id}`);
   // And the data is really there, so the comparison means something.
   const x = look(a);
-  assert.ok(x.holders.length >= 3 && x.appts.length === 1 && x.links.length === 2 && x.crypto.length === 1 && x.directives.length === 1 && x.owners.controls.length === 1);
+  assert.ok(x.holders.length >= 3 && x.appts.length === 2 && x.links.length === 2 && x.crypto.length === 1 && x.directives.length === 1 && x.owners.controls.length === 1);
   assert.equal(look(b).disabled.length, 1);
   assert.ok(look(b).privacy && look(b).certs.length === 1);
   const y = look(b);
   assert.deepEqual([y.stats.total, y.stats.overdueAssessments, y.stats.implLate, y.stats.implNoDate, y.stats.poamOpen], [4, 1, 1, 1, 1]);
   assert.ok(x.comps.length === 2 && x.ia.length === 1 && x.risks.length === 1 && x.hosts.length === 1 && x.maint.length === 1 && y.sbomVulns.length === 1 && y.accept.expired.length === 1);
+  const fx = x.facts as unknown as { aoUsers: string[]; aoAppointed: string[]; nonTailorableMissing: string[]; lastAuthorization: { decision: string } | null; lastConmon: string | null };
+  assert.deepEqual([fx.aoUsers.length, fx.aoAppointed.length, fx.nonTailorableMissing, fx.lastAuthorization?.decision, fx.lastConmon, Object.keys(x.items), x.workflow?.status],
+    [1, 1, ["AC-6(1)", "SA-22"], "DATO", "2026-11", ["TEST"], "In Review"]);
   assert.deepEqual(orgBatch(() => risksFor(0)), risksFor(0)); // organization-level risks
   assert.equal(risksFor(0).length, 1);
 });
