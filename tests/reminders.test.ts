@@ -313,3 +313,12 @@ test("incident reminders: open incidents with the external report overdue or sti
     'Due soon 2026-12-08: The external report on incident "T2" (CAT 1) is due 2026-12-08 21:05 UTC (IR-6). [ISSM,ISSO] /systems/7/incidents/2',
   ]);
 });
+
+test("reminders added since the email order was set have their place: an overdue incident report comes right after authorization", () => {
+  const kinds = ["POA&M", "Supplier", "STIG", "Incident", "Contingency plan", "Authorization"] as const;
+  const items = kinds.map((kind) => ({ system_id: 1, system: "DMA", kind, urgency: "Overdue" as const, title: `${kind} item`, due: null, path: "/systems/1", roles: ["ISSM"] }));
+  const [d] = buildDigests(items, [{ user_id: 8, email: "issm@example.mil", name: "ISSM", system_id: 1, role: "ISSM" }]);
+  const m = renderDigest(d, { org: "Org", baseUrl: "", today: "2026-12-08" });
+  const at = (k: string) => m.text.indexOf(`${k} item`);
+  assert.deepEqual([...kinds].sort((a, b) => at(a) - at(b)), ["Authorization", "Incident", "STIG", "Supplier", "Contingency plan", "POA&M"]);
+});

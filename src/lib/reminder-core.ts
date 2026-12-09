@@ -256,7 +256,14 @@ const PER_SECTION = 25;
 
 /** Plain-text email for one digest. */
 /** The order of sections in a digest email. */
-export const KIND_ORDER: ReminderKind[] = ["Authorization", "Approval", "CMMC", "Security tools", "Directive", "Cryptography", "IA product", "Facility", "Personnel", "Appointment", "Review", "Penetration test", "Privacy", "Schedule", "Agreement", "Artifact", "Evidence", "Assessment", "POA&M", "Policy", "Posture"];
+export const KIND_ORDER = [
+  "Authorization", "Incident", "Accreditation", "FedRAMP", "Approval", "CMMC", "Security tools", "Vulnerability scan", "STIG", "PPSM", "Directive", "Cryptography", "CAC/PIV",
+  "IA product", "Supplier", "Facility", "Personnel", "Appointment", "Review", "Penetration test", "Contingency plan", "Privacy", "Schedule", "Agreement", "Artifact", "Evidence",
+  "Assessment", "POA&M", "Policy", "Posture",
+] as const satisfies readonly ReminderKind[];
+// Every kind has its place in the order: a kind added to ReminderKind but not here fails to compile.
+const kindsInOrder: [Exclude<ReminderKind, (typeof KIND_ORDER)[number]>] extends [never] ? true : never = true;
+void kindsInOrder;
 
 export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today: string; banner?: string }) {
   const overdue = d.items.filter((i) => i.urgency === "Overdue").length;
