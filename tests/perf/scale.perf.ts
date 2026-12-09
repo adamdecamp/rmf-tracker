@@ -61,6 +61,15 @@ const { search } = await import("../../src/lib/search.ts");
 const { recordSnapshot } = await import("../../src/lib/conmon.ts");
 const { moduleAttention } = await import("../../src/lib/attention.ts");
 const { enabledModules } = await import("../../src/lib/modules.ts");
+// What the app layout reads on every page: the waiting-on count and My work's attention count.
+const { closuresWaitingOn } = await import("../../src/lib/sod.ts");
+const { changesWaitingOn } = await import("../../src/lib/changes.ts");
+const { evidenceWaitingOn } = await import("../../src/lib/evidence.ts");
+const { mentionsFor } = await import("../../src/lib/comments.ts");
+const { accessWaitingOn } = await import("../../src/lib/access.ts");
+const { libraryWaitingOn } = await import("../../src/lib/lib-evidence.ts");
+const { assessmentsToReview } = await import("../../src/lib/profile-assess.ts");
+const { myWork } = await import("../../src/lib/assign.ts");
 
 for (const pass of [1, 2]) {
   console.log(`-- pass ${pass}`);
@@ -69,6 +78,11 @@ for (const pass of [1, 2]) {
   t("moduleAttention (dashboard)", () => moduleAttention(admin, enabledModules()));
   t("portfolioRows (portfolio page)", () => portfolioRows(admin));
   t("myQueue", () => myQueue(admin.id, true));
+  t("app layout (every page)", () => {
+    const ev = evidenceWaitingOn(admin), a = accessWaitingOn(admin), l = libraryWaitingOn(admin);
+    return myQueue(admin.id, true).length + closuresWaitingOn(admin).length + changesWaitingOn(admin).length + ev.toAnswer.length + ev.toReview.length + mentionsFor(admin).length
+      + a.asSupervisor.length + a.asApprover.length + l.mappings.length + l.evidence.length + assessmentsToReview(admin).length + myWork(admin).attention;
+  });
   t("directiveList", () => directiveList(admin));
   t("certsAcross", () => certsAcross(admin));
   t("facilitiesAcross", () => facilitiesAcross(admin));
