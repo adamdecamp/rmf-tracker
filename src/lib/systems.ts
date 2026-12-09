@@ -211,8 +211,9 @@ const statRows = (systemId: number) => all<StatRow>(
 
 export function systemStats(systemId: number) {
   const rows = statRows(systemId) as SysControlRow[];
-  const by = (f: (r: SysControlRow) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
-  const impl = by(effImpl), assess = by(effAssess);
+  // Implementation and assessment tallies in one pass (the portfolio and metrics pages run this for every system).
+  const impl: Record<string, number> = {}, assess: Record<string, number> = {};
+  for (const r of rows) { const i = effImpl(r), a = effAssess(r); impl[i] = (impl[i] ?? 0) + 1; assess[a] = (assess[a] ?? 0) + 1; }
   const done = (impl["Implemented"] ?? 0) + (impl["Alternative Implementation"] ?? 0) + (impl["Not Applicable"] ?? 0);
   const now = Date.now();
   // One pass over the controls for overdue, due within 30 days and the forecast (the Assess step's rule: whole days, UTC);
