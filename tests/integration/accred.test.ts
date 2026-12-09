@@ -72,6 +72,12 @@ test("accreditation reminders and CSV export from recorded steps", async () => {
   assert.equal(rs[0].kind, "Accreditation");
   assert.equal(rs[0].urgency, "Overdue");
   assert.match(rs[0].path, /accreditation\/txramp#provisional/);
+  // Loops pass the active programs read once: the same reminders, and none (with no facts gathered) when no program is on.
+  const { activePrograms, allPrograms } = await import("../../src/lib/accred.ts");
+  assert.deepEqual(accredReminders(sid, "TEST", "2026-12-01", activePrograms()), rs);
+  assert.deepEqual(allPrograms(sid, "2026-12-01", activePrograms()).map((x) => [x.program.id, x.applies]), allPrograms(sid, "2026-12-01").map((x) => [x.program.id, x.applies]));
+  assert.deepEqual(accredReminders(sid, "TEST", "2026-12-01", []), []);
+  assert.deepEqual(allPrograms(sid, "2026-12-01", []), []);
   const out = csvExport(getSystem(sid)!, "accreditation.csv")!;
   assert.match(out, /TX-RAMP certification \(Texas\)/);
   assert.ok(!/GovRAMP verification/.test(out), "only programs that apply");
