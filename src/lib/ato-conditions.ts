@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, hasRole, type User } from "./auth";
 import { splitConditions, type Condition } from "./ato-conditions-core";
 import { notifyUsers } from "./notify";
@@ -16,9 +17,9 @@ function tellOwner(u: User, systemId: number, ownerId: number | null, text: stri
 
 export type ConditionRow = Condition & { system_id: number; authorization_id: number | null; owner: string | null; closer: string | null; created_at: string; updated_at: string };
 
-export const conditionsFor = (systemId: number) => all<ConditionRow>(
+export const conditionsFor = (systemId: number) => systemRows<ConditionRow>("conditionsFor", systemId, "c.system_id", (where, by) =>
   `SELECT c.*, o.display_name AS owner, x.display_name AS closer FROM ato_conditions c LEFT JOIN users o ON o.id = c.owner_id LEFT JOIN users x ON x.id = c.closed_by
-   WHERE c.system_id = ? ORDER BY c.status <> 'Open', COALESCE(c.due_date, '9999'), c.id`, systemId);
+   WHERE ${where} ORDER BY ${by}c.status <> 'Open', COALESCE(c.due_date, '9999'), c.id`);
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ownerOk = (systemId: number, id: number | null) => !id || !!get("SELECT 1 FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND e.role <> 'VIEW' AND u.active = 1", systemId, id);

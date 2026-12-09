@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, getSetting, run, tx } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { parseHours, reportStatus, closeProblem, catName, incidentOrder, CATEGORIES, STAGES, IMPACTS, CLOSED_LOOKBACK_DAYS, type ReportStatus } from "./incident-core";
@@ -19,7 +20,7 @@ export type Incident = {
 export type Event = { id: number; at: string; kind: string; text: string; username: string | null };
 
 const SELECT = `SELECT i.*, cu.username AS creator, xu.username AS closer FROM incidents i LEFT JOIN users cu ON cu.id = i.created_by LEFT JOIN users xu ON xu.id = i.closed_by`;
-export const incidentsFor = (systemId: number) => all<Incident>(`${SELECT} WHERE i.system_id = ? ORDER BY i.stage = 'Closed', i.detected_at DESC`, systemId);
+export const incidentsFor = (systemId: number) => systemRows<Incident>("incidentsFor", systemId, "i.system_id", (where, by) => `${SELECT} WHERE ${where} ORDER BY ${by}i.stage = 'Closed', i.detected_at DESC`);
 export const incident = (systemId: number, id: number) => get<Incident>(`${SELECT} WHERE i.system_id = ? AND i.id = ?`, systemId, id) ?? null;
 export const incidentEvents = (id: number) => all<Event>("SELECT e.id, e.at, e.kind, e.text, u.username FROM incident_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.incident_id = ? ORDER BY e.id", id);
 export const statusOf = (i: Pick<Incident, "category" | "pii" | "detected_at" | "reported_at">, now = Date.now()): ReportStatus => reportStatus(i, reportHours(), now);
