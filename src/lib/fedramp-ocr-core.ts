@@ -3,6 +3,7 @@
 // JSON shaped by FedRAMP's draft schema fedramp-ongoing-certification-report-schema-2026-06-24.json ($schemaVersion 0.2.1).
 // Pure. What RAMP records elsewhere is drawn in (transformative and adaptive changes, planned changes, incidents, accepted
 // POA&M items); the rest is entered for each report.
+import { isDate } from "./accred-core.ts";
 
 export type OcrEntries = { dataChanges: string[]; recommendations: string[]; agencies: string[]; acceptedSummary: string; feedbackSummary: string };
 export type OcrChange = { id: number; title: string; type: string; plannedStart: string | null; implementedAt: string | null; status: string };
@@ -28,7 +29,7 @@ export function nextOcrPeriod(lastTo: string | null, today: string) {
 export const nextOcrDue = (lastTo: string | null) => (lastTo ? plusMonths(lastTo, 3) : null);
 
 export function ocrProblem(from: string, to: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return "Enter the period's dates.";
+  if (!isDate(from) || !isDate(to)) return "Enter the period's dates.";
   if (to < from) return "The period ends before it starts.";
   return null;
 }
