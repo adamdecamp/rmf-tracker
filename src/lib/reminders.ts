@@ -1,4 +1,5 @@
 import "server-only";
+import { orgBatch } from "./org-batch";
 import { assessRowsAll } from "./assess-progress";
 import { progressReminder, progressSummary, type AssessRow } from "./assess-progress-core";
 import { ownPoamRows, ownControlRows } from "./ownership";
@@ -115,6 +116,10 @@ function securityToolReminders(systems: { id: number; name: string }[], day: str
 
 /** Every reminder across systems that are not disposed. */
 export function gatherReminders(day = today()): Reminder[] {
+  return orgBatch(() => gatherAll(day)); // the per-system lookups read once for all systems (org-batch.ts)
+}
+
+function gatherAll(day: string): Reminder[] {
   const cfg = reminderSettings();
   const policy = { atoLeadDays: cfg.atoLeadDays, poamLeadDays: cfg.poamLeadDays };
   const systems = all<System>("SELECT * FROM systems WHERE disposed_at IS NULL ORDER BY name");

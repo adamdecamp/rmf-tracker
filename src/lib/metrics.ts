@@ -1,4 +1,5 @@
 import { enabledModules } from "./modules";
+import { orgBatch } from "./org-batch";
 import { ctlEvidenceGapCount } from "./ctl-evidence";
 import { ownerPicture } from "./ownership";
 import { findingCounts } from "./findings";
@@ -152,7 +153,7 @@ function facts(s: System, blf: ReturnType<typeof baselineFieldsFor>, tl: Timelin
 export function orgMetrics(u: User, unit: number | null, fismaOnly: boolean) {
   const under = unit ? systemIdsUnder(unit) : null;
   const blf = baselineFieldsFor(), tl = remediationTimelines(), scanOf = scanSummaries();
-  const xs = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => facts(s, blf, tl, scanOf)).filter((f) => !fismaOnly || f.fisma);
+  const xs = orgBatch(() => visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => facts(s, blf, tl, scanOf))).filter((f) => !fismaOnly || f.fisma);
   return forModules(metrics(xs), enabledModules());
 }
 

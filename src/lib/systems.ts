@@ -1,6 +1,7 @@
 import "server-only";
 import { forecastTally, dueDayMs } from "./assess-schedule-core";
 import { all, get, run, tx, getSetting, setSetting } from "./db";
+import { perSystem } from "./org-batch";
 import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
 import { audit } from "./auth";
@@ -42,7 +43,8 @@ export type System = {
   emass_system_id: number | null; org_unit_id: number | null;
 };
 
-export const getSystem = (id: number) => get<System>("SELECT * FROM systems WHERE id = ?", id);
+export const getSystem = (id: number) => perSystem("getSystem", id, () => get<System>("SELECT * FROM systems WHERE id = ?", id),
+  () => new Map(all<System>("SELECT * FROM systems").map((s) => [s.id, s])), undefined);
 
 export function overallImpact(s: Pick<System, "conf" | "integ" | "avail">) {
   return highWater(s.conf, s.integ, s.avail);

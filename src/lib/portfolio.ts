@@ -17,6 +17,7 @@ import { frequencyPlan } from "./agency-frequency";
 import { ztTargetReady } from "./zt";
 import { auditEvidence } from "./audit-status";
 import { daysUntil } from "./rmf";
+import { orgBatch } from "./org-batch";
 
 export function visibleSystems(u: User): System[] {
   const ids = visibleSystemIds(u);
@@ -124,6 +125,10 @@ export function baselineFieldsFor() {
 }
 
 function portfolioRowsAll(u: User): PortfolioRow[] {
+  return orgBatch(() => portfolioRowsBatched(u));
+}
+
+function portfolioRowsBatched(u: User): PortfolioRow[] {
   const blFields = baselineFieldsFor(), tl = remediationTimelines(), day = new Date().toISOString().slice(0, 10);
   // Scans, STIGs and inventory are read for every system at once: per system they repeat the same lookups (due dates, hosts seen).
   const scanOf = scanSummaries(), stigOf = stigSummaries(), invOf = inventorySummaries();
