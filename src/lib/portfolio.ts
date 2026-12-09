@@ -46,7 +46,7 @@ export function portfolio(u: User) {
 import { privacyPicture } from "./privacy";
 import { interconnectPicture } from "./interconnect";
 import { reviewSummary } from "./reviews";
-import { scanSummaries } from "./scan";
+import { scanCounts } from "./scan";
 import { stigSummaries } from "./stig";
 import { inventorySummaries } from "./inventory";
 import { rowForModules, type PortfolioRow } from "./portfolio-core";
@@ -126,7 +126,7 @@ export function baselineFieldsFor() {
 function portfolioRowsAll(u: User): PortfolioRow[] {
   const blFields = baselineFieldsFor(), tl = remediationTimelines(), day = new Date().toISOString().slice(0, 10);
   // Scans, STIGs and inventory are read for every system at once: per system they repeat the same lookups (due dates, hosts seen).
-  const scanOf = scanSummaries(), stigOf = stigSummaries(), invOf = inventorySummaries();
+  const scanOf = scanCounts(), stigOf = stigSummaries(), invOf = inventorySummaries();
   return visibleSystems(u).map((s) => {
     const st = systemStats(s.id), ic = interconnectPicture(s.id).summary, rv = reviewSummary(s.id), sc = scanOf(s.id), pv = privacyText(s.id);
     return {
