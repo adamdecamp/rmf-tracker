@@ -3,6 +3,7 @@ import { all, get, getSetting, run, setSetting } from "./db";
 import { audit, type User } from "./auth";
 import { notifyUsers } from "./notify";
 import { unzipEntries } from "./stig-core";
+import { decodeText } from "./text-decode-core";
 import { parseLines, markingProblem, findIndicators, findIndicatorsInText, embeddedProblem } from "./handling-core";
 export * from "./handling-core";
 
@@ -71,9 +72,9 @@ function expand(files: { name: string; data: Buffer }[]) {
   const out: { name: string; text: string }[] = [];
   for (const f of files) {
     if (/\.zip$/i.test(f.name)) {
-      try { for (const e of unzipEntries(f.data, /./)) out.push({ name: `${f.name}/${e.name}`, text: e.data.toString("utf8") }); }
+      try { for (const e of unzipEntries(f.data, /./)) out.push({ name: `${f.name}/${e.name}`, text: decodeText(e.data) }); }
       catch { out.push({ name: f.name, text: f.data.toString("latin1") }); }
-    } else out.push({ name: f.name, text: f.data.toString("utf8") });
+    } else out.push({ name: f.name, text: decodeText(f.data) });
   }
   return out;
 }
