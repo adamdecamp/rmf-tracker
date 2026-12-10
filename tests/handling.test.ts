@@ -26,6 +26,9 @@ test("spillage indicators match whole, case-sensitive terms and report positions
   assert.deepEqual(findIndicators("anything", []), []);
   assert.deepEqual(findIndicators("message: SECRET//NOFORN synthetic", ["SECRET//", "//NOFORN", "TOP SECRET"]), [1, 2], "a term ending or starting in a slash still matches next to letters");
   assert.deepEqual(findIndicators("a.b (c)", ["a.b (c)"]), [1], "terms are matched literally, not as patterns");
+  assert.deepEqual(findIndicators("banner: TOP\nSECRET", ["TOP SECRET"]), [1], "a term wrapped onto the next line");
+  assert.deepEqual(findIndicators("TOP  SECRET and TOP\u00a0SECRET", ["TOP SECRET"]), [1], "a double or non-breaking space");
+  assert.deepEqual(findIndicators("TOPSECRET", ["TOP SECRET"]), [], "the space still needs some white space");
 });
 
 const ckl = (marking: string | null, classification: string) => `<?xml version="1.0"?><CHECKLIST><ASSET><ROLE>None</ROLE>${marking == null ? "" : `<MARKING>${marking}</MARKING>`}<HOST_NAME>web01</HOST_NAME></ASSET>
