@@ -49,15 +49,17 @@ export function importChecklist(systemId: number, rev: Rev, name: string, data: 
       componentId = c?.id ?? Number(run("INSERT INTO components(system_id, name, kind, ip_or_fqdn, notes) VALUES (?,?,?,?,?)", systemId, host, cl.host.webOrDb ? "Software" : "Hardware", cl.host.fqdn || cl.host.ip, `Created from STIG checklist ${name}${cl.host.role ? `; role ${cl.host.role}` : ""}`).lastInsertRowid);
     }
     for (const s of cl.stigs) {
-      if (get("SELECT 1 AS x FROM stig_checklists WHERE system_id = ? AND sha256 = ? AND stig_id = ?", systemId, sha, s.stigId)) { results.push({ stig: s.title, host, open: 0, duplicate: true }); continue; }
+      // A checklist with no STIG ID is stored under its title: find earlier copies of it the same way.
+      const stigKey = s.stigId || s.title;
+      if (get("SELECT 1 AS x FROM stig_checklists WHERE system_id = ? AND sha256 = ? AND stig_id = ?", systemId, sha, stigKey)) { results.push({ stig: s.title, host, open: 0, duplicate: true }); continue; }
       const eff = (f: (typeof s.findings)[number]) => (f.severityOverride ? f.severityOverride.toLowerCase() : f.severity);
       const open = s.findings.filter((f) => f.status === "Open");
       const cnt = (st: string) => s.findings.filter((f) => f.status === st).length;
-      run("UPDATE stig_checklists SET superseded = 1 WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? AND superseded = 0", systemId, host, s.stigId);
+      run("UPDATE stig_checklists SET superseded = 1 WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? AND superseded = 0", systemId, host, stigKey);
       const id = Number(run(
         `INSERT INTO stig_checklists(system_id, component_id, host_name, host_ip, host_fqdn, host_role, stig_id, stig_title, stig_version, stig_release, format, filename, sha256,
            open_cat1, open_cat2, open_cat3, naf, na, not_reviewed, imported_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        systemId, componentId, host, cl.host.ip, cl.host.fqdn, cl.host.role, s.stigId || s.title, s.title, s.version, s.release, cl.format, name, sha,
+        systemId, componentId, host, cl.host.ip, cl.host.fqdn, cl.host.role, stigKey, s.title, s.version, s.release, cl.format, name, sha,
         open.filter((f) => eff(f) === "high").length, open.filter((f) => eff(f) === "medium").length, open.filter((f) => eff(f) === "low").length,
         cnt("NotAFinding"), cnt("Not_Applicable"), cnt("Not_Reviewed"), userId).lastInsertRowid);
       for (const f of s.findings) {
