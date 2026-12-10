@@ -59,6 +59,14 @@ export type ChecklistStig = { stigId: string; title: string; version: string; re
 export type Checklist = { format: "ckl" | "cklb"; host: { name: string; ip: string; fqdn: string; mac: string; role: string; techArea: string; webOrDb: boolean; webDbSite: string; webDbInstance: string }; stigs: ChecklistStig[] };
 
 const sev = (s: string): Finding["severity"] => { const v = s.toLowerCase(); return v === "high" || v === "cat i" ? "high" : v === "low" || v === "cat iii" ? "low" : "medium"; };
+/**
+ * A severity override as high, medium or low, or "" for none. Checklists from other tools write "High" or "CAT I"; stored
+ * as written, those sorted and exported as CAT II, since every reader compares the lowercase words.
+ */
+export function normOverride(s: string): Finding["severity"] | "" {
+  const v = s.trim().toLowerCase().replace(/\s+/g, " ");
+  return v === "high" || v === "cat i" ? "high" : v === "medium" || v === "cat ii" ? "medium" : v === "low" || v === "cat iii" ? "low" : "";
+}
 export function normStatus(s: string): FindingStatus {
   const v = s.toLowerCase().replace(/[\s_-]/g, "");
   if (v === "open") return "Open";
@@ -85,7 +93,7 @@ export function parseCkl(xml: string): Checklist {
       return {
         vulnId: a.Vuln_Num ?? "", ruleId: a.Rule_ID ?? "", ruleVer: a.Rule_Ver ?? "", groupTitle: a.Group_Title ?? "", ruleTitle: a.Rule_Title ?? "",
         severity: sev(a.Severity ?? "medium"), status: normStatus(tag(v, "STATUS")), findingDetails: tag(v, "FINDING_DETAILS"), comments: tag(v, "COMMENTS"),
-        severityOverride: tag(v, "SEVERITY_OVERRIDE"), severityJustification: tag(v, "SEVERITY_JUSTIFICATION"), ccis, fixText: a.Fix_Text ?? "",
+        severityOverride: normOverride(tag(v, "SEVERITY_OVERRIDE")), severityJustification: tag(v, "SEVERITY_JUSTIFICATION"), ccis, fixText: a.Fix_Text ?? "",
       } satisfies Finding;
     });
     return { stigId: info.stigid ?? "", title: info.title ?? info.stigid ?? "STIG", version: info.version ?? "", release: info.releaseinfo ?? "", findings };
@@ -113,7 +121,7 @@ export function parseCklb(json: string): Checklist {
       return {
         vulnId: str(r.group_id), ruleId: str(r.rule_id), ruleVer: str(r.rule_version), groupTitle: str(r.group_title), ruleTitle: str(r.rule_title),
         severity: sev(str(r.severity)), status: normStatus(str(r.status)), findingDetails: str(r.finding_details), comments: str(r.comments),
-        severityOverride: str(ov.severity), severityJustification: str(ov.reason), ccis: Array.isArray(r.ccis) ? r.ccis.map(str).filter((x: string) => /^CCI-\d+$/.test(x)) : [], fixText: str(r.fix_text),
+        severityOverride: normOverride(str(ov.severity)), severityJustification: str(ov.reason), ccis: Array.isArray(r.ccis) ? r.ccis.map(str).filter((x: string) => /^CCI-\d+$/.test(x)) : [], fixText: str(r.fix_text),
       };
     }),
   }));
@@ -133,6 +141,21 @@ export function unzipChecklists(zip: Buffer): { name: string; data: Buffer }[] {
   const out = unzipEntries(zip, /\.cklb?$/i);
   if (!out.length) throw new Error("The ZIP contains no .ckl or .cklb files.");
   return out;
+}
+
+/**
+ * One entry's content, which must be exactly the size the central directory records: the limits above are checked on
+ * that size, so an entry that says it is small can't expand to more (a ZIP bomb with understated sizes).
+ */
+export function inflateEntry(name: string, method: number, raw: Buffer, usize: number): Buffer {
+  let data: Buffer;
+  if (method === 0) data = Buffer.from(raw);
+  else if (method === 8) {
+    try { data = zlib.inflateRawSync(raw, { maxOutputLength: Math.max(1, usize) }); }
+    catch (e) { throw new Error(e instanceof RangeError ? `${name} expands beyond its recorded size.` : `${name} is corrupt in the ZIP.`); }
+  } else throw new Error(`${name} uses an unsupported ZIP compression method.`);
+  if (data.length !== usize) throw new Error(`${name} doesn't match its recorded size in the ZIP.`);
+  return data;
 }
 
 /** Entries of a ZIP whose names match `want` (stored or deflated), with size, ratio and count limits. */
@@ -158,8 +181,7 @@ export function unzipEntries(zip: Buffer, want: RegExp, max = MAX): { name: stri
     if (total > 4 * max) throw new Error(`The ZIP expands beyond the ${Math.round((4 * max) / 1048576)} MB safety limit.`);
     const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
     const raw = zip.subarray(start, start + csize);
-    const data = method === 0 ? Buffer.from(raw) : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: max }) : (() => { throw new Error(`${name} uses an unsupported ZIP compression method.`); })();
-    out.push({ name: name.split("/").pop()!, data });
+    out.push({ name: name.split("/").pop()!, data: inflateEntry(name, method, raw, usize) });
   }
   return out;
 }

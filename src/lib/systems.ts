@@ -1,6 +1,7 @@
 import "server-only";
 import { forecastTally, dueDayMs } from "./assess-schedule-core";
 import { all, get, run, tx, getSetting, setSetting } from "./db";
+import { perSystem } from "./org-batch";
 import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
 import { audit } from "./auth";
@@ -42,7 +43,8 @@ export type System = {
   emass_system_id: number | null; org_unit_id: number | null;
 };
 
-export const getSystem = (id: number) => get<System>("SELECT * FROM systems WHERE id = ?", id);
+export const getSystem = (id: number) => perSystem("getSystem", id, () => get<System>("SELECT * FROM systems WHERE id = ?", id),
+  () => new Map(all<System>("SELECT * FROM systems").map((s) => [s.id, s])), undefined);
 
 export function overallImpact(s: Pick<System, "conf" | "integ" | "avail">) {
   return highWater(s.conf, s.integ, s.avail);
@@ -209,8 +211,9 @@ const statRows = (systemId: number) => all<StatRow>(
 
 export function systemStats(systemId: number) {
   const rows = statRows(systemId) as SysControlRow[];
-  const by = (f: (r: SysControlRow) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
-  const impl = by(effImpl), assess = by(effAssess);
+  // Implementation and assessment tallies in one pass (the portfolio and metrics pages run this for every system).
+  const impl: Record<string, number> = {}, assess: Record<string, number> = {};
+  for (const r of rows) { const i = effImpl(r), a = effAssess(r); impl[i] = (impl[i] ?? 0) + 1; assess[a] = (assess[a] ?? 0) + 1; }
   const done = (impl["Implemented"] ?? 0) + (impl["Alternative Implementation"] ?? 0) + (impl["Not Applicable"] ?? 0);
   const now = Date.now();
   // One pass over the controls for overdue, due within 30 days and the forecast (the Assess step's rule: whole days, UTC);
@@ -274,17 +277,24 @@ export function dashboardStats(): (systemId: number) => DashStats {
  * (an inherited control takes the provider's statuses when it has them; due is the last assessment's day plus the
  * frequency, UTC; a blank date counts as none), without the forecast. The ConMon page runs it for every system. */
 export function postureStats(systemId: number) {
-  const r = get<{ total: number; satna: number; overdue: number | null; impl_late: number | null; impl_no_date: number | null }>(
-    `SELECT COUNT(*) AS total,
+  // Today is bound once rather than date('now') for every control; the due day is julian-day arithmetic, which SQLite
+  // does without formatting a date string per control (the ConMon page runs this for every system).
+  const today = new Date().toISOString().slice(0, 10), jd = Date.parse(today) / 86_400_000 + 2440587.5;
+  type R = { total: number; satna: number; overdue: number | null; impl_late: number | null; impl_no_date: number | null };
+  const sql = (where: string, group: string) => `SELECT ${group ? "sc.system_id, " : ""}COUNT(*) AS total,
        SUM(CASE WHEN sc.control_type = 'Common' AND COALESCE(p.assess_status, '') <> '' THEN p.assess_status ELSE sc.assess_status END IN ('Satisfied','Not Applicable')) AS satna,
-       SUM(COALESCE(sc.last_assessed, '') <> '' AND date(substr(sc.last_assessed, 1, 10), printf('%+d days', sc.assess_frequency_days)) < date('now')) AS overdue,
-       SUM(sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND COALESCE(sc.planned_date, '') <> '' AND substr(sc.planned_date, 1, 10) < date('now')) AS impl_late,
+       SUM(julianday(substr(sc.last_assessed, 1, 10)) + sc.assess_frequency_days < ?) AS overdue,
+       SUM(sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND COALESCE(sc.planned_date, '') <> '' AND substr(sc.planned_date, 1, 10) < ?) AS impl_late,
        SUM(sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND COALESCE(sc.planned_date, '') = '') AS impl_no_date
      FROM system_controls sc LEFT JOIN system_controls p ON sc.control_type = 'Common' AND p.system_id = sc.inherited_from AND p.control_id = sc.control_id
-     WHERE sc.system_id = ? AND sc.included = 1`, systemId)!;
-  const poam = get<{ open: number | null; late: number | null; high: number | null }>(
-    `SELECT SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < date('now')) AS late,
-       SUM(status IN ('Open','Ongoing') AND severity IN ('High','Very High')) AS high FROM poam_items WHERE system_id = ?`, systemId)!;
+     WHERE ${where}sc.included = 1 ${group}`;
+  const r = perSystem("postureStats", systemId, () => get<R>(sql("sc.system_id = ? AND ", ""), jd, today, systemId)!,
+    () => new Map(all<R & { system_id: number }>(sql("", "GROUP BY sc.system_id"), jd, today).map((x) => [x.system_id, x])), { total: 0, satna: 0, overdue: null, impl_late: null, impl_no_date: null });
+  const poamSql = (where: string, group: string) => `SELECT ${group ? "system_id, " : ""}SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < ?) AS late,
+       SUM(status IN ('Open','Ongoing') AND severity IN ('High','Very High')) AS high FROM poam_items ${where} ${group}`;
+  type P = { open: number | null; late: number | null; high: number | null };
+  const poam = perSystem("postureStats.poam", systemId, () => get<P>(poamSql("WHERE system_id = ?", ""), today, systemId)!,
+    () => new Map(all<P & { system_id: number }>(poamSql("", "GROUP BY system_id"), today).map((x) => [x.system_id, x])), { open: null, late: null, high: null });
   return {
     total: r.total, assessPct: r.total ? Math.round(((r.satna ?? 0) / r.total) * 100) : 0, overdueAssessments: r.overdue ?? 0,
     implLate: r.impl_late ?? 0, implNoDate: r.impl_no_date ?? 0, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,
@@ -323,8 +333,9 @@ export type Workflow = { id: number; system_id: number; kind: string; stage: num
 
 export const activeWorkflow = (systemId: number, kind: string) =>
   get<Workflow>("SELECT * FROM workflows WHERE system_id = ? AND kind = ? AND status = 'In Review' ORDER BY id DESC LIMIT 1", systemId, kind);
-export const lastWorkflow = (systemId: number, kind: string) =>
-  get<Workflow>("SELECT * FROM workflows WHERE system_id = ? AND kind = ? ORDER BY id DESC LIMIT 1", systemId, kind);
+export const lastWorkflow = (systemId: number, kind: string) => perSystem(`lastWorkflow:${kind}`, systemId,
+  () => get<Workflow>("SELECT * FROM workflows WHERE system_id = ? AND kind = ? ORDER BY id DESC LIMIT 1", systemId, kind),
+  () => { const m = new Map<number, Workflow>(); for (const w of all<Workflow>("SELECT * FROM workflows WHERE kind = ? ORDER BY system_id, id DESC", kind)) if (!m.has(w.system_id)) m.set(w.system_id, w); return m; }, undefined);
 
 export function workflowEvents(id: number) {
   return all<{ stage: number; role: string; action: string; comment: string; at: string; display_name: string }>(
