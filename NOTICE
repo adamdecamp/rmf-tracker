@@ -42,6 +42,13 @@ protection in the United States (17 U.S.C. 105).
     to RAMP's profile import format (families as headings, numbered policy
     statements as requirements, line-end hyphenation joined).
 
+  data/profiles/nist-sp800-146.csv
+    NIST Special Publication 800-146, Cloud Computing Synopsis and
+    Recommendations (May 2012), a U.S. Government work published by NIST,
+    converted to RAMP's profile import format (the recommendation sections
+    as headings, each bulleted recommendation as a requirement, text
+    unchanged).
+
   data/dhs/dhs-4300a-attachment-cc.json
     DHS 4300A Attachment CC, NIST 800-53r5 Control Baselines and ODPs
     (spreadsheet), a work of the U.S. Department of Homeland Security

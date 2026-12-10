@@ -43,6 +43,21 @@
       "source": "DHS Policy Directive 4300A Version 13.3 (February 13, 2023), PDF from dhs.gov downloaded 2026-12-04, SHA-256 94f63f2beb756c76db2bb0ec239d4c4fb74f95cc3abe87f1bdc562c235e4a1e9; converted by scripts/convert-dhs-4300a.mjs. Statements are ID'd in order within each 800-53 family, not by 800-53 control.",
       "license_note": "A work of the U.S. Department of Homeland Security, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published by DHS on dhs.gov. Converted to RAMP's import format (layout only).",
       "caveat": "DHS's file name calls it a working file; the document reads Version 13.3, signed by the DHS CISO. Check for a later version."
+    },
+    {
+      "file": "nist-sp800-146.csv",
+      "sha256": "452b51ac102b4ea311c860afc56154b7ca92de54b1243849fec1e75e2ce4eb9c",
+      "family": "nist-sp800-146",
+      "title": "NIST SP 800-146: Cloud Computing Synopsis and Recommendations",
+      "publisher": "NIST",
+      "edition": "May 2012",
+      "kind": "Guidance",
+      "content": "Openly licensed",
+      "effective_from": "2012-05-29",
+      "requirements": 54,
+      "source": "NIST SP 800-146 (May 2012), PDF from nvlpubs.nist.gov downloaded 2026-12-10, SHA-256 03dd14aafeb121566b5c79167824327e8e3b1ed1cb5bd68989370ca8f23cf55c; converted by scripts/convert-nist-sp800-146.mjs. The recommendation sections only, ID'd in order (NIST bullets them unnumbered).",
+      "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; recommendation text unchanged).",
+      "caveat": "Guidance from 2012, not a control baseline: FISMA, FIPS 199/200 and SP 800-53 still apply to cloud systems."
     }
   ],
   "references": [
