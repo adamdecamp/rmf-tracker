@@ -16,6 +16,8 @@ test("the boundary: not enforced without a list; unmarked and unlisted markings 
   assert.match(markingProblem("", allowed, "The connector")!, /^The connector has no handling marking\. This instance only holds data marked: UNCLASSIFIED; CUI\.$/);
   assert.match(markingProblem("SECRET//NOFORN", allowed)!, /"SECRET\/\/NOFORN", which is not on this instance's authorized list/);
   assert.match(markingProblem("CUI//SP-PRVCY", allowed)!, /not on this instance's authorized list/, "a more specific marking must be listed itself");
+  assert.equal(markingProblem("CUI//REL TO USA,AUS", ["CUI // REL TO USA, AUS"]), null, "spacing after a comma doesn't matter");
+  assert.equal(normMarking("rel to usa ,  aus"), "REL TO USA, AUS");
 });
 
 test("spillage indicators match whole, case-sensitive terms and report positions, not words", () => {
