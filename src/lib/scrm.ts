@@ -38,14 +38,22 @@ export function importSbom(u: User, systemId: number, filename: string, data: Bu
   const q = sbomQuality(s);
   const res = tx(() => {
     const replaced = s.serial ? all<{ id: number }>("SELECT id FROM sbom_documents WHERE system_id = ? AND serial = ?", systemId, s.serial).map((r) => r.id) : [];
+    // A new version of the same SBOM keeps the POA&M items opened for its vulnerabilities: otherwise the link is lost
+    // and the same vulnerability offers a second item. A vulnerability is the same one by its ID.
+    const tracked = new Map(replaced.length ? all<{ vuln_id: string; poam_id: number }>(`SELECT vuln_id, poam_id FROM sbom_vulns WHERE poam_id IS NOT NULL AND sbom_id IN (${replaced.map(() => "?").join(",")}) ORDER BY id`, ...replaced).map((r) => [r.vuln_id, r.poam_id]) : []);
     for (const id of replaced) run("DELETE FROM sbom_documents WHERE id = ?", id);
     const id = Number(run("INSERT INTO sbom_documents(system_id, component_id, filename, sha256, format, spec_version, serial, created, authors, subject, packages, quality, imported_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
       systemId, componentId, filename.slice(0, 200), sha, s.format, s.specVersion, s.serial, s.created, s.authors.slice(0, 500), s.subject.slice(0, 300), s.packages.length, JSON.stringify(q), u.id).lastInsertRowid);
     for (const p of s.packages) run("INSERT INTO sbom_packages(sbom_id, ref, name, version, supplier, purl, cpe, licenses, hash) VALUES (?,?,?,?,?,?,?,?,?)", id, p.ref.slice(0, 500), p.name.slice(0, 300), p.version.slice(0, 100), p.supplier.slice(0, 300), p.purl.slice(0, 500), p.cpe.slice(0, 300), p.licenses.slice(0, 300), p.hash.slice(0, 200));
-    for (const v of s.vulns) run("INSERT INTO sbom_vulns(sbom_id, vuln_id, source, severity, state, affects, detail) VALUES (?,?,?,?,?,?,?)", id, v.id.slice(0, 100), v.source.slice(0, 100), v.severity, v.state, JSON.stringify(v.affects.slice(0, 200)), v.detail.slice(0, 2000));
-    return { id, replaced: replaced.length };
+    let kept = 0;
+    for (const v of s.vulns) {
+      const vid = v.id.slice(0, 100), poam = tracked.get(vid) ?? null;
+      if (poam) { tracked.delete(vid); kept++; }
+      run("INSERT INTO sbom_vulns(sbom_id, vuln_id, source, severity, state, affects, detail, poam_id) VALUES (?,?,?,?,?,?,?,?)", id, vid, v.source.slice(0, 100), v.severity, v.state, JSON.stringify(v.affects.slice(0, 200)), v.detail.slice(0, 2000), poam);
+    }
+    return { id, replaced: replaced.length, keptPoams: kept };
   });
-  audit(u, "Imported SBOM", { system: systemId, entity: "sbom", id: res.id, details: { file: filename, sha256: sha, format: `${s.format} ${s.specVersion}`, packages: s.packages.length, vulns: s.vulns.length, replaced: res.replaced, meets_minimum: q.meetsMinimum } });
+  audit(u, "Imported SBOM", { system: systemId, entity: "sbom", id: res.id, details: { file: filename, sha256: sha, format: `${s.format} ${s.specVersion}`, packages: s.packages.length, vulns: s.vulns.length, replaced: res.replaced, poams_kept: res.keptPoams || undefined, meets_minimum: q.meetsMinimum } });
   return { ...res, sbom: s, quality: q };
 }
 
