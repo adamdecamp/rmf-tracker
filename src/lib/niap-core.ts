@@ -2,6 +2,7 @@
 // products used on national security systems to those evaluated against a NIAP-approved protection profile, and DoDI
 // 8500.01 applies the same policy to DoD systems. Where no protection profile exists for a product's technology, a
 // product that relies on cryptography must use FIPS-validated or NSA-approved cryptography (SA-4(7)(b)). Pure.
+import { componentByName, unlinkedNote } from "./component-match-core.ts";
 import type { Reminder } from "./reminder-core.ts";
 
 export const IA_ROLES = ["IA product", "IA-enabled product"] as const;
@@ -100,13 +101,14 @@ export function iaFromRows(rows: string[][], components: { id: number; name: str
   if (c.comp < 0) return { items: [], errors: ['Need a "Component" column naming the inventory component.'], present: [] };
   // The fields the file has a column for: an update leaves the others as they are.
   const present = ([["role", c.role], ["technology", c.tech], ["niap", c.niap], ["pcl_id", c.pcl], ["pp", c.pp], ["maintenance_date", c.maint], ["waiver", c.waiver], ["waiver_expires", c.wexp], ["notes", c.notes]] as const).filter(([, i]) => i >= 0).map(([k]) => k as keyof IaProduct);
-  const byName = new Map(components.map((x) => [x.name.trim().toLowerCase(), x.id]));
+  const byName = componentByName(components);
   const items: IaProduct[] = [], errors: string[] = [], seen = new Set<number>();
   body.forEach((r, i) => {
     const g = (k: number, max = 300) => (k < 0 ? "" : (r[k] ?? "").trim().slice(0, max));
     const row = i + 2, name = g(c.comp);
     if (!name) return;
-    const id = byName.get(name.toLowerCase());
+    const { id, count } = byName(name);
+    if (count > 1) { errors.push(`Row ${row}: ${count} inventory components are named "${name}"; give them distinct names first.`); return; }
     if (!id) { errors.push(`Row ${row}: "${name}" is not in the inventory.`); return; }
     if (seen.has(id)) { errors.push(`Row ${row}: "${name}" is listed twice.`); return; }
     let maintenance_date: string | null = null, waiver_expires: string | null = null;

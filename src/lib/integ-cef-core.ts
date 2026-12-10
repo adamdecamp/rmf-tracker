@@ -50,7 +50,8 @@ export function cefExtension(s: string): Record<string, string> {
   }
   marks.forEach((k, i) => {
     const raw = s.slice(k.end, i + 1 < marks.length ? marks[i + 1].start : s.length).replace(/\s+$/, "");
-    out[k.key] = raw.replace(/\\n/g, "\n").replace(/\\r/g, "\r").replace(/\\=/g, "=").replace(/\\\\/g, "\\");
+    // One pass: an escaped backslash before "n" (C:\\\\notepad.exe) is a backslash and the letter n, not a line break.
+    out[k.key] = raw.replace(/\\([\\=nr])/g, (_, c: string) => (c === "n" ? "\n" : c === "r" ? "\r" : c));
   });
   return out;
 }

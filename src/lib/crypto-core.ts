@@ -5,6 +5,7 @@
 // protect CUI); FIPS 140-2 and 140-3 and the NIST Cryptographic Module Validation Program (CMVP), whose Historical list is
 // not for new procurements; SP 800-131A (algorithm and key-length transitions); SP 800-52 (TLS 1.2 or later); FIPS 203, 204
 // and 205 (ML-KEM, ML-DSA, SLH-DSA); NSM-10 and OMB M-23-02 (inventories of quantum-vulnerable cryptography).
+import { componentByName, unlinkedNote } from "./component-match-core.ts";
 import type { Reminder } from "./reminder-core.ts";
 
 export const USES = ["Data in transit", "Data at rest", "Remote access", "Digital signatures", "Authentication", "Key establishment and management", "Hashing and integrity", "Other"] as const;
@@ -234,7 +235,7 @@ export function cryptoFromRows(rows: string[][], components: { id: number; name:
     notes: col(/^notes?$/, /comment/),
   };
   if (c.name < 0) return { items: [], errors: ['Need a "Name" column in the first row (where the cryptography is used).'], notes: [] };
-  const byName = new Map(components.map((x) => [x.name.trim().toLowerCase(), x.id]));
+  const byName = componentByName(components);
   const items: CryptoDraft[] = [], errors: string[] = [], notes: string[] = [];
   body.forEach((r, i) => {
     const g = (k: number, max = 300) => (k < 0 ? "" : (r[k] ?? "").trim().slice(0, max));
@@ -245,8 +246,9 @@ export function cryptoFromRows(rows: string[][], components: { id: number; name:
     const validation = pickOne(VALIDATIONS, g(c.validation)) ?? (/140-3/.test(g(c.validation)) ? "FIPS 140-3" : /140-2/.test(g(c.validation)) ? "FIPS 140-2" : /nsa/i.test(g(c.validation)) ? "NSA-approved" : /^not\b|^no$/i.test(g(c.validation)) ? "Not validated" : "Unknown");
     const fips = isValidated(validation);
     const compName = g(c.component);
-    const component_id = compName ? byName.get(compName.toLowerCase()) ?? null : null;
-    if (compName && component_id === null) notes.push(`Row ${row}: component "${compName}" is not in the inventory; left unlinked.`);
+    const match = byName(compName), component_id = match.id;
+    const unlinked = unlinkedNote(row, compName, match.count);
+    if (unlinked) notes.push(unlinked);
     items.push({
       component_id, name, use: pickOne(USES, g(c.use)) ?? "Other", protects_cui: yes(g(c.cui)) ? 1 : 0, algorithms: g(c.algorithms, 1000), module: g(c.module), vendor: g(c.vendor, 200),
       validation, cmvp_cert: fips ? g(c.cert, 100) : "", cert_status: fips ? pickOne(CERT_STATUSES, g(c.certStatus)) ?? "" : "", sunset_date: fips ? date(c.sunset, "Validation sunset") : null,

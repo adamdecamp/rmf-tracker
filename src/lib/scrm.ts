@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { all, get, getSetting, run, tx } from "./db";
+import { systemRows, perSystem, bySystemId } from "./org-batch";
 import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { withRev } from "./rev";
@@ -18,10 +19,14 @@ export type SbomPkg = { id: number; sbom_id: number; ref: string; name: string; 
 export type SbomVuln = { id: number; sbom_id: number; vuln_id: string; source: string; severity: string; state: string; affects: string; detail: string; poam_id: number | null; subject: string };
 export type Supplier = { id: number; name: string; products: string; country: string; criticality: string; last_assessed: string | null; result: string; attestation_artifact_id: number | null; attestation: string | null; notes: string };
 
-export const sboms = (systemId: number) => all<SbomDoc>("SELECT d.*, c.name AS component, u.username AS importer FROM sbom_documents d LEFT JOIN components c ON c.id = d.component_id LEFT JOIN users u ON u.id = d.imported_by WHERE d.system_id = ? ORDER BY d.imported_at DESC", systemId);
+const sbomSql = (where: string, by: string) => `SELECT d.*, c.name AS component, u.username AS importer FROM sbom_documents d LEFT JOIN components c ON c.id = d.component_id LEFT JOIN users u ON u.id = d.imported_by ${where} ORDER BY ${by}d.imported_at DESC`;
+export const sboms = (systemId: number) => perSystem("sboms", systemId, () => all<SbomDoc>(sbomSql("WHERE d.system_id = ?", ""), systemId),
+  () => bySystemId(all<SbomDoc & { system_id: number }>(sbomSql("", "d.system_id, "))), []);
 export const sbomPackages = (sbomId: number) => all<SbomPkg>("SELECT * FROM sbom_packages WHERE sbom_id = ? ORDER BY name", sbomId);
-export const sbomVulns = (systemId: number) => all<SbomVuln>("SELECT v.*, d.subject FROM sbom_vulns v JOIN sbom_documents d ON d.id = v.sbom_id WHERE d.system_id = ? ORDER BY CASE v.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, v.vuln_id", systemId);
-export const suppliers = (systemId: number) => all<Supplier>("SELECT s.*, a.title AS attestation FROM suppliers s LEFT JOIN artifacts a ON a.id = s.attestation_artifact_id WHERE s.system_id = ? ORDER BY CASE s.criticality WHEN 'High' THEN 0 WHEN 'Moderate' THEN 1 ELSE 2 END, s.name", systemId);
+export const sbomVulns = (systemId: number) => systemRows<SbomVuln>("sbomVulns", systemId, "d.system_id", (where, by) => `SELECT v.*, d.subject${by ? ", d.system_id" : ""} FROM sbom_vulns v JOIN sbom_documents d ON d.id = v.sbom_id WHERE ${where} ORDER BY ${by}CASE v.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, v.vuln_id`, true);
+const supplierSql = (where: string, by: string) => `SELECT s.*, a.title AS attestation FROM suppliers s LEFT JOIN artifacts a ON a.id = s.attestation_artifact_id ${where} ORDER BY ${by}CASE s.criticality WHEN 'High' THEN 0 WHEN 'Moderate' THEN 1 ELSE 2 END, s.name`;
+export const suppliers = (systemId: number) => perSystem("suppliers", systemId, () => all<Supplier>(supplierSql("WHERE s.system_id = ?", ""), systemId),
+  () => bySystemId(all<Supplier & { system_id: number }>(supplierSql("", "s.system_id, "))), []);
 
 export function supplierDue(s: Pick<Supplier, "criticality" | "last_assessed">) {
   return s.last_assessed ? addMonths(s.last_assessed, REASSESS_MONTHS[s.criticality] ?? 24) : null;

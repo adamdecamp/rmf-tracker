@@ -1,12 +1,25 @@
 // Spreadsheet uploads: CSV, TSV or .xlsx, returned as rows starting at the header row. Pure.
 import { readXlsx } from "./xlsx-read-core.ts";
 
-/** CSV or TSV (detected from the first line), with quoted cells, embedded newlines and a BOM. Blank rows are dropped. */
+/**
+ * Tab or comma: whichever more of the first 30 non-blank lines use more of (quoted text aside). A title or banner line
+ * above the table has neither, so it no longer decides; one line used to, and a TSV under a title row read as one column.
+ */
+export function sniffDelimiter(text: string): "\t" | "," {
+  let tabs = 0, commas = 0;
+  for (const line of text.split(/\r?\n/).filter((l) => l.trim()).slice(0, 30)) {
+    const bare = line.replace(/"[^"]*"/g, "");
+    const t = bare.split("\t").length - 1, c = bare.split(",").length - 1;
+    if (t > c) tabs++; else if (c > t) commas++;
+  }
+  return tabs > commas ? "\t" : ",";
+}
+
+/** CSV or TSV (detected from the first lines), with quoted cells, embedded newlines and a BOM. Blank rows are dropped. */
 export function parseCsv(text: string): string[][] {
   text = text.replace(/^﻿/, "");
   const out: string[][] = []; let row: string[] = [], cell = "", q = false;
-  const first = text.split("\n")[0];
-  const delim = (first.match(/\t/g)?.length ?? 0) > (first.match(/,/g)?.length ?? 0) ? "\t" : ",";
+  const delim = sniffDelimiter(text);
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }

@@ -3,6 +3,7 @@ import { all, get, getSetting, run, setSetting } from "./db";
 import { audit, type User } from "./auth";
 import { notifyUsers } from "./notify";
 import { unzipEntries } from "./stig-core";
+import { decodeText } from "./text-decode-core";
 import { parseLines, markingProblem, findIndicators, findIndicatorsInText, embeddedProblem } from "./handling-core";
 export * from "./handling-core";
 
@@ -66,14 +67,17 @@ export function assertEntryMarking(u: User, src: Source, marking: string, what: 
   spill(u, src, what, p.replace(/\.$/, ""));
 }
 
-/** Expand ZIP archives so their contents are screened, not their compressed bytes. */
+/**
+ * Expand ZIP archives so their contents are screened, not their compressed bytes. Excel, Word and PowerPoint files
+ * (.xlsx, .docx, .pptx and the like) are ZIP archives of XML, so their text is screened the same way.
+ */
 function expand(files: { name: string; data: Buffer }[]) {
   const out: { name: string; text: string }[] = [];
   for (const f of files) {
-    if (/\.zip$/i.test(f.name)) {
-      try { for (const e of unzipEntries(f.data, /./)) out.push({ name: `${f.name}/${e.name}`, text: e.data.toString("utf8") }); }
+    if (/\.(zip|xlsx|xlsm|docx|docm|pptx|pptm)$/i.test(f.name)) {
+      try { for (const e of unzipEntries(f.data, /./)) out.push({ name: `${f.name}/${e.name}`, text: decodeText(e.data) }); }
       catch { out.push({ name: f.name, text: f.data.toString("latin1") }); }
-    } else out.push({ name: f.name, text: f.data.toString("utf8") });
+    } else out.push({ name: f.name, text: decodeText(f.data) });
   }
   return out;
 }
@@ -94,6 +98,19 @@ export function screenFiles(u: User | null, src: Source, files: { name: string; 
     const hits = findIndicatorsInText(f.text, h.indicators);
     if (hits.length) spill(u, src, f.name, `it matched spillage indicator${hits.length === 1 ? "" : "s"} #${hits.join(", #")} on the administrator's list`);
   }
+}
+
+/**
+ * Screen every file in a submitted form before the action that receives it runs: spreadsheet imports, evidence and
+ * policy documents, and any other upload, not only the Scans and STIGs tabs and the integration connectors. `where` is
+ * the page it came from, for the audit record and the notice.
+ */
+export async function screenFormFiles(u: User, where: string, systemId: number | null, entries: Iterable<unknown>) {
+  const h = handlingSettings();
+  if (!h.markings.length && !h.indicators.length) return;
+  const files: { name: string; data: Buffer }[] = [];
+  for (const v of entries) if (v instanceof File && v.size) files.push({ name: v.name, data: Buffer.from(await v.arrayBuffer()) });
+  if (files.length) screenFiles(u, { name: `Upload on ${where}`, system_id: systemId }, files);
 }
 
 /** Screen records already parsed (API syncs, previews, analyst entries) before they are shown or stored. */

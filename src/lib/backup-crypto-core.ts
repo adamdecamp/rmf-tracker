@@ -1,7 +1,7 @@
 // Encrypted backup archives (CP-9(8)): a ZIP sealed with AES-256-GCM under a key derived from a passphrase with scrypt.
 // Format: "RMFBAK1\0" | scrypt N (u32 LE) | r (u8) | p (u8) | salt (16) | iv (12) | tag (16) | ciphertext. Pure.
 import crypto from "node:crypto";
-import zlib from "node:zlib";
+import { inflateEntry } from "./stig-core.ts";
 
 const MAGIC = Buffer.from("RMFBAK1\0", "latin1");
 export const ENC_EXT = ".rmfbak";
@@ -59,8 +59,7 @@ export function unzipAll(zip: Buffer, maxTotal = 4 * 1024 * 1024 * 1024): { name
     if (total > maxTotal) throw new Error("The archive expands beyond the safety limit.");
     const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
     const raw = zip.subarray(start, start + csize);
-    const data = method === 0 ? Buffer.from(raw) : method === 8 ? zlib.inflateRawSync(raw) : (() => { throw new Error(`${name} uses an unsupported compression method.`); })();
-    out.push({ name, data });
+    out.push({ name, data: inflateEntry(name, method, raw, usize) });
   }
   return out;
 }

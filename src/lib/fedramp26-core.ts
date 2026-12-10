@@ -2,6 +2,7 @@
 // Reads the dataset as its AGENTS.md describes it: FRR rules apply by certification type (20x or Rev5), path (Program or
 // Agency) and class (A to D), from the shared "all" bucket plus the type's own; class variants are used only when the dataset
 // gives one for the class, never copied from another class. Nothing here claims a rule is met.
+import { isDate } from "./accred-core.ts";
 
 export type FrType = "Rev5" | "20x";
 export type FrPath = "Program" | "Agency";
@@ -149,7 +150,7 @@ export function frEvidenceProblem(ev: FrEvidence[], types: readonly string[]): s
     if (!types.includes(e.type)) return `Choose an evidence type (${types.join(", ")}).`;
     if (!e.artifact_id && !(e.description ?? "").trim()) return "Describe each piece of evidence held outside RAMP.";
     if (e.location && !/^https?:\/\/[^\s]+$/i.test(e.location)) return "An evidence location must be a full URL.";
-    if (e.date && !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return "Enter the evidence date as a date.";
+    if (e.date && !isDate(e.date)) return "Enter the evidence date as a date.";
   }
   return null;
 }
@@ -162,7 +163,7 @@ export function frResponseProblem(r: Pick<FrResponse, "kind" | "stance" | "expla
   if (r.stance && !r.explanation.trim()) return pos
     ? (r.kind === "FRR" ? "Explain how the rule is followed." : "Explain the measures that demonstrate the indicator.")
     : "Explain the reason and the resulting risk to customers.";
-  if (r.verified_on && !/^\d{4}-\d{2}-\d{2}$/.test(r.verified_on)) return "Verified on: enter a date.";
+  if (r.verified_on && !isDate(r.verified_on)) return "Verified on: enter a date.";
   if (r.verified_on && !r.verified_by.trim()) return "Name who verified it or accepted the reason.";
   if (!r.stance && (r.explanation.trim() || r.verified_by.trim())) return "Choose a stance for this explanation.";
   return null;

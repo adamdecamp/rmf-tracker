@@ -1,7 +1,9 @@
 import "server-only";
+import { isDate as realDay } from "./accred-core";
 import fs from "node:fs";
 import path from "node:path";
 import { APP_ROOT, all, get, run, tx, getSetting, setSetting } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, type User } from "./auth";
 import { getSystem } from "./systems";
 import { withRev } from "./rev";
@@ -12,7 +14,7 @@ import { isResultsHeader, parseResults } from "./fw-import-core";
 import { scopePicture, cmmcRequired } from "./cmmc-scope";
 import { summaryLine } from "./cmmc-scope-core";
 import {
-  requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, poamProblem, isResult, addDays, standing, holdsFrom, RETAIN_YEARS, TARGETS,
+  requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, poamProblem, isResult, addDays, standing, holdsFrom, withRetained, retainUntil, RETAIN_YEARS, TARGETS,
   type Req, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done, type Hold,
 } from "./frameworks-core";
 
@@ -40,6 +42,7 @@ export type FwAssessment = {
   id: number; system_id: number; target: string; name: string; scope: string; cage_codes: string; assessor: string; assessment_uid: string; ssp_ref: string;
   status: string; assessed_on: string | null; status_date: string | null; outcome: string | null; score: number | null; closeout_on: string | null;
   carried_from: number | null; created_by: number | null; created_at: string; updated_at: string;
+  retain_until?: string | null; retained_artifacts?: string;
 };
 export type FwResult = { req_id: string; result: Result | null; partial: number; objectives: string; note: string; artifact_ids: string; poam_id: number | null; closed_out: number; carried: number; updated_at: string | null; updated_by: string | null; poam_status: string | null };
 export type FwAffirmation = { id: number; affirmed_on: string; occasion: string; official: string; official_title: string; contact: string; recorded_at: string; recorded_by: string | null };
@@ -93,8 +96,7 @@ export function fwView(a: FwAssessment, today = new Date().toISOString().slice(0
 /* ---------------- changes ---------------- */
 
 const clip = (s: string | null | undefined, n: number) => (s ?? "").trim().slice(0, n);
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const isDate = (d: string | null | undefined): d is string => !!d && DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+const isDate = (d: string | null | undefined): d is string => !!d && realDay(d);
 const today = () => new Date().toISOString().slice(0, 10);
 
 export type FwMeta = { name: string; scope: string; cage_codes: string; assessor: string; assessment_uid: string; ssp_ref: string };
@@ -271,8 +273,11 @@ export function completeFwAssessment(u: User, a: FwAssessment, assessedOn: strin
   const carried = [...v.res.values()].filter((r) => r.carried).length;
   if (carried) throw new Error(`${carried} result${carried === 1 ? " was" : "s were"} carried forward and not yet confirmed. Confirm or change each one first.`);
   const kind = v.outcome.kind === "Incomplete" ? "None" : v.outcome.kind;
-  run(`UPDATE fw_assessments SET status = 'Completed', assessed_on = ?, status_date = ?, outcome = ?, score = ?, updated_at = datetime('now') WHERE id = ?`,
-    assessedOn, v.t.level ? statusDate : null, kind, v.score.score, a.id);
+  tx(() => {
+    run(`UPDATE fw_assessments SET status = 'Completed', assessed_on = ?, status_date = ?, outcome = ?, score = ?, updated_at = datetime('now') WHERE id = ?`,
+      assessedOn, v.t.level ? statusDate : null, kind, v.score.score, a.id);
+    retain(a.id);
+  });
   audit(u, "Completed a framework assessment", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { target: v.t.label, outcome: v.outcome.label, score: v.score.score, assessed_on: assessedOn, status_date: statusDate } });
   return v.outcome.label;
 }
@@ -283,6 +288,7 @@ export function setStatusDate(u: User, a: FwAssessment, d: string) {
   if (a.closeout_on) throw new Error("The status date can't change after the POA&M closeout.");
   if (!isDate(d) || (a.assessed_on && d < a.assessed_on) || d > today()) throw new Error("The CMMC Status Date is the date the results were submitted: on or after the assessment date, and not in the future.");
   run("UPDATE fw_assessments SET status_date = ?, updated_at = datetime('now') WHERE id = ?", d, a.id);
+  retain(a.id);
   audit(u, "Recorded a CMMC Status Date", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { from: a.status_date, to: d } });
 }
 
@@ -331,6 +337,7 @@ export function reopenFwAssessment(u: User, a: FwAssessment, why: string) {
 
 export function deleteFwAssessment(u: User, a: FwAssessment) {
   if (a.status === "Completed") throw new Error("A completed assessment is kept as a record (assessment artifacts are retained for six years, 32 CFR 170.15-170.18). Reopen it to correct it instead.");
+  if (a.retain_until && a.retain_until >= today()) throw new Error(`This assessment was completed before, so its record and evidence are kept until ${a.retain_until} (32 CFR 170.15-170.18), even while it is reopened.`);
   run("DELETE FROM fw_assessments WHERE id = ?", a.id);
   audit(u, "Deleted a framework assessment", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { name: a.name, target: a.target } });
 }
@@ -390,7 +397,25 @@ export function artifactHolds(systemId: number, today = new Date().toISOString()
   const rows = all<{ artifact_id: number; name: string; target: string; status: string; status_date: string | null; assessed_on: string | null }>(
     `SELECT j.value AS artifact_id, a.name, a.target, a.status, a.status_date, a.assessed_on FROM fw_results r JOIN fw_assessments a ON a.id = r.assessment_id, json_each(r.artifact_ids) j
      WHERE a.system_id = ?`, systemId);
-  return holdsFrom(rows, today);
+  const retained = all<{ name: string; target: string; retain_until: string; retained_artifacts: string }>(
+    "SELECT name, target, retain_until, retained_artifacts FROM fw_assessments WHERE system_id = ? AND retain_until >= ?", systemId, today)
+    .map((r) => ({ name: r.name, target: r.target, until: r.retain_until, artifact_ids: (JSON.parse(r.retained_artifacts || "[]") as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n > 0) }));
+  return withRetained(holdsFrom(rows, today), retained, today);
+}
+
+/**
+ * Record, on a completed CMMC assessment, how long its record and cited evidence are kept and which artifacts those
+ * are. Both only grow: a later status date extends the date, and reopening or editing never releases an artifact.
+ */
+function retain(aid: number) {
+  const a = get<{ target: string; status_date: string | null; assessed_on: string | null; retain_until: string | null; retained_artifacts: string }>(
+    "SELECT target, status_date, assessed_on, retain_until, retained_artifacts FROM fw_assessments WHERE id = ?", aid);
+  if (!a) return;
+  const until = retainUntil(a.target, a.status_date, a.assessed_on);
+  if (!until) return;
+  const cited = all<{ id: number }>("SELECT DISTINCT CAST(j.value AS INTEGER) AS id FROM fw_results r, json_each(r.artifact_ids) j WHERE r.assessment_id = ?", aid).map((r) => r.id);
+  const kept = [...new Set([...(JSON.parse(a.retained_artifacts || "[]") as number[]), ...cited])].sort((x, y) => x - y);
+  run("UPDATE fw_assessments SET retain_until = ?, retained_artifacts = ? WHERE id = ?", a.retain_until && a.retain_until > until ? a.retain_until : until, JSON.stringify(kept), aid);
 }
 
 /** Why an artifact can't be deleted yet, or null. */
@@ -467,7 +492,8 @@ export function fwCsvRows(a: FwAssessment, file: (typeof FW_FILES)[number], sysN
 
 export type Required = { target: string; basis: string; added_at: string; added_by: string | null };
 export const requiredFrameworks = (systemId: number) =>
-  all<Required>("SELECT f.target, f.basis, f.added_at, u.display_name AS added_by FROM system_frameworks f LEFT JOIN users u ON u.id = f.added_by WHERE f.system_id = ?", systemId)
+  systemRows<Required>("requiredFrameworks", systemId, "f.system_id", (where, by) =>
+    `SELECT f.target, f.basis, f.added_at, u.display_name AS added_by${by ? ", f.system_id" : ""} FROM system_frameworks f LEFT JOIN users u ON u.id = f.added_by WHERE ${where}${by ? ` ORDER BY ${by}f.rowid` : ""}`, true)
     .filter((r) => target(r.target))
     .sort((a, b) => TARGETS.findIndex((t) => t.id === a.target) - TARGETS.findIndex((t) => t.id === b.target));
 
@@ -574,7 +600,7 @@ export function completeFwPoams(u: User, a: FwAssessment) {
 
 /** The latest completed CMMC assessment of each kind on a system, and its required frameworks, for the digests. */
 export function fwReminderInput(systemId: number, system: string): FwReminderInput | null {
-  const rows = all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND status = 'Completed' ORDER BY COALESCE(status_date, assessed_on) DESC, id DESC", systemId);
+  const rows = systemRows<FwAssessment>("fwCompleted", systemId, "system_id", (where, by) => `SELECT * FROM fw_assessments WHERE ${where} AND status = 'Completed' ORDER BY ${by}COALESCE(status_date, assessed_on) DESC, id DESC`);
   const latest = new Map<string, FwAssessment>();
   for (const r of rows) if (target(r.target)?.level && !latest.has(r.target)) latest.set(r.target, r);
   const required = systemStandings(systemId).map((r) => ({ target: r.target, basis: r.basis, standing: r.standing }));
