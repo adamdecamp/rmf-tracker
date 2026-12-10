@@ -26,7 +26,7 @@ export function visibleSystems(u: User): System[] {
 
 export function portfolio(u: User) {
   const ztOn = enabledModules().has("zerotrust"), stats = dashboardStats();
-  return visibleSystems(u).map((s) => {
+  return orgBatch(() => visibleSystems(u).map((s) => {
     const st = stats(s.id);
     const rap = auditEvidence(s.id);
     const active = rap.evals.filter((e) => !e.user.disabled);
@@ -38,7 +38,7 @@ export function portfolio(u: User) {
       auditAge: rap.oldest ? Math.floor((Date.now() - Date.parse(rap.oldest)) / 86400000) : null,
       fws: systemStandings(s.id),
     };
-  });
+  }));
 }
 
 /* ---------- portfolio report ---------- */

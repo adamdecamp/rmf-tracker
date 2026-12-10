@@ -33,6 +33,8 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   const { poamAcceptPicture } = await import("../../src/lib/poam-accept.ts");
   const { facts, itemStates } = await import("../../src/lib/accred.ts");
   const { lastWorkflow } = await import("../../src/lib/systems.ts");
+  const { requiredFrameworks, systemStandings } = await import("../../src/lib/frameworks.ts");
+  const { auditEvidence } = await import("../../src/lib/audit-status.ts");
 
   const admin = user({ admin: true }), isso = user(), ao = user(), gone = user();
   const u1 = unit("TEST batch unit");
@@ -82,6 +84,8 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   run("INSERT INTO accred_items(system_id, program, item_id, vals, attested) VALUES (?, 'icd503', 'TEST', '{}', 1)", a);
   run("INSERT INTO workflows(system_id, kind, stage, status, submitted_by) VALUES (?, 'ato', 0, 'Approved', ?)", a, admin.id);
   run("INSERT INTO workflows(system_id, kind, stage, status, submitted_by) VALUES (?, 'ato', 0, 'In Review', ?)", a, admin.id);
+  run("INSERT INTO system_frameworks(system_id, target, added_by) VALUES (?, 'cmmc-l2-self', ?)", a, admin.id);
+  run("INSERT INTO system_frameworks(system_id, target) VALUES (?, 'cmmc-l1')", a);
   const sb = Number(run("INSERT INTO sbom_documents(system_id, filename, sha256, format) VALUES (?, 'test.json', 'sha-test-batch', 'CycloneDX')", b).lastInsertRowid);
   run("INSERT INTO sbom_vulns(sbom_id, vuln_id) VALUES (?, 'CVE-2026-0001')", sb);
   const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'test.nessus', 'sha-test-batch-scan', 1)", a).lastInsertRowid);
@@ -95,6 +99,7 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
     stigs: checklists(id), stigsAll: checklists(id, true), comps: components(id), hosts: seenHosts(id), incidents: incidentsFor(id), ia: iaProducts(id), pentests: pentestsFor(id),
     conditions: conditionsFor(id), sboms: sboms(id), suppliers: suppliers(id), sbomVulns: sbomVulns(id), accept: poamAcceptPicture(id),
     facts: facts(id), items: itemStates(id, "icd503"), workflow: lastWorkflow(id, "ato"),
+    frameworks: requiredFrameworks(id), standings: systemStandings(id), audit: auditEvidence(id),
   });
   for (const id of [a, b, c]) assert.deepEqual(orgBatch(() => look(id)), look(id), `system ${id}`);
   // And the data is really there, so the comparison means something.
@@ -108,6 +113,7 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   const fx = x.facts as unknown as { aoUsers: string[]; aoAppointed: string[]; nonTailorableMissing: string[]; lastAuthorization: { decision: string } | null; lastConmon: string | null };
   assert.deepEqual([fx.aoUsers.length, fx.aoAppointed.length, fx.nonTailorableMissing, fx.lastAuthorization?.decision, fx.lastConmon, Object.keys(x.items), x.workflow?.status],
     [1, 1, ["AC-6(1)", "SA-22"], "DATO", "2026-11", ["TEST"], "In Review"]);
+  assert.deepEqual(x.frameworks.map((f) => f.target), ["cmmc-l1", "cmmc-l2-self"]);
   assert.deepEqual(orgBatch(() => risksFor(0)), risksFor(0)); // organization-level risks
   assert.equal(risksFor(0).length, 1);
 });
