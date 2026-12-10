@@ -5,7 +5,7 @@
 // requirement), who made it and when, and an optional review date. Nothing here infers applicability.
 
 import type { Reminder } from "./reminder-core.ts";
-import { isDate } from "./accred-core.ts";
+import { addMonthsIso, isDate } from "./accred-core.ts";
 
 export const DECISIONS = ["Applies", "Does not apply", "Under review"] as const;
 export type Decision = (typeof DECISIONS)[number];
@@ -69,7 +69,7 @@ export function unitChain(unitId: number | null, units: { id: number; parent_id:
 export function reassessState(x: { decision: Decision | null; months: number | null; lastCompleted: string | null }, today: string): { state: "Never assessed" | "Overdue" | "Due soon"; due: string | null } | null {
   if (x.decision !== "Applies" || !x.months) return null;
   if (!x.lastCompleted) return { state: "Never assessed", due: null };
-  const d = new Date(`${x.lastCompleted.slice(0, 10)}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + x.months);
-  const due = d.toISOString().slice(0, 10), soon = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400000).toISOString().slice(0, 10);
+  // The same day `months` later, or that month's last day (Aug 31 + 6 months is Feb 28, not Mar 3).
+  const due = addMonthsIso(x.lastCompleted, x.months), soon = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86400000).toISOString().slice(0, 10);
   return due < today ? { state: "Overdue", due } : due <= soon ? { state: "Due soon", due } : null;
 }

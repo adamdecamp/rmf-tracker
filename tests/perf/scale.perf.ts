@@ -58,6 +58,7 @@ const { buildPostureReport } = await import("../../src/lib/posture-report.ts");
 const { orgPoamItems, readFilter, applyFilter } = await import("../../src/lib/poam-org.ts");
 const { csvRow: portfolioCsvRow } = await import("../../src/lib/portfolio.ts");
 const { search } = await import("../../src/lib/search.ts");
+const { orgBatch } = await import("../../src/lib/org-batch.ts");
 const { recordSnapshot } = await import("../../src/lib/conmon.ts");
 const { moduleAttention } = await import("../../src/lib/attention.ts");
 const { enabledModules } = await import("../../src/lib/modules.ts");
@@ -87,6 +88,7 @@ for (const pass of [1, 2]) {
   t("certsAcross", () => certsAcross(admin));
   t("facilitiesAcross", () => facilitiesAcross(admin));
   t(`posture x ${N} (conmon)`, () => { for (const id of ids) posture(id); });
+  t(`posture x ${N} in orgBatch (conmon page)`, () => orgBatch(() => { for (const id of ids) posture(id); }));
   t(`catoPicture x ${N} (conmon)`, () => { for (const id of ids) catoPicture(id); });
   t("orgMetrics (metrics page)", () => orgMetrics(admin, null, false));
   t("cciMap", () => cciMap());

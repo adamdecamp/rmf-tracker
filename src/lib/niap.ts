@@ -1,6 +1,7 @@
 import "server-only";
 import { isDate } from "./accred-core";
 import { all, get, run, tx } from "./db";
+import { systemRows } from "./org-batch";
 import { readTable, hasColumns } from "./table-core";
 import { isoDate } from "./inventory-core";
 import { audit, hasRole, type User } from "./auth";
@@ -14,9 +15,9 @@ export * from "./niap-core";
 export type IaRow = IaProduct & { name: string; kind: string; vendor: string; version: string; model: string; updated_by_name: string | null; updated_at: string | null };
 
 /** A system's IA and IA-enabled products, with the inventory component each one is. */
-export const iaProducts = (systemId: number) => all<IaRow>(
+export const iaProducts = (systemId: number) => systemRows<IaRow>("iaProducts", systemId, "p.system_id", (where, by) =>
   `SELECT p.*, c.name, c.kind, c.vendor, c.version, c.model, u.display_name AS updated_by_name FROM ia_products p JOIN components c ON c.id = p.component_id
-   LEFT JOIN users u ON u.id = p.updated_by WHERE p.system_id = ? ORDER BY c.name`, systemId);
+   LEFT JOIN users u ON u.id = p.updated_by WHERE ${where} ORDER BY ${by}c.name`);
 
 /**
  * The products and where each stands. NIAP evaluation is required on national security systems (CNSSP 11) and DoD
