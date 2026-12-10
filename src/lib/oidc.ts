@@ -110,7 +110,11 @@ function accountFor(c: Claims): { user: Row; created?: boolean; linked?: boolean
   if (!val) throw new Error(`The IdP did not send the "${cfg.matchClaim}" claim this app matches accounts on. Ask an administrator to check the SSO settings.`);
   // An address the IdP says it hasn't verified could be anyone's: matching on it would hand over that person's account.
   if (cfg.matchClaim === "email" && emailUnverified(c)) throw new Error("Your identity provider has not verified your email address, so it can't be used to find your account. Verify it with your identity provider, or ask an administrator.");
-  const found = get<Row>(`SELECT * FROM users WHERE ${cfg.matchField} = ? COLLATE NOCASE`, val);
+  // Emails (and the other match fields but username) need not be unique: a person's everyday and privileged accounts often
+  // share one. Linking to whichever came first could hand the privileged account to a routine sign-in, so refuse instead.
+  const matches = all<Row>(`SELECT * FROM users WHERE ${cfg.matchField} = ? COLLATE NOCASE ORDER BY id LIMIT 2`, val);
+  if (matches.length > 1) throw new Error(`More than one account has the ${cfg.matchField === "email" ? "email address" : cfg.matchField} ${val}, so single sign-on can't tell which is yours. Ask an administrator to link your account.`);
+  const found = matches[0];
   if (found) {
     if (found.oidc_sub) throw new Error("This account is already linked to a different single sign-on identity. Ask an administrator.");
     run("UPDATE users SET oidc_iss = ?, oidc_sub = ? WHERE id = ?", c.iss, c.sub, found.id);

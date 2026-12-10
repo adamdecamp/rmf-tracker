@@ -102,6 +102,15 @@ test("an email the IdP hasn't verified doesn't find or create an account", async
   setSetting("oidc_provision", "0");
 });
 
+test("an email shared by two accounts links neither", async () => {
+  setSetting("oidc_match_claim", "email"); setSetting("oidc_match_field", "email");
+  run("INSERT INTO users(username, display_name, email, password_hash) VALUES ('jsmith', 'J Smith', 'j.smith@ramp.test', 'x')");
+  run("INSERT INTO users(username, display_name, email, password_hash, is_admin) VALUES ('jsmith.adm', 'J Smith (admin)', 'J.Smith@ramp.test', 'x', 1)");
+  await assert.rejects(signIn({ sub: "jsmith-1", email: "j.smith@ramp.test", email_verified: true }), /More than one account has the email address/);
+  assert.equal(account("jsmith")!.oidc_sub, null);
+  assert.equal(account("jsmith.adm")!.oidc_sub, null);
+});
+
 test("provisioning off: an unknown identity is refused, and a disabled account can't sign in", async () => {
   setSetting("oidc_match_claim", "preferred_username"); setSetting("oidc_match_field", "username");
   await assert.rejects(signIn({ sub: "stranger-1", preferred_username: "stranger" }), /No account matches stranger/);
