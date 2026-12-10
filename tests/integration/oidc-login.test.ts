@@ -53,12 +53,12 @@ after(() => server.close());
 async function signIn(c: Record<string, unknown>) {
   const { startLogin, finishLogin } = await import("../../src/lib/oidc.ts");
   claims = c;
-  const url = new URL(await startLogin());
+  const start = await startLogin(), url = new URL(start.url);
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   assert.equal(url.searchParams.get("redirect_uri"), "https://ramp.test/api/auth/oidc/callback");
   const code = crypto.randomBytes(12).toString("hex");
   codes.set(code, { nonce: url.searchParams.get("nonce")!, challenge: url.searchParams.get("code_challenge")! });
-  return finishLogin(new URLSearchParams({ state: url.searchParams.get("state")!, code }));
+  return finishLogin(new URLSearchParams({ state: url.searchParams.get("state")!, code }), start.state);
 }
 const account = (username: string) => get<{ id: number; email: string | null; oidc_sub: string | null }>("SELECT id, email, oidc_sub FROM users WHERE username = ?", username);
 
@@ -77,12 +77,12 @@ test("signs in an existing account by username and links it to the IdP identity"
 test("a sign-in response can be used once, and only with its state", async () => {
   const { startLogin, finishLogin } = await import("../../src/lib/oidc.ts");
   claims = { sub: "alice-1" };
-  const url = new URL(await startLogin()), state = url.searchParams.get("state")!;
-  await assert.rejects(finishLogin(new URLSearchParams({ state: "not-the-state", code: "x" })), /expired or was already used/);
+  const start = await startLogin(), url = new URL(start.url), state = url.searchParams.get("state")!;
+  await assert.rejects(finishLogin(new URLSearchParams({ state: "not-the-state", code: "x" }), "not-the-state"), /expired or was already used/);
   const code = "replay-code";
   codes.set(code, { nonce: url.searchParams.get("nonce")!, challenge: url.searchParams.get("code_challenge")! });
-  assert.equal((await finishLogin(new URLSearchParams({ state, code }))).username, "sso.alice");
-  await assert.rejects(finishLogin(new URLSearchParams({ state, code })), /expired or was already used/);
+  assert.equal((await finishLogin(new URLSearchParams({ state, code }), start.state)).username, "sso.alice");
+  await assert.rejects(finishLogin(new URLSearchParams({ state, code }), start.state), /expired or was already used/);
 });
 
 test("an email the IdP hasn't verified doesn't find or create an account", async () => {

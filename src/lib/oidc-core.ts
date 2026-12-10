@@ -5,6 +5,17 @@ import crypto from "node:crypto";
 export const b64url = (b: Buffer) => b.toString("base64url");
 export const randomToken = (bytes = 32) => b64url(crypto.randomBytes(bytes));
 
+/**
+ * Whether the state the IdP sent back is the one this browser was given when it started signing in. Without this
+ * check, someone could start a sign-in with their own IdP account and send the callback link to another person, who
+ * would then be signed in to RAMP as them (login CSRF).
+ */
+export function stateMatches(fromBrowser: string | undefined, fromIdp: string) {
+  if (!fromBrowser || !fromIdp) return false;
+  const a = Buffer.from(fromBrowser), b = Buffer.from(fromIdp);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 export function pkcePair() {
   const verifier = randomToken(48);
   return { verifier, challenge: b64url(crypto.createHash("sha256").update(verifier).digest()) };
