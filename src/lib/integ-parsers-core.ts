@@ -105,7 +105,12 @@ export function fromSarif(json: string, label: string): { product: string; batch
     const repo = str(run.versionControlProvenance?.[0]?.repositoryUri) ?? str(run.originalUriBaseIds?.SRCROOT?.uri) ?? `${label} (${tool})`;
     const app = emptyAsset({ ref: `app${ri}`, kind: "application", appId: repo.toLowerCase() });
     const warnings: string[] = [];
-    const obs: Obs[] = (run.results ?? []).map((r: Record<string, any>) => {
+    // A result's kind says whether it is a finding at all: "pass" and "notApplicable" record checks that found nothing
+    // (ZAP, Checkov and similar tools list them), so they are not vulnerabilities.
+    const all: Record<string, any>[] = Array.isArray(run.results) ? run.results : [];
+    const results = all.filter((r) => r.kind !== "pass" && r.kind !== "notApplicable");
+    if (results.length < all.length) warnings.push(`${tool}: ${all.length - results.length} passing or not-applicable result(s) skipped.`);
+    const obs: Obs[] = results.map((r: Record<string, any>) => {
       const rule: SarifRule = (typeof r.ruleIndex === "number" ? rules[r.ruleIndex] : undefined) ?? rules.find((x) => x.id === r.ruleId) ?? {};
       const ruleId = String(r.ruleId ?? rule.id ?? "rule");
       const loc = r.locations?.[0]?.physicalLocation, uri = str(loc?.artifactLocation?.uri), line = num(loc?.region?.startLine);
