@@ -32,7 +32,8 @@ function body(blocks) {
     if (b.size < BODY || /^\d+$/.test(b.text)) continue;
     const cont = ["Span", "Reference", "Link"].includes(b.tag) || /^[a-z;,.:)\]]/.test(b.text);
     if (cont && paras.length) { paras[paras.length - 1] += /^[;,.:)\]]/.test(b.text) ? b.text : ` ${b.text}`; continue; }
-    paras.push(b.tag === "LBody" && !/^\d+\.\s/.test(b.text) ? `• ${b.text}` : b.text);
+    // A list item: Word draws its bullet as a symbol-font glyph (read as "•"), or not at all; numbered items keep NIST's numbers.
+    paras.push(b.tag === "LBody" && !/^\d+\.\s/.test(b.text) ? `• ${b.text.replace(/^[•\uf0b7]\s*/, "")}` : b.text);
   }
   return paras.join("\n");
 }

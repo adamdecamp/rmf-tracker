@@ -106,7 +106,7 @@
     },
     {
       "file": "nist-sp800-190.csv",
-      "sha256": "169ef644c2c5caf936874d327e48726536857cb1b86377785e1257bc5628b1d3",
+      "sha256": "132b382276097f24bae47d176f628cf28509c971176056094ffd61449e5eaf86",
       "family": "nist-sp800-190",
       "title": "NIST SP 800-190: Application Container Security Guide",
       "publisher": "NIST",
