@@ -2557,7 +2557,7 @@ export async function saveSsoSettings(fd: FormData) {
     const groupsClaim = s(fd, "oidc_groups_claim") || "groups";
     if (!/^[A-Za-z0-9_:.\/-]{1,100}$/.test(groupsClaim)) throw new Error("Groups claim name has characters that are not allowed.");
     const groupMap = String(fd.get("oidc_group_map") ?? "").replace(/\r\n/g, "\n").slice(0, 20000);
-    const parsedMap = parseGroupMap(groupMap, all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems"), SYSTEM_ROLES.map((r) => r.id), unitRefs());
+    const parsedMap = parseGroupMap(groupMap, all<{ id: number; name: string; acronym: string | null; disposed: number }>("SELECT id, name, acronym, disposed_at IS NOT NULL AS disposed FROM systems").map((x) => ({ ...x, disposed: !!x.disposed })), SYSTEM_ROLES.map((r) => r.id), unitRefs());
     if (parsedMap.errors.length) throw new Error(`Group mapping: ${parsedMap.errors.slice(0, 3).join(" ")}`);
     if (fd.get("oidc_require_group") && !parsedMap.rules.length) throw new Error("Add at least one group mapping before requiring a mapped group.");
     const on = fd.get("oidc_enabled") === "1";

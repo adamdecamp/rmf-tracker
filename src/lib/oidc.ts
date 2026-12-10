@@ -174,7 +174,7 @@ export async function testIdp() {
 /* ---------- identity-provider groups → roles ---------- */
 
 export function groupRules() {
-  return parseGroupMap(oidcConfig().groupMap, all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems"), SYSTEM_ROLES.map((r) => r.id), unitRefs());
+  return parseGroupMap(oidcConfig().groupMap, all<{ id: number; name: string; acronym: string | null; disposed: number }>("SELECT id, name, acronym, disposed_at IS NOT NULL AS disposed FROM systems").map((x) => ({ ...x, disposed: !!x.disposed })), SYSTEM_ROLES.map((r) => r.id), unitRefs());
 }
 
 /** Grant what the groups give; revoke only what groups gave earlier. The last active administrator is never removed. */

@@ -1,11 +1,11 @@
 // Identity-provider groups → administrator flag and per-system roles. Pure; no I/O.
 // Rule syntax, one per line (lines starting with "#" are comments; group names match case-insensitively):
 //   RMF-Admins        = admin
-//   RMF-DMA-ISSO      = ISSO @ DMA          (system by acronym, exact name, or #id)
+//   RMF-DMA-ISSO      = ISSO @ DMA          (system by acronym, exact name, or #id; #id when two current systems share it)
 //   RMF-NAVWAR-ISSM   = ISSM @ unit NAVWAR  (organization unit by name, or by path "Navy / NAVWAR" when names repeat)
 //   RMF-Users         = signin             (may sign in; used with "require a mapped group")
 
-export type SystemRef = { id: number; name: string; acronym: string | null };
+export type SystemRef = { id: number; name: string; acronym: string | null; disposed?: boolean };
 export type UnitRef = { id: number; name: string; path: string };
 export type GroupRule = { line: number; group: string; kind: "admin" | "signin" | "role" | "unitrole"; role?: string; systemId?: number; unitId?: number };
 export type ParsedMap = { rules: GroupRule[]; errors: string[] };
@@ -20,6 +20,23 @@ export function findUnit(ref: string, units: UnitRef[]): { unit?: UnitRef; error
   if (hits.length === 1) return { unit: hits[0] };
   if (hits.length > 1) return { error: `"${t}" names ${hits.length} units; use its path, for example "${hits[0].path.replace(/ › /g, " / ")}"` };
   return { error: `no unit "${t}"` };
+}
+
+/**
+ * A system by acronym, then exact name. A decommissioned system is matched only when no current one is, so a replacement
+ * that reuses the old acronym takes the rule. When several current systems match, the oldest is returned with the count
+ * of the others, so a sign-in keeps resolving the rule as before while saving the map reports it.
+ */
+function findSystem(ref: string, systems: SystemRef[]): (SystemRef & { also?: number }) | undefined {
+  const k = ref.toLowerCase();
+  for (const pool of [systems.filter((s) => !s.disposed), systems.filter((s) => s.disposed)]) {
+    for (const hits of [pool.filter((s) => (s.acronym ?? "").toLowerCase() === k), pool.filter((s) => s.name.toLowerCase() === k)]) {
+      if (!hits.length) continue;
+      const first = hits.reduce((a, b) => (b.id < a.id ? b : a));
+      return hits.length > 1 ? { ...first, also: hits.length - 1 } : first;
+    }
+  }
+  return undefined;
 }
 
 export function parseGroupMap(text: string, systems: SystemRef[], roles: readonly string[], units: UnitRef[] = []): ParsedMap {
@@ -45,9 +62,9 @@ export function parseGroupMap(text: string, systems: SystemRef[], roles: readonl
       rules.push({ line: i + 1, group, kind: "unitrole", role, unitId: f.unit.id });
       return;
     }
-    const sys = ref.startsWith("#") ? systems.find((s) => s.id === Number(ref.slice(1)))
-      : systems.find((s) => (s.acronym ?? "").toLowerCase() === ref.toLowerCase()) ?? systems.find((s) => s.name.toLowerCase() === ref.toLowerCase());
+    const sys: (SystemRef & { also?: number }) | undefined = ref.startsWith("#") ? systems.find((s) => s.id === Number(ref.slice(1))) : findSystem(ref, systems);
     if (!sys) { errors.push(`Line ${i + 1}: no system "${ref}" (use its acronym, exact name, or #id).`); return; }
+    if (sys.also) errors.push(`Line ${i + 1}: "${ref}" names ${sys.also + 1} systems; use #id, for example "${role} @ #${sys.id}".`);
     rules.push({ line: i + 1, group, kind: "role", role, systemId: sys.id });
   });
   return { rules, errors };
