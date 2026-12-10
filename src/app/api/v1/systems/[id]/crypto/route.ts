@@ -4,6 +4,7 @@ import { audit, hasRole } from "@/lib/auth";
 import { authenticate, json, systemFor, notFound, badRequest } from "@/lib/api";
 import { cryptoPicture, importCrypto } from "@/lib/crypto";
 import { EDITOR_ROLES } from "@/lib/rmf";
+import { screenFiles } from "@/lib/handling";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     if (!file || !file.data.length) throw new Error("Send the file as multipart/form-data, or as the request body.");
     if (file.data.length > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
+    screenFiles(c.user, { name: "Cryptography API", system_id: s.id }, [file]);
     const r = importCrypto(c.user, s.id, file, c.via);
     return json({ added: r.added, skipped: r.skipped, errors: r.errors, notes: r.notes });
   } catch (e) {
