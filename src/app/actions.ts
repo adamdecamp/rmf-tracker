@@ -4028,7 +4028,7 @@ export async function integPoamAction(fd: FormData) {
       assertRole(u, sid, [...EDITOR_ROLES, "SCA"], "create POA&M items");
       const r = integRaisePoams(u, sid, [fid]);
       if (r.skipped.length) throw new Error(`Not raised: ${r.skipped[0].replace(/^#\d+: /, "")}`);
-      return r.made ? "POA&M item created and linked." : "The linked POA&M item was refreshed.";
+      return r.made ? "POA&M item created and linked." : `The linked POA&M item was refreshed.${r.severityKept.length ? " The finding is now scored lower; the item keeps its severity until someone who may lower it does so on the item." : ""}`;
     }
     const sid = n(fd, "system_id");
     if (!sid) throw new Error("Choose a system.");
@@ -4120,7 +4120,7 @@ export async function integBulkAction(fd: FormData) {
     if (op === "poam") {
       assertRole(u, sid, [...EDITOR_ROLES, "SCA"], "create POA&M items");
       const r = integRaisePoams(u, sid, fids);
-      return `${r.made} POA&M item(s) created${r.refreshed ? `, ${r.refreshed} refreshed` : ""}${r.skipped.length ? `; ${r.skipped.length} skipped (${r.skipped.slice(0, 3).join("; ")})` : ""}.`;
+      return `${r.made} POA&M item(s) created${r.refreshed ? `, ${r.refreshed} refreshed` : ""}${r.severityKept.length ? ` (${r.severityKept.length} kept their higher severity: ${r.severityKept.slice(0, 5).map((x) => `#${x}`).join(", ")})` : ""}${r.skipped.length ? `; ${r.skipped.length} skipped (${r.skipped.slice(0, 3).join("; ")})` : ""}.`;
     }
     if (!["assign", "exception", "false-positive", "verify"].includes(op)) throw new Error("Choose an action.");
     const date = (k: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error("Enter a valid date."); } };
