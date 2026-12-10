@@ -81,6 +81,7 @@ import { CATEGORIES as ARTIFACT_CATEGORIES } from "@/lib/artifact-core";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
+import { named, personNamed } from "@/lib/name-match-core";
 import { createAccountRequest, accountRequestStatus, decideAccountRequest, setAccountRequests } from "@/lib/account-requests";
 import { importScanUploads, importStigUploads, startTask } from "@/lib/uploads";
 import { readiness as packageReadiness, readinessGateOn, setReadinessGate } from "@/lib/readiness";
@@ -5060,11 +5061,11 @@ export async function importCertificateSheet(fd: FormData) {
     const ownerOf = ownerResolver(id);
     const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ?", id);
     const resolved = entries.map((e) => {
-      const o = e.owner_text ? ownerOf(e.owner_text) : undefined;
-      if (e.owner_text && !o) errors.push(`Row ${e.line}: owner "${e.owner_text}" can't own work on this system.`);
-      const c = e.component_text ? comps.find((x) => x.name.toLowerCase() === e.component_text.toLowerCase()) : undefined;
-      if (e.component_text && !c) errors.push(`Row ${e.line}: no component named "${e.component_text}" on this system.`);
-      return { ...e, owner_id: o?.id ?? null, component_id: c?.id ?? null };
+      const o = e.owner_text ? ownerOf(e.owner_text) : { hit: undefined, count: 0 };
+      if (e.owner_text) ownerProblem(errors, e.line, e.owner_text, o.count);
+      const c = named(comps, (x) => x.name, e.component_text ?? "");
+      if (e.component_text && c.count !== 1) errors.push(c.count ? `Row ${e.line}: ${c.count} components on this system are named "${e.component_text}"; give them distinct names first.` : `Row ${e.line}: no component named "${e.component_text}" on this system.`);
+      return { ...e, owner_id: o.hit?.id ?? null, component_id: c.hit?.id ?? null };
     });
     if (errors.length) throw new Error(`Nothing was imported. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
     let added = 0, known = 0;
@@ -5092,11 +5093,11 @@ export async function importFacilitySheet(fd: FormData) {
     const ownerOf = ownerResolver(id);
     const docs = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL", id);
     const resolved = entries.map((e) => {
-      const o = e.owner_text ? ownerOf(e.owner_text) : undefined;
-      if (e.owner_text && !o) errors.push(`Row ${e.line}: owner "${e.owner_text}" can't own work on this system.`);
-      const d = e.document_text ? docs.find((x) => x.title.toLowerCase() === e.document_text.toLowerCase()) : undefined;
-      if (e.document_text && !d) errors.push(`Row ${e.line}: no current artifact titled "${e.document_text}" on this system.`);
-      return { ...e, owner_id: o?.id ?? null, artifact_id: d?.id ?? null };
+      const o = e.owner_text ? ownerOf(e.owner_text) : { hit: undefined, count: 0 };
+      if (e.owner_text) ownerProblem(errors, e.line, e.owner_text, o.count);
+      const d = named(docs, (x) => x.title, e.document_text ?? "");
+      if (e.document_text && d.count !== 1) errors.push(d.count ? `Row ${e.line}: ${d.count} current artifacts on this system are titled "${e.document_text}"; give their file or ID in the notes and link it by hand.` : `Row ${e.line}: no current artifact titled "${e.document_text}" on this system.`);
+      return { ...e, owner_id: o.hit?.id ?? null, artifact_id: d.hit?.id ?? null };
     });
     if (errors.length) throw new Error(`Nothing was imported. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
     let added = 0, known = 0;
@@ -5112,10 +5113,15 @@ export async function importFacilitySheet(fd: FormData) {
 }
 
 /** Find a person who can own work on the system by username or display name (case ignored), for spreadsheet imports. */
+function ownerProblem(errors: string[], line: number, text: string, count: number) {
+  if (count > 1) errors.push(`Row ${line}: ${count} people who can own work on this system are named "${text}"; give the username.`);
+  else if (!count) errors.push(`Row ${line}: owner "${text}" can't own work on this system.`);
+}
+
 function ownerResolver(systemId: number) {
   const people = all<{ id: number; username: string; display_name: string }>(
     "SELECT u.id, u.username, u.display_name FROM users u WHERE u.id IN (" + assignable(systemId).map((p) => p.id).join(",") + (assignable(systemId).length ? "" : "0") + ")");
-  return (text: string) => { const t = text.trim().toLowerCase(); return people.find((p) => p.username.toLowerCase() === t || p.display_name.toLowerCase() === t); };
+  return (text: string) => personNamed(people, text);
 }
 
 /* ---------- framework profiles and the shared control library ---------- */
