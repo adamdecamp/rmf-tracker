@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 9);
+  assert.equal(manifest.profiles.length, 10);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -22,7 +22,7 @@ test("each bundled profile matches its recorded hash, parses cleanly, and has th
 
 test("the bundled CSF 2.0 informative references match their hash: every Subcategory, identifiers only, 800-53 included", () => {
   const refs = (manifest as any).references as { file: string; sha256: string; family: string; edition: string; references: number; sources: number; caveat: string }[];
-  assert.equal(refs.length, 4); assert.equal(refs[0].family, "nist-csf");
+  assert.equal(refs.length, 5); assert.equal(refs[0].family, "nist-csf");
   const data = fs.readFileSync(new URL(refs[0].file, dir));
   assert.equal(crypto.createHash("sha256").update(data).digest("hex"), refs[0].sha256);
   const rows = parseCsv(data.toString("utf8")).slice(1).filter((r) => r[0]);
@@ -156,6 +156,36 @@ test("NIST SP 800-210: guidance sections under the IaaS, PaaS and SaaS chapters,
   assert.equal(rows.length, ref.references);
   assert.ok(rows.every((x) => by.get(x[0])?.title.startsWith("Guidance") && x[1] === "SP 800-53 Rev 4" && /^AC-\d+$/.test(x[2])));
   assert.deepEqual(rows.filter((x) => x[0] === "3.1").map((x) => x[2]), ["AC-1", "AC-3", "AC-4", "AC-5", "AC-10", "AC-17", "AC-21", "AC-22"], "a wrapped cell (AC- / 21) is read whole");
+});
+
+test("NIST SP 800-161 Rev. 1: Appendix A.2 by 800-53 family, 800-53 IDs and names, Table 6's marks, and a reference per 800-53 control", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-sp800-161r1.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => x.kind === "Domain").map((x) => x.ref), ["AC", "AT", "AU", "CA", "CM", "CP", "IA", "IR", "MA", "MP", "PE", "PL", "PM", "PS", "PT", "RA", "SA", "SC", "SI", "SR"]);
+  assert.equal(by.get("PT")!.title, "Personally Identifiable Information Processing and Transparency", "a wrapped family heading");
+  const req = r.filter((x) => x.kind === "Requirement");
+  assert.equal(req.length, 307);
+  assert.ok(req.every((x) => by.get(x.parent_ref!)?.kind === "Domain" && x.ref.startsWith(x.parent_ref!)));
+  assert.equal(by.get("AT-1")!.title, "Policy and Procedures");
+  assert.match(by.get("AT-1")!.text, /^Enterprises should designate a specific official .*\nC-SCRM training procedures should address:\na\. Roles throughout/s);
+  assert.match(by.get("AT-1")!.text, /\n\nLevel\(s\): 1, 2\nC-SCRM baseline: yes\nFlow-down control: no$/);
+  assert.match(by.get("AT")!.text, /control of \[FIPS200\] to include C-SCRM\./, "a citation tagged apart from its sentence is put back in place");
+  assert.equal(by.get("IA-1")!.title, "Policy and Procedures", "a heading drawn out of order (IA- / 1) is read");
+  assert.match(by.get("AT-2(6)")!.text, /Level\(s\): 2/, "a level line after the last enhancement covers the control's enhancements");
+  assert.equal(by.get("CA-2(2)")!.title, "Control Assessments | Specialized Assessments");
+  assert.match(by.get("CA-2(2)")!.text, /NIST's Appendix A numbers this control enhancement CA-2\(3\)\.$/, "renumbered to 800-53's ID");
+  assert.ok(!by.has("CA-2(4)"));
+  assert.match(by.get("SR-13")!.text, /^Control:\na\. Develop, document, and maintain an inventory of suppliers/, "NIST's own control keeps its statement");
+  assert.equal(by.get("IR-1(1)")!.title, "Policy and Procedures | C-SCRM Incident Information Sharing");
+  assert.match(by.get("SA-11(2)")!.text, /C-SCRM baseline: no/);
+  assert.ok(!r.some((x) => /NIST SP 800-161r1-upd1|Supplemental C-SCRM Guidance|Control Enhancements?(\(s\))?:|[\x80-\x9f]/.test(x.text)), "no running headers, labels or escapes");
+  const ref = (manifest as any).references.find((x: any) => x.family === "nist-sp800-161");
+  const data = fs.readFileSync(new URL(ref.file, dir));
+  assert.equal(crypto.createHash("sha256").update(data).digest("hex"), ref.sha256);
+  const rows = parseCsv(data.toString("utf8")).slice(1).filter((x) => x[0]);
+  assert.equal(rows.length, ref.references);
+  assert.ok(rows.every((x) => x[0] === x[2] && x[1] === "SP 800-53 Rev 5.2.0" && by.get(x[0])?.kind === "Requirement"));
+  assert.ok(!rows.some((x) => ["MA-8", "SR-13", "AT-3(6)", "CM-8(10)", "IR-1(1)"].includes(x[0])), "NIST's own controls aren't 800-53's");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

@@ -79,6 +79,16 @@ protection in the United States (17 U.S.C. 105).
     recommendations sections, text unchanged), and its Table 4 mapping to
     SP 800-53 Rev. 4 AC controls.
 
+  data/profiles/nist-sp800-161r1.csv
+  data/profiles/nist-sp800-161r1-references.csv
+    NIST Special Publication 800-161 Revision 1, Cybersecurity Supply Chain
+    Risk Management Practices for Systems and Organizations (May 2022, with
+    Update 1 of November 2024), a U.S. Government work published by NIST,
+    converted to RAMP's profile import format (its Appendix A.2 C-SCRM
+    controls with their supplemental guidance and levels, text unchanged,
+    and Appendix B's baseline and flow-down marks), and a mapping of each
+    control to the SP 800-53 Rev. 5 control it supplements.
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,
