@@ -35,6 +35,12 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   const { lastWorkflow } = await import("../../src/lib/systems.ts");
   const { requiredFrameworks, systemStandings } = await import("../../src/lib/frameworks.ts");
   const { auditEvidence } = await import("../../src/lib/audit-status.ts");
+  const { ppsEntries } = await import("../../src/lib/ppsm.ts");
+  const { inheritedProviders } = await import("../../src/lib/crm.ts");
+  const { inheritPicture } = await import("../../src/lib/inherit.ts");
+  const { msPicture } = await import("../../src/lib/poam-ms.ts");
+  const { resultRows, findingCounts } = await import("../../src/lib/findings.ts");
+  const { systemStats } = await import("../../src/lib/systems.ts");
 
   const admin = user({ admin: true }), isso = user(), ao = user(), gone = user();
   const u1 = unit("TEST batch unit");
@@ -86,6 +92,16 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   run("INSERT INTO workflows(system_id, kind, stage, status, submitted_by) VALUES (?, 'ato', 0, 'In Review', ?)", a, admin.id);
   run("INSERT INTO system_frameworks(system_id, target, added_by) VALUES (?, 'cmmc-l2-self', ?)", a, admin.id);
   run("INSERT INTO system_frameworks(system_id, target) VALUES (?, 'cmmc-l1')", a);
+  // Controls a inherits from c (a common control provider), an assessment with results, an overdue milestone, PPSM entries.
+  run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES ('ac-1', 'rev5', 'ac', 'AC-1', 'TEST control', 'zz-ob-ac-1')");
+  run("INSERT INTO system_controls(system_id, control_id, impl_status, assess_status) VALUES (?, 'ac-1', 'Implemented', 'Satisfied')", c);
+  run("INSERT INTO system_controls(system_id, control_id, control_type, inherited_from) VALUES (?, 'ac-1', 'Common', ?)", a, c);
+  const as1 = Number(run("INSERT INTO assessments(system_id, name) VALUES (?, 'TEST assessment 1')", b).lastInsertRowid);
+  const as2 = Number(run("INSERT INTO assessments(system_id, name) VALUES (?, 'TEST assessment 2')", b).lastInsertRowid);
+  run("INSERT INTO assessment_results(assessment_id, control_id, objective_id, result, assessed_at) VALUES (?, 'ac-1', '', 'Satisfied', '2026-01-01'), (?, 'ac-1', '', 'Other Than Satisfied', '2026-06-01')", as1, as2);
+  const pm = Number(run("INSERT INTO poam_items(system_id, weakness, severity, status) VALUES (?, 'TEST ms', 'Low', 'Ongoing')", a).lastInsertRowid);
+  run("INSERT INTO poam_milestones(poam_id, description, due_date) VALUES (?, 'TEST', '2020-01-01')", pm);
+  run("INSERT INTO ppsm_entries(system_id, protocol, port_low, port_high, status) VALUES (?, 'TCP', 443, 443, 'Active'), (?, 'UDP', 53, 53, 'Removed')", a, a);
   const sb = Number(run("INSERT INTO sbom_documents(system_id, filename, sha256, format) VALUES (?, 'test.json', 'sha-test-batch', 'CycloneDX')", b).lastInsertRowid);
   run("INSERT INTO sbom_vulns(sbom_id, vuln_id) VALUES (?, 'CVE-2026-0001')", sb);
   const imp = Number(run("INSERT INTO scan_imports(system_id, filename, sha256, hosts) VALUES (?, 'test.nessus', 'sha-test-batch-scan', 1)", a).lastInsertRowid);
@@ -100,6 +116,8 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
     conditions: conditionsFor(id), sboms: sboms(id), suppliers: suppliers(id), sbomVulns: sbomVulns(id), accept: poamAcceptPicture(id),
     facts: facts(id), items: itemStates(id, "icd503"), workflow: lastWorkflow(id, "ato"),
     frameworks: requiredFrameworks(id), standings: systemStandings(id), audit: auditEvidence(id),
+    ppsAll: ppsEntries(id), ppsLive: ppsEntries(id, false), providers: inheritedProviders(id), inherit: inheritPicture(id), ms: msPicture(id), results: resultRows(id),
+    findings: findingCounts(id), sysStats: systemStats(id),
   });
   for (const id of [a, b, c]) assert.deepEqual(orgBatch(() => look(id)), look(id), `system ${id}`);
   // And the data is really there, so the comparison means something.
@@ -114,6 +132,7 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   assert.deepEqual([fx.aoUsers.length, fx.aoAppointed.length, fx.nonTailorableMissing, fx.lastAuthorization?.decision, fx.lastConmon, Object.keys(x.items), x.workflow?.status],
     [1, 1, ["AC-6(1)", "SA-22"], "DATO", "2026-11", ["TEST"], "In Review"]);
   assert.deepEqual(x.frameworks.map((f) => f.target), ["cmmc-l1", "cmmc-l2-self"]);
+  assert.deepEqual([x.ppsAll.length, x.ppsLive.length, x.providers.length, x.inherit.problems.length >= 0, x.ms.overdue.length, y.results.length], [2, 1, 1, true, 1, 2]);
   assert.deepEqual(orgBatch(() => risksFor(0)), risksFor(0)); // organization-level risks
   assert.equal(risksFor(0).length, 1);
 });
