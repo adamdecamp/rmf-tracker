@@ -83,6 +83,12 @@ export function createAccessRequest(u: User, x: { system_id: number; role: strin
 export function decideAccessRequest(u: User, id: number, approve: boolean, note: string) {
   const a = accessRequest(id);
   if (!a) throw new Error("Request not found.");
+  // A request outlives what it was made for when the account is disabled (PS-4) or the system decommissioned: approving
+  // it would hand a role to a separated person, or on a retired system. It can still be denied, which closes it.
+  if (approve && isPending(a.status)) {
+    if (!get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", a.user_id)) throw new Error(`${a.requester}'s account is disabled; deny the request instead.`);
+    if (get("SELECT 1 AS x FROM systems WHERE id = ? AND disposed_at IS NOT NULL", a.system_id)) throw new Error(`${a.system_name} has been decommissioned; deny the request instead.`);
+  }
   if (a.status === "Pending supervisor") {
     const p = supervisorProblem(asReq(a), u.id, !!u.is_admin, approve, note);
     if (p) throw new Error(p);
