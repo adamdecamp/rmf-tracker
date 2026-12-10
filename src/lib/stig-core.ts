@@ -60,9 +60,10 @@ export type Checklist = { format: "ckl" | "cklb"; host: { name: string; ip: stri
 
 const sev = (s: string): Finding["severity"] => { const v = s.toLowerCase(); return v === "high" || v === "cat i" ? "high" : v === "low" || v === "cat iii" ? "low" : "medium"; };
 export function normStatus(s: string): FindingStatus {
-  const v = s.toLowerCase().replace(/[\s_-]/g, "");
-  if (v === "open") return "Open";
-  if (v === "notafinding" || v === "nf" || v === "pass") return "NotAFinding";
+  const v = s.toLowerCase().replace(/[\s_/-]/g, "");
+  // Tools that write checklists also use pass/fail wording; a failed check must stay open, never become unreviewed.
+  if (v === "open" || v === "fail" || v === "failed" || v === "finding") return "Open";
+  if (v === "notafinding" || v === "nf" || v === "pass" || v === "passed") return "NotAFinding";
   if (v === "notapplicable" || v === "na") return "Not_Applicable";
   return "Not_Reviewed";
 }

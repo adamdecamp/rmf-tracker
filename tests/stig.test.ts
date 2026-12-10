@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { parseCkl, parseCklb, parseChecklist, unzipChecklists, parseCciList, cciIndexToControl, controlsForCcis, controlStigResult, xmlDecode, type CciMap } from "../src/lib/stig-core.ts";
+import { normStatus, parseCkl, parseCklb, parseChecklist, unzipChecklists, parseCciList, cciIndexToControl, controlsForCcis, controlStigResult, xmlDecode, type CciMap } from "../src/lib/stig-core.ts";
 import { makeCkl, makeCklb, makeZip } from "./stig/fixtures.ts";
 
 const cci: CciMap = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "..", "data", "cci", "cci-map.json"), "utf8"));
@@ -86,4 +86,14 @@ test("across systems: summed checklists, filters, most urgent first, and the CSV
   assert.deepEqual([none, clean, cat2, nr, cat1].sort(stigOrder), [cat1, nr, cat2, clean, none], "CAT I, not reviewed, other open, clean, then no checklists");
   assert.deepEqual(stigCsvRow(two), ["2", "1", "1", "2", "0", "10", "1", "4", "76.9", "2026-10-01 09:00:00"]);
   assert.deepEqual(stigCsvRow(none).slice(-2), ["", ""]);
+});
+
+test("finding statuses: STIG Viewer words, short forms and pass/fail wording; a failed check stays open", () => {
+  const cases: [string, string][] = [
+    ["Open", "Open"], ["open", "Open"], ["Fail", "Open"], ["FAILED", "Open"], ["finding", "Open"],
+    ["NotAFinding", "NotAFinding"], ["not_a_finding", "NotAFinding"], ["NF", "NotAFinding"], ["Pass", "NotAFinding"], ["passed", "NotAFinding"],
+    ["Not_Applicable", "Not_Applicable"], ["not applicable", "Not_Applicable"], ["NA", "Not_Applicable"], ["N/A", "Not_Applicable"],
+    ["Not_Reviewed", "Not_Reviewed"], ["", "Not_Reviewed"], ["error", "Not_Reviewed"],
+  ];
+  for (const [raw, want] of cases) assert.equal(normStatus(raw), want, raw);
 });
