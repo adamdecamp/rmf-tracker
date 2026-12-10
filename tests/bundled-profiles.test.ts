@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 6);
+  assert.equal(manifest.profiles.length, 7);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -108,6 +108,20 @@ test("NIST SSDF 1.1: groups and practices as headings, the 42 tasks as requireme
   assert.ok(rows.every((x) => tasks.some((t) => t.ref === x[0]) && x[2].length > 0 && x[2].length < 300));
   assert.ok(rows.filter((x) => x[1] === ref.sp80053).every((x) => /^[A-Z]{2}-\d+(\(\d+\))?$/.test(x[2])));
   assert.ok(rows.some((x) => x[0] === "PO.1.1" && x[1] === "SP 800-53 Rev 5.1.0" && x[2] === "SA-15"));
+});
+
+test("NIST SP 800-137A: the six ISCM steps as headings, 128 elements titled by level, each with NIST's assessment procedure", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-sp800-137a.csv", dir), "utf8"))).reqs;
+  assert.deepEqual(r.filter((x) => x.kind === "Domain").map((x) => x.ref), ["1", "2", "3", "4", "5", "6"]);
+  const el = r.filter((x) => x.kind === "Requirement");
+  assert.equal(el.length, 128);
+  assert.deepEqual(["1", "2", "3", "4", "5", "6"].map((s) => el.filter((x) => x.parent_ref === s).length), [24, 43, 32, 10, 9, 10]);
+  assert.ok(el.every((x) => /^[1-6]-\d{3}[a-z]?$/.test(x.ref) && x.parent_ref === x.ref[0] && /^Levels? [123]/.test(x.title)));
+  assert.equal(el.filter((x) => /critical element/.test(x.title)).length, 36);
+  const e = el.find((x) => x.ref === "1-001")!;
+  assert.match(e.title, /^Level 1; critical element/);
+  assert.match(e.text, /^There is an organization-wide ISCM strategy .*\n\nASSESSMENT OBJECTIVE\nDetermine if:\n1-001\(a\)/s);
+  assert.ok(!r.some((x) => /_x000D_|\r/.test(x.text)), "no Excel escapes or carriage returns");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

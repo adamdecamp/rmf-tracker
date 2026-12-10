@@ -1,0 +1,1236 @@
+ID,Parent,Title,Text,Type
+1,,Define ISCM Strategy (Define),,Domain
+1-001,1,Level 1; critical element (NISTIR 8212),"There is an organization-wide ISCM strategy that applies to the entire organization and is approved by a Level 1 official.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+1-001(a) There is an organization-wide ISCM strategy that applies to the entire organization; and
+1-001(b) The strategy is approved by a Level 1 official.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Published organization-wide ISCM strategy document
+Interview:
+Level 1: CIO; SAISO",Requirement
+1-001a,1,Level 3; critical element (NISTIR 8212),"For each system, there is a system-level ISCM strategy that is approved by an appropriate Level 3 official.
+
+ASSESSMENT OBJECTIVE
+Determine if for each system, there is a system-level ISCM strategy that is approved by an appropriate Level 3 official.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: System-level ISCM strategy
+Interview:
+Level 3: System owners; authorizing officials",Requirement
+1-002,1,Level 1,"There is an ISCM program derived from the organization-wide ISCM strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if there is an ISCM program derived from the organization-wide ISCM strategy.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy; ISCM policy and procedure documentation; ISCM design documents; ISCM CONOPS.
+Interview:
+Level 1: SAISO; ISCM POC",Requirement
+1-003,1,"Levels 1, 2 and 3","The ISCM strategy addresses assessing and monitoring controls with a degree of rigor commensurate with risk.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM strategy addresses:
+1-003(a) Control assessments with a degree of rigor commensurate with risk; and
+1-003(b) Monitoring controls with a degree of rigor commensurate with risk.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine:  The ISCM strategy; risk management strategy.
+Interview:
+Level 1: CIO; SAISO; risk executive (function)
+Level 2: SAISOs; mission/business owners
+Level 3: System owners",Requirement
+1-008,1,Level 1,"There is organization-wide policy for security status monitoring.
+
+ASSESSMENT OBJECTIVE
+Determine if there is organization-wide policy for security status monitoring.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Security status monitoring policy.
+Interview:
+Level 1: CIO; SAISO; risk executive (function)",Requirement
+1-009,1,Level 1; critical element (NISTIR 8212),"There is organization-wide policy for the assessment of common control implementation.
+
+ASSESSMENT OBJECTIVE
+Determine if there is organization-wide policy for the assessment of common control implementation.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Common control assessment policy
+Interview:
+Level 1: SAISO",Requirement
+1-010,1,Level 1,"There is organization-wide policy for the assessment of system-specific control implementation.
+
+ASSESSMENT OBJECTIVE
+Determine if there is organization-wide policy for the assessment of system-specific controls.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: System-specific control assessment policy
+Interview:
+Level 1: SAISO",Requirement
+1-011,1,Level 1; critical element (NISTIR 8212),"There is organization-wide policy for making ISCM results available to the risk assessment process.
+
+ASSESSMENT OBJECTIVE
+Determine if there is organization-wide policy to make ISCM results available for assessing risk.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Policy for reporting ISCM results to the risk assessment process
+Interview:
+Level 1: SAISO; risk executive (function)",Requirement
+1-012,1,Level 1,"There is organization-wide policy for obtaining ongoing threat information.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+1-012(a) There is policy for obtaining ongoing threat information; and
+1-012(b) The policy is organization-wide.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Policy for obtaining ongoing threat information
+Interview:
+Level 1: SAISO; risk executive (function)",Requirement
+1-013,1,Level 1,"The organization-wide ISCM strategy addresses all organizational data and systems/system components hosted by external service providers.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy addresses all organizational data and systems/system components hosted by external service providers.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy
+Interview:
+Level 1: SAISO; organizational POC with external service provider",Requirement
+1-014,1,Level 1; critical element (NISTIR 8212),"There is organization-wide policy for security-focused system configuration management.
+
+ASSESSMENT OBJECTIVE
+Determine if there is an organization-wide policy for security-focused configuration management.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Security-focused configuration management policy; configuration management plan; change control board (CCB) policy or charter
+Interview:
+Level 1: CIO; SAISO",Requirement
+1-015,1,Level 1; critical element (NISTIR 8212),"There is organization-wide policy for security impact analysis of changes to systems and operational environments.
+
+ASSESSMENT OBJECTIVE
+Determine if there is an organization-wide policy for security impact analysis of changes to systems and operational environments
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Security impact analysis policy
+Interview:
+Level 1: SAISO; risk executive (function); change control board (CCB)",Requirement
+1-016,1,Level 1,"The organization-wide ISCM strategy addresses the relationship between the ISCM program and external security service providers.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy addresses the relationship between ISCM data and external security service providers.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy
+Interview:
+Level 1: SAISO",Requirement
+1-017,1,Level 1,"There is organization-wide policy for implementation and use of organization-wide security monitoring tools.
+
+ASSESSMENT OBJECTIVE
+Determine if there is an organization-wide policy for implementation and use of organization-wide security monitoring tools.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Policy relevant to implementation and use of security monitoring tools
+Interview:
+Level 1: SAISO",Requirement
+1-018,1,Level 1,"There is organization-wide policy for managing ISCM object sampling.
+
+ASSESSMENT OBJECTIVE
+Determine if there is organization-wide policy for managing ISCM object sampling.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Sampling policy
+Interview:
+Level 1: SAISO",Requirement
+1-019,1,Level 1; critical element (NISTIR 8212),"The organization-wide ISCM strategy addresses ISCM support to the organization in managing risk and setting risk response priorities.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy addresses ISCM support to the organization in managing risk and setting risk response priorities.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy; risk management strategy
+Interview:
+Level 1: CIO; SAISO; risk executive (function)",Requirement
+1-020,1,Level 1; critical element (NISTIR 8212),"The organization-wide ISCM strategy addresses ISCM support of ongoing authorization of systems.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy addresses ISCM support of ongoing authorization (OA) of systems.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy; OA strategy or planning documentation; other documented plans or strategy for transitioning to OA and how the ISCM program supports OA
+Interview:
+Level 1: CIO; SAISO; OA POC",Requirement
+1-023,1,Level 1,"The organization-wide ISCM strategy addresses the use of ISCM results to inform security investment and acquisition decisions.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy addresses use of ISCM results to inform security investment and acquisition decisions.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy; investment, acquisition, and budgetary documents
+Interview:
+Level 1: CIO; SAISO",Requirement
+1-025,1,Level 1,"The organization-wide ISCM strategy addresses resources to meet ISCM program objectives.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy addresses resources to meet the objectives of the ISCM program.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy
+Interview:
+Level 1: SAISO",Requirement
+1-025a,1,Level 1,"The organization-wide ISCM strategy addresses training to meet ISCM program objectives.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy addresses training to meet the objectives of the ISCM program.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy
+Interview:
+Level 1: SAISO",Requirement
+1-026,1,Level 1; critical element (NISTIR 8212),"The organization-wide ISCM strategy requires the use of metrics to provide an  indication of security status at all levels.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy requires use of metrics to provide an indication of security status at all levels.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy; metrics documentation (e.g., requirements, specifications)
+Interview:
+Level 1: CIO; SAISO; risk executive (function)",Requirement
+1-027,1,Level 1,"There is an organization-wide policy for security status reporting.
+
+ASSESSMENT OBJECTIVE
+Determine if there is an organization-wide policy for security status reporting.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Security status reporting policy
+Interview:
+Level 1: SAISO",Requirement
+1-032,1,"Levels 1, 2 and 3","The ISCM strategy addresses the need to collect accurate, comprehensive, and timely data.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM strategy addresses the need for collecting accurate, comprehensive, and timely data.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners",Requirement
+1-033,1,Level 1,"The organization-wide ISCM strategy addresses ISCM program governance.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy addresses ISCM program governance.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy
+Interview:
+Level 1: CIO; SAISO",Requirement
+2,,Establish ISCM Program (Establish),,Domain
+2-003,2,"Levels 1, 2 and 3; critical element (NISTIR 8212)","There are procedures to assess controls with a degree of rigor in accordance with risk management strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures to assess controls with a degree of rigor in accordance with risk management strategy.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Control assessment procedures; risk management strategy
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners; security control assessors
+Level 3: System owners; security control assessors",Requirement
+2-003a,2,"Levels 1, 2 and 3; critical element (NISTIR 8212)","There are documented frequencies for assessing controls with a degree of rigor in accordance with risk management strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if there are documented frequencies for assessing controls with a degree of rigor in accordance with risk management strategy.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy; risk management strategy
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners; security control assessors;
+Level 3: System owners; security control assessors",Requirement
+2-004,2,"Levels 1, 2 and 3; critical element (NISTIR 8212)","There are procedures  to monitor controls with degree of rigor in accordance with risk management strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+2-004(a) There are procedures for monitoring controls; and
+2-004(b) The procedures incorporate a degree of rigor in accordance with risk management strategy.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for monitoring controls; risk management strategy
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: System owners; system security officers; system administrators",Requirement
+2-004a,2,"Levels 1, 2 and 3; critical element (NISTIR 8212)","There are documented frequencies for monitoring controls with a degree of rigor in accordance with risk management strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if there are documented frequencies for monitoring controls with a degree of rigor in accordance with risk management strategy.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy; risk management strategy
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners; security control assessors
+Level 3: System owners",Requirement
+2-005,2,Level 1; critical element (NISTIR 8212),"The ISCM program defines governance bodies to manage the operation of the program.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+2-005(a) The ISCM program defines governance bodies to manage the operation of the program; and
+2-005(b) Governance roles and responsibilities are established for ISCM operations.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Governing and advisory group/board charters and mission statements
+Interview:
+Level 1: CIO; SAISO; risk executive (function)",Requirement
+2-006,2,"Levels 1, 2 and 3","For each level, there are procedures for security status monitoring.
+
+ASSESSMENT OBJECTIVE
+Determine if, for each level, there are procedures for security status monitoring.
+
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Security status monitoring procedures
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners
+Level 3: System owners; system administrators",Requirement
+2-006a,2,"Levels 1, 2 and 3","There are documented frequencies for security status monitoring.
+
+ASSESSMENT OBJECTIVE
+Determine if there are documented frequencies for security status monitoring.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners; system security officers",Requirement
+2-007,2,"Levels 1, 2 and 3","There are procedures for the assessment of common control implementation.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures for the assessment of common control implementation.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Common control assessment procedures; common control assessment plan
+Interview:
+Level 1: SAISO; common control providers; common control assessors
+Level 2: Mission/business owners; SAISOs; common control providers; common control assessors
+Level 3: System owners; common control providers; common control assessors",Requirement
+2-007a,2,"Levels 1, 2 and 3","There are documented frequencies for the assessment of common control implementation.
+
+ASSESSMENT OBJECTIVE
+Determine if there are documented frequencies for the assessment of common control implementation.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy
+Interview:
+Level 1: SAISO; common control providers
+Level 2: Mission/business owners; SAISOs; common control providers
+Level 3: System owners; system security officers; common control providers; control assessors",Requirement
+2-008,2,"Levels 1, 2 and 3","There are organization-wide procedures for the assessment of system-specific control implementations.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+2-008(a) There are procedures for the assessment of system-specific control implementations; and
+2-008(b) The procedures are organization-wide.
+
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: System-specific control assessment procedures
+Interview:
+Level 1: SAISO
+Level 2: SAISOs
+Level 3: System owners; system security officers; control assessors",Requirement
+2-008a,2,Level 3,"There are documented frequencies for the assessment of system-specific control implementations.
+
+ASSESSMENT OBJECTIVE
+Determine if there are documented frequencies for the assessment of system-specific control implementations.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy
+Interview:
+Level 3: System owners; system security officers; control assessors",Requirement
+2-010,2,"Levels 1, 2 and 3; critical element (NISTIR 8212)","There are procedures for obtaining ongoing threat information.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures for obtaining ongoing threat information.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM procedures related to obtaining threat information
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners; system security officers",Requirement
+2-011,2,"Levels 1, 2 and 3; critical element (NISTIR 8212)","There are procedures for security-focused system configuration management.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures for security-focused system configuration management.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for security-focused system configuration management
+Interview:
+Level 1: SAISO; change control board (CCB)
+Level 2: Mission/business owners; SAISOs; CCBs
+Level 3: System owners; system administrators; CCBs",Requirement
+2-012,2,"Levels 1, 2 and 3","There are procedures for security impact analysis of changes to systems and operational environments.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures for security impact analysis of changes to systems and environments.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for security impact analysis
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners; system security officers",Requirement
+2-013,2,Level 1,"There are procedures for implementation and use of organization-wide security monitoring tools.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures for implementation and use of organization-wide security monitoring tools.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for implementation and use of organization-wide security monitoring tools
+Interview:
+Level 1: SAISO; ISCM POC",Requirement
+2-015,2,"Levels 1, 2 and 3","There are procedures for managing ISCM object sampling.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures for managing ISCM object sampling.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for managing ISCM object sampling
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners; system security officers",Requirement
+2-016,2,Levels 1 and 2; critical element (NISTIR 8212),"The ISCM program defines, for each source of raw data, a method for measuring the completeness of data collection and a minimum acceptable threshold for the completeness measurement.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM program defines, for each source of raw data:
+2-016(a) A method for measuring the completeness with which data is being collected; and
+2-016(b) A minimum acceptable threshold for completeness measurement.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Data collection documentation
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: SAISOs",Requirement
+2-017,2,Levels 1 and 2; critical element (NISTIR 8212),"The ISCM program defines, for each source of raw data, a method for measuring the timeliness of data collection and a minimum acceptable threshold for the timeliness measurement.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM program defines, for each source of raw data:
+2-017(a) A method for measuring the timeliness with which data is being collected; and
+2-017(b) A minimum acceptable threshold for timeliness measurement.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Data collection documentation
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: SAISOs",Requirement
+2-019,2,Level 1,"There is published guidance specifying the ISCM information needed from external service providers that host organizational data or systems/system components.
+
+ASSESSMENT OBJECTIVE
+Determine if there is published guidance specifying the ISCM information needed from external service providers that host organization data or assets.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Published guidance on ISCM monitoring of external service providers; service level agreement; performance work statements; contract statements; acquisition statements
+Interview:
+Level 1: CIO; SAISO",Requirement
+2-020,2,"Levels 1, 2 and 3","There are procedures to retain historical data for trend analysis.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures to retain historical data for trend analysis.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Historical data retention procedures
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+2-020a,2,"Levels 1, 2 and 3","There are procedures to perform trend analysis on historical data.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures to perform trend analysis on historical data.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures to perform historical data trend analysis
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+2-021,2,Level 1,"The ISCM program defines an ISCM technical architecture.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM program defines an ISCM technical architecture.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM technical architecture
+Interview:
+Level 1: SAISO; ISCM POC",Requirement
+2-024,2,"Levels 1, 2 and 3; critical element (NISTIR 8212)","There is a set of ISCM metrics and corresponding review procedures.
+
+ASSESSMENT OBJECTIVE
+Determine if :
+2-024(a) There is a set of ISCM metrics; and
+2-024(b) There are corresponding review procedures.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM metrics documentation; metrics review procedures
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners; SAISOs
+Level 3: Authorizing officials; system owners; system security officers; system administrators",Requirement
+2-024a,2,"Levels 1, 2 and 3","There are documented frequencies for review of the ISCM metrics.
+
+ASSESSMENT OBJECTIVE
+Determine if there are documented frequencies for reviewing ISCM metrics.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners",Requirement
+2-025,2,"Levels 1, 2 and 3","There are organization-wide procedures for determining and prioritizing the responses to the risks found by the ISCM program.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+2-025(a) There are procedures for determining the responses to the risks found by the ISCM program;
+2-025(b) The procedures define how risk responses are prioritized; and
+2-025(c) The procedures are organization-wide.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM-specific or general risk response procedures; risk management strategy; risk assessment procedures
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners",Requirement
+2-026,2,Level 1; critical element (NISTIR 8212),"There is an organization-wide specification of the data that ISCM provides to the ongoing authorization process.
+
+ASSESSMENT OBJECTIVE
+Determine if there is an organization-wide specification of the data that ISCM provides to the ongoing authorization (OA) process.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: OA policy and process documentation
+Interview:
+Level 1: CIO; SAISO; OA POC",Requirement
+2-027,2,"Levels 1, 2 and 3; critical element (NISTIR 8212)","For each level, there are ISCM resource plans to meet ISCM program objectives.
+
+ASSESSMENT OBJECTIVE
+Determine if, for each level, there are ISCM resource plans to meet ISCM program objectives.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy; ISCM resource plans; ISCM budgetary documents
+Interview:
+Level 1: CIO; SAISO
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners",Requirement
+2-028,2,"Levels 1, 2 and 3","For each level, there are ISCM training plans to meet ISCM program objectives.
+
+ASSESSMENT OBJECTIVE
+Determine if, for each level, there are ISCM training plans to meet ISCM program objectives,
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy; training plans; ISCM budgetary documents
+Interview:
+Level 1: SAISO; training POC
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners",Requirement
+2-030,2,"Levels 1, 2 and 3","There are procedures for reporting ISCM metrics.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures for reporting ISCM metrics.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM metrics reporting procedures
+Interview:
+Level 1: CIO; SAISO
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners",Requirement
+2-031,2,"Levels 1, 2 and 3","There are procedures for providing ISCM information to external security service providers.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures for providing ISCM information to external security service providers.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for providing ISCM information to external security service provide; Information Exchange Agreement; interconnection agreement; memorandum of understanding/agreement
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: SAISOs
+Level 3: System owners",Requirement
+2-033,2,Levels 1 and 2; critical element (NISTIR 8212),"There are organization-wide procedures for security status reporting.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+2-033(a) There are procedures for security status reporting;
+2-033(b) The procedures specify recipients of reports and recipient roles; and
+2-033(c) The procedures are organization-wide.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Security status reporting procedures
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners",Requirement
+2-033a,2,"Levels 1, 2 and 3","There are documented frequencies for security status reporting.
+
+ASSESSMENT OBJECTIVE
+Determine if there are documented frequencies for security status reporting.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners",Requirement
+2-040,2,Level 1,"There is a procedure to review and update the ISCM program to ensure it continues to support the ISCM objectives.
+
+ASSESSMENT OBJECTIVE
+Determine if there is a procedure to review and update the ISCM program to ensure it continues to support the ISCM objectives.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM strategy; ISCM program review and update procedure
+Interview:
+Level 1: CIO; SAISO; risk executive (function)",Requirement
+2-040a,2,Level 1,"There is a documented frequency for reviewing and updating the ISCM program.
+
+ASSESSMENT OBJECTIVE
+Determine if there is a documented frequency for reviewing and updating the ISCM program.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy
+Interview:
+Level 1: CIO; SAISO; ISCM POC",Requirement
+2-042,2,Levels 1 and 2,"There is a plan to integrate ISCM into the organization’s security culture.
+
+ASSESSMENT OBJECTIVE
+Determine if there is a plan to integrate ISCM into the organization’s security culture.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Any plans or memoranda relative to integration of ISCM into organizational security culture
+Interview:
+Level 1: CIO; SAISO; risk executive (function)
+Level 2: Mission/business owners; SAISOs",Requirement
+2-043,2,Level 1,"There is a procedure for reviewing and updating the organization-wide ISCM strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM program defines a procedure for reviewing and updating the organization-wide ISCM strategy.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy review and update procedure
+Interview:
+Level 1: CIO; SAISO",Requirement
+2-043a,2,Level 1,"There is a documented frequency for reviewing and updating the organization-wide ISCM strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if there is a documented frequency for reviewing and updating the organization-wide ISCM strategy.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy
+Interview:
+Level 1: CIO; SAISO",Requirement
+2-044,2,Level 1,"There is a procedure for reviewing and updating the ISCM program to comply with all applicable external information security governance.
+
+ASSESSMENT OBJECTIVE
+Determine if there is a procedure for reviewing and updating the ISCM program to comply with all applicable external information security governance.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The procedure for reviewing and updating the ISCM program
+Interview:
+Level 1: CIO; SAISO",Requirement
+2-045,2,"Levels 1, 2 and 3","There are procedures that identify recurring findings proven to be false positives or otherwise incorrect.
+
+ASSESSMENT OBJECTIVE
+Determine if there are procedures that identify recurring findings proven to be false positives or otherwise incorrect.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for identifying recurring incorrect findings/false positives
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners; system security officers",Requirement
+2-047,2,Levels 1 and 2,"The ISCM program applies to the entire organization while accommodating the needs of missions/business functions.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+2-047(a) The ISCM program applies to the entire organization; and
+2-047(b) The ISCM program accommodates the needs of mission/business functions.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM strategy; information security program plan; ISCM technical architecture; ISCM CONOPS; documentation on ISCM capability or planned capability (ISCM plan)
+Interview:
+Level 1: CIO; SAISO
+Level 2: Mission/business owners",Requirement
+2-048,2,Level 3,"For each system, there is a procedure for reviewing and updating the system-level ISCM strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if there is a procedure for reviewing and updating the system-level ISCM strategy for each system.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: System-level ISCM strategy review and update procedure
+Interview:
+Level 3: System owners",Requirement
+2-048a,2,Level 3,"For each system, there is a documented frequency for reviewing and updating the system-level ISCM strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if for each system, there is a documented frequency for reviewing and updating the system-level ISCM strategy.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: System-level ISCM strategy
+Interview:
+Level 3: System owners",Requirement
+2-050,2,Level 1,"The organization-wide ISCM strategy is aligned with organizational risk tolerance.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization-wide ISCM strategy is aligned with organizational risk tolerance.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy; risk management strategy
+Interview:
+Level 1: SAISO; risk executive (function)",Requirement
+3,,Implement ISCM Program (Implement),,Domain
+3-001,3,"Levels 1, 2 and 3","The procedures for providing ISCM information to external security service providers are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if the procedures to provide ISCM information to external security service providers are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for providing ISCM information to external security service providers; documentation of the frequencies for providing  ISCM data to external security service providers; reports on providing information to external security service providers
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: SAISOs
+Level 3: System owners",Requirement
+3-002,3,"Levels 1, 2 and 3","The procedures for assessing controls are followed at the documented frequencies.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+3-002(a) The control assessment procedures are followed; and
+3-002(b) The control assessment procedures are followed at the documented frequencies.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy; procedures for assessing controls; assessment plans; ISCM control assessment reports
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners; system security officers; control assessors",Requirement
+3-003,3,"Levels 1, 2 and 3","The ISCM program governance bodies are operating effectively.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM governance bodies are operational and effective.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Artifacts of the governance process (e.g., relevant charter, memos, emails, and approved meeting minutes)
+Interview:
+Level 1: CIO; SAISO
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+3-007,3,"Levels 1, 2 and 3; critical element (NISTIR 8212)","The procedures for security status monitoring are followed at the documented frequencies.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+3-007(a) The procedures for security status monitoring are followed; and
+3-007(b) The procedures are followed at the documented frequencies.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Security status monitoring procedures; documentation of the frequencies for security status monitoring; security status monitoring reports
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners
+Level 3: System owners; system security officers; system administrators",Requirement
+3-008,3,Level 3,"The procedures for the assessment of system-specific control implementations are followed at the documented frequencies.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+3-008(a) The procedures for the assessment of system-specific control implementation are followed; and
+3-008(b) The procedures are followed at the documented frequencies.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: System-specific control assessment procedures; the ISCM strategy; control assessment reports
+Interview:
+Level 3: System owners; system security officers; control assessors",Requirement
+3-009,3,"Levels 1, 2 and 3","The procedures for the assessment of common control implementations are followed at the documented frequencies.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+3-009(a) The procedures for the assessment of common control implementations are followed; and
+3-009(b) The procedures are followed at the documented frequencies.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Common control assessment procedures; the ISCM strategy; common control assessment reports
+Interview:
+Level 1: SAISO; common control assessors
+Level 2: Mission/business owners; SAISOs; common control assessors
+Level 3: System owners; system security officers; common control assessors",Requirement
+3-010,3,"Levels 1, 2 and 3","The procedures to identify recurring findings proven to be false positives or otherwise incorrect are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if the procedures to identify recurring findings proven to be false positives or otherwise incorrect are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures to identify recurring findings proven to be false positives or otherwise incorrect; ISCM reports; emails, trouble tickets, and other communication about the relevant issue
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners; system security officers",Requirement
+3-012,3,"Levels 1, 2 and 3","The procedures for obtaining ongoing threat information are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if procedures for obtaining ongoing threat information are being followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Threat reports; procedures for obtaining ongoing threat information; artifacts (e.g., decision memos and emails) relevant to threats
+Interview:
+Level 1: SAISO; Risk executive (function)
+Level 2: Mission/business owners; SAISOs
+Level 3: Authorizing officials; system owners; system security officers",Requirement
+3-013,3,"Levels 1, 2 and 3","The guidance for monitoring of all data and system components hosted by external service providers is followed.
+
+ASSESSMENT OBJECTIVE
+Determine if the guidance for monitoring of all data and system components hosted by external service providers is followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Reports or other artifacts/data showing security status of the external system components; service agreements; and risk assessment reports for external system components
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+3-014,3,Level 3,"The procedures for security-focused system configuration management are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if procedures for security-focused system configuration management are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for security-focused system configuration management; relevant change control board (CCB) artifacts (e.g., memos, emails, logs, minutes, notes, change request forms and decisions; workflows or diagrams
+Interview:
+Level 3: System owners; system security officers; system administrators; CCBs",Requirement
+3-015,3,"Levels 1, 2 and 3; critical element (NISTIR 8212)","The procedures for security impact analysis of changes to systems and operational environments are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if procedures for security impact analysis of changes to systems and operational environments are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for system-level security impact analysis; security impact analyses results
+Interview:
+Level 1: SAISO; change control board (CCB)
+Level 2: Mission/business owners; SAISOs; CCBs
+Level 3: System owners; system security officers; CCBs; system administrators",Requirement
+3-016,3,"Levels 1, 2 and 3","The procedures for implementation and use of organization-wide security monitoring tools are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if procedures for implementation and management of organization-wide security monitoring tools are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for implementation and use of organization-wide security monitoring tools; security monitoring reports
+Interview:
+Level 1: ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners; system security officers; system administrators",Requirement
+3-018,3,"Levels 1, 2 and 3","The procedures for managing ISCM object sampling are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if procedures for managing ISCM object sampling are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for managing ISCM object sampling; ISCM results for which object sampling was used
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners; system security officers",Requirement
+3-019,3,"Levels 1, 2 and 3; critical element (NISTIR 8212)","For each source of raw data, the ISCM program meets its completeness threshold.
+
+ASSESSMENT OBJECTIVE
+Determine if for each source of raw data, the ISCM program meets its completeness threshold criteria.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM data completeness metrics in ISCM reports; analysis or performance reports/memos/email about data completeness
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System security officers; system administrators",Requirement
+3-020,3,"Levels 1, 2 and 3; critical element (NISTIR 8212)","For each source of raw data, the ISCM program meets its timeliness threshold.
+
+ASSESSMENT OBJECTIVE
+Determine if, for each source of raw data, the ISCM program meets its timeliness threshold.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM timeliness metrics; performance reports/memos/email about data timeliness
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System security officers; system administrators",Requirement
+3-023,3,"Levels 1, 2 and 3; critical element (NISTIR 8212)","The procedures for determining and prioritizing the responses to risks found by the ISCM program are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if procedures for determining and prioritizing the responses to risks found by the ISCM program are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Risk management strategy; evidence of determining and evaluating possible responses (e.g., relevant artifacts such as notes, meeting minutes, memos, and emails); ISCM-specific or general risk response procedures; artifacts identifying risk responses actually taken/risk-based decisions made (e.g., plans of action and milestones; assessment reports; decision memos)
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners; system security officers",Requirement
+3-024,3,Level 1,"The ISCM program implementation is aligned with organizational risk tolerance.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM program implementation is aligned with organizational risk tolerance.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Risk management strategy; ISCM technical architecture; ISCM concept of operations
+Interview:
+Level 1: CIO; SAISO; risk executive (function); ISCM POC",Requirement
+3-026,3,"Levels 1, 2 and 3; critical element (NISTIR 8212)","Metrics used to monitor control effectiveness are considered by the organization to be sufficiently stable and robust to inform ongoing authorization decisions.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+3-026(a) Metrics used to monitor control effectiveness for ongoing authorization (OA) decisions are identified; and
+3-026(b) Metrics are considered by the organization to be sufficiently stable and robust to inform OA decisions.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: OA process artifacts; metrics documentation (e.g., requirements, specifications)
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system security officers",Requirement
+3-035,3,"Levels 1, 2 and 3; critical element (NISTIR 8212)","The procedures for monitoring controls are followed at the documented frequencies.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+3-035(a) The procedures for monitoring controls are followed; and
+3-035(b) The procedures are followed at the documented frequencies.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy; procedures for monitoring controls; ; ISCM control monitoring reports
+Interview:
+Level 1: SAISO; control assessors
+Level 2: Mission/business owners; SAISOs
+Level 3: Authorizing officials; system owners; system security officers",Requirement
+3-036,3,"Levels 1, 2 and 3; critical element (NISTIR 8212)","ISCM-provided security status reporting occurs with a frequency sufficient to support ongoing authorization.
+
+ASSESSMENT OBJECTIVE
+Determine if ISCM-provided security status reporting occurs with a frequency sufficient to support ongoing authorization (OA).
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The ISCM strategy; OA policy and process documentation; security status reports
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners",Requirement
+3-037,3,"Levels 1, 2 and 3","The ISCM program implementation is consistent with the published ISCM technical architecture.
+
+ASSESSMENT OBJECTIVE
+Determine if ISCM implementation is consistent with the published ISCM technical architecture.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: As-implemented artifacts about ISCM functionality (including software applications, system (e.g., data collection or analysis components, dashboards) or network ISCM functions; ISCM technical architecture artifacts
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+3-038,3,"Levels 1, 2 and 3","ISCM resources are provided in accordance with the applicable ISCM resource plan.
+
+ASSESSMENT OBJECTIVE
+Determine if ISCM resources are provided in accordance with the applicable ISCM resource plan.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Applicable ISCM resource plan; staffing records; budget allocation records; purchase orders for ISCM tools
+Interview:
+Level 1: CIO; SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+3-039,3,"Levels 1, 2 and 3","ISCM training is provided in accordance with the applicable ISCM training plan.
+
+ASSESSMENT OBJECTIVE
+Determine if ISCM training is provided in accordance with the applicable ISCM training plans.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Applicable ISCM training plan; training records
+Interview:
+Level 1: SAISO; training POC
+Level 2: Mission/business owners
+Level 3: System owners; system security officers",Requirement
+3-040,3,"Levels 1, 2 and 3","The ISCM program is an organization-wide solution, deploying organization-wide ISCM products and services instead of developing multiple, disparate services across mission/business functions.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM program establishes an organization-wide solution that utilizes organization-wide ISCM products and services instead of developing multiple, disparate services across organization mission/business areas.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM strategy; information security program plan; ISCM technical architecture; ISCM CONOPS; documentation on ISCM capability or planned capability (ISCM plan)
+Interview:
+Level 1: CIO; SAISO; risk executive (function); ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+3-041,3,"Levels 1, 2 and 3","The ISCM program automates the collection, analysis, and reporting of data.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM program automates the collection, analysis, and reporting of data.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Documentation of ISCM capability; ISCM technical architecture; ISCM CONOPS
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+3-044,3,"Levels 1, 2 and 3","ISCM is integrated into the organization’s security culture.
+
+ASSESSMENT OBJECTIVE
+Determine if the organization integrates ISCM into its security culture.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Relevant memos, newsletters, and emails; messages on web site; security awareness training curriculum; role-based security training curriculum
+Interview:
+Level 1: CIO; SAISO
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+3-045,3,"Levels 1, 2 and 3","The procedures to retain historical data for trend analysis are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if procedures to retain historical data to support trend analysis are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures to retain historical data; indication of use of historical data for trend analysis (e.g., trend analysis results reports); the actual retained historical data
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: System owners; system security officers",Requirement
+3-045a,3,"Levels 1, 2 and 3","The procedures to perform trend analysis on historical data are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if procedures to perform trend analysis on historical data are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Indication of use of historical data for trend analysis (e.g., trend analysis results reports); the actual retained historical data
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: System owners; system security officers",Requirement
+3-049,3,"Levels 1, 2 and 3","The procedures for security status reporting are followed at the documented frequencies.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+3-049(a) The procedures for security status reporting are followed; and
+3-049(b) The procedures are followed at the documented frequencies.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Security status reporting procedures; The ISCM strategy; security status reports
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners; system security officers",Requirement
+3-050,3,"Levels 1, 2 and 3","Control assessments are conducted at a documented frequency sufficient to support ongoing authorization.
+
+ASSESSMENT OBJECTIVE
+Determine if control assessments are conducted at a frequency sufficient to support ongoing authorization (OA).
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: OA policy and process documentation; assessment reports
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners; control assessors
+Level 3: Authorizing officials; system owners; control assessors",Requirement
+3-052,3,"Levels 1, 2 and 3","The procedures for reporting ISCM metrics are followed.
+
+ASSESSMENT OBJECTIVE
+Determine if procedures for reporting ISCM metrics are followed.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for reporting ISCM metrics
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners",Requirement
+3-053,3,"Levels 1, 2 and 3","Every ISCM metrics report has its source(s) of data documented.
+
+ASSESSMENT OBJECTIVE
+Determine if every metrics report has its source(s) of data documented.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM results reports
+Interview:
+Level 1: CIO; SAISO
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners; authorizing officials",Requirement
+4,,Analyze ISCM Data and Report Findings (Analyze/Report),,Domain
+4-001,4,"Levels 1, 2 and 3; critical element (NISTIR 8212)","Appropriate officials at all levels analyze identified response determinations to determine most effective risk responses.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+4-001(a) The appropriate officials at all levels analyze identified risk response determinations; and
+4-001(b) The officials determine the most effective risk responses.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Evidence of determination of possible responses (e.g., relevant artifacts such as notes, meeting minutes, memos, and emails); ISCM-specific or general risk response procedures; threat, vulnerability, and risk reports from other sources; documentation of risk response decisions (e.g., plans of action and milestones; assessment reports; decision memos)
+Interview:
+Level 1: CIO; SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: System owners; system security officers",Requirement
+4-003,4,Levels 1 and 2,"ISCM results are made available to the security investment and acquisition processes.
+
+ASSESSMENT OBJECTIVE
+Determine if ISCM results are made available to:
+4-003(a) The security investment process; and
+4-003(b) The acquisition process.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Documentation or other evidence of making the ISCM results available
+Interview:
+Level 1: CIO; SAISO
+Level 2: Mission/business owners; SAISOs",Requirement
+4-006,4,"Levels 1, 2 and 3","Appropriate officials at all levels analyze ISCM results to determine the effectiveness and adequacy of all implemented system-specific controls.
+
+ASSESSMENT OBJECTIVE
+Determine if officials at all levels analyze ISCM results to determine the effectiveness and adequacy of all system-specific controls.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: System-specific control assessment reports; relevant emails
+Interview:
+Level 1: SAISO; control assessors
+Level 2: Mission/business owners; SAISOs; control assessors
+Level 3: System owners; authorizing officials; system security officers; control assessors",Requirement
+4-007,4,Level 1; critical element (NISTIR 8212),"The ISCM program includes submission of specified security-related information to the Federal ISCM dashboard operated by DHS.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM program includes submission of specified security-related information to the Federal ISCM dashboard maintained by DHS.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Federal dashboard displays/reports
+Interview:
+Level 1: SAISO",Requirement
+4-011,4,"Levels 1, 2 and 3","Appropriate officials from all levels analyze security status monitoring results and the results of control assessments to determine security status.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+4-011(a) Appropriate officials from all levels analyze security status monitoring results to determine security status; and
+4-011(b) appropriate officials from all levels analyze the results of control assessments to determine security status.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Security status monitoring and control assessments review results
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners; system security officers; control assessors",Requirement
+4-012,4,"Levels 1, 2 and 3","Appropriate officials at all levels analyze information on known or emerging threats.
+
+ASSESSMENT OBJECTIVE
+Determine if appropriate officials at all levels analyze information on known or emerging threats.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Results of any analysis performed (threat reports, risk assessments), review information on new or emerging threats, threat modeling reports, threat briefings
+Interview:
+Level 1: CIO; SAISO; risk executive (function)
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners; system security officers",Requirement
+4-015,4,"Levels 1, 2 and 3; critical element (NISTIR 8212)","Appropriate officials at all levels analyze ISCM results to determine the effectiveness and adequacy of all implemented common controls.
+
+ASSESSMENT OBJECTIVE
+Determine if appropriate officials at all levels analyze ISCM results to determine the effectiveness and adequacy of all implemented common controls.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Control assessment reports; relevant artifacts demonstrating ISCM results analyzed
+Interview:
+Level 1: SAISO; common control providers; common control assessors
+Level 2: Mission/business owners; SAISOs; common control providers; common control assessors
+Level 3: System owners; authorizing officials; system security officers; common control providers; common control assessors",Requirement
+4-019,4,Levels 1 and 2,"Risk, as determined from analyzing ISCM results is within organizational risk tolerance levels.
+
+ASSESSMENT OBJECTIVE
+Determine if risk, as determined from analyzing ISCM results, is within organizational risk tolerance levels.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Risk assessment report from analysis of ISCM results; risk management strategy
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners; SAISOs",Requirement
+4-020,4,"Levels 1, 2 and 3","The procedures for reviewing the ISCM metrics are followed at the documented frequencies.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+4-020(a) The procedures to review the ISCM metrics are followed; and
+4-020(b) The procedures are followed at the documented frequencies.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Procedures for review of ISCM metrics; The ISCM strategy; ISCM metrics analysis results reports
+Interview:
+Level 1: SAISO; ISCM POC
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners; system security officers",Requirement
+4-024,4,"Levels 1, 2 and 3","The root causes of recurring ISCM findings proven to be false positives or otherwise incorrect are identified.
+
+ASSESSMENT OBJECTIVE
+Determine if the root causes of recurring ISCM findings proven to be false positive or otherwise incorrect are identified.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Reports of root cause analysis of possible erroneous ISCM findings
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners; system security officers; system administrators",Requirement
+5,,Respond to ISCM Findings (Respond),,Domain
+5-002,5,"Levels 1, 2 and 3; critical element (NISTIR 8212)","Appropriate officials at all levels ensure risk responses are taken.
+
+ASSESSMENT OBJECTIVE
+Determine if appropriate officials ensure risk responses are taken.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Documentation of risk response actions taken (e.g., plans of action and milestones; assessment reports; updated system security plans)
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners; system security officers; system administrators",Requirement
+5-003,5,"Levels 1, 2 and 3","If a security weakness or deficiency is mitigated, the  success of the risk mitigation action is verified.
+
+ASSESSMENT OBJECTIVE
+Determine that if a security weakness or deficiency is mitigated, the success of the risk mitigation action is verified.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Comparison of ISCM reports; other (non-ISCM) assessment information; and relevant notes and emails
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners; SAISOs
+Level 3: System owners; system security officers; system administrators",Requirement
+5-004,5,"Levels 1, 2 and 3","Risk response decisions made at each level as a result of ISCM are documented.
+
+ASSESSMENT OBJECTIVE
+Determine if risk response decisions made at each level as a result of ISCM are documented.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Artifacts such as reports, emails, plans of action and milestones, and briefings documenting risk response decisions
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners",Requirement
+5-005,5,Level 3,"Level 3 officials update Security Plans, Security Assessment Reports, and Plans of Action and Milestones (POA&Ms) from the analysis of ISCM information.
+
+ASSESSMENT OBJECTIVE
+Determine if Level 3 officials update Security Plans, Security Assessment Reports, and Plans of Action and Milestones (POA&Ms) based on analysis of ISCM information.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Updated Security Plans, Security Assessment Reports, POA&Ms; compare differences between updated artifacts and previous versions with ISCM results
+Interview:
+Level 3: System owners; system security officers; system administrators",Requirement
+5-006,5,"Levels 1, 2 and 3","Recurring ISCM findings proven to be false positives and incorrect findings are removed from consideration.
+
+ASSESSMENT OBJECTIVE
+Determine if recurring ISCM findings proven to be false positive or otherwise incorrect are removed from consideration.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Artifacts such as emails, reports, memos, and other communications that indicate removal actions taken
+Interview:
+Level 1: SAISO
+Level 2: Mission/business owners; SAISOs
+Level 3: Authorizing officials; System owners; system security officers; system administrators",Requirement
+5-007,5,"Levels 1, 2 and 3","Appropriate officials at all levels respond to applicable threats.
+
+ASSESSMENT OBJECTIVE
+Determine if appropriate officials at all levels respond to emerging threats.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Relevant artifacts (e.g., emails, notes, plans of action and milestones, and reports) indicating actions taken in response to applicable threats
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners; SAISOs
+Level 3: Authorizing officials; system owners; system security officers",Requirement
+5-009,5,Level 1,"ISCM risk response results are made available to appropriate organizational officials in support of the risk management process.
+
+ASSESSMENT OBJECTIVE
+Determine if ISCM risk response results are made available to appropriate organizational officials in support of the risk management process.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Documentation related to risk response; risk assessment reports; plans of action and milestones, and briefings documenting risk response decisions
+Interview:
+Level 1: SAISO; risk executive (function)",Requirement
+5-010,5,"Levels 1, 2 and 3","Appropriate officials at all levels ensure ISCM resource plans remain adequate to meet ISCM program objectives.
+
+ASSESSMENT OBJECTIVE
+Determine if appropriate officials at all levels ensure ISCM resource plans remain adequate to meet ISCM program objectives.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy; applicable ISCM resource plan; relevant emails and meeting minutes
+Interview:
+Level 1: CIO; SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+5-011,5,"Levels 1, 2 and 3","Appropriate officials at all levels ensure ISCM training plans remain adequate to meet ISCM program objectives.
+
+ASSESSMENT OBJECTIVE
+Determine if appropriate officials at all levels ensure ISCM training plans remain adequate to meet ISCM program objectives.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy; applicable ISCM training plan; training records; relevant emails and meeting minutes
+Interview:
+Level 1: CIO; SAISO; ISCM POC
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
+6,,Review and Update ISCM Program and Strategy (Review/Update),,Domain
+6-002,6,Level 1; critical element (NISTIR 8212),"The ISCM program is periodically reviewed and updated to ensure that continuous monitoring supports risk-based decisions.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+6-002(a) The ISCM program is periodically reviewed to ensure that continuous monitoring supports risk-based decisions; and
+6-002(b) The ISCM program is periodically updated in accordance with review findings.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM program review reports and notes; ISCM change requests
+Interview:
+Level 1: CIO; SAISO; risk executive (function)",Requirement
+6-004,6,"Levels 1, 2 and 3","Appropriate officials at all levels review the ISCM program to identify ways to improve risk management decision making regarding ongoing authorization.
+
+ASSESSMENT OBJECTIVE
+Determine if officials at all levels review the ISCM  program to identify ways to improve risk management decision making regarding ongoing authorization (OA).
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM program review artifacts (e.g.,  reports, notes, and emails) relative to improving risk management for OA; OA process documentation
+Interview:
+Level 1: CIO; SAISO; risk executive (function)
+Level 2: Mission/business owners
+Level 3: Authorizing officials; system owners; system security officers",Requirement
+6-005,6,"Levels 1, 2 and 3","The ISCM strategy is reviewed to identify ways that may improve the ability to respond to known and emerging threats.
+
+ASSESSMENT OBJECTIVE
+Determine if the ISCM strategy is reviewed to identify ways to improve the ability to respond to known and emerging threats.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM strategy review reports the ISCM strategy
+Interview:
+Level 1: SAISO; risk executive (function)
+Level 2: Mission/business owners; SAISOs
+Level 3: Authorizing officials; system owners; system security officers",Requirement
+6-006,6,Level 1; critical element (NISTIR 8212),"The procedure for reviewing and updating the ISCM program is followed at the documented frequency.
+
+ASSESSMENT OBJECTIVE
+Determine if the procedure for reviewing and updating the ISCM program is followed at the documented frequency.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: The procedure for reviewing and updating the ISCM program; documentation of the update and review frequency; ISCM governance body meeting minutes and artifacts
+Interview:
+Level 1: CIO; SAISO; ISCM POC",Requirement
+6-007,6,Level 1,"The procedure for reviewing and updating the ISCM program to comply with all applicable external information security governance is followed.
+
+ASSESSMENT OBJECTIVE
+Determine if Level 1 officials follow the documented procedure for reviewing and updating the ISCM program to comply with all applicable external information security governance.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: ISCM program review artifacts (e.g.,  relevant reports, notes, emails); updates to security requirements relevant to ISCM
+Interview:
+Level 1: SAISO",Requirement
+6-008,6,Level 1,"The procedure for reviewing and updating the organization-wide ISCM strategy is followed at the documented frequency.
+
+ASSESSMENT OBJECTIVE
+Determine if:
+6-008(a) The procedure for reviewing and updating the organization-wide ISCM strategy is followed; and
+6-008(b) The procedure is followed at the documented frequency.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Organization-wide ISCM strategy review reports; record of updates
+Interview:
+Level 1: CIO; SAISO",Requirement
+6-009,6,Level 1,"New or modified external information security governance documentation is reviewed for any possible changes to security requirements applicable to the organization-wide ISCM strategy.
+
+ASSESSMENT OBJECTIVE
+Determine if new or modified information security governance documentation is reviewed for any possible changes to security requirements applicable to the organization-wide ISCM strategy.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Record of updates in response to changes in applicable information security governance documentation
+Interview:
+Level 1: CIO; SAISO",Requirement
+6-010,6,Level 3,"For each system, the procedure for reviewing and updating the system-level ISCM strategy is followed at the documented frequency.
+
+ASSESSMENT OBJECTIVE
+Determine if, for each system, the procedure for reviewing and updating the system-level ISCM strategy is followed at the documented frequency.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: System-wide ISCM strategy review reports; record of updates
+Interview:
+Level 3: System owners",Requirement
+6-011,6,Level 1,"Organizational documents and activities outside of ISCM that may be impacted by changes to the ISCM program are updated as necessary.
+
+ASSESSMENT OBJECTIVE
+Determine if all applicable organizational documentation is updated as necessary due to any updates to the ISCM program.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Record of updates to applicable organizational documentation
+Interview:
+Level 1: CIO; SAISO",Requirement
+6-013,6,"Levels 1, 2 and 3","Data used in the ISCM program is periodically reviewed for relevance and the ISCM program is updated accordingly.
+
+ASSESSMENT OBJECTIVE
+Determine if data collected via the ISCM program is periodically reviewed for relevance and then utilized to update the ISCM program accordingly.
+POTENTIAL ASSESSMENT METHODS AND OBJECTS
+Examine: Artifacts such as reports, memo, emails from review of ISCM data
+Interview:
+Level 1: CIO; SAISO
+Level 2: Mission/business owners
+Level 3: System owners",Requirement
