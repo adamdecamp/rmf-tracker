@@ -46,6 +46,10 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   const { maintenanceRoster } = await import("../../src/lib/maintenance.ts");
   const { providerMarketplace } = await import("../../src/lib/fedramp-mkt.ts");
   const { incidentPicture } = await import("../../src/lib/incidents.ts");
+  const { scanHosts } = await import("../../src/lib/scan.ts");
+  const { profile } = await import("../../src/lib/contingency.ts");
+  const { systemFindings } = await import("../../src/lib/pentest.ts");
+  const { schedulePicture } = await import("../../src/lib/schedule.ts");
 
   const admin = user({ admin: true }), isso = user(), ao = user(), gone = user();
   const u1 = unit("TEST batch unit");
@@ -82,7 +86,11 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   run("INSERT INTO change_requests(system_id, title) VALUES (?, 'TEST change')", b);
   run("INSERT INTO ato_conditions(system_id, text) VALUES (?, 'TEST condition')", a);
   run("INSERT INTO maintenance_records(system_id, performed_on, kind, mode) VALUES (?, '2026-01-01', 'Inspection', 'On site')", a);
-  run("INSERT INTO pentests(system_id, title) VALUES (?, 'TEST pentest')", b);
+  const pt1 = Number(run("INSERT INTO pentests(system_id, title) VALUES (?, 'TEST pentest')", b).lastInsertRowid);
+  const pt2 = Number(run("INSERT INTO pentests(system_id, title) VALUES (?, 'TEST pentest 2')", b).lastInsertRowid);
+  run("INSERT INTO pentest_findings(pentest_id, title) VALUES (?, 'TEST f2'), (?, 'TEST f1'), (?, 'TEST f3')", pt2, pt1, pt2);
+  run("INSERT INTO schedules(system_id, cycle_start) VALUES (?, '2025-06-01')", a);
+  run("INSERT INTO schedule_milestones(system_id, key, title, planned, sort) VALUES (?, 'custom-1', 'TEST later', '2027-01-01', 1), (?, 'custom-2', 'TEST sooner', '2026-03-01', 2)", a, a);
   run("INSERT INTO suppliers(system_id, name) VALUES (?, 'TEST supplier')", a);
   // Accreditation facts: an appointed AO, a non-tailorable control, an authorization, a ConMon report, an item and a workflow.
   run("INSERT INTO role_appointments(system_id, user_id, role, signed_on) VALUES (?,?,?,?)", a, ao.id, "AO", "2026-01-02");
@@ -140,6 +148,7 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
     frameworks: requiredFrameworks(id), standings: systemStandings(id), audit: auditEvidence(id),
     ppsAll: ppsEntries(id), ppsLive: ppsEntries(id, false), providers: inheritedProviders(id), inherit: inheritPicture(id), ms: msPicture(id), results: resultRows(id),
     findings: findingCounts(id), sysStats: systemStats(id),
+    scanHosts: scanHosts(id), scanHostsAll: scanHosts(id, true), cpProfile: profile(id), ptFindings: systemFindings(id), schedule: schedulePicture(id),
     metricFacts: systemFacts(getSystem(id)!), reviews: reviews(id), events: reviewEvents(id), roster: maintenanceRoster(id), mkt: providerMarketplace(id, null), incPic: incidentPicture(id),
   });
   for (const id of [a, b, c]) assert.deepEqual(orgBatch(() => look(id)), look(id), `system ${id}`);
@@ -161,6 +170,8 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
     [true, true, true, "Met", 1, 1, 1, true, true, 1, false]);
   assert.deepEqual([x.roster.map((r) => r.name), x.mkt.map((p) => p.name), x.events.length, x.reviews.length, x.incPic.open, look(b).privacyConflicts.length],
     [["TEST Amy", "TEST Zed", ""], ["TEST Acloud", "TEST Zcloud"], 2, 2, 1, 2]);
+  assert.deepEqual([x.scanHosts.length, x.cpProfile?.plan_approved_on, y.ptFindings.map((f) => f.title), x.schedule.ms.map((m) => m.title), x.schedule.cycleStart, x.schedule.suggestedStart],
+    [1, "2026-06-01", ["TEST f1", "TEST f2", "TEST f3"], ["TEST sooner", "TEST later"], "2025-06-01", "2026-01-02"]);
   assert.deepEqual(orgBatch(() => risksFor(0)), risksFor(0)); // organization-level risks
   assert.equal(risksFor(0).length, 1);
 });
