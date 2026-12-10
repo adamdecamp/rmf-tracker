@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireUser, currentUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { visibleSystems } from "@/lib/portfolio";
 import {
@@ -15,7 +15,8 @@ import { artifactChoices } from "@/lib/artifacts";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const d = getDirective(Number((await params).id));
+  // Only for a signed-in user: the page itself sends anyone else to sign in.
+  const d = (await currentUser()) ? getDirective(Number((await params).id)) : undefined;
   return { title: d ? `${d.number} · Security directives` : "Security directive" };
 }
 
