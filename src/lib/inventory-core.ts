@@ -155,7 +155,8 @@ export function isoDate(v: string) {
   if (m) return day(m[3], m[1], m[2]);
   const d = Date.parse(t);
   // Date.parse accepts odd inputs such as "123456" as a far-off year; only a four-digit year is a date here.
-  if (Number.isFinite(d)) { const iso = new Date(d).toISOString().slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso; }
+  // Text such as "Dec 10, 2026" parses as local midnight, so take the local day: the UTC one is a day early east of UTC.
+  if (Number.isFinite(d)) { const x = new Date(d), y = x.getFullYear(); if (y >= 1000 && y <= 9999) return day(String(y), String(x.getMonth() + 1), String(x.getDate())); }
   throw new Error(`"${t}" is not a date.`);
 }
 const truthy = (v: string) => (/^(y|yes|true|1|x)$/i.test(v.trim()) ? 1 : 0);

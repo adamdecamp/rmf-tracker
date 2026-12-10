@@ -113,6 +113,17 @@ test("dates from spreadsheets, including Excel's serial day numbers", async () =
   assert.equal(cellDate("45658"), "2025-01-01");
 });
 
+test("a text date keeps its day on a server east of UTC", () => {
+  const tz = process.env.TZ;
+  try {
+    process.env.TZ = "Europe/Berlin";
+    assert.equal(isoDate("Dec 10, 2026"), "2026-12-10", "local midnight is still the 10th");
+    assert.equal(isoDate("2026-11-20T08:30:00Z"), "2026-11-20");
+  } finally {
+    if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+  }
+});
+
 test("inventory summed for a system, and its filters, order and CSV row across systems", async () => {
   const { summarizeInventory, inventoryMatches, inventoryOrder, inventoryFilterOf, inventoryCsvRow } = await import("../src/lib/inventory-core.ts");
   const comps = [
