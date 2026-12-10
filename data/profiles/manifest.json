@@ -178,6 +178,21 @@
       "source": "DoD CMMC Assessment Guide – Level 2, Version 2.13 (September 2024, DoD-CIO-00003), from a plain-text extract of DoD's PDF uploaded to the project 2026-12-10, SHA-256 4a116d2af876165adac5406aaeea99a3b223f3265330c5af8f09cf7ce3db28a0; converted by scripts/convert-cmmc-assessment-guide.mjs. Each requirement's Further Discussion, examples, Potential Assessment Considerations and Key References; statements checked against the bundled CMMC catalog.",
       "license_note": "U.S. Government work (DoD), DISTRIBUTION STATEMENT A: approved for public release, distribution unlimited. Converted to RAMP's import format (layout only; footnotes and running headers removed; text unchanged).",
       "caveat": "DoD's guidance for assessors; it does not have the force of law. The assessment objectives and NIST discussion are on the CMMC pages from the bundled catalog and are not repeated."
+    },
+    {
+      "file": "dod-cmmc-l1-assessment-guide.csv",
+      "sha256": "3b6794bfe42b8ad97c9dd7e892e4e0fe550cd40ba0a01a03fabea736c95598eb",
+      "family": "dod-cmmc-l1-guide",
+      "title": "DoD CMMC Assessment Guide: Level 1",
+      "publisher": "DoD CIO",
+      "edition": "2.13",
+      "kind": "Guidance",
+      "content": "Openly licensed",
+      "effective_from": "2024-12-16",
+      "requirements": 15,
+      "source": "DoD CMMC Assessment Guide – Level 1, Version 2.13 (September 2024, DoD-CIO-00002), PDF uploaded to the project 2026-12-10, SHA-256 88116fa807b3685703f08c1992580ad0cfbc22ad2bcf76f99378fadf964f7368; converted by scripts/convert-cmmc-assessment-guide.mjs. Each requirement's Further Discussion, examples, Potential Assessment Considerations and Key References; statements checked against the bundled CMMC catalog.",
+      "license_note": "U.S. Government work (DoD), DISTRIBUTION STATEMENT A: approved for public release, distribution unlimited. Converted to RAMP's import format (layout only; footnotes removed; text unchanged).",
+      "caveat": "DoD's guidance for Level 1 self-assessments; it does not have the force of law. The assessment objectives are on the CMMC pages from the bundled catalog and are not repeated."
     }
   ],
   "references": [

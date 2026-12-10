@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 12);
+  assert.equal(manifest.profiles.length, 13);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -229,4 +229,17 @@ test("DoD CMMC Level 2 Assessment Guide: the 110 requirements under their 14 dom
   assert.match(by.get("AC.L2-3.1.19")!.text, /e-readers\.\nBecause the use of cryptography/, "a paragraph across a page break, without the running header");
   assert.ok(!reqs.some((x) => /CMMC Assessment Guide – Level 2 \||800-171A, p\. \d|ASSESSMENT OBJECTIVES|DISCUSSION \[NIST/.test(x.text)), "no running headers, footnotes or the sections the CMMC pages already show");
   assert.ok(!/one hour\d/.test(r.map((x) => x.text).join("\n")), "footnote marks are removed");
+});
+
+test("DoD CMMC Level 1 Assessment Guide: the 15 requirements under their 6 domains and CMMC IDs, from DoD's PDF", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dod-cmmc-l1-assessment-guide.csv", dir), "utf8"))).reqs;
+  assert.deepEqual(r.filter((x) => x.kind === "Domain").map((x) => x.ref), ["AC", "IA", "MP", "PE", "SC", "SI"]);
+  const reqs = r.filter((x) => x.kind === "Requirement");
+  assert.equal(reqs.length, 15);
+  assert.equal(reqs.at(-1)!.ref, "SI.L1-b.1.xv");
+  assert.ok(reqs.every((x) => x.title.endsWith("[FCI Data]") && /\n\nFurther discussion:\n/.test(x.text) && /\n\nPotential assessment considerations:\n• /.test(x.text) && /\n\nKey references:\n• FAR Clause 52\.204-21 b\.1\.[ivx]+(\n• NIST SP 800-171 Rev\. 2 3\.\d+\.\d+)+$/.test(x.text)), "PE.L1-b.1.ix names three SP 800-171 requirements");
+  const ac = reqs[0];
+  assert.match(ac.text, /^Limit information system access to authorized users, processes acting on behalf of authorized users, or devices \(including other information systems\)\.\n\nFurther discussion:\n/);
+  assert.match(ac.text, /\n\nExample 2:\nA coworker wants to buy a new multi-function printer\/scanner\/fax device/);
+  assert.ok(!reqs.some((x) => /CMMC Assessment Guide – Level 1|800-171A, p\. \d|ASSESSMENT OBJECTIVES/.test(x.text)), "no running headers, footnotes or objectives");
 });

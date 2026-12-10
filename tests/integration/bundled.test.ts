@@ -8,7 +8,7 @@ import { user } from "./fixtures.ts";
 test("bundled profiles load through the ordinary import, once, by administrators only", () => {
   const admin = user({ admin: true }), viewer = user();
   const b = bundledProfiles();
-  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true], ["dod-cmmc-l2-guide", "2.13", true]]);
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true], ["dod-cmmc-l2-guide", "2.13", true], ["dod-cmmc-l1-guide", "2.13", true]]);
   assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
   const r = loadBundled(admin, "nist-csf", "2.0");
   assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
@@ -120,4 +120,9 @@ test("the DoD CMMC Level 2 Assessment Guide loads as guidance, under the CMMC Le
   assert.equal(reqs.length, 110);
   assert.ok(reqs.some((x) => x.ref === "SI.L2-3.14.7"));
   assert.equal(get<{ kind: string }>("SELECT kind FROM profiles WHERE id = ?", pid)!.kind, "Guidance");
+});
+
+test("the DoD CMMC Level 1 Assessment Guide loads its 15 requirements", () => {
+  const pid = loadBundled(user({ admin: true }), "dod-cmmc-l1-guide", "2.13").id;
+  assert.deepEqual(profileReqs(pid).filter((x) => x.kind === "Requirement").map((x) => x.ref).slice(0, 2), ["AC.L1-b.1.i", "AC.L1-b.1.ii"]);
 });

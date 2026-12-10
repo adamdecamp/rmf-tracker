@@ -1,0 +1,278 @@
+ID,Parent,Title,Text,Type
+AC,,Access Control,,Domain
+AC.L1-b.1.i,AC,Authorized Access Control [FCI Data],"Limit information system access to authorized users, processes acting on behalf of authorized users, or devices (including other information systems).
+
+Further discussion:
+Identify users, processes, and devices that are allowed to use company computers and can log on to the company network. Automated updates and other automatic processes should be associated with the user who initiated (authorized) the process. Limit the devices (e.g., printers) that can be accessed by company computers. Set up your system so that only authorized users, processes, and devices can access the company network.
+This requirement, AC.L1-b.1.i, controls system access based on user, process, or device identity. AC.L1-b.1.i leverages IA.L1-b.1.v which provides a vetted and trusted identity for access control.
+
+Example 1:
+Your company maintains a list of all personnel authorized to use company information systems [a]. This list is used to support identification and authentication activities conducted by IT when authorizing access to systems [a,d].
+
+Example 2:
+A coworker wants to buy a new multi-function printer/scanner/fax device and make it available on the company network. You explain that the company controls system and device access to the network, and will prevent network access by unauthorized systems and devices [c]. You help the coworker submit a ticket that asks for the printer to be granted access to the network, and appropriate leadership approves the device [f].
+
+Potential assessment considerations:
+• Is a list of authorized users maintained that defines their identities and roles [a]?
+• Are account requests authorized before system access is granted [d,e,f]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.i
+• NIST SP 800-171 Rev. 2 3.1.1",Requirement
+AC.L1-b.1.ii,AC,Transaction & Function Control [FCI Data],"Limit information system access to the types of transactions and functions that authorized users are permitted to execute.
+
+Further discussion:
+Limit users to only the information systems, roles, or applications they are permitted to use and require for their roles and responsibilities. Limit access to applications and data based on authorized users’ roles and responsibilities. Common types of functions a user can be assigned are create, read, update, and delete.
+
+Example:
+You supervise the team that manages DoD contracts for your company. Members of your team need to access the contract information to perform their work properly. Because some of that data contains FCI, you work with IT to set up your group’s systems so that users can be assigned access based on their specific roles [a]. Each role limits whether an employee has read-access or create/read/delete/update -access [b]. Implementing this access control restricts access to FCI information unless specifically authorized.
+
+Potential assessment considerations:
+• Are access control lists used to limit access to applications and data based on role and/or identity [a]?
+• Is access for authorized users restricted to those parts of the system they are explicitly permitted to use, that is, is access denied by default and allowed by exception (e.g., a person who only performs word-processing cannot access developer tools) [b]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.ii
+• NIST SP 800-171 Rev. 2 3.1.2",Requirement
+AC.L1-b.1.iii,AC,External Connections [FCI Data],"Verify and control/limit connections to and use of external information systems.
+
+Further discussion:
+Control and manage connections between your company network and outside networks. Outside networks could include the public internet, one of your own company’s networks that falls outside of your CMMC Assessment Scope (e.g., an isolated lab), or a network that does not belong to your company. Tools to manage connections include firewalls and connection allow/deny lists. External systems not controlled by your company could be running applications that are prohibited or blocked. Control and limit access to corporate networks from personally owned devices such as laptops, tablets, and phones. You may choose to limit how and when your network is connected to outside systems or only allow certain employees to connect to outside systems from network resources.
+
+Example:
+Your company has just been awarded a contract which contains FCI. You remind your coworkers of the policy requirement to use their company laptops, not personal laptops or tablets, when working remotely on this contract [b,f]. You also remind everyone to work from the cloud environment that is approved for processing and storing FCI rather than the other collaborative tools that may be used for other projects [b,f].
+
+Potential assessment considerations:
+• Are all connections to external systems outside of the assessment scope identified [a]?
+• Are external systems (e.g., systems managed by OSAs, partners, or vendors; personal devices) that are permitted to connect to or make use of organizational systems identified [b]?
+• Are methods employed to ensure that only authorized connections are being made to external systems (e.g., requiring log-ins or certificates, access from a specific IP address, or access via VPN) [c,e]?
+• Are methods employed to confirm that only authorized external systems are connecting (e.g., if employees are receiving company email on personal cell phones, is the OSA checking to verify that only known/expected devices are connecting) [d]?
+• Is the use of external systems limited, including by policy or physical control [f]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.iii
+• NIST SP 800-171 Rev. 2 3.1.20",Requirement
+AC.L1-b.1.iv,AC,Control Public Information [FCI Data],"Control information posted or processed on publicly accessible information systems.
+
+Further discussion:
+Only government officials can be authorized to publicly release FCI. Do not allow FCI to become public – always safeguard the confidentiality of FCI by controlling the posting of FCI on company-controlled websites or public forums and the exposure of FCI in public presentations or on public displays. It is important to know which users are allowed to publish information on publicly accessible systems, like your company website, and implement a review process before posting such information. If FCI is discovered on a publicly accessible system, procedures should be in place to remove that information and alert the appropriate parties.
+
+Example:
+Your company decides to start issuing press releases about its projects in an effort to reach more potential customers. Your company receives FCI from the government as part of its DoD contract. Because you recognize the need to manage controlled information, including FCI, you meet with the employees who write the releases and post information to establish a review process [c]. It is decided that you will review press releases for FCI before posting it on the company website [a,d]. Only certain employees will be authorized to post to the website [a].
+
+Potential assessment considerations:
+• Does information on externally facing systems (e.g., publicly accessible) have a documented approval chain for public release [c]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.iv
+• NIST SP 800-171 Rev. 2 3.1.22",Requirement
+IA,,Identification and Authentication,,Domain
+IA.L1-b.1.v,IA,Identification [FCI Data],"Identify information system users, processes acting on behalf of users, or devices.
+
+Further discussion:
+Individual, unique identifiers (e.g., user names) should be assigned to all users and processes that access company systems. Authorized devices also should have unique identifiers. Unique identifiers can be as simple as a short set of alphanumeric characters (e.g., SW001 could refer to a network switch, SW002 could refer to a different network switch).
+This requirement, IA.L1-b.1.v, provides a vetted and trusted identity that supports the access control mechanism required by AC.L1-b.1.i.
+
+Example:
+You want to make sure that all employees working on a project can access important information about it. Because this is work for the DoD and contains FCI, you also need to prevent employees who are not working on that project from being able to access the information. You assign each employee a unique user ID, which they use to log on to the system [a].
+
+Potential assessment considerations:
+• Are unique identifiers issued to individual users (e.g., usernames) [a]?
+• Are the processes and service accounts that an authorized user initiates identified (e.g., scripts, automatic updates, configuration updates, vulnerability scans) [b]?
+• Are unique device identifiers used for devices that access the system identified [c]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.v
+• NIST SP 800-171 Rev. 2 3.5.1",Requirement
+IA.L1-b.1.vi,IA,Authentication [FCI Data],"Authenticate (or verify) the identities of those users, processes, or devices, as a prerequisite to allowing access to organizational information systems.
+
+Further discussion:
+Before a person or device is given system access, verify that the user or device is who or what it claims to be. This verification is called authentication. The most common way to verify identity is using a username and a hard-to-guess password.
+Some devices ship with a default username (e.g., admin) and password. A default username and password should be immediately changed to something unique. Default passwords may be well known to the public, easily found in a search, or easy to guess, allowing an unauthorized person to access the system.
+
+Example 1:
+You are in charge of purchasing laptops that will store FCI. You know that some laptops come with a default username and password. You notify IT that all default passwords should be reset prior to laptop use [a]. You ask IT to explain the importance of resetting default passwords and convey how easily they are discovered using internet searches during next week’s cybersecurity awareness training.
+
+Example 2:
+Your company decides to use cloud services for email and other capabilities that will transmit FCI. Upon reviewing this requirement, you realize every user or device that connects to the cloud service must be authenticated. As a result, you work with your cloud service provider to ensure that only properly authenticated users and devices are allowed to connect to the system [a,c].
+
+Potential assessment considerations:
+• Are unique authenticators used to verify user identities (e.g., usernames and passwords) [a]?
+• An example of a process acting on behalf of users could be a script that logs in as a person or service account [b]. Can the OSA show that it maintains a record of all of those service accounts for use when reviewing log data or responding to an incident?
+• Are user credentials authenticated in system processes (e.g., credentials binding, certificates, tokens) [b]?
+• Are device identifiers used in authentication processes (e.g., MAC address, non-anonymous computer name, certificates) [c]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.vi
+• NIST SP 800-171 Rev. 2 3.5.2",Requirement
+MP,,Media Protection,,Domain
+MP.L1-b.1.vii,MP,Media Disposal [FCI Data],"Sanitize or destroy information system media containing Federal Contract Information before disposal or release for reuse.
+
+Further discussion:
+Media can include a broad range of items that store information, including paper documents, disks, tapes, digital photography, USB drives, CDs, DVDs, and mobile phones. It is important to know what information is on media so that you can handle it properly. If there is FCI, you or someone in your company should either:
+• shred or destroy the device before disposal so it cannot be read; or
+• clean or purge the information, if you want to reuse the device.
+See NIST Special Publication 800-88, Revision 1, Guidelines for Media Sanitization, for more information.
+
+Example:
+As you pack for an office move, you find some old CDs in a file cabinet. You determine that one has FCI from a project your company did for the DoD. You shred the CD rather than simply throwing it in the trash [a].
+
+Potential assessment considerations:
+• Is all managed data storage erased, encrypted, or destroyed using mechanisms to ensure that no usable data is retrievable [a,b]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.vii
+• NIST SP 800-171 Rev. 2 3.8.3",Requirement
+PE,,Physical Protection,,Domain
+PE.L1-b.1.viii,PE,Limit Physical Access [FCI Data],"Limit physical access to organizational information systems, equipment, and the respective operating environments to authorized individuals.
+
+Further discussion:
+This addresses the company’s physical space (e.g., office, testing environments, equipment rooms), technical assets, and non-technical assets that need to be protected from unauthorized physical access. Specific environments are limited to authorized employees, and access is controlled with badges, electronic locks, physical key locks, etc.
+Output devices, such as printers, are placed in areas where their use does not expose data to unauthorized individuals. Lists of personnel with authorized access are developed and maintained, and personnel are issued appropriate authorization credentials.
+
+Example:
+You manage a DoD project that stores FCI on computers used only by project team members [b,c]. You work with the facilities manager to put locks on the doors to the areas where the computers are stored and used [b,c,d]. Project team members are the only individuals issued with keys to the space. This restricts access to only those employees who work on the DoD project and require access.
+
+Potential assessment considerations:
+• Are lists of personnel with authorized access developed and maintained, and are appropriate authorization credentials issued [a]?
+• Has the facility/building manager designated building areas as “sensitive” and designed physical security protections (e.g., guards, locks, cameras, card readers) to limit physical access to the area to only authorized employees [b,c,d]?
+• Are output devices such as printers placed in areas where their use does not expose data to unauthorized individuals [c]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.viii
+• NIST SP 800-171 Rev. 2 3.10.1",Requirement
+PE.L1-b.1.ix,PE,Manage Visitors & Physical Access [FCI Data],"Escort visitors and monitor visitor activity; maintain audit logs of physical access; and control and manage physical access devices.
+
+Further discussion:
+Do not allow visitors, even those people you know well, to walk around your facility without an escort. All non-employees should wear special visitor badges and/or are escorted by an employee at all times while on the property.
+Make sure you have a record of who accesses your facility (e.g., office, plant, factory). You can do this in writing by having employees and visitors sign in and sign out or by electronic means such as badge readers. Whatever means you use, you need to retain the access records for the time period that your company has defined.
+Identifying and controlling physical access devices (e.g., locks, badges, key cards) is just as important as monitoring and limiting who is able to physically access certain equipment. Physical access devices are only strong protection if you know who has them and what access they allow. Physical access devices can be managed using manual or automatic processes such a list of who is assigned what key, or updating the badge access system as personnel change roles.
+
+Example 1:
+Coming back from a meeting, you see the friend of a coworker walking down the hallway near your office where FCI is stored. You know this person well and trust them, but are not sure why they are in the building. You stop to talk, and the person explains that they are meeting a coworker for lunch, but cannot remember where the lunchroom is. You walk the person back to the reception area to get a visitor badge and wait until someone can escort them to the lunchroom [a]. You report this incident, and the company decides to install a badge reader at the main door so visitors cannot enter without an escort [a].
+
+Example 2:
+You and your coworkers like to have friends and family join you for lunch at the office on Fridays. Your small company has just signed a contract with the DoD in which your company will receive FCI and you now need to document who enters and leaves your facility. You work with the reception staff to ensure that all non-employees sign in at the reception area and sign out when they leave [c]. You retain those paper sign-in sheets in a locked filing cabinet for one year. Employees receive badges or key cards that enable tracking and logging access to company facilities.
+
+Example 3:
+You are a facility manager. A team member retired today and returns their company keys to you. The project on which they were working requires access to areas that contain equipment with FCI. You receive the keys, check your electronic records against the serial numbers on the keys to ensure all have been returned, and mark each key returned [f].
+
+Potential assessment considerations:
+• Are personnel required to accompany visitors to areas in a facility with physical access to organizational systems [a]?
+• Are visitors clearly distinguishable from regular personnel [b]?
+• Is visitor activity monitored (e.g., use of cameras or guards, reviews of secure areas upon visitor departure, review of visitor audit logs) [b]?
+• Are logs of physical access to sensitive areas (both authorized access and visitor access) maintained per retention requirements [c]?
+• Are visitor access records retained for as long as required [c]?
+• Are lists or inventories of physical access devices maintained (e.g., keys, facility badges, key cards) [d]?
+• Is access to physical access devices limited (e.g., granted to, and accessible only by, authorized individuals) [e]?
+• Are physical access devices managed (e.g., revoking key card access when necessary, changing locks as needed, maintaining access control devices and systems) [f]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.ix
+• NIST SP 800-171 Rev. 2 3.10.3
+• NIST SP 800-171 Rev. 2 3.10.4
+• NIST SP 800-171 Rev. 2 3.10.5",Requirement
+SC,,System and Communications Protection,,Domain
+SC.L1-b.1.x,SC,Boundary Protection [FCI Data],"Monitor, control, and protect organizational communications (i.e., information transmitted or received by organizational information systems) at the external boundaries and key internal boundaries of the information systems.
+
+Further discussion:
+Fences, locks, badges, and key cards help keep non-employees out of your physical facilities. Similarly, your company’s IT network or system has boundaries that must be protected. Many companies use a web proxy and a firewall.
+When an employee uses a company computer to go to a website, a web proxy makes the request on the user’s behalf, looks at the web request, and decides if it should let the employee go to the website.
+A firewall controls access from the inside and outside, protecting valuable information and resources stored on the company’s network. A firewall stops unwanted traffic on the internet from passing through an outside “fence” to the company’s networks and information systems. Internal boundaries determine where data can flow, for instance a software development environment may have its own boundary controlling, monitoring, and protecting the data that can leave that boundary.
+It may be wise to monitor, control, or protect one part of the company network from another. This can also be accomplished with a firewall and limits the ability of attackers and disgruntled employees from entering sensitive parts of your internal network and causing damage.
+
+Example:
+You are setting up the new network with an FCI enclave. You start by sketching out a simple diagram that identifies the external boundary of your network and any internal boundaries that are needed [a,b]. The first piece of equipment you install is the firewall, a device to separate your internal network from the internet. The firewall also has a feature that allows you to block access to potentially malicious websites, and you configure that service as well [a,c,e,g]. Some of your coworkers complain that they cannot get to certain websites [c,e,g]. You explain that the new network blocks websites that are known for spreading malware. The firewall sends you a daily digest of blocked activity so that you can monitor the system for attack trends [c,d].
+
+Potential assessment considerations:
+• What are the external system boundary components that make up the entry and exit points for data flow (e.g., firewalls, gateways, cloud service boundaries), behind which all system components that handle regulated data are contained? What are the supporting system components necessary for the protection of regulated data [a]?
+• What are the internal system boundary components that make up the entry and exit points for key internal data flow (e.g., internal firewalls, routers, any devices that can bridge the connection between one segment of the system and another) that separate segments of the internal network – including devices that separate internal network segments such as development and production networks as well as a traditional DMZ at the edge of the network [b]?
+• Is data flowing in and out of the external and key internal system boundaries monitored (e.g., connections are logged and able to be reviewed, suspicious traffic generates alerts) [c,d]?
+• Is data traversing the external and internal system boundaries controlled such that connections are denied by default and only authorized connections are allowed [e,f]?
+• Is data flowing in and out of the external and key internal system boundaries protected (e.g., applying encryption when required or prudent, tunneling traffic as needed) [g,h]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.x
+• NIST SP 800-171 Rev. 2 3.13.1",Requirement
+SC.L1-b.1.xi,SC,Public-Access System Separation [FCI Data],"Implement subnetworks for publicly accessible system components that are physically or logically separated from internal networks.
+
+Further discussion:
+Publicly accessible systems should be separated from the internal systems that need to be protected. Internal systems should not be placed on the same network as publicly accessible systems, and access by default from DMZ networks to internal networks should be blocked.
+One method of accomplishing this is to create a DMZ network, which enhances security by providing public access to a specific set of resources while preventing connections from those resources to the rest of the IT environment. Some OSAs may achieve a similar result through the use of a cloud computing environment that is separated from the rest of the company’s infrastructure.
+
+Example:
+The head of recruiting at your firm wants to launch a website to post job openings and allow the public to download an application form [a]. After some discussion, your team realizes it needs to use a firewall to create a perimeter network to do this because your network contains FCI [b]. You host the server separately from the company’s internal network where FCI is stored and make sure the network on which it resides is isolated with the proper firewall rules [b].
+
+Potential assessment considerations:
+• Are any system components reachable by the public (e.g., internet-facing web servers, VPN gateways, publicly accessible cloud services) [a]?
+• Are publicly accessible system components on physically or logically separated subnetworks (e.g., isolated subnetworks using separate, dedicated VLAN segments such as DMZs) [b]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.xi
+• NIST SP 800-171 Rev. 2 3.13.5",Requirement
+SI,,System and Information Integrity,,Domain
+SI.L1-b.1.xii,SI,Flaw Remediation [FCI Data],"Identify, report, and correct information and information system flaws in a timely manner.
+
+Further discussion:
+All software and firmware have potential flaws. Many vendors work to remedy those flaws by releasing vulnerability information and updates to their software and firmware. OSAs should have a process to review relevant vendor notifications and updates about problems or weaknesses. After reviewing the information, the OSA should implement a patch management process that allows for software and firmware flaws to be fixed without adversely affecting the system functionality. OSAs should define the time frames within which flaws are identified, reported, and corrected for all systems.
+
+Example:
+You know that software vendors typically release patches, service packs, hot fixes, etc. and want to make sure your software that processes FCI is up to date. You develop a policy that requires checking vendor websites for flaw notifications every week [a]. The policy further requires that those flaws be assessed for severity and patched on end-user computers once each week and servers once each month [c,e]. Consistent with that policy, you configure the system to check for updates weekly or daily depending on the criticality of the software [b,e]. Your team reviews available updates and implements the applicable ones according to the defined schedule [f].
+
+Potential assessment considerations:
+• Is the time frame (e.g., a set number of days) within which system flaw identification activities (e.g., vulnerability scans, configuration scans, manual review) must be performed defined and documented [a]?
+• Are system flaws (e.g., vulnerabilities, misconfigurations) identified in accordance with the specified time frame [b]?
+• Is the time frame (e.g., a set number of days dependent on the assessed severity of a flaw) within which system flaws must be corrected defined and documented [e]?
+• Are system flaws (e.g., applied security patches, made configuration changes, or implemented workarounds or mitigations) corrected within the specified time frame [f]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.xii
+• NIST SP 800-171 Rev. 2 3.14.1",Requirement
+SI.L1-b.1.xiii,SI,Malicious Code Protection [FCI Data],"Provide protection from malicious code at appropriate locations within organizational information systems.
+
+Further discussion:
+Malicious code purposely performs unauthorized activity that undermines the security of an information system. A designated location may be a network device such as a firewall or an end user’s computer.
+Malicious code, which can be delivered by a range of means (e.g., email, removable media, or websites), includes the following:
+• Virus – program designed to cause damage, steal information, change data, send email, show messages, or any combination of these things;
+• Spyware – program designed to secretly gather information about a person’s activity;
+• Trojan Horse – type of malware made to look like legitimate software and used by cyber criminals to get access to a company’s systems; and
+• Ransomware – type of malware that threatens to publish the victim’s data or perpetually block access to it unless a ransom is paid.
+Consider use of anti-malware tools to stop or lessen the impact of malicious code.
+
+Example:
+Your company’s IT team is buying new computers and wants to protect your company’s information from viruses and spyware. The computers will be used to process, store, and transmit FCI. They research anti-malware products, select an appropriate solution, and deploy antivirus software on all hosts for which satisfactory antivirus software is available [a,b].
+
+Potential assessment considerations:
+• Are system components (e.g., workstations, servers, email gateways, mobile devices) for which malicious code protection must be provided identified and documented [a]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.xiii
+• NIST SP 800-171 Rev. 2 3.14.2",Requirement
+SI.L1-b.1.xiv,SI,Update Malicious Code Protection [FCI Data],"Update malicious code protection mechanisms when new releases are available.
+
+Further discussion:
+Malware changes on an hourly or daily basis, and it is important to update detection and protection mechanisms frequently to maintain the effectiveness of the protection.
+
+Example:
+You have installed anti-malware software to protect a computer that stores FCI from malicious code. Knowing that malware evolves rapidly, you configure the software to automatically check for malware definition updates every day and update as needed [a].
+
+Potential assessment considerations:
+• Is there a defined frequency at which malicious code protection mechanisms must be updated (e.g., frequency of automatic updates or manual processes) [a]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.xiv
+• NIST SP 800-171 Rev. 2 3.14.4",Requirement
+SI.L1-b.1.xv,SI,System & File Scanning [FCI Data],"Perform periodic scans of the information system and real-time scans of files from external sources as files are downloaded, opened, or executed.
+
+Further discussion:
+Consider use of anti-malware software to scan for viruses in your computer systems and determine how often scans are conducted. Real-time scans look at the system whenever files are downloaded, opened, and saved. Periodic scans check previously saved files against updated malware information. Anti-malware software should be installed, run, and updated on all hosts for which satisfactory antivirus software is available.
+
+Example:
+Your company transmits FCI over email. You work with your company’s email provider to enable enhanced protections that will scan all attachments to identify and quarantine those that may be harmful prior to a user opening them [c]. In addition, you configure antivirus software on each computer to scan for malicious code every day [a,b]. The software also scans files that are downloaded or copied from removable media such as USB drives. It quarantines any suspicious files and notifies the security team [c].
+
+Potential assessment considerations:
+• Are files from media (e.g., USB drives, CD-ROM) included in the definition of external sources and are they being scanned [c]?
+
+Key references:
+• FAR Clause 52.204-21 b.1.xv
+• NIST SP 800-171 Rev. 2 3.14.5",Requirement
