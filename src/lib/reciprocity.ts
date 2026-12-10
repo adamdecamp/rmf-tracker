@@ -1,10 +1,11 @@
 import "server-only";
 import { all, get, run } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, type User } from "./auth";
 import { RECIPROCITY_STATUSES, type Reciprocity } from "./reciprocity-core";
 
 export type ReciprocityRow = Reciprocity & { system_id: number; updated_at: string };
-export const reciprocityFor = (systemId: number) => all<ReciprocityRow>("SELECT * FROM reciprocity WHERE system_id = ? ORDER BY status <> 'Accepted', status <> 'Requested', organization", systemId);
+export const reciprocityFor = (systemId: number) => systemRows<ReciprocityRow>("reciprocityFor", systemId, "system_id", (where, by) => `SELECT * FROM reciprocity WHERE ${where} ORDER BY ${by}status <> 'Accepted', status <> 'Requested', organization, id`);
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const clip = (s: string, n: number) => s.trim().slice(0, n);

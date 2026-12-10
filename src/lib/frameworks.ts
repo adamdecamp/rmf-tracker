@@ -576,7 +576,7 @@ export function completeFwPoams(u: User, a: FwAssessment) {
 
 /** The latest completed CMMC assessment of each kind on a system, and its required frameworks, for the digests. */
 export function fwReminderInput(systemId: number, system: string): FwReminderInput | null {
-  const rows = all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND status = 'Completed' ORDER BY COALESCE(status_date, assessed_on) DESC, id DESC", systemId);
+  const rows = systemRows<FwAssessment>("fwCompleted", systemId, "system_id", (where, by) => `SELECT * FROM fw_assessments WHERE ${where} AND status = 'Completed' ORDER BY ${by}COALESCE(status_date, assessed_on) DESC, id DESC`);
   const latest = new Map<string, FwAssessment>();
   for (const r of rows) if (target(r.target)?.level && !latest.has(r.target)) latest.set(r.target, r);
   const required = systemStandings(systemId).map((r) => ({ target: r.target, basis: r.basis, standing: r.standing }));

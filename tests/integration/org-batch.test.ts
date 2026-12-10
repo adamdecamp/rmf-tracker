@@ -50,6 +50,10 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   const { profile } = await import("../../src/lib/contingency.ts");
   const { systemFindings } = await import("../../src/lib/pentest.ts");
   const { schedulePicture } = await import("../../src/lib/schedule.ts");
+  const { artifactsFor } = await import("../../src/lib/artifacts.ts");
+  const { sanitizationRecords } = await import("../../src/lib/sanitize.ts");
+  const { fwReminderInput } = await import("../../src/lib/frameworks.ts");
+  const { reciprocityFor } = await import("../../src/lib/reciprocity.ts");
 
   const admin = user({ admin: true }), isso = user(), ao = user(), gone = user();
   const u1 = unit("TEST batch unit");
@@ -137,6 +141,14 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
   run("INSERT INTO conmon_reports(system_id, month, posture, activity, summary, submitted_by, submitted_at) VALUES (?, ?, '{}', '{}', '', ?, ?)",
     b, new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 1)).toISOString().slice(0, 7), admin.id, new Date().toISOString());
 
+  // Read by the reminder digests.
+  const art = Number(run("INSERT INTO artifacts(system_id, title, category, filename, stored_name, mime, size, sha256) VALUES (?, 'TEST old', 'Evidence', 'a', 'a', 'text/plain', 1, 'x'), (?, 'TEST plan', 'Plan', 'b', 'b', 'text/plain', 1, 'y')", a, a).lastInsertRowid);
+  run("INSERT INTO artifacts(system_id, title, filename, stored_name, mime, size, sha256, supersedes_id) VALUES (?, 'TEST new', 'c', 'c', 'text/plain', 1, 'z', ?)", a, art - 1);
+  run("UPDATE artifacts SET superseded_at = datetime('now') WHERE id = ?", art - 1);
+  run("INSERT INTO media_sanitization(system_id, media_type, method, performed_on) VALUES (?, 'Disk', 'Purge', '2026-01-01'), (?, 'Tape', 'Destroy', '2026-02-01')", a, a);
+  run("INSERT INTO fw_assessments(system_id, target, name, status, assessed_on) VALUES (?, 'cmmc-l1', 'TEST old', 'Completed', '2025-01-01'), (?, 'cmmc-l1', 'TEST new', 'Completed', '2026-01-01'), (?, 'cmmc-l1', 'TEST open', 'In progress', NULL)", a, a, a);
+  run("INSERT INTO reciprocity(system_id, organization, status) VALUES (?, 'TEST Org B', 'Requested'), (?, 'TEST Org A', 'Accepted'), (?, 'TEST Org A', 'Accepted')", a, a, a);
+
   const look = (id: number) => ({
     holders: roleHolders(id), appts: [...appointments(id)], appt: appointmentPicture(id).conflicts, people: systemPersonnel(id), disabled: disabledRoleHolders(id),
     owners: ownerPicture(id), privacy: privacyRecord(id), privacyConflicts: privacyPicture(id).conflicts, sys: getSystem(id), reg: registrationPicture(id).checks,
@@ -149,6 +161,7 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
     ppsAll: ppsEntries(id), ppsLive: ppsEntries(id, false), providers: inheritedProviders(id), inherit: inheritPicture(id), ms: msPicture(id), results: resultRows(id),
     findings: findingCounts(id), sysStats: systemStats(id),
     scanHosts: scanHosts(id), scanHostsAll: scanHosts(id, true), cpProfile: profile(id), ptFindings: systemFindings(id), schedule: schedulePicture(id),
+    arts: artifactsFor(id), artsAll: artifactsFor(id, true), sanit: sanitizationRecords(id), fwRem: fwReminderInput(id, "x"), recip: reciprocityFor(id),
     metricFacts: systemFacts(getSystem(id)!), reviews: reviews(id), events: reviewEvents(id), roster: maintenanceRoster(id), mkt: providerMarketplace(id, null), incPic: incidentPicture(id),
   });
   for (const id of [a, b, c]) assert.deepEqual(orgBatch(() => look(id)), look(id), `system ${id}`);
@@ -172,6 +185,8 @@ test("per-system lookups answer the same inside orgBatch as outside it", async (
     [["TEST Amy", "TEST Zed", ""], ["TEST Acloud", "TEST Zcloud"], 2, 2, 1, 2]);
   assert.deepEqual([x.scanHosts.length, x.cpProfile?.plan_approved_on, y.ptFindings.map((f) => f.title), x.schedule.ms.map((m) => m.title), x.schedule.cycleStart, x.schedule.suggestedStart],
     [1, "2026-06-01", ["TEST f1", "TEST f2", "TEST f3"], ["TEST sooner", "TEST later"], "2025-06-01", "2026-01-02"]);
+  assert.deepEqual([x.arts.map((r) => r.title), x.artsAll.length, x.sanit.map((r) => r.media_type), x.recip.length, x.fwRem ? 1 : 0],
+    [["TEST new", "TEST plan"], 3, ["Tape", "Disk"], 3, 1]);
   assert.deepEqual(orgBatch(() => risksFor(0)), risksFor(0)); // organization-level risks
   assert.equal(risksFor(0).length, 1);
 });
