@@ -95,6 +95,14 @@ protection in the United States (17 U.S.C. 105).
     U.S. Government work published by NIST, converted to RAMP's profile
     import format (its Chapter 3 assessment procedures, text unchanged).
 
+  data/profiles/dod-cmmc-l2-assessment-guide.csv
+    DoD CMMC Assessment Guide – Level 2, Version 2.13 (September 2024,
+    DoD-CIO-00003), a U.S. Government work published by the DoD CIO
+    (Distribution Statement A: approved for public release, distribution
+    unlimited), converted to RAMP's profile import format (each
+    requirement's further discussion, examples, potential assessment
+    considerations and key references; footnotes left out, text unchanged).
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,

@@ -8,7 +8,7 @@ import { user } from "./fixtures.ts";
 test("bundled profiles load through the ordinary import, once, by administrators only", () => {
   const admin = user({ admin: true }), viewer = user();
   const b = bundledProfiles();
-  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true]]);
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true], ["dod-cmmc-l2-guide", "2.13", true]]);
   assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
   const r = loadBundled(admin, "nist-csf", "2.0");
   assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
@@ -111,4 +111,13 @@ test("SP 800-172A loads its 35 assessment procedures as a verification standard"
   const pid = loadBundled(admin, "nist-sp800-172a", "Mar 2022").id;
   assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 35);
   assert.equal(get<{ kind: string }>("SELECT kind FROM profiles WHERE id = ?", pid)!.kind, "Verification standard");
+});
+
+test("the DoD CMMC Level 2 Assessment Guide loads as guidance, under the CMMC Level 2 IDs", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "dod-cmmc-l2-guide", "2.13").id;
+  const reqs = profileReqs(pid).filter((x) => x.kind === "Requirement");
+  assert.equal(reqs.length, 110);
+  assert.ok(reqs.some((x) => x.ref === "SI.L2-3.14.7"));
+  assert.equal(get<{ kind: string }>("SELECT kind FROM profiles WHERE id = ?", pid)!.kind, "Guidance");
 });
