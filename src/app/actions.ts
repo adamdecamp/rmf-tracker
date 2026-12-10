@@ -1,6 +1,7 @@
 "use server";
 
 import crypto from "node:crypto";
+import { withParam, localPath } from "@/lib/local-url-core";
 import fs from "node:fs";
 import path from "node:path";
 import { redirect } from "next/navigation";
@@ -84,7 +85,7 @@ import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, su
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
 import { named, personNamed } from "@/lib/name-match-core";
-import { isLocalPath, sameSite } from "@/lib/action-dest-core";
+import { isLocalPath } from "@/lib/action-dest-core";
 import { createAccountRequest, accountRequestStatus, decideAccountRequest, setAccountRequests } from "@/lib/account-requests";
 import { importScanUploads, importStigUploads, startTask } from "@/lib/uploads";
 import { readiness as packageReadiness, readinessGateOn, setReadinessGate } from "@/lib/readiness";
@@ -162,12 +163,6 @@ function assertFresh(fd: FormData, current: string | null | undefined, what: str
 function msg(e: unknown) {
   return e instanceof Error ? e.message : String(e);
 }
-function withParam(url: string, k: string, v: string) {
-  const u = new URL(url, "http://x");
-  u.searchParams.delete("ok"); u.searchParams.delete("err");
-  u.searchParams.set(k, v);
-  return u.pathname + u.search + u.hash;
-}
 
 /** Run a mutation and send the user back with a flash message. */
 async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | string | void, opts: { ungated?: boolean } = {}) {
@@ -183,7 +178,7 @@ async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | st
     const sid = Number(fd.get("system_id"));
     await screenFormFiles(u, new URL(back, "http://x").pathname, Number.isInteger(sid) && sid > 0 && getSystem(sid) ? sid : null, fd.values());
     const r = await fn(u);
-    dest = typeof r === "string" && isLocalPath(r) ? sameSite(r) : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
+    dest = typeof r === "string" && isLocalPath(r) ? localPath(r) : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
     const ref = errorRef(), shown = shownError(e, ref);
