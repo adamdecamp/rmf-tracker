@@ -276,17 +276,24 @@ export function dashboardStats(): (systemId: number) => DashStats {
  * (an inherited control takes the provider's statuses when it has them; due is the last assessment's day plus the
  * frequency, UTC; a blank date counts as none), without the forecast. The ConMon page runs it for every system. */
 export function postureStats(systemId: number) {
-  const r = get<{ total: number; satna: number; overdue: number | null; impl_late: number | null; impl_no_date: number | null }>(
-    `SELECT COUNT(*) AS total,
+  // Today is bound once rather than date('now') for every control; the due day is julian-day arithmetic, which SQLite
+  // does without formatting a date string per control (the ConMon page runs this for every system).
+  const today = new Date().toISOString().slice(0, 10), jd = Date.parse(today) / 86_400_000 + 2440587.5;
+  type R = { total: number; satna: number; overdue: number | null; impl_late: number | null; impl_no_date: number | null };
+  const sql = (where: string, group: string) => `SELECT ${group ? "sc.system_id, " : ""}COUNT(*) AS total,
        SUM(CASE WHEN sc.control_type = 'Common' AND COALESCE(p.assess_status, '') <> '' THEN p.assess_status ELSE sc.assess_status END IN ('Satisfied','Not Applicable')) AS satna,
-       SUM(COALESCE(sc.last_assessed, '') <> '' AND date(substr(sc.last_assessed, 1, 10), printf('%+d days', sc.assess_frequency_days)) < date('now')) AS overdue,
-       SUM(sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND COALESCE(sc.planned_date, '') <> '' AND substr(sc.planned_date, 1, 10) < date('now')) AS impl_late,
+       SUM(julianday(substr(sc.last_assessed, 1, 10)) + sc.assess_frequency_days < ?) AS overdue,
+       SUM(sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND COALESCE(sc.planned_date, '') <> '' AND substr(sc.planned_date, 1, 10) < ?) AS impl_late,
        SUM(sc.control_type <> 'Common' AND sc.impl_status IN ('Planned','Partially Implemented','Not Implemented') AND COALESCE(sc.planned_date, '') = '') AS impl_no_date
      FROM system_controls sc LEFT JOIN system_controls p ON sc.control_type = 'Common' AND p.system_id = sc.inherited_from AND p.control_id = sc.control_id
-     WHERE sc.system_id = ? AND sc.included = 1`, systemId)!;
-  const poam = get<{ open: number | null; late: number | null; high: number | null }>(
-    `SELECT SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < date('now')) AS late,
-       SUM(status IN ('Open','Ongoing') AND severity IN ('High','Very High')) AS high FROM poam_items WHERE system_id = ?`, systemId)!;
+     WHERE ${where}sc.included = 1 ${group}`;
+  const r = perSystem("postureStats", systemId, () => get<R>(sql("sc.system_id = ? AND ", ""), jd, today, systemId)!,
+    () => new Map(all<R & { system_id: number }>(sql("", "GROUP BY sc.system_id"), jd, today).map((x) => [x.system_id, x])), { total: 0, satna: 0, overdue: null, impl_late: null, impl_no_date: null });
+  const poamSql = (where: string, group: string) => `SELECT ${group ? "system_id, " : ""}SUM(status IN ('Open','Ongoing')) AS open, SUM(status IN ('Open','Ongoing') AND scheduled_completion < ?) AS late,
+       SUM(status IN ('Open','Ongoing') AND severity IN ('High','Very High')) AS high FROM poam_items ${where} ${group}`;
+  type P = { open: number | null; late: number | null; high: number | null };
+  const poam = perSystem("postureStats.poam", systemId, () => get<P>(poamSql("WHERE system_id = ?", ""), today, systemId)!,
+    () => new Map(all<P & { system_id: number }>(poamSql("", "GROUP BY system_id"), today).map((x) => [x.system_id, x])), { open: null, late: null, high: null });
   return {
     total: r.total, assessPct: r.total ? Math.round(((r.satna ?? 0) / r.total) * 100) : 0, overdueAssessments: r.overdue ?? 0,
     implLate: r.impl_late ?? 0, implNoDate: r.impl_no_date ?? 0, poamOpen: poam.open ?? 0, poamLate: poam.late ?? 0, poamHigh: poam.high ?? 0,

@@ -6,6 +6,7 @@
 //
 // The scope lasts only while fn runs, and fn must be synchronous (node:sqlite is): no other request runs in between,
 // and nothing fn does should write the tables a batched lookup reads.
+import { all } from "./db";
 
 let scope: Map<string, unknown> | null = null;
 
@@ -54,3 +55,14 @@ export function bySystemId<T extends { system_id: number }>(rows: T[], strip = f
 
 /** A shallow copy with the same prototype (node:sqlite's rows have none), so a batched row equals the per-system one. */
 const copy = <T extends object>(r: T): T => Object.assign(Object.create(Object.getPrototypeOf(r)), r);
+
+/**
+ * One system's rows from a query that selects the table's system_id (`x.*` does): `sql(where, by)` is the query with
+ * `where` in its WHERE clause ("x.system_id = ?" for one system, "1" for all) and `by` leading its ORDER BY ("" or
+ * "x.system_id, "), so each system's rows come in the same order either way. `col` is "x.system_id". A query whose
+ * per-system rows don't carry system_id selects it only when `by` is set, and passes `strip`.
+ */
+export function systemRows<T>(key: string, systemId: number, col: string, sql: (where: string, by: string) => string, strip = false): T[] {
+  return perSystem(key, systemId, () => all<T>(sql(`${col} = ?`, ""), systemId),
+    () => bySystemId(all<T & { system_id: number }>(sql("1", `${col}, `)), strip as false) as Map<number, T[]>, []);
+}
