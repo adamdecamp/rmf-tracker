@@ -58,6 +58,10 @@ export function updateCondition(u: User, id: number, op: string, x: { evidence: 
   const ao = hasRole(u, c.system_id, ["AO", "AODR"]), editor = hasRole(u, c.system_id, ["ISSM", "SO", "ISSO"]);
   const today = new Date().toISOString().slice(0, 10);
   const on = DATE.test(x.on) && x.on <= today ? x.on : today;
+  // A form left open in another tab must not overwrite a closure: an ISSO recording as met a condition the AO waived
+  // would replace the AO's reason and name.
+  if ((op === "met" || op === "waive") && c.status !== "Open") throw new Error(`This condition is already ${c.status.toLowerCase()}. Reopen it first.`);
+  if (op === "reopen" && c.status === "Open") throw new Error("This condition is already open.");
   if (op === "met") {
     if (!ao && !editor) throw new Error("The ISSM, ISSO, system owner, AO or AODR records a condition as met.");
     const ev = x.evidence.trim();
