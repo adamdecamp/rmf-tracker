@@ -135,3 +135,26 @@ test("SSP import-profile: a CNSSI or FedRAMP baseline is named in remarks, NIST'
   run("UPDATE systems SET baseline = 'nist-moderate' WHERE id = ?", sid);
   assert.equal(((oscalSsp(getSystem(sid)!) as any)["system-security-plan"]["import-profile"]).remarks, undefined);
 });
+
+test("SSP responsible parties and users leave out disabled accounts", async () => {
+  const { oscalSsp } = await import("../../src/lib/oscal.ts");
+  const { getSystem } = await import("../../src/lib/systems.ts");
+  const sid = system("TEST disabled parties"), issm = user(), gone = user();
+  role(issm, sid, "ISSM"); role(gone, sid, "AO");
+  run("UPDATE users SET active = 0 WHERE id = ?", gone.id);
+  const doc = (oscalSsp(getSystem(sid)!) as any)["system-security-plan"];
+  const names = doc.metadata.parties.map((p: { name: string }) => p.name);
+  assert.ok(names.includes(issm.display_name));
+  assert.ok(!names.includes(gone.display_name));
+  assert.deepEqual(doc.metadata["responsible-parties"].map((r: { "role-id": string }) => r["role-id"]), ["issm"]);
+  assert.deepEqual(doc["system-implementation"].users.map((u: { "role-ids": string[] }) => u["role-ids"][0]), ["issm"]);
+});
+
+test("the published SP 800-171 plan lists only active role holders", async () => {
+  const { buildSnapshot } = await import("../../src/lib/ssp171.ts");
+  const sid = system("TEST 171 disabled roles"), issm = user(), gone = user();
+  role(issm, sid, "ISSM"); role(gone, sid, "AO");
+  run("UPDATE users SET active = 0 WHERE id = ?", gone.id);
+  const snap = buildSnapshot(sid, "r2", { title: "TEST", version: "1", published_on: "2026-12-01", approved_by: "TEST" });
+  assert.deepEqual(snap.roles.map((r) => r.name), [issm.display_name]);
+});

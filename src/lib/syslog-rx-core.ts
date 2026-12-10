@@ -81,7 +81,9 @@ export function tcpFrames(input: Buffer | string): { messages: string[]; rest: B
     messages.push(buf.subarray(i, nl).toString("utf8").replace(/\r$/, "")); i = nl + 1;
   }
   const rest = Buffer.from(buf.subarray(i));
-  return { messages, rest, overflow: rest.length > MAX_LINE };
+  // An octet-counted message still arriving carries its "<length> " prefix as well as up to MAX_LINE bytes.
+  const prefix = /^(\d{1,6}) /.exec(rest.subarray(0, 8).toString("latin1"))?.[0].length ?? 0;
+  return { messages, rest, overflow: rest.length > MAX_LINE + prefix };
 }
 
 /** Kept: CEF or LEEF events, one per line, control characters removed. Everything else is counted and dropped. */

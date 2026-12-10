@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRoles, parseRoster, planRoster, rosterCsv, HEAD, type Ctx } from "../src/lib/roster-core.ts";
+import { parseRoles, parseRoster, planRoster, rosterCsv, nameIndex, HEAD, type Ctx } from "../src/lib/roster-core.ts";
 import { roleConflicts } from "../src/lib/access-core.ts";
 
 const ctx = (o: Partial<Ctx> = {}): Ctx => ({
@@ -83,4 +83,15 @@ test("the roster export cannot carry a spreadsheet formula, and round-trips", ()
   const { entries } = parseRoster([[...HEAD], ["evil.user", "'=HYPERLINK(\"http://x\",\"click\")", "", "", "", "", ""]]);
   assert.equal(entries[0].name, '=HYPERLINK("http://x","click")', "the import takes the apostrophe off again");
   assert.equal(parseRoster([[...HEAD], ["pat.lee", "O'Brien", "", "", "", "", ""]]).entries[0].name, "O'Brien", "other apostrophes stay");
+});
+
+test("a system or unit name two records share is refused, not resolved to either", () => {
+  const systems = nameIndex([["HR Portal", 3], ["HRP", 3], ["Payroll", 4], ["HRP", 4], ["Cyber", 7]]);
+  assert.deepEqual([systems.get("hr portal"), systems.get("hrp"), systems.get("payroll")], [3, null, 4]);
+  const { entries } = parseRoster([["User Name", "Roles", "Unit roles"], ["isso.test", "HRP:ISSO; HR Portal:VIEW", "Cyber:VIEW"]]);
+  const plan = planRoster(entries, ctx({ systems, units: nameIndex([["Cyber", 8], ["cyber", 9]]) }));
+  assert.equal(plan.errors.length, 2);
+  assert.match(plan.errors[0], /more than one system is named or abbreviated "HRP"/);
+  assert.match(plan.errors[1], /more than one organization unit is named "Cyber"/);
+  assert.deepEqual(plan.grants.map((g) => [g.systemId, g.role]), [[3, "VIEW"]]);
 });

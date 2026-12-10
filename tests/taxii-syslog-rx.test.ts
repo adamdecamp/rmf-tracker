@@ -64,6 +64,9 @@ test("syslog receiver: TCP framing, kept lines, spool expiry and cursors", () =>
   assert.deepEqual(tcpFrames("12 short").messages, [], "an octet count waits for the whole message");
   assert.equal(tcpFrames("x".repeat(MAX_LINE + 1)).overflow, true);
   assert.equal(tcpFrames(`99999 x`).overflow, true, "a count over the limit closes the connection");
+  const full = "C".repeat(MAX_LINE), waiting = tcpFrames(`${MAX_LINE} ${full.slice(0, -1)}`);
+  assert.equal(waiting.overflow, false, "a largest-size message still arriving is not an overflow");
+  assert.deepEqual(tcpFrames(Buffer.concat([waiting.rest, Buffer.from("C")])).messages, [full]);
   assert.equal(keepLine(`${cef}\u0007\r\n`), cef);
   assert.equal(keepLine("<13>Nov 30 host sshd[1]: accepted"), null);
   assert.equal(keepLine("LEEF:1.0|V|P|1|E|cat=x"), "LEEF:1.0|V|P|1|E|cat=x");

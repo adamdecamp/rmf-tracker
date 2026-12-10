@@ -1,6 +1,6 @@
 import { moduleGate } from "@/lib/modules";
-import path from "node:path";
-import { importStigUploads, MAX_UPLOAD, type Upload } from "@/lib/uploads";
+import { importStigUploads, type Upload } from "@/lib/uploads";
+import { uploadedFiles } from "@/lib/api-body";
 import { authenticate, json, systemFor, notFound, badRequest } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -18,15 +18,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!s) return notFound();
   if (s.disposed_at) return badRequest(new Error("This system is decommissioned."));
   try {
-    const files: Upload[] = [];
-    if ((req.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
-      for (const f of (await req.formData()).getAll("file")) if (f instanceof File && f.size) files.push({ name: f.name, data: Buffer.from(await f.arrayBuffer()) });
-    } else {
-      const name = new URL(req.url).searchParams.get("filename") ?? "";
-      if (!name) throw new Error("Give the file name in ?filename=, or send multipart/form-data.");
-      if (Number(req.headers.get("content-length") ?? 0) > MAX_UPLOAD) throw new Error("The file is larger than 200 MB.");
-      files.push({ name: path.basename(name), data: Buffer.from(await req.arrayBuffer()) });
-    }
+    // The whole request, like the page's upload form (250 MB); each file is still held to 200 MB.
+    const files: Upload[] = await uploadedFiles(req, 250 * 1024 * 1024);
     const link = new URL(req.url).searchParams.get("link_components") === "1";
     const r = importStigUploads(c.user, s.id, files, link, c.via);
     return json({ message: r.message, results: r.results });

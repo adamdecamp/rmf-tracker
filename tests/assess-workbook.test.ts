@@ -65,3 +65,16 @@ test("conflicts with changes made in the app after export", () => {
 test("reading the About sheet", () => {
   assert.deepEqual(readMeta([["Assessment ID:", "7"], ["Exported (UTC):", "2026-11-25 09:00:00"]]), { assessmentId: 7, exportedAt: "2026-11-25 09:00:00" });
 });
+
+test("an edit in the app after export conflicts even when the result itself is unchanged", () => {
+  // Exported with the app's result saved at 10:00; someone then corrected the evidence in the app at 11:00.
+  const exportedRow = (evidence: string) => [...row("ac-2|", "Satisfied", { methods: "Examine", evidence, was: "Satisfied" }), "2026-11-20 10:00:00"];
+  const edited = new Map([["ac-2|", cur({ evidence: "Corrected in the app", assessed_at: "2026-11-25 11:00:00" })]]);
+  const p = planImport([exportedRow("Old evidence")], ctx(edited));
+  assert.equal(p.changes.length, 0, "the app's evidence is not overwritten");
+  assert.match(p.conflicts[0], /AC-2: edited in the app after this workbook was exported/);
+  assert.equal(planImport([exportedRow("Old evidence")], ctx(edited, { overwrite: true })).changes[0].action, "update", "overwrite still replaces it");
+  // Unchanged in the app since export: the workbook's edit applies.
+  const same = new Map([["ac-2|", cur()]]);
+  assert.equal(planImport([exportedRow("New evidence")], ctx(same)).changes[0].action, "update");
+});

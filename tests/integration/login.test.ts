@@ -1,6 +1,7 @@
 // Password sign-in: a wrong password gets the same answer whatever the account, so the sign-in page doesn't tell a
 // guesser which usernames exist, which are disabled, or which are administrators (exempt from CAC/PIV or SSO only).
 import { test } from "node:test";
+import crypto from "node:crypto";
 import assert from "node:assert/strict";
 import { run, setSetting } from "../../src/lib/db.ts";
 import { hashPassword, login } from "../../src/lib/auth.ts";
@@ -26,4 +27,18 @@ test("five wrong passwords lock the account, even with the right one after", () 
   add("login.locked");
   for (let i = 0; i < 5; i++) assert.equal(login("login.locked", "wrong password here").error, "Invalid username or password.");
   assert.match(login("login.locked", PW).error ?? "", /Account locked/);
+});
+
+test("an unknown username costs the same one scrypt as a wrong password", () => {
+  add("timing.test");
+  login("nobody.test", "x"); // the dummy hash is made once, on first use
+  const real = crypto.scryptSync;
+  let calls = 0;
+  (crypto as { scryptSync: typeof real }).scryptSync = ((...a: Parameters<typeof real>) => { calls++; return real(...a); }) as typeof real;
+  try {
+    login("nobody-else.test", "wrong");
+    const unknown = calls; calls = 0;
+    login("timing.test", "wrong");
+    assert.deepEqual([unknown, calls], [1, 1]);
+  } finally { (crypto as { scryptSync: typeof real }).scryptSync = real; }
 });

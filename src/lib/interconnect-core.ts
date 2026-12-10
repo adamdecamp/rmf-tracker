@@ -42,13 +42,15 @@ export type PortRef = { protocol: string | null; lo: number; hi: number };
 
 /**
  * The ports named in text such as "TCP/636 LDAPS", "443/tcp, 8443" or "UDP 500-501". Numbers inside words or versions
- * ("SNMPv3", "TLS 1.2", "X.509") are not ports.
+ * ("SNMPv3", "TLS 1.2", "X.509"), dates and times, and port 0 are not ports.
  */
 export function portsIn(text: string): PortRef[] {
   const out: PortRef[] = [];
+  // Dates and times ("2025-01-01", "10:30") are not port numbers or ranges.
+  text = text.replace(/\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b|(?<![\w.:])\d{1,2}:\d{2}(?::\d{2})?(?![\w.:])/g, " ");
   for (const m of text.matchAll(/(?:\b(tcp|udp|sctp)\s*[/:]?\s*)?(?<![\w.])(\d{1,5})(?:\s*[-–]\s*(\d{1,5}))?(?![\w.])(?:\s*\/\s*(tcp|udp|sctp)\b)?/gi)) {
     const lo = Number(m[2]), hi = Number(m[3] ?? m[2]);
-    if (hi > 65535 || lo > hi) continue;
+    if (lo < 1 || hi > 65535 || lo > hi) continue;
     const p = (m[1] ?? m[4] ?? "").toUpperCase();
     out.push({ protocol: p || null, lo, hi });
   }
