@@ -384,6 +384,14 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
   - **Results CSV:** the summary and every requirement, with points, POA&M eligibility and evidence.
   - **Objectives CSV:** the result of each objective.
   - **Artifact hash list CSV:** the evidence artifacts with their SHA-256 hashes and the algorithm, as 170.17(a)(1)(i)(J) asks.
+  - **C3PAO evidence package** (Level 2 (C3PAO) and Level 3): one ZIP to hand the assessing organization. It holds:
+    - **ssp/:** the latest published system security plan, exactly as recorded (JSON) and as a page; or the working plan, marked unpublished, when none is published;
+    - **scope/:** each asset's category and whether it is in scope, and the external service providers;
+    - **results/:** the results, objectives and artifact hash list CSVs, and the assessment process milestones;
+    - **evidence/:** every artifact linked as evidence;
+    - **README.txt, manifest.json and SHA256SUMS.txt:** what the package holds, and every file's size and SHA-256, to check with `sha256sum -c`.
+
+    Anyone who can see the system, and the assessment's external assessors, can download it. Each download is audited with the ZIP's SHA-256. An artifact whose file no longer matches its recorded hash is still included and named in the notes.
 - **Reopening and deleting:** an ISSM or system owner can reopen a completed assessment to correct it, with a reason, unless it has been closed out. An assessment still in progress can be deleted. A completed one is kept as a record, because assessment artifacts are retained for six years.
 
 ## The CMMC Assessment Process

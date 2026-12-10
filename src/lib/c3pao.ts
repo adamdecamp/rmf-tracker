@@ -88,9 +88,9 @@ export function evidenceIds(a: FwAssessment & { retained_artifacts?: string }): 
   return new Set([...ids, ...kept]);
 }
 
-export type EvidenceRow = { id: number; title: string; filename: string; sha256: string; category: string; uploaded_at: string; size: number };
+export type EvidenceRow = { id: number; title: string; filename: string; sha256: string; category: string; uploaded_at: string; size: number; stored_name: string };
 export function evidenceList(a: FwAssessment): EvidenceRow[] {
   const ids = [...evidenceIds(a)];
   if (!ids.length) return [];
-  return all<EvidenceRow>(`SELECT id, title, filename, sha256, category, uploaded_at, size FROM artifacts WHERE system_id = ? AND id IN (SELECT value FROM json_each(?)) ORDER BY title`, a.system_id, JSON.stringify(ids));
+  return all<EvidenceRow>(`SELECT id, title, filename, sha256, category, uploaded_at, size, stored_name FROM artifacts WHERE system_id = ? AND id IN (SELECT value FROM json_each(?)) ORDER BY title`, a.system_id, JSON.stringify(ids));
 }
