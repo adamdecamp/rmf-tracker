@@ -50,7 +50,7 @@ test("a ZIP inside a ZIP, or a ZIP under another name, is opened and screened", 
   await assert.rejects(screenFormFiles(u, `/systems/${sid}/evidence`, sid, [new File([inner], "evidence.bin")]), SpillError, "known by its leading bytes, not only its name");
   let deep: Buffer = inner;
   for (let i = 0; i < 5; i++) deep = zip([{ name: `level${i}.zip`, data: deep }]);
-  await assert.rejects(screenFormFiles(u, `/systems/${sid}/evidence`, sid, [new File([deep], "deep.zip")]), /nests archives more than 4 deep/);
+  await assert.rejects(screenFormFiles(u, `/systems/${sid}/evidence`, sid, [new File([new Uint8Array(deep)], "deep.zip")]), /nests archives more than 4 deep/);
   await screenFormFiles(u, `/systems/${sid}/evidence`, sid, [new File([zip([{ name: "ok.zip", data: zip([{ name: "a.txt", data: "fine" }]) }])], "clean.zip")]);
   setSetting("integ_spill_words", "");
 });
