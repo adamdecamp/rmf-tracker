@@ -54,6 +54,7 @@ import { detectFormat } from "./format-detect-core";
 import fs from "node:fs";
 import nodePath from "node:path";
 import { watchProblem, pickFiles } from "./watch-core";
+import { decodeText } from "./text-decode-core";
 
 // push(...xs) passes every element as an argument and throws RangeError past ~125k; file and export sizes are unbounded.
 function pushAll<T>(out: T[], xs: readonly T[]) { for (const x of xs) out.push(x); return out; }
@@ -76,7 +77,7 @@ export type Impl = {
 export const FILE_ACCESS = { permissions: "None for RAMP: it never connects to the product. Whoever exports the file needs read access in the product; the file is uploaded here or pushed with an API token that has the import scope.", calls: [] as string[] };
 
 const one = (product: string, batch: Batch): Parsed => [{ product, batch }];
-const text = (f: { data: Buffer }) => f.data.toString("utf8").replace(/^﻿/, "");
+const text = (f: { data: Buffer }) => decodeText(f.data);
 
 /** Column mappings, shared by the mapped file connector and the Splunk search connector. */
 const MAPPED_FIELDS: NonNullable<Impl["fields"]> = [
