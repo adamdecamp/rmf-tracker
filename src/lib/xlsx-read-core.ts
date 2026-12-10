@@ -1,5 +1,6 @@
 // Minimal .xlsx reader: sheet names and cell text, enough for exported workbooks. No dependencies.
 import { unzipEntries, xmlDecode } from "./stig-core.ts";
+import { isDate } from "./accred-core.ts";
 
 export type SheetRows = { name: string; rows: string[][] };
 
@@ -63,6 +64,7 @@ export function cellDate(v: string): string | null {
   const t = v.trim();
   if (!t) return null;
   if (/^\d{4,5}(\.\d+)?$/.test(t)) { const n = Number(t); if (n > 20000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86_400_000).toISOString().slice(0, 10); }
+  const real = (iso: string) => (isDate(iso) ? iso : null);
   let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return realDay(m[1], m[2], m[3]);
   m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
