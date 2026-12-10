@@ -100,8 +100,13 @@ export function buildPostureReport(u: User, o: PostureOptions, now = new Date())
 /* ---------- The last report produced for the organization above ---------- */
 
 export type LastSent = { as_of: string; unit_id: number | null; fisma_only: boolean; produced_by: string; via: "file" | "api"; metrics: PostureReport["metrics"] };
-/** Keep the figures of a report just produced (downloaded or pulled), so the next one can be compared with what was sent. */
-export function recordSent(r: PostureReport, unitId: number | null, via: "file" | "api") {
+/**
+ * Keep the figures of a report just produced (downloaded or pulled), so the next one can be compared with what was sent.
+ * Only an administrator's: anyone else's covers just the systems they can see, so keeping it would compare the next
+ * organization-wide report against a part of the organization (and show that person organization-wide figures).
+ */
+export function recordSent(u: User, r: PostureReport, unitId: number | null, via: "file" | "api") {
+  if (!u.is_admin) return;
   const x: LastSent = { as_of: r.as_of, unit_id: unitId, fisma_only: r.fisma_only, produced_by: r.produced_by, via, metrics: r.metrics };
   setSetting("posture_last_sent", JSON.stringify(x));
 }

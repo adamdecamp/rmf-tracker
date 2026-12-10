@@ -4,8 +4,9 @@ import { lastSent, compareFigures, type PostureGroup } from "@/lib/posture-repor
  * Before sending a posture report: the figures that moved the wrong way (and the right way) since the last report produced
  * for this selection, as the organization above will see them on its Reported posture page.
  */
-export function SinceLastSent({ unit, fisma, groups }: { unit: number | null; fisma: boolean; groups: PostureGroup[] }) {
-  const last = lastSent(unit, fisma);
+export function SinceLastSent({ unit, fisma, groups, admin }: { unit: number | null; fisma: boolean; groups: PostureGroup[]; admin: boolean }) {
+  // The last report kept is an administrator's, over every system: against anyone else's figures it compares unlike things.
+  const last = admin ? lastSent(unit, fisma) : null;
   if (!last) return null;
   const c = compareFigures(groups, last);
   return (
