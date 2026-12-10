@@ -561,11 +561,7 @@ export async function addRisk(fd: FormData) {
 }
 export async function deleteRisk(fd: FormData) {
   await handle(fd, async (u) => {
-    const r = get<{ system_id: number }>("SELECT system_id FROM risk_assessments WHERE id = ?", n(fd, "id"));
-    if (!r) throw new Error("Not found");
-    if (r.system_id === 0) await requireAdmin(); else editor(u, r.system_id);
-    run("DELETE FROM risk_assessments WHERE id = ?", n(fd, "id"));
-    audit(u, "Deleted risk", { system: r.system_id || null, entity: "risk", id: n(fd, "id") });
+    await deleteRiskRow(u, n(fd, "id"));
   });
 }
 
