@@ -67,3 +67,11 @@ Unit-by-id = SO @ unit #2`, [], ["AO", "SCA", "ISSM", "SO"], units);
   const ch = roleChanges([{ system_id: 2, role: "ISSM", source: "manual" }, { system_id: 4, role: "AO", source: "sso" }], d.unitRoles);
   assert.deepEqual(ch, { grant: [], revoke: ["4|AO"] }, "a hand-granted unit role is kept; a group-granted one no longer matched is removed");
 });
+
+test("a system reference that matches two systems is refused, not guessed", () => {
+  const two = [{ id: 1, name: "Payroll (old)", acronym: "PAY" }, { id: 7, name: "Payroll", acronym: "PAY" }, { id: 9, name: "Travel", acronym: null }, { id: 10, name: "Travel", acronym: null }];
+  const { rules, errors } = parseGroupMap("G1 = ISSO @ PAY\nG2 = ISSO @ #7\nG3 = ISSO @ Travel\nG4 = ISSO @ Payroll", two, ROLES);
+  assert.deepEqual(rules.map((r) => [r.group, r.systemId]), [["G2", 7], ["G4", 7]]);
+  assert.match(errors[0], /Line 1: "PAY" names 2 systems \(#1 Payroll \(old\), #7 Payroll\); use the #id/);
+  assert.match(errors[1], /Line 3: "Travel" names 2 systems/);
+});

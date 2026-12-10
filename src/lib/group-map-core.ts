@@ -45,8 +45,13 @@ export function parseGroupMap(text: string, systems: SystemRef[], roles: readonl
       rules.push({ line: i + 1, group, kind: "unitrole", role, unitId: f.unit.id });
       return;
     }
-    const sys = ref.startsWith("#") ? systems.find((s) => s.id === Number(ref.slice(1)))
-      : systems.find((s) => (s.acronym ?? "").toLowerCase() === ref.toLowerCase()) ?? systems.find((s) => s.name.toLowerCase() === ref.toLowerCase());
+    // Acronyms and names need not be unique: a rule that could mean two systems is refused rather than granting the role
+    // on whichever was created first (often a decommissioned one).
+    const byAcronym = systems.filter((s) => (s.acronym ?? "").toLowerCase() === ref.toLowerCase());
+    const hits = ref.startsWith("#") ? systems.filter((s) => s.id === Number(ref.slice(1)))
+      : byAcronym.length ? byAcronym : systems.filter((s) => s.name.toLowerCase() === ref.toLowerCase());
+    if (hits.length > 1) { errors.push(`Line ${i + 1}: "${ref}" names ${hits.length} systems (${hits.map((s) => `#${s.id} ${s.name}`).join(", ")}); use the #id.`); return; }
+    const sys = hits[0];
     if (!sys) { errors.push(`Line ${i + 1}: no system "${ref}" (use its acronym, exact name, or #id).`); return; }
     rules.push({ line: i + 1, group, kind: "role", role, systemId: sys.id });
   });
