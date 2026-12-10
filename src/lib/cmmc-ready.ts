@@ -42,7 +42,8 @@ export function cmmcReadinessFor(systemId: number, today = new Date().toISOStrin
     level, plan: { state: due.state, due: due.due, documented: plan.documented, total: plan.total },
     scope: { total: sc.summary.total, uncategorized: sc.summary.uncategorized, gaps: sc.gaps.length }, assessment,
     official: !!d.official.trim(), cage: !!(a?.cage_codes?.trim() || d.cage_codes.trim()),
-    crypto: { cui: crypto.length, cuiNotValidated: crypto.filter((c) => !isValidated(c.validation)).length },
+    // A module whose CMVP certificate was revoked no longer counts as validated (as the cryptographic inventory says).
+    crypto: { cui: crypto.length, cuiNotValidated: crypto.filter((c) => !isValidated(c.validation) || c.cert_status === "Revoked").length },
     sanitization: all<{ n: number }>("SELECT COUNT(*) AS n FROM media_sanitization WHERE system_id = ?", systemId)[0]?.n ?? 0,
     personnel: (() => { const p = systemPersonnel(systemId); return { holders: p.rows.length, unscreened: p.rows.filter((r) => !r.rec?.investigation).length, disabledRoles: disabledRoleHolders(systemId).length }; })(),
     maintenance: (() => { const m = maintenancePicture(systemId).summary; return { total: m.total, noMfa: m.noMfa, unescorted: m.unescorted }; })(),
