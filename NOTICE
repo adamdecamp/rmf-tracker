@@ -24,6 +24,13 @@ protection in the United States (17 U.S.C. 105).
     the NSA Zero Trust Implementation Guidelines. Sources are listed in the
     file's "sources" field.
 
+  data/frameworks/cmmc-scoping-l1.json
+    DoD CMMC Scoping Guide – Level 1, Version 2.13 (September 2024,
+    DoD-CIO-00005), DoD Chief Information Officer (Distribution Statement A:
+    approved for public release, distribution unlimited), converted by
+    scripts/convert-cmmc-scoping-guide.mjs (its sections and footnotes,
+    text unchanged).
+
   data/profiles/nist-csf-2.0.csv
     The NIST Cybersecurity Framework (CSF) 2.0 Core (NIST CSWP 29, February
     2024), converted to RAMP's profile import format from NIST's Cybersecurity

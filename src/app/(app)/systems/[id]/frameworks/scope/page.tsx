@@ -2,6 +2,8 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { scopePicture, scopeLevel } from "@/lib/cmmc-scope";
 import { CATEGORIES, SPECIALIZED, ESP_DATA, FEDRAMP, rule, isCategory, type Level } from "@/lib/cmmc-scope-core";
+import { scopingGuide } from "@/lib/cmmc-scoping-guide";
+import { sectionFor, blocks } from "@/lib/cmmc-scoping-guide-core";
 import { fwScopeAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
@@ -21,6 +23,8 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
   const q = (o: Record<string, string>) => `${base}?${new URLSearchParams({ level: String(level), ...(show ? { show } : {}), ...o })}`;
   const back = q({});
   // Remount the forms when stored values change, so no select keeps a stale choice after a save elsewhere.
+  const guide = scopingGuide(level);
+  const guideHref = (sec: string | null) => (guide && sec ? `${q({ guide: sec })}#guide-${sec}` : null);
   const dataKey = p.assets.reduce((m, a) => ((a.updated_at ?? "") > m ? a.updated_at ?? "" : m), "");
   return (
     <>
@@ -51,7 +55,7 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
             const r = rule(level, c);
             return (
               <tr key={c}>
-                <td className="nowrap"><Link href={q({ show: c })}><b>{c}</b></Link></td>
+                <td className="nowrap"><Link href={q({ show: c })}><b>{c}</b></Link>{guideHref(sectionFor(level, c)) && <div className="small"><Link href={guideHref(sectionFor(level, c))!}>DoD scoping guide</Link></div>}</td>
                 <td className="num">{p.summary.by.find((x) => x.category === c)!.count}</td>
                 <td>{r.inScope === null ? <Chip v="Depends" tone="warn" /> : <Chip v={r.inScope ? "Yes" : "No"} tone={r.inScope ? "info" : ""} />}</td>
                 <td className="small">{r.organization.length ? <ul style={{ margin: 0, paddingLeft: 16 }}>{r.organization.map((o) => <li key={o}>{o}</li>)}</ul> : "Nothing"}</td>
@@ -105,6 +109,7 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
         <p className="small mut" style={{ padding: "0 12px", marginTop: 0 }}>
           A provider that processes, stores, or transmits CUI or security protection data is an External Service Provider; Tables 4 and 6 of 170.19 say how it counts. Its use, relationship and services
           belong in your SSP and in its service description and customer responsibility matrix.
+          {guideHref(sectionFor(level, "ESP")) && <> See also the <Link href={guideHref(sectionFor(level, "ESP"))!}>DoD scoping guide</Link>.</>}
         </p>
         {p.services.length ? (
           <form action={fwScopeAction} key={`esp|${dataKey}`}>
@@ -131,6 +136,27 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
             {edit && <div className="actions" style={{ padding: "8px 12px 0" }}><button className="pri">Save service providers</button></div>}
           </form>
         ) : <div className="empty">No services in the inventory.</div>}
+      </div>
+      <div className="card" id="guide">
+        <h2>DoD CMMC Scoping Guide{guide ? ` – Level ${level}` : ""}</h2>
+        {guide ? (
+          <>
+            <p className="small mut" style={{ marginTop: 0 }}>
+              {guide.title}, Version {guide.version} ({guide.published}, {guide.document}), published by the {guide.publisher} to explain 32 CFR 170.19. It does not have the force of law. Bundled with RAMP; Table 1 is
+              left out because the categories table above already gives it.
+            </p>
+            {guide.sections.map((g) => (
+              <details key={g.id} id={`guide-${g.id}`} open={sp.guide === g.id} style={{ marginLeft: (g.depth - 1) * 14 }}>
+                <summary><b>{g.heading}</b></summary>
+                <div className="small" style={{ padding: "4px 0 8px" }}>
+                  {blocks(g.text).map((b, i) => b.kind === "p"
+                    ? <p key={i} style={{ margin: "4px 0" }}>{b.text}</p>
+                    : <ul key={i} style={{ margin: "4px 0", paddingLeft: 18 }}>{b.items.map((it, k) => <li key={k}>{it.text}{it.sub.length > 0 && <ul style={{ paddingLeft: 16 }}>{it.sub.map((x, j) => <li key={j}>{x}</li>)}</ul>}</li>)}</ul>)}
+                </div>
+              </details>
+            ))}
+          </>
+        ) : <p className="small mut" style={{ margin: 0 }}>No DoD scoping guide for Level {level} is bundled. DoD publishes the CMMC Scoping Guide – Level 3 on its CMMC documentation page.</p>}
       </div>
     </>
   );
