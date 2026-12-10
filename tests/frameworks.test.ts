@@ -5,7 +5,7 @@ import path from "node:path";
 import type { Bundle } from "../src/lib/frameworks-build-core.ts";
 import { cmmcIds, parsePoamExclusions, parseL3, parseL1Map, parseFar, ecfrSections, oscalControlId, titleCase } from "../src/lib/frameworks-build-core.ts";
 import {
-  requirements, score, outcome, fromObjectives, lifecycle, poamFields, fwReminders, addDays, addYears, conditionalMin, target, statementText, standing, holdsFrom, RETAIN_YEARS, orgRow, orgSummary, orgCsvRow, ORG_CSV_HEAD, type Entry, type Result, type Done,
+  requirements, score, outcome, fromObjectives, lifecycle, poamFields, fwReminders, addDays, addYears, conditionalMin, target, statementText, standing, holdsFrom, withRetained, retainUntil, RETAIN_YEARS, orgRow, orgSummary, orgCsvRow, ORG_CSV_HEAD, type Entry, type Result, type Done,
 } from "../src/lib/frameworks-core.ts";
 
 const B: Bundle = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "data", "frameworks", "frameworks.json"), "utf8"));
@@ -282,4 +282,21 @@ test("source parsers", () => {
   assert.equal(oscalControlId("SR-11"), "sr-11");
   assert.equal(oscalControlId("SP 800-53"), null);
   assert.equal(titleCase("SYSTEM AND COMMUNICATIONS PROTECTION"), "System and Communications Protection");
+});
+
+test("holds recorded at completion outlast a reopen: the longer hold wins, an in-progress hold is kept, expired ones drop", () => {
+  assert.equal(retainUntil("cmmc-l2-self", "2026-11-29", "2026-11-20"), "2032-11-29");
+  assert.equal(retainUntil("cmmc-l1", null, "2026-03-01"), "2032-03-01");
+  assert.equal(retainUntil("nist-171r2", "2026-11-29", "2026-11-20"), null, "no CMMC level, no retention");
+  assert.equal(retainUntil("cmmc-l1", null, null), null);
+  const base = new Map([[1, { until: null, why: "in progress" }], [2, { until: "2030-01-01", why: "older" }], [3, { until: "2035-01-01", why: "later" }]]);
+  const h = withRetained(base, [
+    { artifact_ids: [1, 2, 3, 4], until: "2032-11-29", name: "A", target: "cmmc-l2-self" },
+    { artifact_ids: [5], until: "2020-01-01", name: "Old", target: "cmmc-l1" },
+  ], "2026-12-01");
+  assert.equal(h.get(1)!.until, null, "an in-progress hold stays");
+  assert.equal(h.get(2)!.until, "2032-11-29", "the later end wins");
+  assert.equal(h.get(3)!.until, "2035-01-01");
+  assert.deepEqual(h.get(4), { until: "2032-11-29", why: 'evidence for the CMMC Level 2 (Self) assessment "A", kept from its completion' });
+  assert.equal(h.has(5), false, "an ended retention holds nothing");
 });
