@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
+import { systemRows, perSystem } from "./org-batch";
 import { audit, hasRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { withRev } from "./rev";
@@ -19,7 +20,7 @@ export type ChangeRow = Change & {
 const SELECT = `SELECT c.*, r.display_name AS requester, a.display_name AS analyst, d.display_name AS decider, i.display_name AS implementer, v.display_name AS verifier
   FROM change_requests c LEFT JOIN users r ON r.id = c.requested_by LEFT JOIN users a ON a.id = c.analyzed_by LEFT JOIN users d ON d.id = c.decided_by
   LEFT JOIN users i ON i.id = c.implemented_by LEFT JOIN users v ON v.id = c.verified_by`;
-export const changesFor = (systemId: number) => all<ChangeRow>(`${SELECT} WHERE c.system_id = ? ORDER BY c.status IN ('Verified','Rejected'), c.id DESC`, systemId);
+export const changesFor = (systemId: number) => systemRows<ChangeRow>("changesFor", systemId, "c.system_id", (where, by) => `${SELECT} WHERE ${where} ORDER BY ${by}c.status IN ('Verified','Rejected'), c.id DESC`);
 export const changeById = (systemId: number, id: number) => get<ChangeRow>(`${SELECT} WHERE c.system_id = ? AND c.id = ?`, systemId, id) ?? null;
 
 const must = (u: User, systemId: number, roles: readonly string[], what: string) => { if (!hasRole(u, systemId, roles as never)) throw new Error(`You need one of these roles on this system to ${what}: ${roles.join(", ")}.`); };
@@ -100,7 +101,8 @@ export function changePicture(systemId: number, today = new Date().toISOString()
     awaitingDecision: list.filter((c) => c.status === "Analyzed").length,
     emergencyOverdue: list.filter((c) => emergencyOverdue(c, today)).length,
     reauthPending: list.filter((c) => c.reauth_required && ["Approved", "Implemented", "Verified"].includes(c.status) && (c.decided_at ?? c.updated_at) > lastAuth).length,
-    reassessQueued: get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND reassess_change_id IS NOT NULL", systemId)!.n,
+    reassessQueued: perSystem("reassessQueued", systemId, () => get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND reassess_change_id IS NOT NULL", systemId)!.n,
+      () => new Map(all<{ system_id: number; n: number }>("SELECT system_id, COUNT(*) AS n FROM system_controls WHERE reassess_change_id IS NOT NULL GROUP BY system_id").map((r) => [r.system_id, r.n])), 0),
   };
 }
 

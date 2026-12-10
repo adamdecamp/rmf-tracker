@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get } from "./db";
+import { systemRows } from "./org-batch";
 import { reviewState, controlCadence, type ReviewRow } from "./reviews-core";
 import { controlAcronym } from "./emass-core";
 import { visibleSystemIds, type User } from "./auth";
@@ -12,6 +13,9 @@ export type ReviewFull = ReviewRow & { template_key: string | null; notes: strin
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function reviewEvents(systemId: number, reviewId?: number) {
+  if (!reviewId) return systemRows<ReviewEvent>("reviewEvents", systemId, "r.system_id", (where, by) => `SELECT e.*, a.title AS artifact_title, u.display_name AS recorded_by_name${by ? ", r.system_id" : ""}
+     FROM review_events e JOIN recurring_reviews r ON r.id = e.review_id LEFT JOIN artifacts a ON a.id = e.artifact_id LEFT JOIN users u ON u.id = e.recorded_by
+     WHERE ${where} ORDER BY ${by}e.done_on DESC, e.id DESC`, true);
   return all<ReviewEvent>(
     `SELECT e.*, a.title AS artifact_title, u.display_name AS recorded_by_name FROM review_events e JOIN recurring_reviews r ON r.id = e.review_id
      LEFT JOIN artifacts a ON a.id = e.artifact_id LEFT JOIN users u ON u.id = e.recorded_by
@@ -21,7 +25,7 @@ export function reviewEvents(systemId: number, reviewId?: number) {
 export function reviews(systemId: number): ReviewFull[] {
   const t = today();
   const events = reviewEvents(systemId);
-  return all<ReviewRow & { template_key: string | null; notes: string }>("SELECT * FROM recurring_reviews WHERE system_id = ? ORDER BY active DESC, title", systemId)
+  return systemRows<ReviewRow & { template_key: string | null; notes: string }>("recurringReviews", systemId, "system_id", (where, by) => `SELECT * FROM recurring_reviews WHERE ${where} ORDER BY ${by}active DESC, title`)
     .map((r) => ({ ...r, state: reviewState(r, t), lastEvent: events.find((e) => e.review_id === r.id) ?? null }))
     .sort((a, b) => Number(b.active) - Number(a.active) || a.state.due.localeCompare(b.state.due));
 }

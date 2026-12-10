@@ -21,8 +21,11 @@ export function classify(v: string): Resp | null {
   if (!s) return null;
   if (/not applicable|^n\/?a$/.test(s)) return "na";
   if (/shared|partial|hybrid|joint|both/.test(s)) return "shared";
+  // "CSP and Customer", "Provider / Tenant": both parties named means each does part of it.
+  const cust = /customer|tenant|agency|consumer|mission owner/.test(s), prov = /\bcsp\b|provider|vendor/.test(s);
+  if (cust && prov && !/not inherit/.test(s)) return "shared";
   if (/not inherit|^no\b|customer|tenant|agency|consumer|mission owner|^cust/.test(s)) return "customer";
-  if (/inherit|^yes\b|^csp$|provider|^(aws|azure|microsoft|google|gcp|oracle|ibm|salesforce)\b|service provider|^cloud$|^vendor$/.test(s)) return "inherited";
+  if (/inherit|^yes\b|^csp\b|provider|^(aws|azure|microsoft|google|gcp|oracle|ibm|salesforce)\b|service provider|^cloud$|^vendor$/.test(s)) return "inherited";
   return null;
 }
 

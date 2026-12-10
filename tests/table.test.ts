@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseCsv, readTable, hasColumns, bannerCsv, csv } from "../src/lib/table-core.ts";
+import { parseCsv, sniffDelimiter, readTable, hasColumns, bannerCsv, csv } from "../src/lib/table-core.ts";
 import { xlsx } from "../src/lib/xlsx.ts";
 import { ppsFromRows } from "../src/lib/ppsm-core.ts";
 import { inventoryFromRows } from "../src/lib/inventory-core.ts";
@@ -17,6 +17,18 @@ test("tables from CSV skip title rows", () => {
   assert.equal(ppsFromRows(t.rows).entries.length, 1);
   assert.deepEqual(readTable("x.csv", Buffer.from("a,b\n1,2"), hasColumns(/^zzz$/)).rows[0], ["a", "b"], "no header match: rows as they are");
   assert.throws(() => readTable("x.xls", Buffer.from(""), () => true), /\.xlsx/);
+});
+
+test("a TSV under a title row is still read as TSV", () => {
+  // The title line has no tab, and a free-text cell has a comma: neither may turn the table into one column.
+  const tsv = Buffer.from("PPSM registry export, December\nPort\tProtocol\tService\n443\tTCP\tHTTPS, web\n22\tTCP\tSSH\n");
+  const t = readTable("ppsm.tsv", tsv, hasColumns(/^port/i, /^protocol/i));
+  assert.deepEqual(t.rows[0], ["Port", "Protocol", "Service"]);
+  assert.deepEqual(t.rows[1], ["443", "TCP", "HTTPS, web"]);
+  assert.equal(ppsFromRows(t.rows).entries.length, 2);
+  assert.equal(sniffDelimiter("CUI\nName,IP\nweb1,10.0.0.1\n"), ",", "a banner line above a CSV");
+  assert.equal(sniffDelimiter('"Name, full"\tIP\nweb1\t10.0.0.1'), "\t", "commas inside quotes don't count");
+  assert.equal(sniffDelimiter("just one column\nno delimiters"), ",");
 });
 
 test("tables from a workbook: the sheet with the header, from the header row", () => {

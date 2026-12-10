@@ -1,4 +1,5 @@
 import "server-only";
+import { isDate } from "./accred-core";
 import { all, get, run } from "./db";
 import { audit, canView, type User } from "./auth";
 import { evidenceProblem, evidenceReviewProblem, evidenceState, fitsPeriod, EVIDENCE_KINDS } from "./lib-evidence-core";
@@ -21,7 +22,7 @@ export const stateOf = (e: LibEvidence) => evidenceState(e, today());
 
 /** Who adds evidence to a control: an administrator or the control's owner. */
 const mayAdd = (u: User, controlId: number) => u.is_admin || !!get("SELECT 1 AS x FROM lib_controls WHERE id = ? AND owner_id = ?", controlId, u.id);
-const date = (v: string, label: string) => { if (!v) return null; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error(`${label}: enter a date.`); return v; };
+const date = (v: string, label: string) => { if (!v) return null; if (!isDate(v)) throw new Error(`${label}: enter a date.`); return v; };
 
 export function addEvidence(u: User, controlId: number, x: { kind: string; title: string; reference: string; source_product: string; system_id: number | null; artifact_id: number | null; collected_on: string; valid_until: string }) {
   if (!get("SELECT 1 AS x FROM lib_controls WHERE id = ?", controlId)) throw new Error("Control not found.");
