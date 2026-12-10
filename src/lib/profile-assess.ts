@@ -149,7 +149,7 @@ export function returnAssessment(u: User, id: number, note: string) {
 /** Assessments submitted for review that this user may approve (not their own submissions). */
 export function assessmentsToReview(u: User) {
   return all<PAssessment & { submitted_by: number | null; submitted_at: string | null; submitter: string | null }>(`SELECT a.*, s.name system, p.title profile, p.edition, p.family, su.display_name submitter, NULL creator, NULL completer
-    FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN users su ON su.id = a.submitted_by WHERE a.status = 'In review' ORDER BY a.submitted_at`)
+    FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN users su ON su.id = a.submitted_by WHERE a.status = 'In review' AND s.disposed_at IS NULL ORDER BY a.submitted_at`)
     .filter((a) => a.submitted_by !== u.id && mayAssess(u, a.system_id));
 }
 
