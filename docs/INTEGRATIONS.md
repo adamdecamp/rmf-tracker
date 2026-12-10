@@ -367,7 +367,7 @@ Under **Integrations → Overview**, an administrator sets the instance's handli
 - They are matched case-sensitively and as whole terms, so `SECRET` does not match `SECRETS` or `AWS_SECRET_ACCESS_KEY`. A term that starts or ends with punctuation, like `SECRET//`, also matches next to letters.
 - JSON escapes (`\n`, `\/`, `\u0053`) are decoded before matching, so escaping can't hide a term.
 - They are checked in:
-  - every upload, including its file names and the contents of ZIP archives. This covers integration connectors, the Scans and STIGs tabs, and the REST API;
+  - every upload, including its file names and the contents of ZIP archives and of Excel, Word and PowerPoint files. This covers integration connectors, the Scans and STIGs tabs, every spreadsheet import and document upload in the app, and the REST API;
   - every API sync page and preview, before anything is shown or stored;
   - every analyst entry and evidence reference.
 

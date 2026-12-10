@@ -107,6 +107,9 @@ export const MATCH_FIELDS = ["username", "email", "cert_edipi", "cert_upn"] as c
 export type MatchField = (typeof MATCH_FIELDS)[number];
 export const MATCH_LABEL: Record<MatchField, string> = { username: "Username", email: "Email address", cert_edipi: "DoD ID (EDIPI)", cert_upn: "UPN" };
 
+/** Whether the IdP says the email claim is not verified (some send the flag as a string). A missing flag isn't a "no". */
+export const emailUnverified = (c: Record<string, unknown>) => c.email_verified === false || c.email_verified === "false";
+
 /** A claim as a trimmed string, or "" when missing or not a scalar. */
 export function claimText(c: Record<string, unknown>, name: string) {
   const v = c[name];

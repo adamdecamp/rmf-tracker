@@ -38,3 +38,19 @@ test("Nessus CSV export layout and errors", () => {
   assert.match(s.warnings.join(" "), /Last Observed.*import time/);
   assert.throws(() => parseScanCsv(parseCsv("Name,Value\na,b"), "x.csv"), /Not a vulnerability export/);
 });
+
+test("Nessus CSV: one row per CVE is one finding with all its CVEs", () => {
+  const rows = parseCsv(`Plugin ID,CVE,CVSS v3.0 Base Score,Risk,Host,Protocol,Port,Name,Synopsis,Solution,Plugin Output,See Also
+"156032","CVE-2021-44228","10.0","Critical","10.0.0.7","tcp","8080","Log4Shell","","Upgrade","","IAVA #2021-A-0573"
+"156032","CVE-2021-45046","10.0","Critical","10.0.0.7","tcp","8080","Log4Shell","","Upgrade","",""
+"156032","CVE-2021-44228","10.0","Critical","10.0.0.7","tcp","8443","Log4Shell","","Upgrade","",""
+"10863","","","None","10.0.0.7","tcp","443","SSL Certificate Information","","",""
+"10863","","","None","10.0.0.7","tcp","443","SSL Certificate Information","","",""
+`);
+  const h = parseScanCsv(rows, "nessus.csv").hosts[0];
+  assert.deepEqual(h.vulns.map((v) => [v.pluginId, v.port, v.cves]), [
+    [156032, 8080, ["CVE-2021-44228", "CVE-2021-45046"]],
+    [156032, 8443, ["CVE-2021-44228"]],
+  ], "the same plugin on another port stays a separate finding");
+  assert.equal(h.info, 1);
+});
