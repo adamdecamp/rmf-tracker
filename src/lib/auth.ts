@@ -12,7 +12,9 @@ const COOKIE = "rmf_session";
 const LOCK_AFTER = 5;
 const LOCK_MINUTES = 15;
 
-export type User = { id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number };
+/** external_org is set on an external C3PAO or DIBCAC assessor's account (the organization's name); null for staff. */
+export type User = { id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number; external_org?: string | null };
+export const isExternal = (u: Pick<User, "external_org">) => !!u.external_org;
 
 export function hashPassword(pw: string) {
   const salt = crypto.randomBytes(16);
@@ -110,13 +112,13 @@ export async function sessionStatus(touch: boolean): Promise<{ user: User | null
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return { user: null, state: null, policy };
   const s = get<SessionRow>(
-    `SELECT u.id, u.username, u.display_name, u.email, u.is_admin, u.active, s.token_hash, s.created_at, s.last_seen_at, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
+    `SELECT u.id, u.username, u.display_name, u.email, u.is_admin, u.active, u.external_org, s.token_hash, s.created_at, s.last_seen_at, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
     tokenHash(t),
   );
   if (!s || !s.active) return { user: null, state: null, policy };
   const now = Date.now();
   const state = sessionState(s, now, policy);
-  const user: User = { id: s.id, username: s.username, display_name: s.display_name, email: s.email, is_admin: s.is_admin, active: s.active };
+  const user: User = { id: s.id, username: s.username, display_name: s.display_name, email: s.email, is_admin: s.is_admin, active: s.active, external_org: s.external_org ?? null };
   if (!state.ok) {
     if (Number(run("DELETE FROM sessions WHERE token_hash = ?", s.token_hash).changes))
       audit(user, state.reason === "idle" ? "Session locked after inactivity" : "Session ended at time limit", { details: { idle_minutes: policy.idleMinutes, max_hours: policy.maxHours, last_activity: s.last_seen_at } });
@@ -135,14 +137,40 @@ export async function isPrefetch() {
   return h.get("next-router-prefetch") === "1" || h.get("purpose") === "prefetch" || !!h.get("sec-purpose")?.includes("prefetch");
 }
 
-export async function currentUser(): Promise<User | null> {
+/** Whoever is signed in, staff or an external assessor. Only pages and actions that serve both use this. */
+export async function signedInUser(): Promise<User | null> {
   // A page or action request is user activity; a router prefetch is not.
   return (await sessionStatus(!(await isPrefetch()))).user;
 }
 
+/**
+ * The signed-in member of the organization's staff. An external assessor's account counts as not signed in here, so
+ * every staff page, action, export and API route refuses it without a check of its own; it has the assessor pages.
+ */
+export async function currentUser(): Promise<User | null> {
+  const u = await signedInUser();
+  return u && !isExternal(u) ? u : null;
+}
+
 export async function requireUser(): Promise<User> {
   if (!get("SELECT 1 AS x FROM users LIMIT 1")) redirect("/setup");
-  const u = await currentUser();
+  const u = await signedInUser();
+  if (!u) redirect("/login");
+  if (isExternal(u)) redirect("/c3pao");
+  return u;
+}
+
+/** For the assessor pages: an external assessor's account; staff go back to the app. */
+export async function requireAssessor(): Promise<User> {
+  const u = await signedInUser();
+  if (!u) redirect("/login");
+  if (!isExternal(u)) redirect("/");
+  return u;
+}
+
+/** For pages and actions every account uses (password, rules of behavior, signing out). */
+export async function requireSignedIn(): Promise<User> {
+  const u = await signedInUser();
   if (!u) redirect("/login");
   return u;
 }
@@ -180,9 +208,11 @@ export function login(username: string, password: string): { user?: User; error?
   // Only someone who knows the password learns why the account can't sign in this way: answered earlier, these told
   // anyone which usernames exist, which are disabled and which are administrators.
   if (!u.active) return { error: "This account is disabled." };
-  if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_login'")?.value === "on" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_required'")?.value === "1")
+  // An external assessor's account is the organization's own password account: its CAC/PIV binding and identity provider
+  // cover the organization's people, not the C3PAO's.
+  if (!u.is_admin && !u.external_org && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_login'")?.value === "on" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_required'")?.value === "1")
     return { error: "This system requires CAC/PIV sign-in. Insert your card and choose “Sign in with CAC/PIV”." };
-  if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_enabled'")?.value === "1" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_required'")?.value === "1")
+  if (!u.is_admin && !u.external_org && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_enabled'")?.value === "1" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_required'")?.value === "1")
     return { error: "This system requires single sign-on. Use the sign-on button above." };
   return { user: u };
 }
@@ -223,9 +253,11 @@ export function systemRoles(userId: number, systemId: number): RoleId[] {
   return all<{ role: RoleId }>("SELECT DISTINCT role FROM effective_roles WHERE user_id = ? AND system_id = ?", userId, systemId).map((r) => r.role);
 }
 export function canView(u: User, systemId: number) {
+  if (isExternal(u)) return false;
   return !!u.is_admin || systemRoles(u.id, systemId).length > 0;
 }
 export function hasRole(u: User, systemId: number, roles: RoleId[]) {
+  if (isExternal(u)) return false;
   if (u.is_admin) return true;
   const mine = systemRoles(u.id, systemId);
   return roles.some((r) => mine.includes(r));
@@ -235,6 +267,7 @@ export function assertRole(u: User, systemId: number, roles: RoleId[], what = "p
 }
 
 export function visibleSystemIds(u: User): number[] | "all" {
+  if (isExternal(u)) return [];
   if (u.is_admin) return "all";
   return all<{ system_id: number }>("SELECT DISTINCT system_id FROM effective_roles WHERE user_id = ?", u.id).map((r) => r.system_id);
 }

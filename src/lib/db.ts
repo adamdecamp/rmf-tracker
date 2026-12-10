@@ -1495,6 +1495,19 @@ CREATE TABLE IF NOT EXISTS system_frameworks (
   added_at TEXT NOT NULL DEFAULT (datetime('now')),
   PRIMARY KEY (system_id, target)
 );
+-- External assessors (a C3PAO's or DCMA DIBCAC's) assigned to one CMMC assessment. Their accounts (users.external_org)
+-- reach only the assessments they are assigned to, through the assessor pages, and hold no system or unit role.
+CREATE TABLE IF NOT EXISTS fw_assessors (
+  assessment_id INTEGER NOT NULL REFERENCES fw_assessments(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  until TEXT,                                  -- last day of access; open-ended when null
+  added_by INTEGER,
+  added_at TEXT NOT NULL DEFAULT (datetime('now')),
+  removed_by INTEGER,
+  removed_at TEXT,
+  PRIMARY KEY (assessment_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS fw_assessors_user ON fw_assessors(user_id);
 CREATE TABLE IF NOT EXISTS fw_affirmations (
   id INTEGER PRIMARY KEY,
   assessment_id INTEGER NOT NULL REFERENCES fw_assessments(id) ON DELETE CASCADE,
@@ -2148,6 +2161,16 @@ function migrate(db: DatabaseSync) {
       WHERE status = 'Completed' AND target LIKE 'cmmc-%' AND COALESCE(status_date, assessed_on) IS NOT NULL`);
   }
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("135", 135);
+  // v136: external C3PAO or DIBCAC assessor accounts (fw_assessors is created with the schema above). Such an account can
+  // never hold a system or unit role, whichever path grants it (by hand, a roster import, an access request or SSO).
+  add("users", { external_org: "TEXT" });
+  db.exec(`CREATE TRIGGER IF NOT EXISTS system_roles_no_external BEFORE INSERT ON system_roles
+      WHEN (SELECT external_org FROM users WHERE id = NEW.user_id) IS NOT NULL
+      BEGIN SELECT RAISE(ABORT, 'An external assessor account can hold no system role.'); END;
+    CREATE TRIGGER IF NOT EXISTS org_roles_no_external BEFORE INSERT ON org_roles
+      WHEN (SELECT external_org FROM users WHERE id = NEW.user_id) IS NOT NULL
+      BEGIN SELECT RAISE(ABORT, 'An external assessor account can hold no unit role.'); END;`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("136", 136);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

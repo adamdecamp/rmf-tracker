@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { currentUser, canView } from "@/lib/auth";
-import { fwAssessment, fwView, fwLocked, completablePoams, fwDefaults, OCCASIONS } from "@/lib/frameworks";
+import { fwAssessment, fwView, fwLocked, completablePoams, fwDefaults, resultsOwned, OCCASIONS } from "@/lib/frameworks";
+import { fwAssessors, takesAssessor } from "@/lib/c3pao";
 import { RESULTS } from "@/lib/frameworks-core";
-import { fwImportAction, fwQuickAction, fwCompleteAction, fwStatusDateAction, fwCloseoutAction, fwAffirmAction, fwReopenAction, fwDeleteAction, fwPoamAction, fwMetaAction } from "@/app/actions";
+import { fwImportAction, fwQuickAction, fwCompleteAction, fwStatusDateAction, fwCloseoutAction, fwAffirmAction, fwReopenAction, fwDeleteAction, fwPoamAction, fwMetaAction, fwAssessorAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
@@ -35,7 +36,10 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
   const from = a.carried_from ? fwAssessment(a.carried_from) : undefined;
   const objCount = (id: string) => Object.keys(JSON.parse(v.res.get(id)?.objectives ?? "{}")).length;
   const rows = shown.map((r) => ({ r, res: v.res.get(r.id), lock: fwLocked(a, v.res.get(r.id)), byObj: objCount(r.id) > 0 }));
-  const quick = edit && rows.some((x) => !x.lock && !x.byObj);
+  // With an external assessor assigned the results are theirs: staff see them, and link evidence on each requirement.
+  const owned = resultsOwned(a.id);
+  const assessors = takesAssessor(a) ? fwAssessors(a.id) : [];
+  const quick = edit && !owned && rows.some((x) => !x.lock && !x.byObj);
   const today = new Date().toISOString().slice(0, 10);
   const ded = new Map(s.deductions.map((d) => [d.id, d.points]));
   const notMet = v.reqs.filter((r) => v.res.get(r.id)?.result === "NOT MET");
@@ -191,6 +195,50 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
         </div>
       )}
 
+      {takesAssessor(a) && (manage || assessors.length > 0) && (
+        <div className="card">
+          <h2>External assessors</h2>
+          <p className="small mut" style={{ marginTop: 0 }}>The {v.t.who === "DIBCAC" ? "DCMA DIBCAC" : "C3PAO"}&apos;s assessors sign in with accounts of their own and see only this assessment: its scope, the system security plan&apos;s entries, the linked evidence, and its requirements. While one is assigned, the results, objectives and notes are theirs to record; staff keep the details and link the evidence.</p>
+          {owned && <p className="small" style={{ color: "var(--warn)" }}>An assessor is assigned, so results here are read-only for staff.</p>}
+          {assessors.length > 0 && (
+            <table className="small">
+              <thead><tr><th scope="col">Assessor</th><th scope="col">Organization</th><th scope="col">Access</th><th scope="col">Last sign-in</th>{manage && <th scope="col"><span className="sr-only">Remove</span></th>}</tr></thead>
+              <tbody>{assessors.map((x) => (
+                <tr key={x.user_id}>
+                  <td>{x.display_name} <span className="mut">({x.username})</span>{x.email && <div className="mut">{x.email}</div>}</td>
+                  <td>{x.external_org}</td>
+                  <td>{x.removed_at ? <Chip v={`Removed ${x.removed_at.slice(0, 10)}`} /> : !x.active ? <Chip v="Account disabled" tone="bad" /> : x.until && x.until < today ? <Chip v={`Ended ${x.until}`} /> : <Chip v={x.until ? `Until ${x.until}` : "Current"} tone="ok" />}<div className="mut">Added {x.added_at.slice(0, 10)}{x.added_by ? ` by ${x.added_by}` : ""}</div></td>
+                  <td>{x.last_login_at ? x.last_login_at.slice(0, 16).replace("T", " ") : "Never"}</td>
+                  {manage && <td>{!x.removed_at && (
+                    <form action={fwAssessorAction}><Back to={back} /><Hidden name="aid" value={a.id} /><Hidden name="op" value="remove" /><Hidden name="user_id" value={x.user_id} /><button className="sm">Remove</button></form>
+                  )}</td>}
+                </tr>
+              ))}</tbody>
+            </table>
+          )}
+          {manage && (a.status !== "Completed" || (a.outcome === "Conditional" && !a.closeout_on)) && (
+            <details style={{ marginTop: 8 }}>
+              <summary className="small">Assign an assessor</summary>
+              <form action={fwAssessorAction} style={{ marginTop: 8 }}>
+                <Back to={back} /><Hidden name="aid" value={a.id} />
+                <p className="small mut" style={{ marginTop: 0 }}>An assessor who already has an account here needs only the username. A new username creates their account with the password you set; it holds no role on any system and can&apos;t be made an administrator.</p>
+                <div className="row">
+                  <label className="f">Username<input name="username" required maxLength={64} autoComplete="off" /></label>
+                  <label className="f">Name<input name="display_name" maxLength={200} /></label>
+                  <label className="f">Email<input name="email" type="email" maxLength={200} /></label>
+                </div>
+                <div className="row">
+                  <label className="f">Organization (new account)<input name="external_org" maxLength={200} placeholder={v.t.who === "DIBCAC" ? "DCMA DIBCAC" : "The C3PAO"} /></label>
+                  <label className="f">Initial password (new account)<input name="password" type="password" autoComplete="new-password" /></label>
+                  <label className="f">Last day of access (optional)<input name="until" type="date" min={today} /></label>
+                </div>
+                <button>Assign assessor</button>
+              </form>
+            </details>
+          )}
+        </div>
+      )}
+
       <div className="card tight">
         <h2>Requirements</h2>
         <form method="get" className="row" style={{ padding: "0 12px" }}>
@@ -209,7 +257,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
                 <td className="small">{r.title && <b>{r.title}. </b>}{r.text.length > 180 ? `${r.text.slice(0, 180)}…` : r.text}{res?.note && <div className="mut">Note: {res.note.slice(0, 120)}{res.note.length > 120 ? "…" : ""}</div>}</td>
                 {s.max != null && <td className="small nowrap">{r.ssp ? "SSP" : r.partial ? "3 or 5" : r.points}{res?.result === "NOT MET" && ded.has(r.id) && <div style={{ color: "var(--bad)" }}>−{ded.get(r.id)}</div>}</td>}
                 <td className="nowrap">
-                  {!edit || lock || byObj ? (
+                  {!edit || owned || lock || byObj ? (
                     <><Chip v={res?.result ?? "Not assessed"} tone={TONE[res?.result ?? ""] ?? "warn"} />{byObj && <div className="small mut">from {objCount(r.id)} of {r.objectives.length} objectives</div>}{res?.partial ? <div className="small mut">partially effective</div> : null}{res?.carried && !lock ? <><Hidden name="cf" value={r.id} /><div><Chip v="Carried forward" tone="warn" /></div></> : null}</>
                   ) : (
                     <>
@@ -230,7 +278,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
         </form>
       </div>
 
-      {edit && a.status !== "Completed" && (
+      {edit && !owned && a.status !== "Completed" && (
         <details className="card">
           <summary>Import results from a spreadsheet</summary>
           <form action={fwImportAction} style={{ marginTop: 8 }}>
