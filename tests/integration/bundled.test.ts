@@ -8,7 +8,7 @@ import { user } from "./fixtures.ts";
 test("bundled profiles load through the ordinary import, once, by administrators only", () => {
   const admin = user({ admin: true }), viewer = user();
   const b = bundledProfiles();
-  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true]]);
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true]]);
   assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
   const r = loadBundled(admin, "nist-csf", "2.0");
   assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
@@ -94,4 +94,14 @@ test("SP 800-137A loads its 128 assessment elements as a verification standard",
   const pid = loadBundled(admin, "nist-sp800-137a", "May 2020").id;
   assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 128);
   assert.equal(get<{ kind: string }>("SELECT kind FROM profiles WHERE id = ?", pid)!.kind, "Verification standard");
+});
+
+test("SP 800-161 Rev. 1 loads its 307 controls, and a control citing SC-18 is suggested for SC-18(2) through its 800-53 IDs", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "nist-sp800-161", "Rev. 1 Upd. 1").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 307);
+  saveLibControl(admin, null, { ref: "TEST-161-1", title: "TEST mobile code", statement: "TEST: implements SC-18(2).", owner_id: null, status: "Active" });
+  const cid = get<{ id: number }>("SELECT id FROM lib_controls WHERE ref = 'TEST-161-1'")!.id;
+  const s = suggestionsFor(pid).filter((x) => x.control_id === cid && x.source === "Reference mapping");
+  assert.ok(s.some((x) => x.req_ref === "SC-18(2)" && /lists SP 800-53 SC-18\(2\) for SC-18\(2\)/.test(x.basis)));
 });
