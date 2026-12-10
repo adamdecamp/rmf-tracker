@@ -71,6 +71,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
             <a className="btn sm" href={`${csvBase}/results.csv`}>Results CSV</a>
             {v.reqs.some((r) => r.objectives.length) && <a className="btn sm" href={`${csvBase}/objectives.csv`}>Objectives CSV</a>}
             <a className="btn sm" href={`${csvBase}/artifacts.csv`}>Artifact hashes CSV</a>
+            {takesAssessor(a) && <a className="btn sm" href={`${csvBase}/package`} title="One ZIP for the C3PAO: the plan, the scope, the results with the artifact hash list, the assessment process, and every linked evidence artifact">C3PAO evidence package</a>}
           </div>
         </div>
       </div>

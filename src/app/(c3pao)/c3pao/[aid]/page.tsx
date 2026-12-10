@@ -45,6 +45,7 @@ export default async function AssessorAssessment({ params, searchParams }: { par
         <div className="small"><Link href="/c3pao">Your assessments</Link> ›</div>
         <h1 style={{ margin: "2px 0", fontSize: 22 }}>{a.name}</h1>
         <div className="small mut">{sys.name}{sys.acronym ? ` (${sys.acronym})` : ""} · {t.label} · {t.cite}{a.assessment_uid && ` · ${a.assessment_uid}`}</div>
+        <div className="actions" style={{ marginTop: 6 }}><a className="btn sm" href={`/api/c3pao/${a.id}/package`}>Evidence package (ZIP)</a></div>
         <div style={{ marginTop: 6 }}><Chip v={a.status === "Completed" ? (a.outcome === "Conditional" && !a.closeout_on ? "POA&M closeout" : `Completed ${fmtDate(a.assessed_on)}`) : "In progress"} tone={a.status === "Completed" ? "" : "warn"} /></div>
       </div>
       <div className="grid g4">
