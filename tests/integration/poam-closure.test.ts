@@ -51,3 +51,23 @@ test("a rejected or withdrawn request leaves the item open, and only the request
   assert.deepEqual(closureHistory(p.id).map((c) => c.status), ["Withdrawn", "Rejected"]);
   assert.equal(closureHistory(p.id)[1].decision_note, "No evidence attached.");
 });
+
+test("closing POA&M items for verified integration findings: in-scope items become requests, the rest close", async () => {
+  const { completeVerified } = await import("../../src/lib/integ-poam.ts");
+  const sid = system("TEST verified"), isso = user();
+  role(isso, sid, "ISSO");
+  const high = poam(sid, "High"), low = poam(sid, "Low"), fp = poam(sid, "Moderate"), open = poam(sid, "Low");
+  let k = 0;
+  const finding = (pid: number, status: string) => run("INSERT INTO integ_findings(type, fkey, title, system_id, status, status_note, first_seen, verified_at, poam_id) VALUES ('vulnerability', ?, 'TEST finding', ?, ?, 'rescanned clean', '2026-01-01', '2026-02-01 10:00:00', ?)", `test-verified-${sid}-${k++}`, sid, status, pid);
+  finding(high.id, "Closed - verified"); finding(low.id, "Closed - verified"); finding(fp.id, "False positive"); finding(open.id, "Open");
+  const r = completeVerified(isso, sid);
+  assert.deepEqual(r.done, [low.id]);
+  assert.deepEqual(r.requested, [high.id]);
+  assert.deepEqual(r.decide, [`#${fp.id} (finding false positive)`]);
+  assert.equal(item(low.id).status, "Completed");
+  assert.match(item(low.id).description, /Verified closed 2026-02-01 on integration finding #\d+: rescanned clean/);
+  assert.equal(item(high.id).status, "Ongoing", "waits for validation");
+  assert.equal(pendingClosure(high.id)?.requested_by, isso.id);
+  assert.equal(item(open.id).status, "Ongoing");
+  assert.deepEqual(completeVerified(isso, sid).requested, [], "a second run doesn't request again");
+});
