@@ -260,6 +260,10 @@ The page applies the Level 1, 2 or 3 rules. It defaults to the highest CMMC leve
 - Contractor Risk Managed and Specialized Assets whose SSP treatment is not described;
 - Specialized Assets whose kind is not named.
 
+**DoD's scoping guide.** The page also carries DoD's **CMMC Scoping Guide** for the level shown, version 2.13 (September 2024), which explains 170.19 and has no force of law. Each category in the table links to the guide's section on it, and the guide's sections follow at the foot of the page, each opened from its link. Level 1 (DoD-CIO-00005) has the guide's in-scope, out-of-scope and Specialized Asset sections and its additional guidance on people, technology, facilities and external service providers, with its two footnotes as notes. No Level 3 guide is bundled.
+- **Source:** DoD's PDF, uploaded to the project, converted by `scripts/convert-cmmc-scoping-guide.mjs` (which needs poppler's `pdftotext`) into `data/frameworks/cmmc-scoping-l1.json`, with the PDF's SHA-256. The converter stops if one of the guide's headings is missing or a running header is left in the text.
+- **Left out:** the cover, notices and table of contents, and the running headers and footers.
+
 **Services** (inventory components of kind Service) are checked against Tables 4 and 6:
 - **What makes one an External Service Provider:** whether it is a cloud service provider, and whether it handles CUI or only security protection data.
 - **How it counts:**

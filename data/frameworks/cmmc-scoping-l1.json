@@ -1,0 +1,60 @@
+{
+ "title": "CMMC Scoping Guide – Level 1",
+ "level": 1,
+ "version": "2.13",
+ "published": "September 2024",
+ "document": "DoD-CIO-00005",
+ "publisher": "DoD CIO",
+ "source": "DoD CIO PDF, SHA-256 fef1da3962dc1ba4f98ebdd41bb71bdaf17bcaf9cc0359bbd5dbe14b807c8cad; converted by scripts/convert-cmmc-scoping-guide.mjs",
+ "license_note": "U.S. Government work (DoD), DISTRIBUTION STATEMENT A: approved for public release, distribution unlimited. Layout converted; text unchanged.",
+ "sections": [
+  {
+   "id": "introduction",
+   "heading": "Introduction",
+   "depth": 1,
+   "text": "This document provides scoping guidance for Level 1 of the Cybersecurity Maturity Model Certification (CMMC) as set forth in section 170.19 of title 32, Code of Federal Regulations (CFR). Guidance for scoping a Level 2 self-assessment or certification assessment can be found in the CMMC Scoping Guide – Level 2 document. Guidance for scoping a Level 3 certification assessment can be found in the CMMC Scoping Guide – Level 3 document. More details on the CMMC Model can be found in the CMMC Model Overview document."
+  },
+  {
+   "id": "purpose-and-audience",
+   "heading": "Purpose and Audience",
+   "depth": 2,
+   "text": "This guide is intended for Organizations Seeking Assessment (OSAs) that will be conducting a Level 1 self-assessment and the professionals or companies that will support them in those efforts."
+  },
+  {
+   "id": "identifying-the-cmmc-assessment-scope",
+   "heading": "Identifying the CMMC Assessment Scope",
+   "depth": 1,
+   "text": ""
+  },
+  {
+   "id": "level-1-assessment-scope",
+   "heading": "Level 1 Assessment Scope",
+   "depth": 2,
+   "text": "Prior to a Level 1 self-assessment the OSA must specify the CMMC Assessment Scope. The CMMC Assessment Scope defines which assets within the OSA’s environment will be assessed and the details of the self-assessment. There are no documentation requirements for Level 1 self-assessments including In-Scope, Out-of-Scope, and Specialized Assets."
+  },
+  {
+   "id": "in-scope-assets",
+   "heading": "In-Scope Assets",
+   "depth": 3,
+   "text": "Assets in scope for a Level 1 self-assessment, as defined in 32 CFR § 170.19(b), are all assets that process, store, or transmit Federal Contract Information (FCI).\n\n• Process – FCI is used by an asset (e.g., accessed, entered, edited, generated, manipulated, or printed).\n• Store – FCI is inactive or at rest on an asset (e.g., located on electronic media, in system component memory, or in physical format such as paper documents).\n• Transmit – FCI is being transferred from one asset to another asset (e.g., data in transit using physical or digital transport methods).\n\nThese assets are part of the CMMC Assessment Scope and are assessed against all Level 1 requirements."
+  },
+  {
+   "id": "out-of-scope-assets",
+   "heading": "Out-of-Scope Assets",
+   "depth": 3,
+   "text": "Assets out of scope for a Level 1 self-assessment, as defined in 32 CFR § 170.19(b)(2), are those that do not process, store, or transmit FCI. These assets are outside of the CMMC Assessment Scope and are not part of the assessment."
+  },
+  {
+   "id": "specialized-assets",
+   "heading": "Specialized Assets",
+   "depth": 3,
+   "text": "Specialized Assets, as defined in 32 CFR § 170.19(b)(2)(ii), are those assets that can process, store, or transmit FCI but are unable to be fully secured, including: Internet of Things (IoT) devices, Industrial Internet of Things (IIoT) devices, Operational Technology (OT), Government Furnished Equipment (GFE), Restricted Information Systems, and Test Equipment. Specialized Assets are not part of the Level 1 self-assessment scope and are not assessed against CMMC requirements. The following assets, defined in 32 CFR § 170.4, are considered specialized assets for a Level 1 self-assessment.\n\n• Government Furnished Equipment (GFE) has the same meaning as “government-furnished property” as defined in 48 CFR § 45.101. Government-furnished property means property in the possession of, or directly acquired by, the Government and subsequently furnished to the contractor for performance of a contract. Government-furnished property includes, but is not limited to, spares and property furnished for repair, maintenance, overhaul, or modification. Government-furnished property also includes contractor-acquired property if the contractor-acquired property is a deliverable under a cost contract when accepted by the Government for continued use under the contract.\n• Internet of Things (IoT) or Industrial Internet of Things (IIoT) is defined is NIST SP 800-172A. These are interconnected devices having physical or virtual representation in the digital world, sensing/actuation capability, and programmability features. They are uniquely identifiable and may include smart electric grids, lighting, heating, air conditioning, and fire and smoke detectors [Reference: iot.ieee.org/definition; National Institute of Standards and Technology (NIST) 800-183].\n• Operational Technology (OT) means programmable systems or devices that interact with the physical environment (or manage devices that interact with the physical environment). These systems or devices detect or cause a direct change through the monitoring or control of devices, processes, and events. Examples include industrial control systems, building management systems, fire control systems, and physical access control mechanisms. [Source: NIST SP 800-160v2 Rev 1] NOTE: Operational Technology (OT) specifically includes Supervisory Control and Data Acquisition (SCADA); this is a rapidly evolving field. [Source: NIST SP 800-82r3]\n• Restricted Information Systems means systems [and associated Information Technology (IT) components comprising the system] that are configured based entirely on government security requirements (i.e., connected to something that was required to support a functional requirement) and are used to support a contract (e.g., fielded systems, obsolete systems, and product deliverable replicas).\n• Test Equipment means hardware and/or associated IT components used in the testing of products, system components, and contract deliverables.\n\nNote 1: Operational Technology includes hardware and software that use direct monitoring and control of industrial equipment to detect or cause a change."
+  },
+  {
+   "id": "additional-guidance-on-level-1-scoping",
+   "heading": "Additional Guidance on Level 1 Scoping",
+   "depth": 1,
+   "text": "In accordance with 32 CFR § 170.19(b)(3), to appropriately scope a Level 1 self-assessment, the OSA should consider the people, technology, facilities, and external service providers within its environment that process, store, or transmit FCI.\n\n• People – May include, but are not limited to, employees, contractors, vendors, and external service provider personnel.\n• Technology – May include, but are not limited to, servers, client computers, mobile devices, network appliances (e.g., firewalls, switches, APs, and routers), VoIP devices, applications, virtual machines, and database systems.\n• Facilities – May include, but are not limited to, physical office locations, satellite offices, server rooms, datacenters, manufacturing plants, and secured rooms.\n• External Service Provider (ESP) – as defined in 32 CFR § 170.4, means external people, technology, or facilities that an OSA utilizes for provision and management of comprehensive IT and/or cybersecurity services on behalf of the OSA.\n\nIn accordance with 32 CFR § 170.19(b)(1), assets that process, store, or transmit FCI and which are not Specialized Assets are in the CMMC Assessment Scope. Using the asset types approach allows an OSA to determine how they will satisfy the Level 1 requirements. FCI is a broad category of information; therefore, the self-assessment may need to address a wide array of assets.\n\nFor example, identifying the people within the OSA who process, store, or transmit FCI, will assist with fulfillment of the assessment of the following Level 1 security requirement:\n• IA.L1-b.1.v – Identify information system users, processes acting on behalf of users, or devices.\n\nAs another example, identification of all technologies may inform assessment of the following Level 1 security requirements:\n• AC.L1-b.1.iii – Verify and control/limit connections to and use of external information systems.\n• SC.L1-b.1.x – Monitor, control, and protect organizational communications (i.e., information transmitted or received by organizational information systems) at the external boundaries and key internal boundaries of the information systems.\n\nSelf-assessments and certification assessments may be valid for a defined CMMC Assessment Scope as outlined in 32 CFR § 170.19 CMMC Scoping. A new assessment is required if there are significant architectural or boundary changes to the previous CMMC Assessment Scope. Examples include, but are not limited to, expansions of networks or mergers and acquisitions. Operational changes within a CMMC Assessment Scope, such as adding or subtracting resources within the existing assessment boundary that follow the existing SSP do not require a new assessment, but rather are covered by the annual affirmations to the continuing compliance with requirements.\n\nNote 2: It is recommended that an OSA develop a SSP as a best practice at Level 1. However, it is not required in order to conduct a Level 1 self-assessment."
+  }
+ ]
+}
