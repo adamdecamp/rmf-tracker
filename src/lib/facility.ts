@@ -1,13 +1,14 @@
 import "server-only";
 import { all, get } from "./db";
+import { systemRows } from "./org-batch";
 import { visibleSystemIds, type User } from "./auth";
 import { checkFacility, facilityProblems, type Facility, type FacilityCheck } from "./facility-core";
 export * from "./facility-core";
 
 export type FacilityRow = Facility & { id: number; system_id: number; created_at: string; owner_name: string | null; artifact_title?: string | null };
 
-export const facilities = (systemId: number) => all<FacilityRow>(
-  "SELECT f.*, o.display_name AS owner_name, o.active AS owner_active, a.title AS artifact_title, a.superseded_at AS artifact_superseded FROM facilities f LEFT JOIN users o ON o.id = f.owner_id LEFT JOIN artifacts a ON a.id = f.artifact_id WHERE f.system_id = ? ORDER BY f.status = 'Retired', f.status = 'Planned', f.name COLLATE NOCASE", systemId);
+export const facilities = (systemId: number) => systemRows<FacilityRow>("facilities", systemId, "f.system_id", (where, by) =>
+  `SELECT f.*, o.display_name AS owner_name, o.active AS owner_active, a.title AS artifact_title, a.superseded_at AS artifact_superseded FROM facilities f LEFT JOIN users o ON o.id = f.owner_id LEFT JOIN artifacts a ON a.id = f.artifact_id WHERE ${where} ORDER BY ${by}f.status = 'Retired', f.status = 'Planned', f.name COLLATE NOCASE`);
 export const facility = (systemId: number, id: number) => get<FacilityRow>("SELECT f.*, NULL AS owner_name FROM facilities f WHERE f.system_id = ? AND f.id = ?", systemId, id);
 
 export function facilityPicture(systemId: number) {
