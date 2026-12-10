@@ -110,6 +110,22 @@ test("dates from spreadsheets, including Excel's serial day numbers", async () =
   assert.equal(cellDate("45658"), "2025-01-01");
 });
 
+test("spreadsheet dates: no impossible days, and text dates keep their day east of UTC", async () => {
+  const { cellDate } = await import("../src/lib/xlsx-read-core.ts");
+  assert.equal(cellDate("2026-02-30"), null);
+  assert.equal(cellDate("13/01/2026"), null, "day-first dates are not read as month 13");
+  assert.equal(cellDate("2/29/2027"), null);
+  assert.equal(cellDate("2/29/2028"), "2028-02-29");
+  assert.equal(cellDate("2026-11-20T08:30:00Z"), "2026-11-20");
+  const tz = process.env.TZ;
+  try {
+    process.env.TZ = "Europe/Berlin";
+    assert.equal(cellDate("Dec 10, 2026"), "2026-12-10", "local midnight is still the 10th");
+  } finally {
+    if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+  }
+});
+
 test("inventory summed for a system, and its filters, order and CSV row across systems", async () => {
   const { summarizeInventory, inventoryMatches, inventoryOrder, inventoryFilterOf, inventoryCsvRow } = await import("../src/lib/inventory-core.ts");
   const comps = [
