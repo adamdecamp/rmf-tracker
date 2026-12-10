@@ -118,6 +118,21 @@
       "source": "NIST SP 800-190 (September 2017), PDF from nvlpubs.nist.gov downloaded 2026-12-10, SHA-256 0ebad52c4a3aba971b3a707b056e57238d1c4ad8f212dffd461ff9f5fed1bdb6; converted by scripts/convert-nist-sp800-190.mjs. Executive Summary recommendations and Section 4 countermeasures only.",
       "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "Guidance from 2017, not a control baseline: recommendations and countermeasures for container technologies."
+    },
+    {
+      "file": "nist-sp800-210.csv",
+      "sha256": "85273e91631cbef5278d5baba416d28ba156910479a32c1d61c6dc053f764bbf",
+      "family": "nist-sp800-210",
+      "title": "NIST SP 800-210: General Access Control Guidance for Cloud Systems",
+      "publisher": "NIST",
+      "edition": "Jul 2020",
+      "kind": "Guidance",
+      "content": "Openly licensed",
+      "effective_from": "2020-07-29",
+      "requirements": 18,
+      "source": "NIST SP 800-210 (July 2020), PDF from nvlpubs.nist.gov downloaded 2026-12-10, SHA-256 147271600180dfd048c21da0892a1228f574bdf7b69f5982710a3aa6ebf79a95; converted by scripts/convert-nist-sp800-210.mjs. Guidance and recommendations sections of chapters 3 to 6; policy-rule tables left out.",
+      "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Guidance, not a control baseline: NIST maps it to SP 800-53 Rev. 4 AC controls."
     }
   ],
   "references": [
@@ -158,6 +173,19 @@
       "source": "The same CPRT export of SP_800_218_1_1_0: every reference NIST lists for each task (source and identifier only, no text from those documents), with the SP 800-53 Rev. 5.1.0 controls one per row; converted by scripts/convert-nist-cprt.mjs.",
       "license_note": "Compiled and published by NIST (a U.S. Government work, not subject to copyright in the United States, 17 U.S.C. 105). The referenced documents (BSIMM, OWASP SAMM, IEC 62443, PCI Secure SLC and others) belong to their publishers; only their identifiers appear here.",
       "caveat": "References relate the documents; they are not an assessment of any control."
+    },
+    {
+      "file": "nist-sp800-210-references.csv",
+      "sha256": "01927e0d7313168521ae6ccd10e2ffc3df0804cfcc2ddc3031277c0b08b6d192",
+      "family": "nist-sp800-210",
+      "edition": "Jul 2020",
+      "references": 79,
+      "sources": 1,
+      "label": "NIST's SP 800-210 mapping to SP 800-53 Rev. 4",
+      "sp80053": "SP 800-53 Rev 4",
+      "source": "SP 800-210's Table 4, mapping each guidance section to SP 800-53 Rev. 4 Access Control (AC) controls, one row per control; converted by scripts/convert-nist-sp800-210.mjs.",
+      "license_note": "Compiled and published by NIST (a U.S. Government work, not subject to copyright in the United States, 17 U.S.C. 105).",
+      "caveat": "NIST maps to SP 800-53 Revision 4; the AC controls it names keep their numbers in Revision 5. The mapping relates the documents; it is not an assessment of any control."
     }
   ]
 }
