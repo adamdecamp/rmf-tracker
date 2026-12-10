@@ -113,10 +113,10 @@ export function withdrawAccessRequest(u: User, id: number) {
   audit(u, "Withdrew access request", { system: a.system_id, entity: "access_request", id, details: { role: a.role } });
 }
 
-/** Who gives the second approval: holders of the needed role on the system, or administrators when there are none. */
+/** Who gives the second approval: active holders of the needed role on the system, or administrators when there are none (a disabled holder can't act). */
 function approversFor(a: AccessRequest) {
   const need = approverRoles(a.role);
-  const holders = all<{ user_id: number }>(`SELECT DISTINCT user_id FROM effective_roles WHERE system_id = ? AND role IN (${need.map(() => "?").join(",")})`, a.system_id, ...need)
+  const holders = all<{ user_id: number }>(`SELECT DISTINCT e.user_id FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE u.active = 1 AND e.system_id = ? AND e.role IN (${need.map(() => "?").join(",")})`, a.system_id, ...need)
     .map((h) => h.user_id).filter((id) => id !== a.user_id && id !== a.supervisor_decided_by);
   return holders.length ? holders : all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((x) => x.id).filter((id) => id !== a.user_id && id !== a.supervisor_decided_by);
 }
@@ -136,7 +136,7 @@ export function accessWaitingOn(u: User) {
     const need = approverRoles(a.role);
     if (need.some((r) => systemRoles(u.id, a.system_id).includes(r as never))) return true;
     if (!u.is_admin) return false;
-    const holders = all<{ user_id: number }>(`SELECT DISTINCT user_id FROM effective_roles WHERE system_id = ? AND role IN (${need.map(() => "?").join(",")})`, a.system_id, ...need)
+    const holders = all<{ user_id: number }>(`SELECT DISTINCT e.user_id FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE u.active = 1 AND e.system_id = ? AND e.role IN (${need.map(() => "?").join(",")})`, a.system_id, ...need)
       .filter((h) => h.user_id !== a.user_id && h.user_id !== a.supervisor_decided_by);
     return !holders.length;
   });
