@@ -91,6 +91,14 @@ export async function destroySession() {
   c.delete(COOKIE);
 }
 
+/** End the user's sessions on other browsers and devices, keeping this one (after a password change: IA-5, AC-12). Returns how many ended. */
+export async function endOtherSessions(userId: number) {
+  return endSessionsExcept(userId, (await cookies()).get(COOKIE)?.value);
+}
+/** End every session of the user but the one with this cookie token (all of them with none). */
+export const endSessionsExcept = (userId: number, token: string | undefined) =>
+  Number(run("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", userId, token ? tokenHash(token) : "").changes);
+
 type SessionRow = User & { token_hash: string; created_at: string; last_seen_at: string | null; expires_at: string };
 
 /**
@@ -151,15 +159,15 @@ export async function requireAdminPage(): Promise<User> {
   return u;
 }
 
+// An unknown username still costs one scrypt, as a wrong password does. Hashing a fresh dummy each time cost two (hash,
+// then verify), so an unknown name took twice as long to refuse, which told the timing apart.
+let dummy: string | null = null;
+const dummyHash = () => (dummy ??= hashPassword("timing-equalizer"));
+
 export function login(username: string, password: string): { user?: User; error?: string } {
   const u = get<User & { password_hash: string; failed_logins: number; locked_until: string | null }>("SELECT * FROM users WHERE username = ?", username);
   const generic = "Invalid username or password.";
-  if (!u) { verifyPassword(password, hashPassword("timing-equalizer")); return { error: generic }; }
-  if (!u.active) return { error: "This account is disabled." };
-  if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_login'")?.value === "on" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_required'")?.value === "1")
-    return { error: "This system requires CAC/PIV sign-in. Insert your card and choose “Sign in with CAC/PIV”." };
-  if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_enabled'")?.value === "1" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_required'")?.value === "1")
-    return { error: "This system requires single sign-on. Use the sign-on button above." };
+  if (!u) { verifyPassword(password, dummyHash()); return { error: generic }; }
   // Failed attempts are counted for the next sign-in's notice (AC-9), including attempts while locked.
   const failed = () => run("UPDATE users SET failed_since_success = failed_since_success + 1, last_failed_at = ? WHERE id = ?", new Date().toISOString(), u.id);
   if (u.locked_until && u.locked_until > new Date().toISOString()) { failed(); return { error: `Account locked after ${LOCK_AFTER} failed attempts. Try again later or ask an administrator.` }; }
@@ -169,7 +177,36 @@ export function login(username: string, password: string): { user?: User; error?
     failed();
     return { error: generic };
   }
+  // Only someone who knows the password learns why the account can't sign in this way: answered earlier, these told
+  // anyone which usernames exist, which are disabled and which are administrators.
+  if (!u.active) return { error: "This account is disabled." };
+  if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_login'")?.value === "on" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'cert_required'")?.value === "1")
+    return { error: "This system requires CAC/PIV sign-in. Insert your card and choose “Sign in with CAC/PIV”." };
+  if (!u.is_admin && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_enabled'")?.value === "1" && get<{ value: string }>("SELECT value FROM settings WHERE key = 'oidc_required'")?.value === "1")
+    return { error: "This system requires single sign-on. Use the sign-on button above." };
   return { user: u };
+}
+
+/**
+ * Check a signed-in user's current password before they change it. Wrong guesses count toward the same lockout as
+ * sign-in (AC-7), so someone holding an unattended session can't try passwords without limit to take the account:
+ * at the limit the account locks and its sessions end. Returns the problem, or null when the password is right.
+ */
+export function confirmCurrentPassword(userId: number, password: string): string | null {
+  const u = get<{ password_hash: string; failed_logins: number; locked_until: string | null }>("SELECT password_hash, failed_logins, locked_until FROM users WHERE id = ?", userId);
+  if (!u) return "Account not found.";
+  const now = new Date().toISOString();
+  if (u.locked_until && u.locked_until > now) return `Account locked after ${LOCK_AFTER} failed attempts. Try again later or ask an administrator.`;
+  if (verifyPassword(password, u.password_hash)) {
+    if (u.failed_logins) run("UPDATE users SET failed_logins = 0 WHERE id = ?", userId);
+    return null;
+  }
+  const n = u.failed_logins + 1, lock = n >= LOCK_AFTER;
+  run("UPDATE users SET failed_logins = ?, locked_until = ?, failed_since_success = failed_since_success + 1, last_failed_at = ? WHERE id = ?",
+    lock ? 0 : n, lock ? new Date(Date.now() + LOCK_MINUTES * 60000).toISOString() : null, now, userId);
+  if (!lock) return "Current password is incorrect.";
+  run("DELETE FROM sessions WHERE user_id = ?", userId);
+  return `Current password is incorrect. After ${LOCK_AFTER} failed attempts the account is locked for ${LOCK_MINUTES} minutes and signed out.`;
 }
 
 /** Find the account bound to a CAC/PIV identity: EDIPI first, then UPN. */

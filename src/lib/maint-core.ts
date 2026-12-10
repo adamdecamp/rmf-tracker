@@ -3,6 +3,7 @@
 // required access, whether it was done on site, remotely or off site, what left the facility and how its media were
 // handled, and the check afterward that the security controls still work. Pure: checks, summary, reminders and CSV rows.
 
+import { componentByName, unlinkedNote } from "./component-match-core.ts";
 import type { Reminder } from "./reminder-core.ts";
 
 export const KINDS = ["Preventive", "Corrective", "Diagnostic", "Upgrade or patch", "Inspection", "Other"] as const;
@@ -175,7 +176,7 @@ export function maintFromRows(rows: string[][], components: { id: number; name: 
     checked: col(/^controls checked by$/, /^(checked by|verified by)$/), checkedOn: col(/^checked on$/, /^verified on$/), notes: col(/^notes?$/, /^comments?$/),
   };
   if (c.date < 0 || c.desc < 0) return { items: [], errors: ['Need a "Date" column and a "Description" column in the first row.'], notes: [] };
-  const byName = new Map(components.map((x) => [x.name.trim().toLowerCase(), x.id]));
+  const byName = componentByName(components);
   const items: MaintDraft[] = [], errors: string[] = [], notes: string[] = [];
   const today = new Date().toISOString().slice(0, 10);
   body.forEach((r, i) => {
@@ -190,8 +191,9 @@ export function maintFromRows(rows: string[][], components: { id: number; name: 
     let checked_on: string | null = null;
     try { checked_on = isoDate(g(c.checkedOn)); } catch { notes.push("Row " + row + ": checked-on date is not a date; left blank."); }
     const compName = g(c.comp);
-    const component_id = compName ? byName.get(compName.toLowerCase()) ?? null : null;
-    if (compName && component_id === null) notes.push("Row " + row + ': component "' + compName + '" is not in the inventory; left unlinked.');
+    const match = byName(compName), component_id = match.id;
+    const unlinked = unlinkedNote(row, compName, match.count);
+    if (unlinked) notes.push(unlinked);
     const mode = modeOf(g(c.mode) || (c.mode < 0 ? description : ""));
     items.push({
       component_id, performed_on: date, kind: kindOf(g(c.kind) || description), mode, description,

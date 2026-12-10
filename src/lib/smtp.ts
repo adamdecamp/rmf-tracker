@@ -73,7 +73,14 @@ class Conn {
   }
   write(s: string) { this.sock.write(s + "\r\n"); }
   async cmd(s: string, expect: number[]) { this.write(s); return this.reply(expect); }
-  detachForTls() { this.sock.removeAllListeners("data"); this.sock.removeAllListeners("error"); this.sock.removeAllListeners("close"); this.sock.setTimeout(0); }
+  /**
+   * Hand the socket to TLS. Anything the server sent after its STARTTLS reply arrived in plaintext, where a machine in
+   * the middle could have added it, and would otherwise be read as the first replies over TLS: refuse the connection.
+   */
+  detachForTls() {
+    if (this.lines.length || this.buf) throw new Error("The SMTP server sent data after its STARTTLS reply before TLS began; refusing the connection.");
+    this.sock.removeAllListeners("data"); this.sock.removeAllListeners("error"); this.sock.removeAllListeners("close"); this.sock.setTimeout(0);
+  }
 }
 
 function connect(cfg: SmtpConfig): Promise<net.Socket | tls.TLSSocket> {
@@ -105,8 +112,10 @@ export async function sendMail(cfg: SmtpConfig, m: Mail): Promise<void> {
       c.detachForTls();
       const plain = c.sock as net.Socket;
       const secure = await new Promise<tls.TLSSocket>((res, rej) => {
-        const t = tls.connect({ socket: plain, servername: net.isIP(cfg.host) ? undefined : cfg.host, rejectUnauthorized: cfg.verifyTls !== false }, () => res(t));
+        const t = tls.connect({ socket: plain, servername: net.isIP(cfg.host) ? undefined : cfg.host, rejectUnauthorized: cfg.verifyTls !== false }, () => { t.setTimeout(0); res(t); });
         t.once("error", rej);
+        // A server that never completes the handshake would otherwise hold the send (and the reminder run) forever.
+        t.setTimeout(timeout, () => { t.destroy(); rej(new Error("The SMTP server did not complete the TLS handshake after STARTTLS.")); });
       });
       c.attach(secure, timeout);
       ehlo = await c.cmd(`EHLO ${helo}`, [250]);

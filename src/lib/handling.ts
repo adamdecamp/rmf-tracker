@@ -3,6 +3,7 @@ import { all, get, getSetting, run, setSetting } from "./db";
 import { audit, type User } from "./auth";
 import { notifyUsers } from "./notify";
 import { unzipEntries } from "./stig-core";
+import { decodeText } from "./text-decode-core";
 import { parseLines, markingProblem, findIndicators, findIndicatorsInText, embeddedProblem } from "./handling-core";
 export * from "./handling-core";
 
@@ -40,15 +41,18 @@ function spill(u: User | null, src: Source, rawWhat: string, rawReason: string):
   // Labels come from the submitter (file names, connector names): never repeat one that itself matches an indicator.
   const words = handlingSettings().indicators;
   const what = findIndicators(rawWhat, words).length ? "[name withheld: it matches a spillage indicator]" : rawWhat;
+  // The connector's (or system's) own name goes into the notice's subject and body too, so it is held to the same rule.
+  const name = findIndicators(src.name, words).length ? "[connector name withheld: it matches a spillage indicator]" : src.name;
   const reason = findIndicators(rawReason, words).length ? "it matched the handling boundary (details withheld)" : rawReason;
   const scheduledApi = !!src.id && (!!src.schedule_minutes || /_api$/.test(src.impl ?? ""));
   if (scheduledApi) run("UPDATE integ_connectors SET enabled = 0, last_error = ?, last_attempt_at = datetime('now') WHERE id = ?", `Turned off after a possible spill was blocked: ${reason}`.slice(0, 500), src.id!);
-  audit(u, "Possible spillage blocked", { system: src.system_id ?? undefined, entity: src.id ? "integ_connector" : undefined, id: src.id, details: { source: src.name, what: what.slice(0, 300), reason, connector_disabled: scheduledApi || undefined } });
+  audit(u, "Possible spillage blocked", { system: src.system_id ?? undefined, entity: src.id ? "integ_connector" : undefined, id: src.id, details: { source: name, what: what.slice(0, 300), reason, connector_disabled: scheduledApi || undefined } });
   const admins = all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((r) => r.id);
   const staff = src.system_id ? all<{ user_id: number }>("SELECT DISTINCT user_id FROM effective_roles WHERE system_id = ? AND role IN ('ISSM','ISSO')", src.system_id).map((r) => r.user_id) : [];
-  const sys = src.system_id ? get<{ name: string }>("SELECT name FROM systems WHERE id = ?", src.system_id)?.name : null;
-  notifyUsers([...admins, ...staff], `Possible spillage blocked: ${src.name}`,
-    [`An import into "${src.name}"${sys ? ` (${sys})` : ""} was refused because ${reason}.`, `Source: ${what.slice(0, 300)}.`, u ? `Submitted by ${u.username}.` : "Found by a scheduled sync.",
+  const sysName = src.system_id ? get<{ name: string }>("SELECT name FROM systems WHERE id = ?", src.system_id)?.name : null;
+  const sys = sysName && findIndicators(sysName, words).length ? `system #${src.system_id}` : sysName;
+  notifyUsers([...admins, ...staff], `Possible spillage blocked: ${name}`,
+    [`An import into "${name}"${sys ? ` (${sys})` : ""} was refused because ${reason}.`, `Source: ${what.slice(0, 300)}.`, u ? `Submitted by ${u.username}.` : "Found by a scheduled sync.",
       "Nothing was stored. No content is included in this notice.", scheduledApi ? "The connector has been turned off so it cannot pull the same data again." : "",
       "Follow your organization's spillage procedure (IR-9): identify where else the data went, and contain it."].filter(Boolean).join("\n"), src.id ? `/integrations/connectors/${src.id}` : "/integrations");
   throw new SpillError(`Refused: ${reason}. Nothing was stored. Administrators and the system's ISSM and ISSO have been notified. Do not try again; follow your spillage procedure.`);
@@ -86,7 +90,7 @@ function expand(files: { name: string; data: Buffer }[], depth = 0, budget = { l
       if (inner) out.push(...expand(inner.map((e) => ({ name: `${f.name}/${e.name}`, data: e.data })), depth + 1, budget));
       else out.push({ name: f.name, text: f.data.toString("latin1") });
     } else if (looksZip(f)) throw new Error(`${f.name} nests archives more than ${ZIP_DEPTH} deep; extract it first.`);
-    else out.push({ name: f.name, text: f.data.toString("utf8") });
+    else out.push({ name: f.name, text: decodeText(f.data) });
   }
   return out;
 }

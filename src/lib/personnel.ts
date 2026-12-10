@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
+import { perSystem, bySystemId, onceInBatch } from "./org-batch";
 import { audit, type User } from "./auth";
 import { csv } from "./oscal";
 import { checkPerson, separationProblems, eligibilityNeeded, parsePersonnel, personCsvRow, PERSON_CSV_HEAD, type PersonCheck, type PersonRecord } from "./personnel-core";
@@ -8,17 +9,22 @@ export * from "./personnel-core";
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const personRecord = (userId: number) => get<PersonRecord>("SELECT * FROM personnel_security WHERE user_id = ?", userId);
-export const personRecords = () => new Map(all<PersonRecord>("SELECT * FROM personnel_security").map((r) => [r.user_id, r]));
+export const personRecords = () => onceInBatch("personRecords", () => new Map(all<PersonRecord>("SELECT * FROM personnel_security").map((r) => [r.user_id, r])));
 
 export type SystemPerson = { user_id: number; display_name: string; username: string; roles: string; rec?: PersonRecord; check: PersonCheck };
 
 /** Active accounts holding a role on the system (directly or through its organization unit), checked against its classification. */
 export function systemPersonnel(systemId: number) {
-  const classification = get<{ classification: string }>("SELECT classification FROM registrations WHERE system_id = ?", systemId)?.classification ?? "";
+  const classification = perSystem("classification", systemId, () => get<{ classification: string }>("SELECT classification FROM registrations WHERE system_id = ?", systemId)?.classification ?? "",
+    () => new Map(all<{ system_id: number; classification: string }>("SELECT system_id, classification FROM registrations").map((r) => [r.system_id, r.classification ?? ""])), "");
   const recs = personRecords(), day = today();
-  const rows: SystemPerson[] = all<{ user_id: number; display_name: string; username: string; roles: string }>(
+  type Held = { user_id: number; display_name: string; username: string; roles: string };
+  const rows: SystemPerson[] = perSystem("systemPersonnel", systemId, () => all<Held>(
     `SELECT e.user_id, u.display_name, u.username, group_concat(DISTINCT e.role) AS roles FROM effective_roles e JOIN users u ON u.id = e.user_id
-     WHERE e.system_id = ? AND u.active = 1 GROUP BY e.user_id ORDER BY u.display_name COLLATE NOCASE`, systemId,
+     WHERE e.system_id = ? AND u.active = 1 GROUP BY e.user_id ORDER BY u.display_name COLLATE NOCASE`, systemId),
+  () => bySystemId(all<Held & { system_id: number }>(
+    `SELECT e.system_id, e.user_id, u.display_name, u.username, group_concat(DISTINCT e.role) AS roles FROM effective_roles e JOIN users u ON u.id = e.user_id
+     WHERE u.active = 1 GROUP BY e.system_id, e.user_id ORDER BY e.system_id, u.display_name COLLATE NOCASE`), true), [],
   ).map((x) => ({ ...x, roles: x.roles.split(",").join(", "), rec: recs.get(x.user_id), check: checkPerson(recs.get(x.user_id), classification, day) }));
   return { classification, rows, bad: rows.filter((r) => r.check.tone === "bad").length, warn: rows.filter((r) => r.check.tone === "warn").length };
 }
@@ -66,9 +72,13 @@ export function disabledPersonnel() {
  * (`unit` names it). Not PII, so shown to anyone who can view the system.
  */
 export function disabledRoleHolders(systemId: number) {
-  const rows = all<{ user_id: number; role: string; display_name: string; unit: string | null }>(
+  type Held = { user_id: number; role: string; display_name: string; unit: string | null };
+  const rows = perSystem("disabledRoleHolders", systemId, () => all<Held>(
     `SELECT DISTINCT e.user_id, e.role, u.display_name, o.name AS unit FROM effective_roles e JOIN users u ON u.id = e.user_id LEFT JOIN org_units o ON o.id = e.via_unit
-     WHERE e.system_id = ? AND u.active = 0 ORDER BY e.role, u.display_name, o.name IS NOT NULL`, systemId);
+     WHERE e.system_id = ? AND u.active = 0 ORDER BY e.role, u.display_name, o.name IS NOT NULL`, systemId),
+  () => bySystemId(all<Held & { system_id: number }>(
+    `SELECT DISTINCT e.system_id, e.user_id, e.role, u.display_name, o.name AS unit FROM effective_roles e JOIN users u ON u.id = e.user_id LEFT JOIN org_units o ON o.id = e.via_unit
+     WHERE u.active = 0 ORDER BY e.system_id, e.role, u.display_name, o.name IS NOT NULL`), true), []);
   // A role held both on the system and through a unit is one role to remove here; keep the direct one, listed first.
   const seen = new Set<string>();
   return rows.filter((r) => { const k = `${r.user_id}:${r.role}`; if (seen.has(k)) return false; seen.add(k); return true; });

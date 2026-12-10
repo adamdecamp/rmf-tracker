@@ -301,6 +301,27 @@ export function holdsFrom(rows: { artifact_id: number; name: string; target: str
   return out;
 }
 
+/**
+ * Add the holds recorded at completion: a completed CMMC assessment keeps the artifacts it cited until its retention
+ * date, even after it is reopened, its evidence is changed, or it is deleted. The rule for which hold wins is the same
+ * as `holdsFrom`'s: an in-progress hold (no end) wins, otherwise the later end.
+ */
+export function withRetained(holds: Map<number, Hold>, retained: { artifact_ids: number[]; until: string; name: string; target: string }[], today: string): Map<number, Hold> {
+  for (const r of retained) {
+    if (r.until < today) continue;
+    const h: Hold = { until: r.until, why: `evidence for the ${target(r.target)?.label ?? r.target} assessment "${r.name}", kept from its completion` };
+    for (const id of r.artifact_ids) {
+      const prior = holds.get(id);
+      if (!prior || (prior.until !== null && r.until > prior.until)) holds.set(id, h);
+    }
+  }
+  return holds;
+}
+
+/** When a completed CMMC assessment's record and evidence may be released: six years from its status date (or assessment date). */
+export const retainUntil = (t: string, statusDate: string | null, assessedOn: string | null) =>
+  target(t)?.level && (statusDate ?? assessedOn) ? addYears((statusDate ?? assessedOn)!, RETAIN_YEARS) : null;
+
 /* ---------------- frameworks a system must meet ---------------- */
 
 /**

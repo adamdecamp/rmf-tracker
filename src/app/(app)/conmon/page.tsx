@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orgBatch } from "@/lib/org-batch";
 import { requireUser } from "@/lib/auth";
 import { visibleSystems } from "@/lib/portfolio";
 import { posture, postureFor, reportsForMonth, concerns, trend, monthOf, monthsBack, monthLabel, MONTH_RE, type Posture } from "@/lib/conmon";
@@ -32,7 +33,8 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
   const reports = new Map(reportsForMonth(month).map((r) => [r.system_id, r]));
   const unit = Number(sp.unit) || null;
   const under = unit ? systemIdsUnder(unit) : null;
-  const rows = visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => {
+  // Every system's posture in one batch: the per-system lookups read once for all systems (org-batch.ts).
+  const rows = orgBatch(() => visibleSystems(u).filter((s) => !s.disposed_at && (!under || under.has(s.id))).map((s) => {
     const r = reports.get(s.id);
     // This month's live posture, worked out once: shown unless a report froze it, and the cATO indicators' source.
     const live = month === thisMonth ? posture(s.id) : null;
@@ -40,7 +42,7 @@ export default async function ConmonPortfolio({ searchParams }: { searchParams: 
     const prev = postureFor(s.id, prevMonth, now)?.posture ?? null;
     // cATO indicators describe the system now, so they show only for the current month.
     return { s, r, p, prev, cs: p ? concerns(p) : [], cato: live ? catoPicture(s.id, live).summary : null };
-  });
+  }));
   const submitted = rows.filter((x) => x.r).length, acked = rows.filter((x) => x.r?.acknowledged_at).length;
   const red = rows.filter((x) => x.cs.some((c) => c.level === "red")).length;
   return (
