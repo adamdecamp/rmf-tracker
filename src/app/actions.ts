@@ -21,7 +21,7 @@ import { parseAuditSnapshot, evaluateSnapshot, controlEvidence } from "@/lib/aud
 import { auditEvidence } from "@/lib/audit-status";
 import { installZtDataset, resetZtDataset, ztData, ztReadiness, toOscalId } from "@/lib/zt";
 import { parseControlId, withRev, bareId, type Rev } from "@/lib/rev";
-import { currentFindings, effSeverity, catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
+import { catOf, stigControlResults, stigSummary, installCciList } from "@/lib/stig";
 import { vulnsByPlugin, scanHosts, currentVulns, scanResults, scanSummary, SCAN_MAX_AGE_DAYS, SEVERITY_NAME, PLUGIN_RE, SCAN_POAM_SOURCE } from "@/lib/scan";
 import { ppsmPicture, ppsmResults, ppsFromRows, parsePorts, portText, hasPorts, normProtocol, DIRECTIONS, STATUSES as PPS_STATUSES, CAL, type PpsDraft, type PpsEntry } from "@/lib/ppsm";
 import { inventoryPicture, inventoryResults, inventoryFromRows, eolLookup, isoDate, KINDS as INV_KINDS, EOL_REF_AS_OF, type Component, type ComponentDraft } from "@/lib/inventory";
@@ -59,6 +59,7 @@ import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewM
 import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { assertPoamEditable, setPoamRecordOwner } from "@/lib/poam-owner";
+import { stigPoamsFor } from "@/lib/stig-poams";
 import { generatePoamsFromAssessment } from "@/lib/assessment-poams";
 import { readMappedUpload, storedMapped, saveMapping as saveGrcColumnMapping, asPoamImport, asArImport, asSspImport, kindOf as grcKindOf, pageFor as grcPageFor } from "@/lib/grc-mapped";
 import { savePull as saveGrcPullSettings, pullNow as runGrcPullNow, deletePull as deleteGrcPullSettings } from "@/lib/grc-pull";
@@ -1433,35 +1434,11 @@ export async function deleteChecklist(fd: FormData) {
 }
 
 const CAT_SEVERITY: Record<string, string> = { high: "High", medium: "Moderate", low: "Low" };
-/** Days after now by STIG category, from the organization's remediation timelines (CAT I as High, II as Moderate, III as Low). */
-const catDaysOffset = (sev: string) => { const d = catDays(remediationTimelines()); return `+${d[sev as keyof typeof d] ?? d.medium} days`; };
 
 export async function stigPoams(fd: FormData) {
   await handle(fd, (u) => {
-    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
-    const minSev = s(fd, "min") || "low";
-    const rank: Record<string, number> = { high: 3, medium: 2, low: 1 };
-    const open = currentFindings(id, { status: "Open" }).filter((f) => rank[effSeverity(f)] >= rank[minSev]);
-    const byRule = new Map<string, typeof open>();
-    for (const f of open) { const k = `${f.stig_title}|${f.vuln_id}`; byRule.set(k, [...(byRule.get(k) ?? []), f]); }
-    const rev = revFor(id);
-    let made = 0, updated = 0;
-    tx(() => {
-      for (const list of byRule.values()) {
-        const f = list[0], sev = effSeverity(f), hosts = [...new Set(list.map((x) => x.host_name))];
-        const weak = `${catOf(sev)} ${f.vuln_id} ${f.rule_ver}: ${f.rule_title}`.slice(0, 300);
-        const controls: string[] = JSON.parse(f.controls);
-        const ccis = (JSON.parse(f.ccis) as string[]).join(", ") || "none";
-        const desc = [`STIG: ${f.stig_title}`, `Affected hosts (${hosts.length}): ${hosts.join(", ")}`, `CCIs: ${ccis}`, `Controls: ${controls.map((c) => c.toUpperCase()).join(", ") || "unmapped"}`, f.finding_details ? `Finding details: ${f.finding_details.slice(0, 1500)}` : ""].filter(Boolean).join("\n");
-        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND weakness = ? AND status IN ('Open','Ongoing')", id, weak);
-        if (existing) { run("UPDATE poam_items SET description = ?, updated_at = datetime('now') WHERE id = ?", desc, existing.id); updated++; continue; }
-        run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?, date('now', ?), ?)",
-          id, controls[0] ? withRev(rev, controls[0]) : null, weak, desc, "STIG / SCAP", CAT_SEVERITY[sev] ?? "Moderate", catDaysOffset(sev), f.fix_text.slice(0, 4000));
-        made++;
-      }
-    });
-    audit(u, "Created POA&M items from STIG findings", { system: id, details: { created: made, updated, min: minSev } });
-    return `${made} POA&M item(s) created, ${updated} existing item(s) refreshed (one per STIG rule, hosts listed).`;
+    const r = stigPoamsFor(u, sysId(fd), s(fd, "min") || "low");
+    return `${r.made} POA&M item(s) created, ${r.updated} existing item(s) refreshed (one per STIG rule, hosts listed).`;
   });
 }
 
