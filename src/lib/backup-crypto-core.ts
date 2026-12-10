@@ -2,6 +2,7 @@
 // Format: "RMFBAK1\0" | scrypt N (u32 LE) | r (u8) | p (u8) | salt (16) | iv (12) | tag (16) | ciphertext. Pure.
 import crypto from "node:crypto";
 import zlib from "node:zlib";
+import buffer from "node:buffer";
 
 const MAGIC = Buffer.from("RMFBAK1\0", "latin1");
 export const ENC_EXT = ".rmfbak";
@@ -55,11 +56,16 @@ export function unzipAll(zip: Buffer, maxTotal = 4 * 1024 * 1024 * 1024): { name
     p += 46 + nlen + elen + clen;
     if (name.endsWith("/")) continue;
     if (name.startsWith("/") || /^[a-z]:/i.test(name) || name.split(/[\\/]/).includes("..")) throw new Error(`Unsafe path in archive: ${name}`);
-    total += usize;
-    if (total > maxTotal) throw new Error("The archive expands beyond the safety limit.");
+    const tooBig = () => new Error("The archive expands beyond the safety limit.");
+    if (total + usize > maxTotal) throw tooBig();
     const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
     const raw = zip.subarray(start, start + csize);
-    const data = method === 0 ? Buffer.from(raw) : method === 8 ? zlib.inflateRawSync(raw) : (() => { throw new Error(`${name} uses an unsupported compression method.`); })();
+    // The sizes in the directory are the sender's word: cap what is actually inflated.
+    let data: Buffer;
+    try { data = method === 0 ? Buffer.from(raw) : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: Math.max(1, Math.min(maxTotal - total, buffer.constants.MAX_LENGTH)) }) : (() => { throw new Error(`${name} uses an unsupported compression method.`); })(); }
+    catch (e) { if (e instanceof RangeError || (e as { code?: string }).code === "ERR_BUFFER_TOO_LARGE") throw tooBig(); throw e; }
+    total += data.length;
+    if (total > maxTotal) throw tooBig();
     out.push({ name, data });
   }
   return out;

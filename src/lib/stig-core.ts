@@ -154,11 +154,17 @@ export function unzipEntries(zip: Buffer, want: RegExp, max = MAX): { name: stri
     if (!want.test(name) || name.endsWith("/")) continue;
     if (flags & 1) throw new Error(`${name} is encrypted; extract it first.`);
     if (usize > max || (csize > 0 && usize / csize > 200)) throw new Error(`${name} exceeds the decompression safety limit.`);
-    total += usize;
-    if (total > 4 * max) throw new Error(`The ZIP expands beyond the ${Math.round((4 * max) / 1048576)} MB safety limit.`);
+    const tooBig = () => new Error(`The ZIP expands beyond the ${Math.round((4 * max) / 1048576)} MB safety limit.`);
+    if (total + usize > 4 * max) throw tooBig();
     const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
     const raw = zip.subarray(start, start + csize);
-    const data = method === 0 ? Buffer.from(raw) : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: max }) : (() => { throw new Error(`${name} uses an unsupported ZIP compression method.`); })();
+    // The sizes in the directory are the sender's word: cap what is actually inflated, per entry and in all.
+    const room = Math.min(max, 4 * max - total);
+    let data: Buffer;
+    try { data = method === 0 ? Buffer.from(raw) : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: room }) : (() => { throw new Error(`${name} uses an unsupported ZIP compression method.`); })(); }
+    catch (e) { if (e instanceof RangeError || (e as { code?: string }).code === "ERR_BUFFER_TOO_LARGE") throw room < max ? tooBig() : new Error(`${name} exceeds the decompression safety limit.`); throw e; }
+    total += data.length;
+    if (total > 4 * max) throw tooBig();
     out.push({ name: name.split("/").pop()!, data });
   }
   return out;
