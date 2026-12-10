@@ -6,7 +6,6 @@ import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { bareId, withRev } from "./rev";
 import { addMonths } from "./reviews-core";
-import { isDate } from "./accred-core";
 import { functionProblem, functionOutcome, overall, planGaps, reviewOutcomeFor, cpSummary, cpOrder, TEST_KINDS, type Func, type Outcome, type Profile } from "./contingency-core";
 export * from "./contingency-core";
 
