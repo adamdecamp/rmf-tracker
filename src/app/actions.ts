@@ -6,6 +6,7 @@ import path from "node:path";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
+import { openGeneratedItem } from "@/lib/poam-match";
 import { personFromForm, WHO } from "@/lib/people";
 import {
   audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
@@ -2116,7 +2117,7 @@ export async function interconnectPoams(fd: FormData) {
         const desc = [`Source: ${IC_SOURCE}`, `Partner: ${[c.partner_system, c.partner_org].filter(Boolean).join(", ")}`, ...k.issues, ...(k.partnerIssue ? [k.partnerIssue] : [])].join("\n");
         const severity = k.state === "No agreement" || k.state === "Expired" || k.state === "Unsigned" ? (c.pii_shared || c.classification !== "Unclassified" ? "High" : "Moderate") : "Low";
         const days = poamDays(remediationTimelines(), severity);
-        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, IC_SOURCE, `Interconnection ${c.name}:%`);
+        const existing = openGeneratedItem(id, IC_SOURCE, "Interconnection", c.name);
         if (existing) { run("UPDATE poam_items SET weakness = ?, description = ?, updated_at = datetime('now') WHERE id = ?", weak, desc, existing.id); updated++; continue; }
         run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
           id, withRev(rev, "ca-3"), weak, desc, IC_SOURCE, severity, icAddDays(new Date().toISOString().slice(0, 10), days),
@@ -2451,7 +2452,7 @@ export async function cryptoPoams(fd: FormData) {
         const desc = [`Source: ${CRYPTO_SOURCE}`, `Use: ${c.use}${c.module ? `; module ${c.module}` : ""}${c.cmvp_cert ? ` (CMVP ${c.cmvp_cert})` : ""}`, `Validation: ${c.validation || "Unknown"}`, `Algorithms: ${c.algorithms || "not recorded"}`, ...k.issues, ...k.warnings].join("\n");
         const severity = w!.severity, plan = w!.plan;
         const days = poamDays(remediationTimelines(), severity);
-        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, CRYPTO_SOURCE, `Cryptography ${c.name}:%`);
+        const existing = openGeneratedItem(id, CRYPTO_SOURCE, "Cryptography", c.name);
         if (existing) { run("UPDATE poam_items SET weakness = ?, description = ?, updated_at = datetime('now') WHERE id = ?", weak, desc, existing.id); updated++; continue; }
         run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
           id, withRev(rev, "sc-13"), weak, desc, CRYPTO_SOURCE, severity, icAddDays(today, days), plan);
