@@ -5,7 +5,7 @@ import { getSystem } from "./systems";
 import { kevMap } from "./kev";
 import { withRev } from "./rev";
 import { needsValidation, requestClosure, pendingClosure } from "./sod";
-import { INTEG_POAM_SOURCE, poamBlocker, poamFields, type PoamFinding } from "./integ-poam-core";
+import { INTEG_POAM_SOURCE, poamBlocker, poamFields, refreshedSeverity, type PoamFinding } from "./integ-poam-core";
 import type { Severity } from "./integ-core";
 
 type Row = { id: number; type: string; title: string; severity: Severity | null; system_id: number | null; status: string; cves: string; stig_rule: string | null; kev: number; first_seen: string; last_seen: string | null;
@@ -33,13 +33,14 @@ export function linkedPoam(fid: number) {
  * Raise (or refresh) POA&M items for findings on one system. Each finding gets its own item, linked both ways, so the
  * asset, sources and evidence stay traceable. An active exception is recorded on the item as a requested risk acceptance;
  * the item stays Open, because only the AO or AODR may accept risk on the POA&M.
- * A linked item that is still open is refreshed; its scheduled completion can only move earlier (e.g. a new KEV due date).
+ * A linked item that is still open is refreshed; its scheduled completion can only move earlier (e.g. a new KEV due date),
+ * and its severity can only go up: a finding now scored lower is listed in `severityKept` for a person to decide.
  */
 export function raisePoams(u: User, systemId: number, fids: number[]) {
   const sys = getSystem(systemId);
   if (!sys) throw new Error("System not found.");
   let made = 0, refreshed = 0;
-  const skipped: string[] = [];
+  const skipped: string[] = [], severityKept: number[] = [];
   tx(() => {
     for (const fid of fids) {
       const r = get<Row>(rowSql, fid);
@@ -51,11 +52,13 @@ export function raisePoams(u: User, systemId: number, fids: number[]) {
       const requested = r.status === "Exception" && r.exception_until && r.exception_until >= new Date().toISOString().slice(0, 10)
         ? `
 Risk acceptance requested (exception on the integration finding, expires ${r.exception_until}): ${r.exception_note}. The AO or AODR decides it on this item.` : "";
-      const live = r.poam_id ? get<{ id: number; status: string }>("SELECT id, status FROM poam_items WHERE id = ? AND status IN ('Open','Ongoing','Risk Accepted')", r.poam_id) : undefined;
+      const live = r.poam_id ? get<{ id: number; status: string; severity: string }>("SELECT id, status, severity FROM poam_items WHERE id = ? AND status IN ('Open','Ongoing','Risk Accepted')", r.poam_id) : undefined;
       if (live) {
+        const severity = refreshedSeverity(live.severity, p.severity);
+        if (severity !== p.severity) severityKept.push(live.id);
         run(`UPDATE poam_items SET weakness = ?, description = ?, severity = ?, remediation_plan = CASE WHEN remediation_plan = '' THEN ? ELSE remediation_plan END,
              scheduled_completion = CASE WHEN ? IS NOT NULL AND (scheduled_completion IS NULL OR scheduled_completion > ?) THEN ? ELSE scheduled_completion END, updated_at = datetime('now') WHERE id = ?`,
-          p.weakness, p.description + requested, p.severity, p.remediation_plan, p.scheduled_completion, p.scheduled_completion, p.scheduled_completion, live.id);
+          p.weakness, p.description + requested, severity, p.remediation_plan, p.scheduled_completion, p.scheduled_completion, p.scheduled_completion, live.id);
         refreshed++;
         continue;
       }
@@ -65,8 +68,8 @@ Risk acceptance requested (exception on the integration finding, expires ${r.exc
       made++;
     }
   });
-  audit(u, "Raised POA&M items from integration findings", { system: systemId, details: { findings: fids.length, created: made, refreshed, skipped: skipped.slice(0, 20) } });
-  return { made, refreshed, skipped };
+  audit(u, "Raised POA&M items from integration findings", { system: systemId, details: { findings: fids.length, created: made, refreshed, skipped: skipped.slice(0, 20), ...(severityKept.length ? { severity_kept: severityKept } : {}) } });
+  return { made, refreshed, skipped, severityKept };
 }
 
 /**

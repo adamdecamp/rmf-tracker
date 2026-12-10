@@ -83,6 +83,12 @@ export function createAccessRequest(u: User, x: { system_id: number; role: strin
 export function decideAccessRequest(u: User, id: number, approve: boolean, note: string) {
   const a = accessRequest(id);
   if (!a) throw new Error("Request not found.");
+  // A request outlives what it was made for when the account is disabled (PS-4) or the system decommissioned: approving
+  // it would hand a role to a separated person, or on a retired system. It can still be denied, which closes it.
+  if (approve && isPending(a.status)) {
+    if (!get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", a.user_id)) throw new Error(`${a.requester}'s account is disabled; deny the request instead.`);
+    if (get("SELECT 1 AS x FROM systems WHERE id = ? AND disposed_at IS NOT NULL", a.system_id)) throw new Error(`${a.system_name} has been decommissioned; deny the request instead.`);
+  }
   if (a.status === "Pending supervisor") {
     const p = supervisorProblem(asReq(a), u.id, !!u.is_admin, approve, note);
     if (p) throw new Error(p);
@@ -113,10 +119,10 @@ export function withdrawAccessRequest(u: User, id: number) {
   audit(u, "Withdrew access request", { system: a.system_id, entity: "access_request", id, details: { role: a.role } });
 }
 
-/** Who gives the second approval: holders of the needed role on the system, or administrators when there are none. */
+/** Who gives the second approval: active holders of the needed role on the system, or administrators when there are none (a disabled holder can't act). */
 function approversFor(a: AccessRequest) {
   const need = approverRoles(a.role);
-  const holders = all<{ user_id: number }>(`SELECT DISTINCT user_id FROM effective_roles WHERE system_id = ? AND role IN (${need.map(() => "?").join(",")})`, a.system_id, ...need)
+  const holders = all<{ user_id: number }>(`SELECT DISTINCT e.user_id FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE u.active = 1 AND e.system_id = ? AND e.role IN (${need.map(() => "?").join(",")})`, a.system_id, ...need)
     .map((h) => h.user_id).filter((id) => id !== a.user_id && id !== a.supervisor_decided_by);
   return holders.length ? holders : all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((x) => x.id).filter((id) => id !== a.user_id && id !== a.supervisor_decided_by);
 }
@@ -130,13 +136,15 @@ export const robGateOn = () => getSetting("rob_gate") === "1";
  */
 export function accessWaitingOn(u: User) {
   const pending = all<AccessRequest>(`${SELECT} WHERE a.status IN ('Pending supervisor','Pending approval') ORDER BY a.id`);
-  const asSupervisor = pending.filter((a) => a.status === "Pending supervisor" && a.supervisor_id === u.id && a.user_id !== u.id);
+  // A supervisor whose account has since been disabled can't act; administrators may decide that step instead.
+  const supervisorGone = (a: AccessRequest) => !get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", a.supervisor_id);
+  const asSupervisor = pending.filter((a) => a.status === "Pending supervisor" && a.user_id !== u.id && (a.supervisor_id === u.id || (!!u.is_admin && supervisorGone(a))));
   const asApprover = pending.filter((a) => {
     if (a.status !== "Pending approval" || a.user_id === u.id || a.supervisor_decided_by === u.id) return false;
     const need = approverRoles(a.role);
     if (need.some((r) => systemRoles(u.id, a.system_id).includes(r as never))) return true;
     if (!u.is_admin) return false;
-    const holders = all<{ user_id: number }>(`SELECT DISTINCT user_id FROM effective_roles WHERE system_id = ? AND role IN (${need.map(() => "?").join(",")})`, a.system_id, ...need)
+    const holders = all<{ user_id: number }>(`SELECT DISTINCT e.user_id FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE u.active = 1 AND e.system_id = ? AND e.role IN (${need.map(() => "?").join(",")})`, a.system_id, ...need)
       .filter((h) => h.user_id !== a.user_id && h.user_id !== a.supervisor_decided_by);
     return !holders.length;
   });
