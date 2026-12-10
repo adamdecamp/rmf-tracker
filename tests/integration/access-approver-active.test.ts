@@ -16,3 +16,15 @@ test("access requests fall to administrators when the only approver's account is
   run("UPDATE users SET active = 0 WHERE id = ?", issm.id);
   assert.deepEqual(waiting(admin), [id], "with the ISSM disabled, the request reaches an administrator");
 });
+
+test("a request whose supervisor was disabled reaches an administrator for the supervisor step", () => {
+  const admin = user({ admin: true }), requester = user(), supervisor = user();
+  const sys = system("TEST access supervisor system");
+  const id = Number(run("INSERT INTO access_requests(user_id, system_id, role, justification, supervisor_id, rob_version, status) VALUES (?,?,?,?,?,?,?)",
+    requester.id, sys, "ISSO", "TEST need", supervisor.id, "1", "Pending supervisor").lastInsertRowid);
+  const waiting = (u: typeof admin) => accessWaitingOn(u).asSupervisor.map((a) => a.id);
+  assert.deepEqual(waiting(supervisor), [id]);
+  assert.deepEqual(waiting(admin), []);
+  run("UPDATE users SET active = 0 WHERE id = ?", supervisor.id);
+  assert.deepEqual(waiting(admin), [id]);
+});

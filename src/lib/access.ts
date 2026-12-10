@@ -130,7 +130,9 @@ export const robGateOn = () => getSetting("rob_gate") === "1";
  */
 export function accessWaitingOn(u: User) {
   const pending = all<AccessRequest>(`${SELECT} WHERE a.status IN ('Pending supervisor','Pending approval') ORDER BY a.id`);
-  const asSupervisor = pending.filter((a) => a.status === "Pending supervisor" && a.supervisor_id === u.id && a.user_id !== u.id);
+  // A supervisor whose account has since been disabled can't act; administrators may decide that step instead.
+  const supervisorGone = (a: AccessRequest) => !get("SELECT 1 AS x FROM users WHERE id = ? AND active = 1", a.supervisor_id);
+  const asSupervisor = pending.filter((a) => a.status === "Pending supervisor" && a.user_id !== u.id && (a.supervisor_id === u.id || (!!u.is_admin && supervisorGone(a))));
   const asApprover = pending.filter((a) => {
     if (a.status !== "Pending approval" || a.user_id === u.id || a.supervisor_decided_by === u.id) return false;
     const need = approverRoles(a.role);
