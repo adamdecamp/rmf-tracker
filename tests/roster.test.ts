@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRoles, parseRoster, planRoster, rosterCsv, HEAD, type Ctx } from "../src/lib/roster-core.ts";
+import { keyMap, parseRoles, parseRoster, planRoster, rosterCsv, HEAD, type Ctx } from "../src/lib/roster-core.ts";
 import { roleConflicts } from "../src/lib/access-core.ts";
 
 const ctx = (o: Partial<Ctx> = {}): Ctx => ({
@@ -83,4 +83,17 @@ test("the roster export cannot carry a spreadsheet formula, and round-trips", ()
   const { entries } = parseRoster([[...HEAD], ["evil.user", "'=HYPERLINK(\"http://x\",\"click\")", "", "", "", "", ""]]);
   assert.equal(entries[0].name, '=HYPERLINK("http://x","click")', "the import takes the apostrophe off again");
   assert.equal(parseRoster([[...HEAD], ["pat.lee", "O'Brien", "", "", "", "", ""]]).entries[0].name, "O'Brien", "other apostrophes stay");
+});
+
+test("a system or unit name shared by two records is refused, never guessed", () => {
+  const keys = keyMap([["Payroll", 1], ["PAY", 1], ["Payments", 2], ["pay", 2], ["Solo", 3], [" ", 4]]);
+  assert.equal(keys.get("payroll"), 1);
+  assert.equal(keys.get("pay"), null, "one system's acronym and another's");
+  assert.equal(keys.get("solo"), 3);
+  assert.equal(keys.has(""), false);
+  const c = ctx({ systems: keys, units: keyMap([["Cyber", 5], ["Cyber", 6]]) });
+  const p = planRoster(parseRoster([[...HEAD], ["new.test", "", "", "", "", "PAY:ISSO; Payroll:VIEW", "Cyber:AO"]]).entries, c);
+  assert.ok(p.errors.some((e) => /more than one system is named or abbreviated "PAY"/.test(e)), p.errors.join());
+  assert.ok(p.errors.some((e) => /more than one organization unit is named "Cyber"/.test(e)), p.errors.join());
+  assert.deepEqual(p.grants.map((g) => [g.systemId, g.role]), [[1, "VIEW"]]);
 });

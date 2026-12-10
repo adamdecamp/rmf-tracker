@@ -3,14 +3,14 @@ import crypto from "node:crypto";
 import { all, run, tx } from "./db";
 import { audit, hashPassword, type User } from "./auth";
 import { roleConflicts } from "./access-core";
-import { parseRoster, planRoster, rosterCsv, type Ctx } from "./roster-core";
+import { keyMap, parseRoster, planRoster, rosterCsv, type Ctx } from "./roster-core";
 export * from "./roster-core";
 
 function context(): Ctx {
   const users = all<{ id: number; username: string; display_name: string; email: string | null; cert_edipi: string | null; cert_upn: string | null; active: number }>("SELECT id, username, display_name, email, cert_edipi, cert_upn, active FROM users");
   const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL");
-  const sysKeys = new Map<string, number>();
-  for (const s of systems) { sysKeys.set(s.name.toLowerCase(), s.id); if (s.acronym) sysKeys.set(s.acronym.toLowerCase(), s.id); }
+  // A name or acronym shared by two systems (or one's name and another's acronym) is ambiguous, and refused on import.
+  const sysKeys = keyMap(systems.flatMap((s) => [[s.name, s.id], ...(s.acronym ? [[s.acronym, s.id]] : [])] as [string, number][]));
   const roles = all<{ username: string; system_id: number; role: string }>("SELECT u.username, r.system_id, r.role FROM system_roles r JOIN users u ON u.id = r.user_id");
   const unitRoles = all<{ username: string; org_unit_id: number; role: string }>("SELECT u.username, r.org_unit_id, r.role FROM org_roles r JOIN users u ON u.id = r.user_id");
   const eff = all<{ username: string; system_id: number; role: string }>("SELECT DISTINCT u.username, e.system_id, e.role FROM effective_roles e JOIN users u ON u.id = e.user_id");
@@ -19,7 +19,7 @@ function context(): Ctx {
     edipiOwner: new Map(users.filter((u) => u.cert_edipi).map((u) => [u.cert_edipi!, u.username.toLowerCase()])),
     upnOwner: new Map(users.filter((u) => u.cert_upn).map((u) => [u.cert_upn!.toLowerCase(), u.username.toLowerCase()])),
     systems: sysKeys,
-    units: new Map(all<{ id: number; name: string }>("SELECT id, name FROM org_units").map((x) => [x.name.toLowerCase(), x.id])),
+    units: keyMap(all<{ id: number; name: string }>("SELECT id, name FROM org_units").map((x) => [x.name, x.id])),
     held: new Set([...roles.map((r) => `${r.username.toLowerCase()}|${r.system_id}|${r.role}`), ...unitRoles.map((r) => `${r.username.toLowerCase()}|unit:${r.org_unit_id}|${r.role}`)]),
     conflicts: roleConflicts,
     heldOn: (user, sid) => eff.filter((r) => r.username.toLowerCase() === user && r.system_id === sid).map((r) => r.role),
@@ -70,7 +70,10 @@ export function importRoster(a: User, rows: string[][], checkOnly: boolean) {
 /** Every account with its directly assigned roles, in the import's columns. */
 export function exportRoster() {
   const users = all<{ id: number; username: string; display_name: string; email: string | null; cert_edipi: string | null; cert_upn: string | null }>("SELECT id, username, display_name, email, cert_edipi, cert_upn FROM users ORDER BY username");
-  const sr = all<{ user_id: number; label: string; role: string }>("SELECT r.user_id, COALESCE(NULLIF(s.acronym, ''), s.name) AS label, r.role FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE s.disposed_at IS NULL ORDER BY label, r.role");
+  // The acronym, unless another system shares it (as an acronym or a name): then the full name, so the file imports back to the same system.
+  const sr = all<{ user_id: number; label: string; role: string }>(`SELECT r.user_id, CASE WHEN NULLIF(s.acronym, '') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM systems o WHERE o.id <> s.id AND o.disposed_at IS NULL
+      AND (lower(o.acronym) = lower(s.acronym) OR lower(o.name) = lower(s.acronym))) THEN s.acronym ELSE s.name END AS label, r.role
+    FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE s.disposed_at IS NULL ORDER BY label, r.role`);
   const ur = all<{ user_id: number; name: string; role: string }>("SELECT r.user_id, o.name, r.role FROM org_roles r JOIN org_units o ON o.id = r.org_unit_id ORDER BY o.name, r.role");
   return rosterCsv(users.map((u) => ({
     username: u.username, name: u.display_name, email: u.email, edipi: u.cert_edipi, upn: u.cert_upn,

@@ -59,7 +59,7 @@ export function parseRoster(all: string[][]): { entries: Entry[]; errors: string
 export type Ctx = {
   users: Map<string, { id: number; name: string; email: string | null; edipi: string | null; upn: string | null; active: boolean }>; // by lower-case username
   edipiOwner: Map<string, string>; upnOwner: Map<string, string>; // identifier → lower-case username
-  systems: Map<string, number>; units: Map<string, number>; // lower-case acronym or name → id
+  systems: Map<string, number | null>; units: Map<string, number | null>; // lower-case acronym or name → id; null when it names more than one
   held: Set<string>; // "user|system|ROLE" and "user|unit:ID|ROLE" for roles already held (lower-case user)
   conflicts: (role: string, heldOnSystem: string[]) => string | null;
   heldOn: (user: string, systemId: number) => string[];
@@ -68,6 +68,13 @@ export type Plan = {
   create: Entry[]; update: { entry: Entry; fields: string[] }[]; grants: { username: string; systemId: number; target: string; role: string }[];
   unitGrants: { username: string; unitId: number; target: string; role: string }[]; unchanged: number; warnings: string[]; errors: string[];
 };
+
+/** Names to ids, where a name shared by different records maps to null, so an import never guesses between them. */
+export function keyMap(pairs: [string, number][]) {
+  const m = new Map<string, number | null>();
+  for (const [k0, id] of pairs) { const k = k0.trim().toLowerCase(); if (!k) continue; const had = m.get(k); m.set(k, had === undefined || had === id ? id : null); }
+  return m;
+}
 
 export function planRoster(entries: Entry[], ctx: Ctx): Plan {
   const p: Plan = { create: [], update: [], grants: [], unitGrants: [], unchanged: 0, warnings: [], errors: [] };
@@ -92,6 +99,7 @@ export function planRoster(entries: Entry[], ctx: Ctx): Plan {
     for (const r of e.roles) {
       const sid = ctx.systems.get(r.target.toLowerCase());
       if (sid === undefined) { p.errors.push(`Row ${e.line}: no system named or abbreviated "${r.target}".`); continue; }
+      if (sid === null) { p.errors.push(`Row ${e.line}: more than one system is named or abbreviated "${r.target}"; rename one, or grant the role on the system's page.`); continue; }
       if (ctx.held.has(`${k}|${sid}|${r.role}`) || p.grants.some((g) => g.username.toLowerCase() === k && g.systemId === sid && g.role === r.role)) continue;
       const already = [...(cur ? ctx.heldOn(k, sid) : []), ...p.grants.filter((g) => g.username.toLowerCase() === k && g.systemId === sid).map((g) => g.role)];
       const c = ctx.conflicts(r.role, already);
@@ -102,6 +110,7 @@ export function planRoster(entries: Entry[], ctx: Ctx): Plan {
     for (const r of e.unitRoles) {
       const uid = ctx.units.get(r.target.toLowerCase());
       if (uid === undefined) { p.errors.push(`Row ${e.line}: no organization unit named "${r.target}".`); continue; }
+      if (uid === null) { p.errors.push(`Row ${e.line}: more than one organization unit is named "${r.target}"; rename one, or grant the role on the Organization page.`); continue; }
       if (ctx.held.has(`${k}|unit:${uid}|${r.role}`)) continue;
       p.unitGrants.push({ username: e.username, unitId: uid, target: r.target, role: r.role });
       added++;
