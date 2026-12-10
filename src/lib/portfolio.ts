@@ -12,11 +12,11 @@ import "server-only";
 import { all, get } from "./db";
 import { visibleSystemIds, type User } from "./auth";
 import { systemStats, dashboardStats, overallImpact, baselineIds, baselineName, type System } from "./systems";
-import { baselineDrift } from "./baseline-core";
 import { frequencyPlan } from "./agency-frequency";
 import { ztTargetReady } from "./zt";
 import { auditEvidence } from "./audit-status";
 import { daysUntil } from "./rmf";
+import { orgBatch } from "./org-batch";
 
 export function visibleSystems(u: User): System[] {
   const ids = visibleSystemIds(u);
@@ -26,7 +26,7 @@ export function visibleSystems(u: User): System[] {
 
 export function portfolio(u: User) {
   const ztOn = enabledModules().has("zerotrust"), stats = dashboardStats();
-  return visibleSystems(u).map((s) => {
+  return orgBatch(() => visibleSystems(u).map((s) => {
     const st = stats(s.id);
     const rap = auditEvidence(s.id);
     const active = rap.evals.filter((e) => !e.user.disabled);
@@ -38,7 +38,7 @@ export function portfolio(u: User) {
       auditAge: rap.oldest ? Math.floor((Date.now() - Date.parse(rap.oldest)) / 86400000) : null,
       fws: systemStandings(s.id),
     };
-  });
+  }));
 }
 
 /* ---------- portfolio report ---------- */
@@ -110,20 +110,30 @@ export function portfolioRows(u: User): PortfolioRow[] {
 
 /** Baseline fields for each system; the baseline's selection and the revision's catalog are read once per baseline and revision, for large organizations. */
 export function baselineFieldsFor() {
-  const sel = new Map<string, string[] | null>(), cat = new Map<string, Set<string>>();
+  const sel = new Map<string, string[] | null>(), cat = new Map<string, Set<string>>(), reqs = new Map<string, { n: number; json: string } | null>();
+  const reqOf = (key: string, ids: string[] | null, known: Set<string>) => {
+    if (!reqs.has(key)) { const xs = ids ? [...new Set(ids.filter((id) => known.has(id)))] : null; reqs.set(key, xs && { n: xs.length, json: JSON.stringify(xs) }); }
+    return reqs.get(key)!;
+  };
   return (s: System): Pick<PortfolioRow, "baseline" | "baselineName" | "baselineMissing" | "agencyFreqShort" | "agencyFreqSource"> => {
     if (!s.baseline) return { baseline: null };
     const key = s.baseline === "cnssi-cia" ? `${s.baseline}|${s.conf}|${s.integ}|${s.avail}` : `${s.baseline}|${s.control_rev}`;
     if (!sel.has(key)) { try { sel.set(key, baselineIds(s.baseline, s.control_rev, { c: s.conf, i: s.integ, a: s.avail })); } catch { sel.set(key, null); } }
     if (!cat.has(s.control_rev)) cat.set(s.control_rev, new Set(all<{ id: string }>("SELECT id FROM controls WHERE rev = ? AND withdrawn = 0", s.control_rev).map((r) => r.id)));
-    const ids = sel.get(key);
-    const missing = ids ? baselineDrift(ids, all<{ control_id: string; origin: string; included: number }>("SELECT control_id, origin, included FROM system_controls WHERE system_id = ?", s.id), cat.get(s.control_rev)!).missing.length : 0;
+    // Missing (as baselineDrift counts it): the baseline's controls in the catalog that the system doesn't have at all,
+    // counted in SQL against the list, which is built once per baseline and revision.
+    const req = reqOf(key, sel.get(key) ?? null, cat.get(s.control_rev)!);
+    const missing = req ? req.n - get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND control_id IN (SELECT value FROM json_each(?))", s.id, req.json)!.n : 0;
     const f = frequencyPlan(s.id);
     return { baseline: s.baseline, baselineName: baselineName(s.baseline), baselineMissing: missing, ...(f ? { agencyFreqSource: f.source, ...(f.tighten.length ? { agencyFreqShort: f.tighten.length } : {}) } : {}) };
   };
 }
 
 function portfolioRowsAll(u: User): PortfolioRow[] {
+  return orgBatch(() => portfolioRowsBatched(u));
+}
+
+function portfolioRowsBatched(u: User): PortfolioRow[] {
   const blFields = baselineFieldsFor(), tl = remediationTimelines(), day = new Date().toISOString().slice(0, 10);
   // Scans, STIGs and inventory are read for every system at once: per system they repeat the same lookups (due dates, hosts seen).
   const scanOf = scanCounts(), stigOf = stigSummaries(), invOf = inventorySummaries();

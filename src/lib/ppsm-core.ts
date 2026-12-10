@@ -53,10 +53,11 @@ export function normDirection(d: string) {
 
 /** "443", "8000-8080" or "8000–8080". Several ports or ranges separated by commas, semicolons or spaces. */
 export function parsePorts(text: string): [number, number][] {
-  const parts = text.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
+  // "8000 - 8080" is one range: close up the spaces around a dash before spaces are read as separators.
+  const parts = text.replace(/\s*([-–])\s*/g, "$1").split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
   if (!parts.length) throw new Error("Enter a port or a range such as 8000-8080.");
   return parts.map((p) => {
-    const m = p.match(/^(\d{1,5})(?:\s*[-–]\s*(\d{1,5}))?$/);
+    const m = p.match(/^(\d{1,5})(?:[-–](\d{1,5}))?$/);
     if (!m) throw new Error(`"${p}" is not a port or port range.`);
     const lo = Number(m[1]), hi = Number(m[2] ?? m[1]);
     if (lo < 0 || hi > 65535 || lo > hi) throw new Error(`"${p}" is outside 0-65535 or reversed.`);

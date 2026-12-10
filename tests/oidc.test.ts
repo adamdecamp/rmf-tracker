@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { verifyIdToken, checkDiscovery, authorizationUrl, pkcePair, selectKey, usernameFrom, claimText, allowedUrl, UnknownKeyError, type Jwk } from "../src/lib/oidc-core.ts";
+import { stateMatches, verifyIdToken, checkDiscovery, authorizationUrl, pkcePair, selectKey, usernameFrom, claimText, allowedUrl, UnknownKeyError, type Jwk } from "../src/lib/oidc-core.ts";
 
 const issuer = "https://idp.example.mil/realms/dod";
 const now = 1_800_000_000;
@@ -81,4 +81,12 @@ test("claims to account fields", () => {
   assert.equal(usernameFrom("john.doe.civ@mail.mil"), "john.doe.civ");
   assert.equal(usernameFrom("a@x"), "");
   assert.equal(usernameFrom("Jane Q. Public"), "JaneQ.Public");
+});
+
+test("the callback's state must be the one this browser was given (login CSRF)", () => {
+  assert.equal(stateMatches("abc123", "abc123"), true);
+  assert.equal(stateMatches(undefined, "abc123"), false, "no cookie: the sign-in started in another browser");
+  assert.equal(stateMatches("abc123", "abc124"), false);
+  assert.equal(stateMatches("abc", "abc123"), false);
+  assert.equal(stateMatches("", ""), false);
 });

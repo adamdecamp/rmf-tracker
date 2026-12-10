@@ -52,21 +52,26 @@ export function readXlsx(buf: Buffer, maxBytes = 60 * 1024 * 1024): SheetRows[] 
   return out;
 }
 
-/**
- * Excel serial day (1900 system) or a text date → YYYY-MM-DD, or null when it isn't a real day. Text without a time
- * zone names a calendar day, so it is read in local time and never shifted by the server's offset from UTC.
- */
+/** YYYY-MM-DD when that day exists, else null (no 2026-02-30 or month 13). */
+const realDay = (y: string, mo: string, d: string) => {
+  const iso = `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  const t = Date.parse(`${iso}T00:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === iso ? iso : null;
+};
+
+/** Excel serial day (1900 system) or a text date → YYYY-MM-DD. A day that doesn't exist is null, not passed on. */
 export function cellDate(v: string): string | null {
   const t = v.trim();
   if (!t) return null;
   if (/^\d{4,5}(\.\d+)?$/.test(t)) { const n = Number(t); if (n > 20000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86_400_000).toISOString().slice(0, 10); }
   const real = (iso: string) => (isDate(iso) ? iso : null);
   let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return real(`${m[1]}-${m[2]}-${m[3]}`);
+  if (m) return realDay(m[1], m[2], m[3]);
   m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (m) return real(`${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+  if (m) return realDay(m[3], m[1], m[2]);
   const d = Date.parse(t);
   if (!Number.isFinite(d)) return null;
+  // Text such as "Dec 10, 2026" parses as local midnight: take the local day, not the UTC one, or east of UTC it is a day early.
   const x = new Date(d);
-  return real(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`);
+  return realDay(String(x.getFullYear()), String(x.getMonth() + 1), String(x.getDate()));
 }

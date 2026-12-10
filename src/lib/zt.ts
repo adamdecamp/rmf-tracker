@@ -81,10 +81,10 @@ export function ztTargetReady(systemId: number, mode: ZtMode = "standard", thres
     `SELECT sc.control_id, sc.included, sc.impl_status, sc.assess_status,
        CASE WHEN sc.control_type = 'Common' THEN p.impl_status END AS inherited_status,
        CASE WHEN sc.control_type = 'Common' THEN p.assess_status END AS inherited_assess
-     FROM system_controls sc JOIN controls c ON c.id = sc.control_id
-     LEFT JOIN system_controls p ON p.system_id = sc.inherited_from AND p.control_id = sc.control_id
-     WHERE sc.system_id = ? ORDER BY c.family_id, c.sort_id`, systemId);
+     FROM system_controls sc LEFT JOIN system_controls p ON sc.control_type = 'Common' AND p.system_id = sc.inherited_from AND p.control_id = sc.control_id
+     WHERE sc.system_id = ?`, systemId);
   if (!rows.length) return null;
+  // No catalog join or ordering: the dashboard runs this for every system, and a map by control id needs neither.
   const map = new Map<string, ZtStatus>();
   for (const r of rows) map.set(toZtId(r.control_id), ztFromControl(r));
   return levelReadiness(ztData(), (id) => map.get(id) ?? "M", "Target", mode, threshold);

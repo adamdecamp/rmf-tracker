@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, run, getSetting, setSetting } from "./db";
+import { perSystem, bySystemId } from "./org-batch";
 import { audit, type User } from "./auth";
 import { SYSTEM_ROLES } from "./rmf";
 import { isoDate } from "./inventory-core";
@@ -13,12 +14,15 @@ const KNOWN = SYSTEM_ROLES.map((r) => r.id).filter((r) => r !== "VIEW");
 export const requiredAppointmentRoles = () => appointmentRoles(getSetting("appointment_roles"), KNOWN);
 
 /** Active people holding roles on the system, directly or through an organization unit. */
-export const roleHolders = (systemId: number) => all<Holder>(
-  "SELECT DISTINCT er.user_id, er.role, u.display_name AS name FROM effective_roles er JOIN users u ON u.id = er.user_id WHERE er.system_id = ? AND u.active = 1 ORDER BY er.role, u.display_name", systemId);
+export const roleHolders = (systemId: number) => perSystem("roleHolders", systemId,
+  () => all<Holder>("SELECT DISTINCT er.user_id, er.role, u.display_name AS name FROM effective_roles er JOIN users u ON u.id = er.user_id WHERE er.system_id = ? AND u.active = 1 ORDER BY er.role, u.display_name", systemId),
+  () => bySystemId(all<Holder & { system_id: number }>("SELECT DISTINCT er.system_id, er.user_id, er.role, u.display_name AS name FROM effective_roles er JOIN users u ON u.id = er.user_id WHERE u.active = 1 ORDER BY er.system_id, er.role, u.display_name"), true), []);
 
 export function appointments(systemId: number): Map<string, AppointmentRow> {
-  const rows = all<AppointmentRow>(`SELECT a.*, t.title AS artifact_title, u.display_name AS updated_by_name FROM role_appointments a
-    LEFT JOIN artifacts t ON t.id = a.artifact_id AND t.system_id = a.system_id LEFT JOIN users u ON u.id = a.updated_by WHERE a.system_id = ?`, systemId);
+  const sql = `SELECT a.*, t.title AS artifact_title, u.display_name AS updated_by_name FROM role_appointments a
+    LEFT JOIN artifacts t ON t.id = a.artifact_id AND t.system_id = a.system_id LEFT JOIN users u ON u.id = a.updated_by`;
+  const rows = perSystem("appointments", systemId, () => all<AppointmentRow>(`${sql} WHERE a.system_id = ?`, systemId),
+    () => bySystemId(all<AppointmentRow & { system_id: number }>(sql)), []);
   return new Map(rows.map((r) => [appointmentKey(r.user_id, r.role), r]));
 }
 
