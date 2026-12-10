@@ -339,9 +339,12 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
   - **Confirming:** each carried-forward result is marked until someone confirms it or changes it, and the assessment can't be completed while any remain.
   - **Where to confirm:** the list can save changes and confirm the rest of the results shown in one action. Saving a requirement's own page also confirms it.
 - **Results:** each requirement is MET, NOT MET or N/A. The list takes requirement-level results quickly, which helps when transcribing a findings report.
-- **Importing results:** results and notes can be imported from a .csv, .tsv or .xlsx file.
+- **Importing results and C3PAO findings:** results and notes can be imported from a .csv, .tsv or .xlsx file.
   - **Format:** it needs a Requirement column, using either the assessment's identifier or the SP 800-171 number, and a Result column (MET, NOT MET or N/A). Notes and Partially effective columns are optional.
-  - **Round trip:** the assessment's own Results CSV is in this form, so it can be filled in offline and imported back.
+  - **A C3PAO's findings workbook:** common column names read too: Security Requirement or Practice for the requirement; Finding, Determination or Status for the result (Satisfied and Other than satisfied are read as MET and NOT MET); Assessor Comments, Rationale or Finding Description for the notes.
+  - **By objective:** with an Objective (or Assessment Objective) column, a row records that objective's result. The objective is named by its identifier (3.1.1[a]), by the requirement's with the letter (AC.L2-3.1.1[a]), or by the letter alone beside the requirement. The requirement then follows from its objectives. The objectives' notes become the requirement's note, one line per objective, unless the requirement's own row has a note. A requirement row whose result disagrees with its objectives is reported and left alone.
+  - **Who imports:** system editors and SCAs, or the external assessor while one is assigned.
+  - **Round trip:** the assessment's own Results and Objectives CSVs are in these forms, so they can be filled in offline and imported back.
   - **Check first:** the import is a check by default and reports what would change. Unknown or repeated requirements and unreadable results are listed.
   - **What it won't change:** blank results change nothing, and results decided by recorded objectives are left alone.
 - **Objectives:** a requirement's own page takes a result for each objective. Once objectives are recorded, they decide the requirement (32 CFR 170.24(b)): it is NOT MET when any objective is NOT MET, and MET when every objective is MET or N/A. Level 1 uses the SP 800-171A objectives of its mapped requirements, reading FCI for CUI (170.15(c)(1)).

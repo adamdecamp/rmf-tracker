@@ -259,39 +259,64 @@ export function saveQuick(u: User, a: FwAssessment, input: { req: string; result
 }
 
 /**
- * Import requirement results and notes from a spreadsheet (this app's results CSV, or any table with Requirement and Result
- * columns). Check only by default: it reports what would change. Results decided by recorded objectives are left alone.
+ * Import results and notes from a spreadsheet: this app's results or objectives CSV, a C3PAO's findings workbook, or any
+ * table with a Requirement (or Objective) column and a Result column. Rows that name an assessment objective record that
+ * objective's result, and the requirement follows from its objectives (32 CFR 170.24(b)); their notes, when the
+ * requirement's own row gives none, become the requirement's note, one line per objective. Check only by default: it
+ * reports what would change. Without objective rows, results decided by recorded objectives are left alone.
  */
 export function importResults(u: User, a: FwAssessment, name: string, data: Buffer, apply: boolean) {
   const t = mustTarget(a);
   if (a.status === "Completed") throw new Error("Results can be imported into an assessment in progress.");
   mayRecord(u, a);
+  const rq = reqs(t.set), known = new Map(rq.map((r) => [r.id, r]));
   const { rows } = readTable(name, data, isResultsHeader);
-  const p = parseResults(rows, reqs(t.set));
-  if (!p.rows.length && p.problems.length) throw new Error(p.problems.slice(0, 3).join(" "));
+  const p = parseResults(rows, rq);
+  if (!p.rows.length && !p.objectives.length && p.problems.length) throw new Error(p.problems.slice(0, 3).join(" "));
   const res = fwResults(a.id);
-  const changes: { req: string; result: Result | null; partial: boolean; note: string; resultChange: boolean; noteChange: boolean }[] = [];
-  const skipped: string[] = [];
-  for (const r of p.rows) {
-    const prior = res.get(r.req);
-    const resultChange = r.result !== null && (r.result !== (prior?.result ?? null) || (r.result === "NOT MET" && r.partial !== !!prior?.partial));
-    const noteChange = r.note !== null && r.note !== (prior?.note ?? "");
+  type Change = { req: string; result: Result | null; partial: boolean; note: string; objectives: Record<string, string> | null; resultChange: boolean; noteChange: boolean; objectiveChanges: number };
+  const changes: Change[] = [];
+  const skipped: string[] = [], problems = [...p.problems];
+  const byReq = new Map<string, typeof p.objectives>();
+  for (const o of p.objectives) byReq.set(o.req, [...(byReq.get(o.req) ?? []), o]);
+  const reqRow = new Map(p.rows.map((r) => [r.req, r]));
+  for (const req of new Set([...p.rows.map((r) => r.req), ...byReq.keys()])) {
+    const r = reqRow.get(req), os = byReq.get(req) ?? [], prior = res.get(req), q = known.get(req)!;
+    const priorObjs = JSON.parse(prior?.objectives ?? "{}") as Record<string, string>;
+    const objNote = os.filter((o) => o.note).map((o) => `${o.obj}: ${o.note}`).join("\n");
+    const note = r?.note || objNote || (r?.note ?? null);
+    const noteChange = note !== null && note !== (prior?.note ?? "");
+    if (os.length) {
+      // The objectives decide: merged over those recorded, an objective without a result in the file is left as it was.
+      const objs = { ...priorObjs };
+      for (const o of os) if (o.result) objs[o.obj] = o.result;
+      const derived = fromObjectives(q.objectives.map((x) => x.id), objs);
+      if (r?.result && r.result !== derived) { problems.push(`${req}: the file gives ${r.result}, but its objectives give ${derived ?? "no result yet"}; left alone.`); continue; }
+      const objectiveChanges = Object.keys(objs).filter((k) => objs[k] !== priorObjs[k]).length;
+      const resultChange = derived !== (prior?.result ?? null);
+      if (!objectiveChanges && !noteChange && !resultChange) continue;
+      changes.push({ req, result: derived, partial: !!(r?.partial ?? prior?.partial) && derived === "NOT MET", note: noteChange ? note! : prior?.note ?? "", objectives: objs, resultChange, noteChange, objectiveChanges });
+      continue;
+    }
+    const resultChange = !!r && r.result !== null && (r.result !== (prior?.result ?? null) || (r.result === "NOT MET" && r.partial !== !!prior?.partial));
     if (!resultChange && !noteChange) continue;
-    if (resultChange && Object.keys(JSON.parse(prior?.objectives ?? "{}")).length) { skipped.push(`${r.req}: its objectives decide the result`); continue; }
-    changes.push({ req: r.req, result: resultChange ? r.result : prior?.result ?? null, partial: resultChange ? r.partial : !!prior?.partial, note: noteChange ? r.note! : prior?.note ?? "", resultChange, noteChange });
+    if (resultChange && Object.keys(priorObjs).length) { skipped.push(`${req}: its objectives decide the result`); continue; }
+    changes.push({ req, result: resultChange ? r!.result : prior?.result ?? null, partial: resultChange ? r!.partial : !!prior?.partial, note: noteChange ? note! : prior?.note ?? "", objectives: null, resultChange, noteChange, objectiveChanges: 0 });
   }
-  const results = changes.filter((c) => c.resultChange).length, notes = changes.filter((c) => c.noteChange).length;
+  const results = changes.filter((c) => c.resultChange).length, notes = changes.filter((c) => c.noteChange).length, objectives = changes.reduce((k, c) => k + c.objectiveChanges, 0);
   if (apply) {
     tx(() => {
       for (const c of changes) {
         const prior = res.get(c.req);
-        saveResult(u, a, c.req, { result: c.resultChange ? c.result ?? "" : prior?.objectives && Object.keys(JSON.parse(prior.objectives)).length ? "" : prior?.result ?? "", partial: c.partial,
-          objectives: c.resultChange ? {} : JSON.parse(prior?.objectives ?? "{}"), note: c.note, artifact_ids: JSON.parse(prior?.artifact_ids ?? "[]"), keepCarried: !c.resultChange });
+        const priorObjs = JSON.parse(prior?.objectives ?? "{}") as Record<string, string>;
+        const objs = c.objectives ?? (c.resultChange ? {} : priorObjs);
+        saveResult(u, a, c.req, { result: c.objectives ? "" : c.resultChange ? c.result ?? "" : Object.keys(priorObjs).length ? "" : prior?.result ?? "", partial: c.partial,
+          objectives: objs, note: c.note, artifact_ids: JSON.parse(prior?.artifact_ids ?? "[]"), keepCarried: !c.resultChange && !c.objectiveChanges });
       }
     });
-    audit(u, "Imported framework assessment results", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { file: name, rows: p.rows.length, results, notes, problems: p.problems.length, skipped: skipped.length } });
+    audit(u, "Imported framework assessment results", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { file: name, rows: p.rows.length + p.objectives.length, results, objectives, notes, problems: problems.length, skipped: skipped.length } });
   }
-  return { read: p.rows.length, results, notes, problems: p.problems, skipped, changes };
+  return { read: p.rows.length + p.objectives.length, results, objectives, notes, problems, skipped, changes };
 }
 
 /** Complete the assessment: every requirement needs a result. The outcome and score are kept as they stood then. */

@@ -51,7 +51,7 @@ run("INSERT INTO fw_assessors(assessment_id, user_id, added_by) VALUES (?,?,?)",
 run("INSERT INTO fw_cap(assessment_id, key, planned_on, done_on, owner) VALUES (?, 'request', NULL, date('now', '-30 days'), 'CHECK ISSM'), (?, 'plan', date('now', '-1 day'), NULL, 'CHECK lead')", fwAid, fwAid);
 fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "c3pao", path: "/c3pao", has: ["Your assessments", "CHECK C3PAO assessment", "CHECK Mission Application"], lacks: ["Dashboard", "Systems"] },
-  { who: "c3pao", path: `/c3pao/${fwAid}`, has: ["CHECK enclave", "CHECK access policy", "Save results", "Assessment process", "Plan and prepare the assessment", "Save milestones", "Evidence package (ZIP)"] },
+  { who: "c3pao", path: `/c3pao/${fwAid}`, has: ["CHECK enclave", "CHECK access policy", "Save results", "Assessment process", "Plan and prepare the assessment", "Save milestones", "Evidence package (ZIP)", "Import results or findings from a spreadsheet"] },
   { who: "c3pao", path: `/c3pao/${fwAid}/AC.L2-3.1.1`, has: ["CHECK access policy", "Requirement result"] },
   { who: "admin", path: `/systems/${systems[0]}/frameworks/${fwAid}`, has: ["External assessors", "CHECK C3PAO", "results here are read-only for staff", "Assessment process", "1 overdue", "CHECK lead", "C3PAO evidence package"], lacks: ["Save results"] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-2.3`, has: ["DHS 4300A Moderate", "thirty-five (35) days", "Proposed (new or modified) DHS TIER 1 ODP"] },
