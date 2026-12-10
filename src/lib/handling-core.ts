@@ -43,7 +43,10 @@ export function findIndicators(text: string, words: string[]): number[] {
     // A boundary is needed only at an end of the term that is itself a letter or digit: "SECRET//" must still match
     // "SECRET//NOFORN", while "SECRET" must not match inside "SECRETS".
     const word = /[A-Za-z0-9_]/;
-    const re = new RegExp(`${word.test(w[0]) ? "(?<![A-Za-z0-9_])" : ""}${esc(w)}${word.test(w[w.length - 1]) ? "(?![A-Za-z0-9_])" : ""}`);
+    // A space in a term matches any run of white space, so "TOP SECRET" is still found wrapped onto two lines, with a
+    // double space or with a non-breaking space.
+    const body = w.trim().split(/\s+/).map(esc).join("\\s+");
+    const re = new RegExp(`${word.test(w[0]) ? "(?<![A-Za-z0-9_])" : ""}${body}${word.test(w[w.length - 1]) ? "(?![A-Za-z0-9_])" : ""}`);
     if (re.test(text)) hits.push(i + 1);
   });
   return hits;
