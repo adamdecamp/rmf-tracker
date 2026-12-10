@@ -8,6 +8,9 @@ import { needsValidation, requestClosure, pendingClosure } from "./sod";
 import { INTEG_POAM_SOURCE, poamBlocker, poamFields, type PoamFinding } from "./integ-poam-core";
 import type { Severity } from "./integ-core";
 
+const POAM_SEVERITIES = ["Very Low", "Low", "Moderate", "High", "Very High"];
+const sevRank = (s: string) => POAM_SEVERITIES.indexOf(s);
+
 type Row = { id: number; type: string; title: string; severity: Severity | null; system_id: number | null; status: string; cves: string; stig_rule: string | null; kev: number; first_seen: string; last_seen: string | null;
   due_date: string | null; risk: number | null; risk_why: string; corr_why: string; marking: string | null; owner_id: number | null; exception_note: string | null; exception_until: string | null; poam_id: number | null;
   asset: string | null; asset_ip: string | null };
@@ -51,11 +54,14 @@ export function raisePoams(u: User, systemId: number, fids: number[]) {
       const requested = r.status === "Exception" && r.exception_until && r.exception_until >= new Date().toISOString().slice(0, 10)
         ? `
 Risk acceptance requested (exception on the integration finding, expires ${r.exception_until}): ${r.exception_note}. The AO or AODR decides it on this item.` : "";
-      const live = r.poam_id ? get<{ id: number; status: string }>("SELECT id, status FROM poam_items WHERE id = ? AND status IN ('Open','Ongoing','Risk Accepted')", r.poam_id) : undefined;
+      const live = r.poam_id ? get<{ id: number; status: string; severity: string }>("SELECT id, status, severity FROM poam_items WHERE id = ? AND status IN ('Open','Ongoing','Risk Accepted')", r.poam_id) : undefined;
       if (live) {
+        // Like the scheduled completion, a refresh only ever raises the severity: lowering an item's severity is a
+        // person's decision (the ISSM's, for items whose closure needs validation), never a side effect of a new scan.
+        const severity = sevRank(p.severity) > sevRank(live.severity) ? p.severity : live.severity;
         run(`UPDATE poam_items SET weakness = ?, description = ?, severity = ?, remediation_plan = CASE WHEN remediation_plan = '' THEN ? ELSE remediation_plan END,
              scheduled_completion = CASE WHEN ? IS NOT NULL AND (scheduled_completion IS NULL OR scheduled_completion > ?) THEN ? ELSE scheduled_completion END, updated_at = datetime('now') WHERE id = ?`,
-          p.weakness, p.description + requested, p.severity, p.remediation_plan, p.scheduled_completion, p.scheduled_completion, p.scheduled_completion, live.id);
+          p.weakness, p.description + requested, severity, p.remediation_plan, p.scheduled_completion, p.scheduled_completion, p.scheduled_completion, live.id);
         refreshed++;
         continue;
       }
