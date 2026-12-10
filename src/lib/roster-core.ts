@@ -104,7 +104,7 @@ export function planRoster(entries: Entry[], ctx: Ctx): Plan {
       const uid = ctx.units.get(r.target.toLowerCase());
       if (uid === undefined) { p.errors.push(`Row ${e.line}: no organization unit named "${r.target}".`); continue; }
       if (uid === null) { p.errors.push(`Row ${e.line}: more than one organization unit is named "${r.target}"; rename one, or grant this role on the unit's page.`); continue; }
-      if (ctx.held.has(`${k}|unit:${uid}|${r.role}`)) continue;
+      if (ctx.held.has(`${k}|unit:${uid}|${r.role}`) || p.unitGrants.some((g) => g.username.toLowerCase() === k && g.unitId === uid && g.role === r.role)) continue;
       p.unitGrants.push({ username: e.username, unitId: uid, target: r.target, role: r.role });
       added++;
     }
