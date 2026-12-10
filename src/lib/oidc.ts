@@ -1,4 +1,5 @@
 import "server-only";
+import crypto from "node:crypto";
 import { all, get, run, tx, getSetting } from "./db";
 import { SYSTEM_ROLES } from "./rmf";
 import { parseGroupMap, claimGroups, groupsOverage, desiredAccess, roleChanges, type Desired } from "./group-map-core";
@@ -12,6 +13,9 @@ export * from "./oidc-core";
 
 export const CALLBACK_PATH = "/api/auth/oidc/callback";
 const STATE_MINUTES = 10;
+/** The browser that starts a sign-in keeps its state in this cookie; the callback must come back to the same browser. */
+export const STATE_COOKIE = "rmf_oidc_state";
+export const STATE_COOKIE_SECONDS = STATE_MINUTES * 60;
 
 export function oidcConfig() {
   const mf = getSetting("oidc_match_field") as MatchField;
@@ -76,15 +80,17 @@ async function jwks(d: Discovery, refresh: boolean): Promise<Jwk[]> {
 }
 
 /** Begin sign-in: remember state, nonce and PKCE verifier server-side, and return the IdP URL. */
-export async function startLogin() {
+export async function startLogin(): Promise<{ url: string; state: string }> {
   const cfg = oidcConfig();
   if (!oidcReady()) throw new Error("Single sign-on is not set up.");
   const d = await discovery();
   const state = randomToken(), nonce = randomToken(), { verifier, challenge } = pkcePair();
   run("DELETE FROM oidc_states WHERE created_at < datetime('now', ?)", `-${STATE_MINUTES} minutes`);
   run("INSERT INTO oidc_states(state, nonce, verifier) VALUES (?,?,?)", state, nonce, verifier);
-  return authorizationUrl(d, { clientId: cfg.clientId, redirectUri: cfg.redirectUri, scope: cfg.scope, state, nonce, challenge });
+  return { url: authorizationUrl(d, { clientId: cfg.clientId, redirectUri: cfg.redirectUri, scope: cfg.scope, state, nonce, challenge }), state };
 }
+
+const sameText = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
 async function exchange(d: Discovery, code: string, verifier: string) {
   const cfg = oidcConfig();
@@ -128,7 +134,11 @@ function accountFor(c: Claims): { user: Row; created?: boolean; linked?: boolean
 }
 
 /** Complete sign-in from the IdP redirect. Returns the user to start a session for. */
-export async function finishLogin(q: URLSearchParams): Promise<User> {
+/**
+ * Finish a sign-in. `browserState` is the state cookie the starting browser kept: a callback link carrying someone
+ * else's state (login CSRF: signing the victim in as the attacker, RFC 6749 section 10.12) is refused.
+ */
+export async function finishLogin(q: URLSearchParams, browserState: string | undefined): Promise<User> {
   const cfg = oidcConfig();
   if (!oidcReady()) throw new Error("Single sign-on is not set up.");
   const err = q.get("error");
@@ -138,6 +148,7 @@ export async function finishLogin(q: URLSearchParams): Promise<User> {
   const st = get<{ nonce: string; verifier: string; created_at: string }>("SELECT nonce, verifier, created_at FROM oidc_states WHERE state = ? AND created_at >= datetime('now', ?)", state, `-${STATE_MINUTES} minutes`);
   run("DELETE FROM oidc_states WHERE state = ?", state);
   if (!st) throw new Error("This sign-in link has expired or was already used. Start again.");
+  if (!browserState || !sameText(browserState, state)) throw new Error("This sign-in was not started in this browser. Start again from the sign-in page.");
   const d = await discovery();
   const token = await exchange(d, code, st.verifier);
   let claims: Claims;
