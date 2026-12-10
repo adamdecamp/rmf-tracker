@@ -192,7 +192,7 @@ export function buildSnapshot(systemId: number, rev: SspRev, meta: { title: stri
     format: "rmf-tracker/ssp-800-171/1", rev, framework: SSP_REVS[rev], ...meta, organization: getSetting("org_name") ?? "",
     system: { name: sys.name, acronym: sys.acronym ?? "", system_type: sys.system_type, description: sys.description, mission: sys.mission, boundary: sys.boundary, environment: sys.environment,
       interconnections: sys.interconnections, users: sys.users_description },
-    roles: all<{ role: string; name: string; email: string | null }>("SELECT r.role, u.display_name AS name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role, u.display_name", systemId)
+    roles: all<{ role: string; name: string; email: string | null }>("SELECT r.role, u.display_name AS name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 1 ORDER BY r.role, u.display_name", systemId)
       .map((r) => ({ role: roleName(r.role as RoleId), name: r.name, email: r.email ?? "" })),
     frameworks: systemStandings(systemId).map((r) => ({ framework: r.t.label, basis: r.basis, standing: r.standing.state })),
     scope: { level: sc.level, summary: summaryLine(sc.summary),
