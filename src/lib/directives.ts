@@ -251,6 +251,8 @@ export function unassignSystem(u: User, id: number, systemId: number) {
   const d = getDirective(id);
   const r = get<DirResponse>("SELECT * FROM directive_systems WHERE directive_id = ? AND system_id = ?", id, systemId);
   if (!d || !r) throw new Error("That system isn't on this directive.");
+  // A closed directive is the record of how each system responded; removing one would erase its response.
+  if (d.status === "Closed") throw new Error("Reopen the directive to remove systems.");
   if (!canAssign(u, systemId)) throw new Error("You need to be the system owner or ISSM to remove it.");
   run("DELETE FROM directive_systems WHERE directive_id = ? AND system_id = ?", id, systemId);
   audit(u, "Removed system from security directive", { system: systemId, entity: "directive", id, details: { number: d.number, response: r.status, notes: r.notes.slice(0, 300) } });

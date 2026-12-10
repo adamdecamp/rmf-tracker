@@ -150,7 +150,7 @@ export default async function DirectivePage({ params, searchParams }: { params: 
                   <td className="nowrap">
                     {canRespond(u, r.system_id) && <Link className="btn sm" href={`${back}?respond=${r.system_id}#respond`} aria-label={`Record the response for ${r.system}`}>Respond</Link>}{" "}
                     {canRespond(u, r.system_id) && !r.poam_id && !DONE.has(r.status) && <form action={directiveAction} className="inline"><Back to={rowBack} /><Hidden name="op" value="poam" /><Hidden name="directive_id" value={id} /><Hidden name="system_id" value={r.system_id} /><button className="sm" aria-label={`Open a POA&M item for ${r.system}`}>POA&amp;M item</button></form>}{" "}
-                    {canAssign(u, r.system_id) && <form action={directiveAction} className="inline"><Back to={rowBack} /><Hidden name="op" value="unassign" /><Hidden name="directive_id" value={id} /><Hidden name="system_id" value={r.system_id} /><button className="sm danger" aria-label={`Remove ${r.system} from this directive`}>Remove</button></form>}
+                    {open && canAssign(u, r.system_id) && <form action={directiveAction} className="inline"><Back to={rowBack} /><Hidden name="op" value="unassign" /><Hidden name="directive_id" value={id} /><Hidden name="system_id" value={r.system_id} /><button className="sm danger" aria-label={`Remove ${r.system} from this directive`}>Remove</button></form>}
                   </td>
                 </tr>
               );
