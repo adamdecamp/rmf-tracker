@@ -56,6 +56,7 @@ import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewM
 import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { assertPoamEditable, setPoamRecordOwner } from "@/lib/poam-owner";
+import { generatePoamsFromAssessment } from "@/lib/assessment-poams";
 import { readMappedUpload, storedMapped, saveMapping as saveGrcColumnMapping, asPoamImport, asArImport, asSspImport, kindOf as grcKindOf, pageFor as grcPageFor } from "@/lib/grc-mapped";
 import { savePull as saveGrcPullSettings, pullNow as runGrcPullNow, deletePull as deleteGrcPullSettings } from "@/lib/grc-pull";
 import { readResultsUpload, storedPoam as storedOscalPoam, storedAr as storedOscalAr, applyPoam as applyOscalPoamPlan, applyAr as applyOscalArPlan, assertImporter as assertOscalImporter } from "@/lib/oscal-results-import";
@@ -1013,24 +1014,8 @@ export async function recordResult(fd: FormData) {
 
 export async function generatePoams(fd: FormData) {
   await handle(fd, (u) => {
-    const a = get<{ id: number; system_id: number }>("SELECT * FROM assessments WHERE id = ?", n(fd, "assessment_id"));
-    if (!a) throw new Error("Assessment not found.");
-    assertRole(u, a.system_id, ["SCA", "ISSM", "ISSO", "SO"], "generate POA&M items");
-    const findings = all<{ control_id: string; objective_id: string; finding: string; severity: string | null }>("SELECT * FROM assessment_results WHERE assessment_id = ? AND result = 'Other Than Satisfied'", a.id);
-    let made = 0;
-    const timelines = remediationTimelines();
-    tx(() => {
-      for (const f of findings) {
-        const weak = `${f.control_id.toUpperCase()}${f.objective_id ? " " + f.objective_id : ""}: ${f.finding.split("\n")[0].slice(0, 180)}`;
-        if (get("SELECT 1 AS x FROM poam_items WHERE system_id = ? AND assessment_id = ? AND weakness = ?", a.system_id, a.id, weak)) continue;
-        run("INSERT INTO poam_items(system_id, control_id, assessment_id, weakness, description, source, severity, scheduled_completion) VALUES (?,?,?,?,?,?,?, date('now', ?))",
-          a.system_id, f.control_id, a.id, weak, f.finding, "Security Control Assessment", f.severity ?? "Moderate", `+${poamDays(timelines, f.severity)} days`);
-        made++;
-      }
-    });
-    setTask(a.system_id, "A-6", "In Progress", u.id);
-    audit(u, "Generated POA&M items from assessment", { system: a.system_id, entity: "assessment", id: a.id, details: { created: made } });
-    return `${made} POA&M item(s) created from ${findings.length} finding(s).`;
+    const r = generatePoamsFromAssessment(u, n(fd, "assessment_id"));
+    return `${r.made} POA&M item(s) created from ${r.findings} finding(s).`;
   });
 }
 
