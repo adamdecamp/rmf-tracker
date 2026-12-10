@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, run, tx } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, assertRole, type User } from "./auth";
 import { getSystem } from "./systems";
 import { STANDARD, detect, generate, stateOf, forecast, scheduleFlags, planProblem, addDays, type Event, type Milestone } from "./schedule-core";
@@ -11,20 +12,21 @@ const today = () => new Date().toISOString().slice(0, 10);
 /** Dates the app already knows: approvals, completed assessments, package submissions and decisions. */
 export function events(systemId: number): Event[] {
   const out: Event[] = [];
-  for (const w of all<{ kind: string; closed_at: string | null; submitted_at: string; status: string }>("SELECT kind, status, closed_at, submitted_at FROM workflows WHERE system_id = ?", systemId)) {
+  for (const w of systemRows<{ kind: string; closed_at: string | null; submitted_at: string; status: string }>("schedWorkflows", systemId, "system_id", (where, by) => `SELECT kind, status, closed_at, submitted_at${by && ", system_id"} FROM workflows WHERE ${where} ORDER BY ${by}id`, true)) {
     if (w.kind === "authorization") out.push({ kind: "package", date: w.submitted_at });
     else if (w.status === "Approved" && w.closed_at && ["categorization", "ssp", "sap"].includes(w.kind)) out.push({ kind: w.kind as Event["kind"], date: w.closed_at });
   }
-  for (const a of all<{ end_date: string | null }>("SELECT end_date FROM assessments WHERE system_id = ? AND status = 'Complete' AND end_date IS NOT NULL", systemId)) out.push({ kind: "assessment", date: a.end_date! });
-  for (const d of all<{ decision_date: string }>("SELECT decision_date FROM authorizations WHERE system_id = ?", systemId)) out.push({ kind: "decision", date: d.decision_date });
+  for (const a of systemRows<{ end_date: string | null }>("schedAssessments", systemId, "system_id", (where, by) => `SELECT end_date${by && ", system_id"} FROM assessments WHERE ${where} AND status = 'Complete' AND end_date IS NOT NULL ORDER BY ${by}id`, true)) out.push({ kind: "assessment", date: a.end_date! });
+  for (const d of systemRows<{ decision_date: string }>("schedDecisions", systemId, "system_id", (where, by) => `SELECT decision_date${by && ", system_id"} FROM authorizations WHERE ${where} ORDER BY ${by}id`, true)) out.push({ kind: "decision", date: d.decision_date });
   return out;
 }
 
-export const cycleStart = (systemId: number) => get<{ cycle_start: string | null }>("SELECT cycle_start FROM schedules WHERE system_id = ?", systemId)?.cycle_start ?? null;
+export const cycleStart = (systemId: number) => systemRows<{ cycle_start: string | null }>("cycleStart", systemId, "system_id", (where, by) => `SELECT cycle_start${by && ", system_id"} FROM schedules WHERE ${where}`, true)[0]?.cycle_start ?? null;
 
 export function milestones(systemId: number): Row[] {
   const ev = events(systemId), start = cycleStart(systemId);
-  return all<Omit<Row, "detected" | "custom"> & { custom: number }>("SELECT id, key, title, planned, baseline, actual, notes, sort, key LIKE 'custom-%' AS custom FROM schedule_milestones WHERE system_id = ? ORDER BY COALESCE(planned, actual, baseline, '9999'), sort, id", systemId)
+  return systemRows<Omit<Row, "detected" | "custom"> & { custom: number }>("scheduleMilestones", systemId, "system_id", (where, by) =>
+    `SELECT id, key, title, planned, baseline, actual, notes, sort, key LIKE 'custom-%' AS custom${by && ", system_id"} FROM schedule_milestones WHERE ${where} ORDER BY ${by}COALESCE(planned, actual, baseline, '9999'), sort, id`, true)
     .map((r) => ({ ...r, custom: !!r.custom, detected: detect(r.key, ev, start) }));
 }
 
@@ -32,7 +34,7 @@ export function schedulePicture(systemId: number) {
   const s = getSystem(systemId);
   const ms = milestones(systemId), day = today();
   // A new cycle starts the day after the last authorization decision, so that decision's records don't count again.
-  const lastDecision = get<{ d: string | null }>("SELECT MAX(decision_date) AS d FROM authorizations WHERE system_id = ?", systemId)?.d;
+  const lastDecision = events(systemId).filter((e) => e.kind === "decision").reduce<string | null>((m, e) => (m == null || e.date > m ? e.date : m), null);
   return {
     cycleStart: cycleStart(systemId), ms, day, suggestedStart: lastDecision ? addDays(lastDecision, 1) : day,
     states: new Map(ms.map((m) => [m.id, stateOf(m, day)])),

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { orgMetrics, snapshots, snapshotData, pct, delta } from "@/lib/metrics";
+import { orgMetrics, snapshotsFor, snapshotData, pct, delta } from "@/lib/metrics";
 import { unitTree } from "@/lib/orgs";
 import { metricsAction } from "@/app/actions";
 import { Back, Chip, Flash, Hidden, fmtDate, KeyedSelect } from "@/components/ui";
@@ -18,7 +18,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const unit = Number(sp.unit) || null, fisma = sp.fisma === "1";
   const groups = orgMetrics(u, unit, fisma);
-  const snaps = snapshots(unit, fisma);
+  const snaps = snapshotsFor(u, unit, fisma);
   const vs = snaps.find((x) => x.id === Number(sp.vs)) ?? snaps[0];
   const prev = vs ? snapshotData(vs) : undefined;
   const tree = unitTree();
@@ -46,7 +46,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
           : <span className="mut">Not signed. To sign reports, set RMF_POSTURE_SIGNING_KEY on the server to a private key file (ECDSA P-384 recommended).</span>}</span>
       </form>
       <ReportingDuty back={back} admin={!!u.is_admin} />
-      <SinceLastSent unit={unit} fisma={fisma} groups={groups} />
+      <SinceLastSent unit={unit} fisma={fisma} groups={groups} admin={!!u.is_admin} />
       <UpstreamTargets back={back} admin={!!u.is_admin} groups={groups} />
       <PostureRemarksCard back={back} admin={!!u.is_admin} groups={groups} />
       <form method="get" className="card actions noprint">
@@ -77,7 +77,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
           </section>
         ))}
       </div>
-      <div className="card">
+      {u.is_admin ? <div className="card">
         <h2>Snapshots</h2>
         <p className="small mut" style={{ marginTop: 0 }}>Save the figures at the end of each reporting period (for example each quarter) to see how they change. Snapshots are kept for this unit and system selection.{prev && <> Changes above are against {vs!.taken_at.slice(0, 10)}{vs!.label ? ` (${vs!.label})` : ""}; for percentages they are in percentage points.</>}</p>
         {snaps.length > 0 && (
@@ -97,8 +97,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
             <button className="pri sm">Save snapshot</button>
           </form>
         )}
-        {!snaps.length && !u.is_admin && <p className="small mut">No snapshots saved yet.</p>}
-      </div>
+      </div> : <p className="small mut">Snapshots cover every system, so comparing with them is for administrators: these figures cover only the systems you can see.</p>}
     </>
   );
 }

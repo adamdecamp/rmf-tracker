@@ -1,4 +1,5 @@
 import "server-only";
+import { isDate } from "./accred-core";
 import crypto from "node:crypto";
 import { all, get, run, tx, getSetting } from "./db";
 import { audit, type User } from "./auth";
@@ -35,7 +36,6 @@ export function sspPicture(systemId: number, rev: SspRev) {
   return { list, entries, odps, gaps, c: completeness(list.map((r) => r.id), entries, gaps) };
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const lf = (s: string) => s.replace(/\r\n?/g, "\n");
 const pick = <T extends readonly string[]>(l: T, v: string) => ((l as readonly string[]).includes(v) ? v : "");
 
@@ -57,7 +57,7 @@ export function saveSsp(u: User, systemId: number, rev: SspRev, rows: { req: str
       const e = {
         // Browsers send textarea line breaks as CRLF; store LF so an untouched entry compares equal.
         status: pick(SSP_STATUSES, r.status), statement: lf(r.statement).trim().slice(0, 8000), responsible: r.responsible.trim().slice(0, 300), provided_by: pick(PROVIDED_BY, r.provided_by),
-        provider_id: r.provider_id && services.has(r.provider_id) ? r.provider_id : null, planned_date: DATE.test(r.planned_date) ? r.planned_date : null,
+        provider_id: r.provider_id && services.has(r.provider_id) ? r.provider_id : null, planned_date: isDate(r.planned_date) ? r.planned_date : null,
       };
       const p = prior.get(r.req);
       if (p ? p.status === e.status && lf(p.statement) === e.statement && p.responsible === e.responsible && p.provided_by === e.provided_by && p.provider_id === e.provider_id && p.planned_date === e.planned_date
@@ -192,7 +192,7 @@ export function buildSnapshot(systemId: number, rev: SspRev, meta: { title: stri
     format: "rmf-tracker/ssp-800-171/1", rev, framework: SSP_REVS[rev], ...meta, organization: getSetting("org_name") ?? "",
     system: { name: sys.name, acronym: sys.acronym ?? "", system_type: sys.system_type, description: sys.description, mission: sys.mission, boundary: sys.boundary, environment: sys.environment,
       interconnections: sys.interconnections, users: sys.users_description },
-    roles: all<{ role: string; name: string; email: string | null }>("SELECT r.role, u.display_name AS name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role, u.display_name", systemId)
+    roles: all<{ role: string; name: string; email: string | null }>("SELECT r.role, u.display_name AS name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 1 ORDER BY r.role, u.display_name", systemId)
       .map((r) => ({ role: roleName(r.role as RoleId), name: r.name, email: r.email ?? "" })),
     frameworks: systemStandings(systemId).map((r) => ({ framework: r.t.label, basis: r.basis, standing: r.standing.state })),
     scope: { level: sc.level, summary: summaryLine(sc.summary),
@@ -215,7 +215,7 @@ export function buildSnapshot(systemId: number, rev: SspRev, meta: { title: stri
 export function publishSsp(u: User, systemId: number, rev: SspRev, meta: { title: string; version: string; published_on: string; approved_by: string }) {
   const title = meta.title.trim().slice(0, 300), version = meta.version.trim().slice(0, 40), approved_by = meta.approved_by.trim().slice(0, 200);
   if (!title || !version) throw new Error("Give the plan a title and a version.");
-  if (!DATE.test(meta.published_on) || meta.published_on > new Date().toISOString().slice(0, 10)) throw new Error("The publication date can't be in the future.");
+  if (!isDate(meta.published_on) || meta.published_on > new Date().toISOString().slice(0, 10)) throw new Error("The publication date can't be in the future.");
   if (get("SELECT 1 FROM fw_ssp_versions WHERE system_id = ? AND rev = ? AND version = ?", systemId, rev, version)) throw new Error(`Version ${version} is already published; use a new version number.`);
   const { c } = sspPicture(systemId, rev);
   if (c.problems.length) throw new Error(`${c.problems.length} item(s) are incomplete, for example ${c.problems.slice(0, 3).map((p) => `${p.req}: ${p.problem}`).join("; ")}`);

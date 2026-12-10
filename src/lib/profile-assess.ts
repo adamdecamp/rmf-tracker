@@ -1,4 +1,5 @@
 import "server-only";
+import { isDate } from "./accred-core";
 import { all, get, run, tx, getSetting, setSetting } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import { profile, profileReqs, assessable } from "./profiles";
@@ -38,7 +39,7 @@ export function scoreOf(a: PAssessment) {
 export const carrySources = (u: User, family: string, systemId: number | null) =>
   all<PAssessment>(`${SELECT} WHERE p.family = ? AND a.status = 'Completed' AND a.system_id IS ? ORDER BY a.id DESC`, family, systemId).filter((a) => visible(u, a));
 
-const date = (v: string, label: string) => { if (!v) return null; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error(`${label}: enter a date.`); return v; };
+const date = (v: string, label: string) => { if (!v) return null; if (!isDate(v)) throw new Error(`${label}: enter a date.`); return v; };
 const one = <T extends readonly string[]>(list: T, v: string, label: string): T[number] => { const x = list.find((k) => k === v); if (!x) throw new Error(`${label}: choose one of the listed values.`); return x; };
 
 export function createAssessment(u: User, x: { profile_id: number; system_id: number | null; name: string; type: string; as_of: string; period_start: string; period_end: string; assessor: string; formal_ref: string; carry_from: number | null }) {
@@ -149,7 +150,7 @@ export function returnAssessment(u: User, id: number, note: string) {
 /** Assessments submitted for review that this user may approve (not their own submissions). */
 export function assessmentsToReview(u: User) {
   return all<PAssessment & { submitted_by: number | null; submitted_at: string | null; submitter: string | null }>(`SELECT a.*, s.name system, p.title profile, p.edition, p.family, su.display_name submitter, NULL creator, NULL completer
-    FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN users su ON su.id = a.submitted_by WHERE a.status = 'In review' ORDER BY a.submitted_at`)
+    FROM profile_assessments a JOIN profiles p ON p.id = a.profile_id LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN users su ON su.id = a.submitted_by WHERE a.status = 'In review' AND s.disposed_at IS NULL ORDER BY a.submitted_at`)
     .filter((a) => a.submitted_by !== u.id && mayAssess(u, a.system_id));
 }
 
@@ -458,7 +459,7 @@ export function requestEvidenceFor(u: User, id: number, refs: string[], x: { ass
   const want = [...new Set(refs)].slice(0, 200);
   if (!want.length) throw new Error("Choose at least one requirement.");
   if (!x.title.trim()) throw new Error("Say what evidence is needed.");
-  if (x.due_date && !/^\d{4}-\d{2}-\d{2}$/.test(x.due_date)) throw new Error("Due: enter a date.");
+  if (x.due_date && !isDate(x.due_date)) throw new Error("Due: enter a date.");
   const ids: number[] = [];
   tx(() => { for (const ref of want) ids.push(createEvidenceRequest(u, a.system_id!, { title: `${ref}: ${x.title.trim()}`.slice(0, 300), detail: "", assessment_id: null, control_id: null, assignee_id: x.assignee_id, due_date: x.due_date, profile: { assessment_id: id, req_ref: ref } })); });
   return ids;

@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, run } from "./db";
+import { perSystem, systemRows, bySystemId } from "./org-batch";
 import { audit, hasRole, type User } from "./auth";
 import { EDITOR_ROLES, WORKFLOWS } from "./rmf";
 import { getSystem, lastWorkflow, overallImpact } from "./systems";
@@ -38,29 +39,46 @@ export function facts(systemId: number): Facts {
   // Internal sign-offs of the programs (approval workflows tagged with a program), latest status of each.
   f.signoffs = Object.fromEntries(Object.keys(WORKFLOWS).filter((k) => WORKFLOWS[k].program).map((k) => [k, lastWorkflow(systemId, k)?.status ?? null]));
   // Roles, privacy, interconnections, findings and continuous monitoring, which several programs check.
-  const holders = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id WHERE sr.system_id = ? AND sr.role = ? ORDER BY u.display_name", systemId, role).map((x) => x.name);
+  // Each role's holders and current written appointments, read once for all systems inside orgBatch (the reminders).
+  // A disabled account can't sign or assess, so only active role holders count.
+  type Held = { role: string; id: number; name: string };
+  const heldSql = (where: string, by: string) => `SELECT ${by ? "sr.system_id, " : ""}sr.role, sr.user_id AS id, u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id
+    WHERE ${where} AND sr.role IN ('AO', 'SCA', 'SO') AND u.active = 1 ORDER BY ${by}u.display_name`;
+  const held = systemRows<Held>("accredHolders", systemId, "sr.system_id", heldSql, true);
+  const apptSql = (where: string, by: string) => `SELECT ${by ? "ra.system_id, " : ""}ra.role, u.display_name AS name FROM role_appointments ra JOIN users u ON u.id = ra.user_id
+    JOIN system_roles sr ON sr.system_id = ra.system_id AND sr.user_id = ra.user_id AND sr.role = ra.role
+    WHERE ${where} AND ra.role IN ('AO', 'SCA') AND u.active = 1 AND (ra.expires_on IS NULL OR ra.expires_on >= date('now')) ORDER BY ${by}u.display_name`;
+  const appts = systemRows<{ role: string; name: string }>("accredAppointed", systemId, "ra.system_id", apptSql, true);
+  const holders = (role: string) => held.filter((x) => x.role === role).map((x) => x.name);
   f.aoUsers = holders("AO");
   f.scaUsers = holders("SCA");
   f.soUsers = holders("SO");
   // Written appointments that count: held by someone who still has the role, and not past their end date.
-  const appointed = (role: string) => all<{ name: string }>(`SELECT u.display_name AS name FROM role_appointments ra JOIN users u ON u.id = ra.user_id
-    JOIN system_roles sr ON sr.system_id = ra.system_id AND sr.user_id = ra.user_id AND sr.role = ra.role
-    WHERE ra.system_id = ? AND ra.role = ? AND (ra.expires_on IS NULL OR ra.expires_on >= date('now')) ORDER BY u.display_name`, systemId, role).map((x) => x.name);
-  const holderIds = (role: string) => all<{ id: number }>("SELECT user_id AS id FROM system_roles WHERE system_id = ? AND role = ?", systemId, role).map((x) => x.id);
+  const appointed = (role: string) => appts.filter((x) => x.role === role).map((x) => x.name);
+  const holderIds = (role: string) => held.filter((x) => x.role === role).map((x) => x.id);
   f.aoIds = holderIds("AO");
   f.scaIds = holderIds("SCA");
   f.aoAppointed = appointed("AO");
   f.scaAppointed = appointed("SCA");
   f.conf = s.conf;
-  const onSystem = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1", systemId).map((x) => bareId(x.control_id)));
+  const onSystem = new Set(systemRows<{ control_id: string }>("accredNonTailorable", systemId, "system_id", (where, by) =>
+    `SELECT control_id${by ? ", system_id" : ""} FROM system_controls WHERE ${where} AND included = 1 AND control_id IN ('ac-6.1', 'sa-22', 'sc-28', 'r4_ac-6.1', 'r4_sa-22', 'r4_sc-28')`, true).map((x) => bareId(x.control_id)));
   f.nonTailorableMissing = [["ac-6.1", "AC-6(1)"], ["sa-22", "SA-22"], ["sc-28", "SC-28"]].filter(([id]) => !onSystem.has(id)).map(([, label]) => label);
-  f.implMissing = get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND included = 1 AND inherited_from IS NULL AND TRIM(impl_statement) = ''", systemId)!.n;
-  f.privacy = get<{ status: string; collects_pii: string }>("SELECT status, collects_pii FROM privacy_assessments WHERE system_id = ?", systemId) ?? null;
-  f.interconnections = all("SELECT name, agreement_type, expiration_date, last_review, signed_date FROM interconnections WHERE system_id = ? AND status = 'Active'", systemId);
-  f.findings = get<{ n: number }>("SELECT COUNT(*) AS n FROM system_controls WHERE system_id = ? AND included = 1 AND assess_status = 'Other Than Satisfied'", systemId)!.n;
-  f.poamItems = get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ?", systemId)!.n;
-  f.lastAuthorization = get<{ decision: string; decision_date: string; termination_date: string | null }>("SELECT decision, decision_date, termination_date FROM authorizations WHERE system_id = ? ORDER BY decision_date DESC, id DESC LIMIT 1", systemId) ?? null;
-  f.lastConmon = get<{ m: string | null }>("SELECT MAX(month) AS m FROM conmon_reports WHERE system_id = ?", systemId)!.m;
+  const counts = perSystem("accredCounts", systemId, () => get<{ impl: number; ots: number }>(`SELECT SUM(inherited_from IS NULL AND TRIM(impl_statement) = '') AS impl,
+      SUM(assess_status = 'Other Than Satisfied') AS ots FROM system_controls WHERE system_id = ? AND included = 1`, systemId)!,
+    () => new Map(all<{ system_id: number; impl: number; ots: number }>(`SELECT system_id, SUM(inherited_from IS NULL AND TRIM(impl_statement) = '') AS impl,
+      SUM(assess_status = 'Other Than Satisfied') AS ots FROM system_controls WHERE included = 1 GROUP BY system_id`).map((x) => [x.system_id, { impl: x.impl, ots: x.ots }])), { impl: 0, ots: 0 });
+  f.implMissing = counts.impl ?? 0;
+  f.privacy = systemRows<{ status: string; collects_pii: string }>("accredPrivacy", systemId, "system_id", (where, by) => `SELECT status, collects_pii${by ? ", system_id" : ""} FROM privacy_assessments WHERE ${where}`, true)[0] ?? null;
+  f.interconnections = systemRows("accredInterconnections", systemId, "system_id", (where, by) =>
+    `SELECT name, agreement_type, expiration_date, last_review, signed_date${by ? ", system_id" : ""} FROM interconnections WHERE ${where} AND status = 'Active'${by ? ` ORDER BY ${by}rowid` : ""}`, true);
+  f.findings = counts.ots ?? 0;
+  f.poamItems = perSystem("accredPoamItems", systemId, () => get<{ n: number }>("SELECT COUNT(*) AS n FROM poam_items WHERE system_id = ?", systemId)!.n,
+    () => new Map(all<{ system_id: number; n: number }>("SELECT system_id, COUNT(*) AS n FROM poam_items GROUP BY system_id").map((x) => [x.system_id, x.n])), 0);
+  f.lastAuthorization = systemRows<{ decision: string; decision_date: string; termination_date: string | null }>("accredLastAuthorization", systemId, "system_id", (where, by) =>
+    `SELECT decision, decision_date, termination_date${by ? ", system_id" : ""} FROM authorizations WHERE ${where} ORDER BY ${by}decision_date DESC, id DESC${by ? "" : " LIMIT 1"}`, true)[0] ?? null;
+  f.lastConmon = perSystem("accredLastConmon", systemId, () => get<{ m: string | null }>("SELECT MAX(month) AS m FROM conmon_reports WHERE system_id = ?", systemId)!.m,
+    () => new Map(all<{ system_id: number; m: string }>("SELECT system_id, MAX(month) AS m FROM conmon_reports GROUP BY system_id").map((x) => [x.system_id, x.m])), null);
   // FedRAMP: the package's parts, the class's control list, blank parameters, the sign-off and the Marketplace listing.
   if (f.frType || f.fedrampBaseline) {
     const d = fr26(), prof = frProfile(r.fr_type, r.fr_path, r.fr_class), resp = frResponseMap(frResponses(systemId));
@@ -82,7 +100,9 @@ export function facts(systemId: number): Facts {
 
 type Row = { item_id: string; vals: string; attested: number; by: string | null; updated_at: string | null };
 export function itemStates(systemId: number, program: string): Record<string, ItemState> {
-  return Object.fromEntries(all<Row>("SELECT a.item_id, a.vals, a.attested, u.display_name AS by, a.updated_at FROM accred_items a LEFT JOIN users u ON u.id = a.updated_by WHERE a.system_id = ? AND a.program = ?", systemId, program)
+  return Object.fromEntries(perSystem(`itemStates:${program}`, systemId,
+    () => all<Row>("SELECT a.item_id, a.vals, a.attested, u.display_name AS by, a.updated_at FROM accred_items a LEFT JOIN users u ON u.id = a.updated_by WHERE a.system_id = ? AND a.program = ?", systemId, program),
+    () => bySystemId(all<Row & { system_id: number }>("SELECT a.system_id, a.item_id, a.vals, a.attested, u.display_name AS by, a.updated_at FROM accred_items a LEFT JOIN users u ON u.id = a.updated_by WHERE a.program = ?", program), true), [])
     .map((x) => [x.item_id, { values: JSON.parse(x.vals || "{}") as Values, attested: !!x.attested, by: x.by, at: x.updated_at }]));
 }
 

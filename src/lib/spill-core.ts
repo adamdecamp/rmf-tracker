@@ -249,6 +249,9 @@ export const PLACES: Place[] = [
   { key: "comments", label: "Comments", table: "comments", select: "SELECT id, system_id, entity, ref, body FROM comments", search: ["body"], redact: { body: REMOVED } },
   { key: "artifacts", label: "Artifact titles and file names", table: "artifacts", select: "SELECT id, system_id, title, filename FROM artifacts",
     search: ["title", "filename"], note: "Only titles and file names are searched, not the stored files. Remove or replace the artifact itself.", link: (r) => sys(r, "/artifacts") },
+  // eMASS imports log what they brought in (the profile import logs the system description) and eMASS's error text.
+  { key: "emass_push_log", label: "eMASS exchange log", table: "emass_push_log", select: "SELECT id, system_id, details FROM emass_push_log",
+    search: ["details"], redact: { details: '{"removed":"spillage cleanup"}' }, note: "The counts and times of each exchange are kept; only its details are removed.", link: (r) => sys(r, "/emass") },
   { key: "audit_log", label: "Audit log", table: "audit_log", select: "SELECT id, action, details FROM audit_log",
     search: ["action", "details"], note: "The audit log is tamper-evident (AU-9), so entries are reported, never rewritten. Handle them through your audit record procedure." },
 ];

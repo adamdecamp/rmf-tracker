@@ -42,3 +42,12 @@ test("only vulnerabilities and configuration findings on a system can be raised"
   assert.match(poamBlocker({ ...base, status: "False positive" }, 1)!, /false positive/);
   assert.match(poamBlocker({ ...base, status: "Closed - verified" }, 1)!, /verified closed/);
 });
+
+test("a refresh keeps the higher of the item's and the finding's severity", async () => {
+  const { refreshedSeverity } = await import("../src/lib/integ-poam-core.ts");
+  assert.equal(refreshedSeverity("High", "Low"), "High");
+  assert.equal(refreshedSeverity("Very High", "High"), "Very High");
+  assert.equal(refreshedSeverity("Low", "High"), "High");
+  assert.equal(refreshedSeverity("Moderate", "Moderate"), "Moderate");
+  assert.equal(refreshedSeverity(null, "Low"), "Low");
+});

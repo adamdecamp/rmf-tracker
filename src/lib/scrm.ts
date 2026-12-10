@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { all, get, getSetting, run, tx } from "./db";
+import { systemRows, perSystem, bySystemId } from "./org-batch";
 import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { withRev } from "./rev";
@@ -18,10 +19,14 @@ export type SbomPkg = { id: number; sbom_id: number; ref: string; name: string; 
 export type SbomVuln = { id: number; sbom_id: number; vuln_id: string; source: string; severity: string; state: string; affects: string; detail: string; poam_id: number | null; subject: string };
 export type Supplier = { id: number; name: string; products: string; country: string; criticality: string; last_assessed: string | null; result: string; attestation_artifact_id: number | null; attestation: string | null; notes: string };
 
-export const sboms = (systemId: number) => all<SbomDoc>("SELECT d.*, c.name AS component, u.username AS importer FROM sbom_documents d LEFT JOIN components c ON c.id = d.component_id LEFT JOIN users u ON u.id = d.imported_by WHERE d.system_id = ? ORDER BY d.imported_at DESC", systemId);
+const sbomSql = (where: string, by: string) => `SELECT d.*, c.name AS component, u.username AS importer FROM sbom_documents d LEFT JOIN components c ON c.id = d.component_id LEFT JOIN users u ON u.id = d.imported_by ${where} ORDER BY ${by}d.imported_at DESC`;
+export const sboms = (systemId: number) => perSystem("sboms", systemId, () => all<SbomDoc>(sbomSql("WHERE d.system_id = ?", ""), systemId),
+  () => bySystemId(all<SbomDoc & { system_id: number }>(sbomSql("", "d.system_id, "))), []);
 export const sbomPackages = (sbomId: number) => all<SbomPkg>("SELECT * FROM sbom_packages WHERE sbom_id = ? ORDER BY name", sbomId);
-export const sbomVulns = (systemId: number) => all<SbomVuln>("SELECT v.*, d.subject FROM sbom_vulns v JOIN sbom_documents d ON d.id = v.sbom_id WHERE d.system_id = ? ORDER BY CASE v.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, v.vuln_id", systemId);
-export const suppliers = (systemId: number) => all<Supplier>("SELECT s.*, a.title AS attestation FROM suppliers s LEFT JOIN artifacts a ON a.id = s.attestation_artifact_id WHERE s.system_id = ? ORDER BY CASE s.criticality WHEN 'High' THEN 0 WHEN 'Moderate' THEN 1 ELSE 2 END, s.name", systemId);
+export const sbomVulns = (systemId: number) => systemRows<SbomVuln>("sbomVulns", systemId, "d.system_id", (where, by) => `SELECT v.*, d.subject${by ? ", d.system_id" : ""} FROM sbom_vulns v JOIN sbom_documents d ON d.id = v.sbom_id WHERE ${where} ORDER BY ${by}CASE v.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, v.vuln_id`, true);
+const supplierSql = (where: string, by: string) => `SELECT s.*, a.title AS attestation FROM suppliers s LEFT JOIN artifacts a ON a.id = s.attestation_artifact_id ${where} ORDER BY ${by}CASE s.criticality WHEN 'High' THEN 0 WHEN 'Moderate' THEN 1 ELSE 2 END, s.name`;
+export const suppliers = (systemId: number) => perSystem("suppliers", systemId, () => all<Supplier>(supplierSql("WHERE s.system_id = ?", ""), systemId),
+  () => bySystemId(all<Supplier & { system_id: number }>(supplierSql("", "s.system_id, "))), []);
 
 export function supplierDue(s: Pick<Supplier, "criticality" | "last_assessed">) {
   return s.last_assessed ? addMonths(s.last_assessed, REASSESS_MONTHS[s.criticality] ?? 24) : null;
@@ -38,14 +43,22 @@ export function importSbom(u: User, systemId: number, filename: string, data: Bu
   const q = sbomQuality(s);
   const res = tx(() => {
     const replaced = s.serial ? all<{ id: number }>("SELECT id FROM sbom_documents WHERE system_id = ? AND serial = ?", systemId, s.serial).map((r) => r.id) : [];
+    // A new version of the same SBOM keeps the POA&M items opened for its vulnerabilities: otherwise the link is lost
+    // and the same vulnerability offers a second item. A vulnerability is the same one by its ID.
+    const tracked = new Map(replaced.length ? all<{ vuln_id: string; poam_id: number }>(`SELECT vuln_id, poam_id FROM sbom_vulns WHERE poam_id IS NOT NULL AND sbom_id IN (${replaced.map(() => "?").join(",")}) ORDER BY id`, ...replaced).map((r) => [r.vuln_id, r.poam_id]) : []);
     for (const id of replaced) run("DELETE FROM sbom_documents WHERE id = ?", id);
     const id = Number(run("INSERT INTO sbom_documents(system_id, component_id, filename, sha256, format, spec_version, serial, created, authors, subject, packages, quality, imported_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
       systemId, componentId, filename.slice(0, 200), sha, s.format, s.specVersion, s.serial, s.created, s.authors.slice(0, 500), s.subject.slice(0, 300), s.packages.length, JSON.stringify(q), u.id).lastInsertRowid);
     for (const p of s.packages) run("INSERT INTO sbom_packages(sbom_id, ref, name, version, supplier, purl, cpe, licenses, hash) VALUES (?,?,?,?,?,?,?,?,?)", id, p.ref.slice(0, 500), p.name.slice(0, 300), p.version.slice(0, 100), p.supplier.slice(0, 300), p.purl.slice(0, 500), p.cpe.slice(0, 300), p.licenses.slice(0, 300), p.hash.slice(0, 200));
-    for (const v of s.vulns) run("INSERT INTO sbom_vulns(sbom_id, vuln_id, source, severity, state, affects, detail) VALUES (?,?,?,?,?,?,?)", id, v.id.slice(0, 100), v.source.slice(0, 100), v.severity, v.state, JSON.stringify(v.affects.slice(0, 200)), v.detail.slice(0, 2000));
-    return { id, replaced: replaced.length };
+    let kept = 0;
+    for (const v of s.vulns) {
+      const vid = v.id.slice(0, 100), poam = tracked.get(vid) ?? null;
+      if (poam) { tracked.delete(vid); kept++; }
+      run("INSERT INTO sbom_vulns(sbom_id, vuln_id, source, severity, state, affects, detail, poam_id) VALUES (?,?,?,?,?,?,?,?)", id, vid, v.source.slice(0, 100), v.severity, v.state, JSON.stringify(v.affects.slice(0, 200)), v.detail.slice(0, 2000), poam);
+    }
+    return { id, replaced: replaced.length, keptPoams: kept };
   });
-  audit(u, "Imported SBOM", { system: systemId, entity: "sbom", id: res.id, details: { file: filename, sha256: sha, format: `${s.format} ${s.specVersion}`, packages: s.packages.length, vulns: s.vulns.length, replaced: res.replaced, meets_minimum: q.meetsMinimum } });
+  audit(u, "Imported SBOM", { system: systemId, entity: "sbom", id: res.id, details: { file: filename, sha256: sha, format: `${s.format} ${s.specVersion}`, packages: s.packages.length, vulns: s.vulns.length, replaced: res.replaced, poams_kept: res.keptPoams || undefined, meets_minimum: q.meetsMinimum } });
   return { ...res, sbom: s, quality: q };
 }
 

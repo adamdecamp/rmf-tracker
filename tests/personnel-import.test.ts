@@ -99,3 +99,18 @@ test("a Name that differs from the account is noted, not refused", () => {
   assert.equal(entries[0].nameNote, 'row 2 says "Someone Else" for issm.test (Test ISSM)');
   assert.equal(parsePersonnel([["Username", "Name", "Eligibility"], ["issm.test", "test issm", "Secret"]], us, today).entries[0].nameNote, undefined, "case doesn't matter");
 });
+
+test("an email or DoD ID that two accounts share is refused, not given to the last account", () => {
+  const people = [
+    { id: 1, username: "pat.admin", email: "pat@example.mil", edipi: "1234567890" },
+    { id: 2, username: "pat.user", email: "PAT@example.mil", edipi: "1234567890" },
+    { id: 3, username: "lee.user", email: "lee@example.mil", edipi: "2222222222" },
+  ];
+  const rows = [["Username", "Email", "DoD ID", "Clearance"], ["", "pat@example.mil", "", "Secret"], ["", "", "1234567890", "Secret"], ["", "lee@example.mil", "", "Secret"], ["pat.user", "pat@example.mil", "", "Secret"]];
+  const { entries, errors } = parsePersonnel(rows, people, today);
+  assert.deepEqual(entries.map((e) => e.username), ["lee.user", "pat.user"], "a unique email, or a username, still matches");
+  assert.deepEqual(errors, [
+    "Row 2: 2 accounts have email pat@example.mil (pat.admin, pat.user); give the username.",
+    "Row 3: 2 accounts have DoD ID 1234567890 (pat.admin, pat.user); give the username.",
+  ]);
+});

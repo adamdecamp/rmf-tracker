@@ -54,6 +54,10 @@ import { detectFormat } from "./format-detect-core";
 import fs from "node:fs";
 import nodePath from "node:path";
 import { watchProblem, pickFiles } from "./watch-core";
+import { decodeText } from "./text-decode-core";
+
+// push(...xs) passes every element as an argument and throws RangeError past ~125k; file and export sizes are unbounded.
+function pushAll<T>(out: T[], xs: readonly T[]) { for (const x of xs) out.push(x); return out; }
 
 export type Parsed = { product: string; batch: Batch }[];
 export type Impl = {
@@ -73,7 +77,7 @@ export type Impl = {
 export const FILE_ACCESS = { permissions: "None for RAMP: it never connects to the product. Whoever exports the file needs read access in the product; the file is uploaded here or pushed with an API token that has the import scope.", calls: [] as string[] };
 
 const one = (product: string, batch: Batch): Parsed => [{ product, batch }];
-const text = (f: { data: Buffer }) => f.data.toString("utf8").replace(/^﻿/, "");
+const text = (f: { data: Buffer }) => decodeText(f.data);
 
 /** Column mappings, shared by the mapped file connector and the Splunk search connector. */
 const MAPPED_FIELDS: NonNullable<Impl["fields"]> = [
@@ -317,7 +321,7 @@ export const IMPLS: Impl[] = [
   { key: "mecm_json", label: "Configuration Manager devices and update compliance (saved AdminService or PowerShell output, JSON)", kind: "file", accept: ".json",
     parse: (files) => {
       const sys: Record<string, any>[] = [], comp: Record<string, any>[] = [], upd: Record<string, any>[] = [];
-      for (const f of files) { let d: unknown; try { d = JSON.parse(text(f).replace(/^\uFEFF/, "")); } catch { throw new Error(`${f.name} is not valid JSON.`); } const r = mecmRows(d); (r.kind === "systems" ? sys : r.kind === "compliance" ? comp : upd).push(...r.rows); }
+      for (const f of files) { let d: unknown; try { d = JSON.parse(text(f).replace(/^\uFEFF/, "")); } catch { throw new Error(`${f.name} is not valid JSON.`); } const r = mecmRows(d); pushAll(r.kind === "systems" ? sys : r.kind === "compliance" ? comp : upd, r.rows); }
       return [{ product: "mecm", batch: fromMecm(sys, comp, upd, files.map((f) => f.name).join(", ")) }];
     } },
   { key: "forcepoint_dlp_api", label: "Forcepoint DLP incidents (REST API, read-only)", kind: "api", fields: [
@@ -343,7 +347,7 @@ export const IMPLS: Impl[] = [
   { key: "nozomi_json", label: "Nozomi Networks query results (saved OpenAPI nodes, node_cves and alerts responses, JSON)", kind: "file", accept: ".json",
     parse: (files) => {
       const nodes: Record<string, any>[] = [], cves: Record<string, any>[] = [], alerts: Record<string, any>[] = [];
-      for (const f of files) { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const rows = nozomiRows(d); (rows.some((r) => "node_id" in r && "cve" in r) ? cves : rows.some((r) => "type_id" in r && ("closed_time" in r || "risk" in r)) ? alerts : nodes).push(...rows); }
+      for (const f of files) { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const rows = nozomiRows(d); pushAll(rows.some((r) => "node_id" in r && "cve" in r) ? cves : rows.some((r) => "type_id" in r && ("closed_time" in r || "risk" in r)) ? alerts : nodes, rows); }
       const label = files.map((f) => f.name).join(", ");
       return [{ product: "nozomi", batch: fromNozomi(nodes, cves, label, { complete: false }) }, ...(alerts.length ? [{ product: "nozomi", batch: fromNozomiAlerts(alerts, label, { securityOnly: false, knownNodes: nodes.length ? new Set(nodes.map((n) => String(n.id))) : undefined }) }] : [])];
     } },
@@ -995,7 +999,7 @@ async function tenableCollect(f: Fetcher, c: Connector, uuid: string, waitMs: nu
     if (st.status === "CANCELLED" || st.status === "ERROR") throw new Error(`Tenable export ${uuid} ended ${st.status}${st.status === "ERROR" ? " (Tenable advises retrying)" : " (cancelled by an administrator)"}.`);
     if (st.status === "FINISHED") {
       const out: Record<string, any>[] = [];
-      for (const id of (st.chunks_available ?? []).filter((x) => Number.isInteger(x))) out.push(...tenableChunk(await (await request(f, `${base}/vulns/export/${encodeURIComponent(uuid)}/chunks/${id}`, { headers: tenableHeaders(c) }, "Tenable export chunk")).json()));
+      for (const id of (st.chunks_available ?? []).filter((x) => Number.isInteger(x))) pushAll(out, tenableChunk(await (await request(f, `${base}/vulns/export/${encodeURIComponent(uuid)}/chunks/${id}`, { headers: tenableHeaders(c) }, "Tenable export chunk")).json()));
       return { done: true, vulns: out };
     }
     if (Date.now() >= until) return { done: false, vulns: [] as Record<string, any>[] };
@@ -1637,7 +1641,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
       pending.push({ uuid: j.export_uuid, kind: x.kind, startedAt });
     }
     const got: Record<string, any>[] = [], still: typeof pending = [];
-    for (const p of pending) { const r = await tenableCollect(f, c, p.uuid, opts.preview ? 60_000 : 240_000); if (r.done) got.push(...r.vulns); else still.push(p); }
+    for (const p of pending) { const r = await tenableCollect(f, c, p.uuid, opts.preview ? 60_000 : 240_000); if (r.done) pushAll(got, r.vulns); else still.push(p); }
     if (still.length) {
       run("UPDATE integ_connectors SET cursor = ?, last_attempt_at = datetime('now') WHERE id = ?", JSON.stringify({ since, pending: still }), c.id);
       if (!got.length) return { message: `Tenable is still preparing ${still.length} export(s); the next sync collects them.`, preview: null };

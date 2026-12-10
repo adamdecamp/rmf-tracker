@@ -1,14 +1,15 @@
 import "server-only";
 import { all } from "./db";
+import { systemRows } from "./org-batch";
 import { scanHosts } from "./scan";
 import { ppsmControlResults, ppsmOf, ppsmOrder, type PpsEntry, type OpenPort } from "./ppsm-core";
 import { visibleSystemIds, type User } from "./auth";
 import { registration } from "./registration";
 export * from "./ppsm-core";
 
-export const ppsEntries = (systemId: number, includeRemoved = true) => all<PpsEntry & { updated_at: string }>(
-  `SELECT * FROM ppsm_entries WHERE system_id = ? ${includeRemoved ? "" : "AND status <> 'Removed'"}
-   ORDER BY status = 'Removed', CASE protocol WHEN 'TCP' THEN 0 WHEN 'UDP' THEN 1 ELSE 2 END, protocol, port_low, port_high, id`, systemId);
+export const ppsEntries = (systemId: number, includeRemoved = true) => systemRows<PpsEntry & { updated_at: string }>(`ppsEntries:${includeRemoved}`, systemId, "system_id", (where, by) =>
+  `SELECT * FROM ppsm_entries WHERE ${where} ${includeRemoved ? "" : "AND status <> 'Removed'"}
+   ORDER BY ${by}status = 'Removed', CASE protocol WHEN 'TCP' THEN 0 WHEN 'UDP' THEN 1 ELSE 2 END, protocol, port_low, port_high, id`);
 
 /** Current scan hosts that carry port data (scans imported before PPSM support have none). */
 export function scannedPorts(systemId: number) {
