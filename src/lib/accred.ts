@@ -38,15 +38,16 @@ export function facts(systemId: number): Facts {
   // Internal sign-offs of the programs (approval workflows tagged with a program), latest status of each.
   f.signoffs = Object.fromEntries(Object.keys(WORKFLOWS).filter((k) => WORKFLOWS[k].program).map((k) => [k, lastWorkflow(systemId, k)?.status ?? null]));
   // Roles, privacy, interconnections, findings and continuous monitoring, which several programs check.
-  const holders = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id WHERE sr.system_id = ? AND sr.role = ? ORDER BY u.display_name", systemId, role).map((x) => x.name);
+  // A disabled account can't sign or assess, so only active role holders count.
+  const holders = (role: string) => all<{ name: string }>("SELECT u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id WHERE sr.system_id = ? AND sr.role = ? AND u.active = 1 ORDER BY u.display_name", systemId, role).map((x) => x.name);
   f.aoUsers = holders("AO");
   f.scaUsers = holders("SCA");
   f.soUsers = holders("SO");
   // Written appointments that count: held by someone who still has the role, and not past their end date.
   const appointed = (role: string) => all<{ name: string }>(`SELECT u.display_name AS name FROM role_appointments ra JOIN users u ON u.id = ra.user_id
     JOIN system_roles sr ON sr.system_id = ra.system_id AND sr.user_id = ra.user_id AND sr.role = ra.role
-    WHERE ra.system_id = ? AND ra.role = ? AND (ra.expires_on IS NULL OR ra.expires_on >= date('now')) ORDER BY u.display_name`, systemId, role).map((x) => x.name);
-  const holderIds = (role: string) => all<{ id: number }>("SELECT user_id AS id FROM system_roles WHERE system_id = ? AND role = ?", systemId, role).map((x) => x.id);
+    WHERE ra.system_id = ? AND ra.role = ? AND u.active = 1 AND (ra.expires_on IS NULL OR ra.expires_on >= date('now')) ORDER BY u.display_name`, systemId, role).map((x) => x.name);
+  const holderIds = (role: string) => all<{ id: number }>("SELECT sr.user_id AS id FROM system_roles sr JOIN users u ON u.id = sr.user_id WHERE sr.system_id = ? AND sr.role = ? AND u.active = 1", systemId, role).map((x) => x.id);
   f.aoIds = holderIds("AO");
   f.scaIds = holderIds("SCA");
   f.aoAppointed = appointed("AO");
