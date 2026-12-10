@@ -6,7 +6,6 @@ import { audit, hasRole, type User } from "./auth";
 import { splitConditions, type Condition } from "./ato-conditions-core";
 import { notifyUsers } from "./notify";
 import { getSystem } from "./systems";
-import { isDate } from "./accred-core";
 
 /** Tell a new owner, as POA&M and control owners are told (e-mail when SMTP is set up). */
 function tellOwner(u: User, systemId: number, ownerId: number | null, text: string, due: string | null) {
