@@ -2,7 +2,7 @@ import "server-only";
 import { all, get, run } from "./db";
 import { audit, hasRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
-import { createProblem, respondProblem, reviewProblem, tally, isOpen, overdue } from "./evidence-core";
+import { createProblem, respondProblem, reviewProblem, tally, isOpen, overdue, type Request } from "./evidence-core";
 export * from "./evidence-core";
 
 export type EvidenceRequest = {
@@ -40,12 +40,20 @@ export function createRequest(u: User, systemId: number, x: { title: string; det
 }
 
 /** Record the system team's response. Files are stored by the caller first, then linked here. */
-export function respondRequest(u: User, systemId: number, id: number, response: string, files: number) {
+/**
+ * Check that this user may respond to the request now, before anything is stored: the caller runs this ahead of saving
+ * uploaded files, so someone without a system role can't attach files to a request and then be refused.
+ */
+export function respondCheck(u: User, systemId: number, r: Request, x: { response: string; files: number }) {
   if (!hasRole(u, systemId, [...EDITOR_ROLES])) throw new Error("You need a system role (SO, ISSM, ISSO, CCP or PO) to respond.");
+  const p = respondProblem(r, x);
+  if (p) throw new Error(p);
+}
+
+export function respondRequest(u: User, systemId: number, id: number, response: string, files: number) {
   const r = load(systemId, id);
   const linked = get<{ n: number }>("SELECT COUNT(*) AS n FROM artifacts WHERE evidence_request_id = ?", id)!.n;
-  const p = respondProblem(r, { response, files: files || linked });
-  if (p) throw new Error(p);
+  respondCheck(u, systemId, r, { response, files: files || linked });
   run("UPDATE evidence_requests SET status = 'Submitted', response = ?, responded_by = ?, responded_at = datetime('now') WHERE id = ?", response.trim().slice(0, 8000), u.id, id);
   audit(u, "Submitted evidence", { system: systemId, entity: "evidence_request", id, details: { files: files || undefined } });
 }

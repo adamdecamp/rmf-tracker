@@ -96,7 +96,7 @@ import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } fro
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { saveRegistration, initialRegistration, EMPTY as EMPTY_REGISTRATION, inputProblem as registrationProblem, type Registration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
-import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondProblem as respondEvidenceProblem } from "@/lib/evidence";
+import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondCheck as respondEvidenceCheck } from "@/lib/evidence";
 import { unitRefs, createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
 import { createChange, analyzeChange, decideChange, implementChange, verifyChange, saveScn, markScnSent } from "@/lib/changes";
 import type { Scn, ScnNotice } from "@/lib/fedramp-scn-core";
@@ -3583,7 +3583,7 @@ export async function evidenceAction(fd: FormData) {
       if (!r) throw new Error("Evidence request not found.");
       const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
       // Check the response is allowed before storing anything.
-      respondEvidenceCheck(r, { response: s(fd, "response"), files: files.length + evidenceFiles(rid).length });
+      respondEvidenceCheck(u, id, r, { response: s(fd, "response"), files: files.length + evidenceFiles(rid).length });
       if (files.length) await storeArtifacts(u, id, files, { control_id: r.control_id, poam_id: null, assessment_id: r.assessment_id, evidence_request_id: rid, title: "", category: "Evidence", expires_at: null });
       respondEvidenceRequest(u, id, rid, s(fd, "response"), files.length);
       return back("Evidence submitted for review.");
@@ -3592,11 +3592,6 @@ export async function evidenceAction(fd: FormData) {
     if (op === "cancel") { cancelEvidenceRequest(u, id, rid); return back("Request cancelled."); }
     throw new Error("Unknown action.");
   });
-}
-
-function respondEvidenceCheck(r: { status: string; due_date: string | null; requested_by: number | null; assignee_id: number | null; responded_by: number | null }, x: { response: string; files: number }) {
-  const p = respondEvidenceProblem(r, x);
-  if (p) throw new Error(p);
 }
 
 /* ---------- Comment threads and @mentions ---------- */
