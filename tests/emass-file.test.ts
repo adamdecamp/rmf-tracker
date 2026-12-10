@@ -43,6 +43,25 @@ test("POA&M export with title rows and one row per milestone", () => {
   assert.match((poamsFromWorkbook([{ name: "x", rows: [["Name", "Value"]] }]) as { error: string }).error, /No POA&M table/);
 });
 
+test("POA&M export that repeats the item columns on each milestone row", () => {
+  const head = ["POA&M Item ID", "Vulnerability Description", "Controls / APs", "Milestone with Completion Dates", "Milestone Scheduled Completion Date", "Status"];
+  const book = readXlsx(xlsx([{ name: "POA&M", rows: [head,
+    ["60001", "DNS allows zone transfer", "SC-20", "Restrict transfers", "01/10/2026", "Ongoing"],
+    ["60001", "DNS allows zone transfer", "SC-20", "Verify by rescan", "01/20/2026", "Ongoing"],
+    ["60002", "DNS allows zone transfer", "SC-20", "Second host", "02/01/2026", "Ongoing"],
+    ["", "Legacy syslog", "AU-9", "", "", "Ongoing"],
+    ["", "Weak ciphers", "SC-8", "", "", "Ongoing"],
+  ] }]));
+  const r = poamsFromWorkbook(book);
+  if ("error" in r) throw new Error(r.error);
+  assert.deepEqual(r.items.map((i) => [i.displayPoamId ?? null, i.vulnerabilityDescription, i.milestones.map((m) => m.description)]), [
+    [60001, "DNS allows zone transfer", ["Restrict transfers", "Verify by rescan"]],
+    [60002, "DNS allows zone transfer", ["Second host"]],
+    [null, "Legacy syslog", []],
+    [null, "Weak ciphers", []],
+  ]);
+});
+
 test("control export collapses AP rows", () => {
   const rows = [
     ["Control Information Export"],
