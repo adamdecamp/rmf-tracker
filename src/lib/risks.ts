@@ -1,5 +1,6 @@
 import "server-only";
-import { all, get, run, tx } from "./db";
+import { get, run, tx } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, hasRole, requireAdmin, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { addMonths } from "./reviews-core";
@@ -15,7 +16,7 @@ export type Risk = {
   reviewed_at: string | null; created_at: string; updated_at: string | null;
 };
 const SELECT = "SELECT r.*, u.username AS accepter FROM risk_assessments r LEFT JOIN users u ON u.id = r.accepted_by";
-export const risksFor = (systemId: number) => all<Risk>(`${SELECT} WHERE r.system_id = ? ORDER BY r.status = 'Closed', CASE COALESCE(r.residual, r.risk) WHEN 'Very High' THEN 0 WHEN 'High' THEN 1 WHEN 'Moderate' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END, r.id DESC`, systemId);
+export const risksFor = (systemId: number) => systemRows<Risk>("risksFor", systemId, "r.system_id", (where, by) => `${SELECT} WHERE ${where} ORDER BY ${by}r.status = 'Closed', CASE COALESCE(r.residual, r.risk) WHEN 'Very High' THEN 0 WHEN 'High' THEN 1 WHEN 'Moderate' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END, r.id DESC`);
 export const riskById = (id: number) => get<Risk>(`${SELECT} WHERE r.id = ?`, id) ?? null;
 
 async function assertEdit(u: User, systemId: number) {
@@ -80,7 +81,9 @@ export async function reviewRisk(u: User, id: number) {
 export async function deleteRiskRow(u: User, id: number) {
   const r = riskById(id);
   if (!r) throw new Error("Risk not found.");
-  await assertEdit(u, r.system_id);
+  // An accepted risk is the AO's record (the authorization decision lists it), so only whoever may accept it may delete it.
+  if (r.accepted_at && r.system_id !== 0) { if (!hasRole(u, r.system_id, ["AO", "AODR"])) throw new Error("This risk was accepted by the AO: only the AO or AODR can delete it. Close it instead."); }
+  else await assertEdit(u, r.system_id);
   run("DELETE FROM risk_assessments WHERE id = ?", id);
   audit(u, "Deleted risk", { system: r.system_id || null, entity: "risk", id, details: { title: r.title } });
 }

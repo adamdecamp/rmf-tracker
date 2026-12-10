@@ -1,5 +1,6 @@
 import "server-only";
 import { all, run, tx } from "./db";
+import { perSystem, bySystemId } from "./org-batch";
 import { audit, visibleSystemIds, type User } from "./auth";
 import { readTable, hasColumns } from "./table-core";
 import { isoDate } from "./inventory-core";
@@ -11,9 +12,10 @@ export * from "./crypto-core";
 export type CryptoRow = CryptoItem & { component_name: string | null; updated_by_name: string | null; updated_at: string | null };
 
 /** A system's cryptographic uses, retired ones last, with the inventory component each runs on. */
-export const cryptoItems = (systemId: number) => all<CryptoRow>(
-  `SELECT c.*, k.name AS component_name, u.display_name AS updated_by_name FROM crypto_items c LEFT JOIN components k ON k.id = c.component_id AND k.system_id = c.system_id
-   LEFT JOIN users u ON u.id = c.updated_by WHERE c.system_id = ? ORDER BY c.status = 'Retired', c.name`, systemId);
+const cryptoSql = (where: string, by: string) => `SELECT c.*, k.name AS component_name, u.display_name AS updated_by_name FROM crypto_items c LEFT JOIN components k ON k.id = c.component_id AND k.system_id = c.system_id
+   LEFT JOIN users u ON u.id = c.updated_by ${where} ORDER BY ${by}c.status = 'Retired', c.name`;
+export const cryptoItems = (systemId: number) => perSystem("cryptoItems", systemId, () => all<CryptoRow>(cryptoSql("WHERE c.system_id = ?", ""), systemId),
+  () => bySystemId(all<CryptoRow & { system_id: number }>(cryptoSql("", "c.system_id, "))), []);
 
 const FIELDS = ["component_id", "name", "use", "protects_cui", "algorithms", "module", "vendor", "validation", "cmvp_cert", "cert_status", "sunset_date", "quantum", "pq_plan", "pq_target", "status", "notes"] as const;
 

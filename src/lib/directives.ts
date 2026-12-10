@@ -1,5 +1,7 @@
 import "server-only";
+import { isDate } from "./accred-core";
 import { all, get, run, tx } from "./db";
+import { perSystem, bySystemId } from "./org-batch";
 import { getSystem } from "./systems";
 import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { parseControlId } from "./rev";
@@ -51,9 +53,10 @@ export function directiveList(u: User, day = today()) {
 
 /** A system's directives and where its response to each stands (system overview, SI-5, reminders). */
 export function systemDirectives(systemId: number, day = today()) {
-  return all<Directive & DirResponse & { directive_status: string; response_status: string }>(
-    `SELECT d.*, d.status AS directive_status, r.status AS response_status, r.system_id, r.acknowledged_on, r.completed_on, r.extension_to, r.notes, r.artifact_id, r.poam_id
-     FROM directive_systems r JOIN directives d ON d.id = r.directive_id WHERE r.system_id = ? ORDER BY d.status = 'Closed', COALESCE(d.comply_due, '9999')`, systemId)
+  type Row = Directive & DirResponse & { directive_status: string; response_status: string };
+  const sql = (where: string, by: string) => `SELECT d.*, d.status AS directive_status, r.status AS response_status, r.system_id, r.acknowledged_on, r.completed_on, r.extension_to, r.notes, r.artifact_id, r.poam_id
+     FROM directive_systems r JOIN directives d ON d.id = r.directive_id ${where} ORDER BY ${by}d.status = 'Closed', COALESCE(d.comply_due, '9999')`;
+  return perSystem("systemDirectives", systemId, () => all<Row>(sql("WHERE r.system_id = ?", ""), systemId), () => bySystemId(all<Row>(sql("", "r.system_id, "))), [])
     .map((x) => {
       const d = { ...x, status: x.directive_status };
       const r = { ...x, directive_id: x.id, status: x.response_status };
@@ -106,7 +109,7 @@ export function recordDirectiveReport(u: User, id: number, on: string, ref: stri
   if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs record the report to the issuer.");
   const d = getDirective(id);
   if (!d) throw new Error("Directive not found.");
-  if (on && (!/^\d{4}-\d{2}-\d{2}$/.test(on) || on > day)) throw new Error("Give the date the report was sent, not in the future.");
+  if (on && (!isDate(on) || on > day)) throw new Error("Give the date the report was sent, not in the future.");
   run("UPDATE directives SET reported_on = ?, reported_by = ?, report_ref = ?, updated_at = datetime('now') WHERE id = ?", on || null, on ? u.id : null, on ? ref.trim().slice(0, 300) : "", id);
   audit(u, on ? "Recorded directive compliance report" : "Cleared directive compliance report", { entity: "directive", id, details: { number: d.number, on: on || undefined, ref: on ? ref.trim().slice(0, 300) : undefined } });
   return d.number;

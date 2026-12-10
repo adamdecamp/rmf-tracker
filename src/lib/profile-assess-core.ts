@@ -3,6 +3,7 @@
 // Five things stay separate for every requirement: how far it is implemented, where its evidence stands, the
 // assessment result, remediation, and (for the assessment as a whole) any formal assurance. A connected tool or a
 // successful scan never sets a result; missing data is "Not assessed", and that counts against readiness, never for it.
+import { isDate } from "./accred-core.ts";
 
 export const RESULTS = ["Satisfied", "Partially satisfied", "Not satisfied", "Not applicable", "Not assessed"] as const;
 export type PResult = (typeof RESULTS)[number];
@@ -162,7 +163,7 @@ export function assignmentState(x: { result: string; due_date: string | null }, 
 
 export function assignmentProblem(x: { refs: string[]; due: string | null; today: string; periodEnd: string | null }): string | null {
   if (!x.refs.length) return "Choose at least one requirement.";
-  if (x.due && !/^\d{4}-\d{2}-\d{2}$/.test(x.due)) return "Due: enter a date.";
+  if (x.due && !isDate(x.due)) return "Due: enter a date.";
   if (x.due && x.due < x.today) return "The due date is in the past.";
   return null;
 }

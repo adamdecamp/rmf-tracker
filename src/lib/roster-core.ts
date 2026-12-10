@@ -59,7 +59,7 @@ export function parseRoster(all: string[][]): { entries: Entry[]; errors: string
 export type Ctx = {
   users: Map<string, { id: number; name: string; email: string | null; edipi: string | null; upn: string | null; active: boolean }>; // by lower-case username
   edipiOwner: Map<string, string>; upnOwner: Map<string, string>; // identifier → lower-case username
-  systems: Map<string, number>; units: Map<string, number>; // lower-case acronym or name → id
+  systems: Map<string, number | null>; units: Map<string, number | null>; // lower-case acronym or name → id; null when it names more than one
   held: Set<string>; // "user|system|ROLE" and "user|unit:ID|ROLE" for roles already held (lower-case user)
   conflicts: (role: string, heldOnSystem: string[]) => string | null;
   heldOn: (user: string, systemId: number) => string[];
@@ -92,6 +92,7 @@ export function planRoster(entries: Entry[], ctx: Ctx): Plan {
     for (const r of e.roles) {
       const sid = ctx.systems.get(r.target.toLowerCase());
       if (sid === undefined) { p.errors.push(`Row ${e.line}: no system named or abbreviated "${r.target}".`); continue; }
+      if (sid === null) { p.errors.push(`Row ${e.line}: more than one system is named or abbreviated "${r.target}"; rename one, or assign this role on the system's page.`); continue; }
       if (ctx.held.has(`${k}|${sid}|${r.role}`) || p.grants.some((g) => g.username.toLowerCase() === k && g.systemId === sid && g.role === r.role)) continue;
       const already = [...(cur ? ctx.heldOn(k, sid) : []), ...p.grants.filter((g) => g.username.toLowerCase() === k && g.systemId === sid).map((g) => g.role)];
       const c = ctx.conflicts(r.role, already);
@@ -102,6 +103,7 @@ export function planRoster(entries: Entry[], ctx: Ctx): Plan {
     for (const r of e.unitRoles) {
       const uid = ctx.units.get(r.target.toLowerCase());
       if (uid === undefined) { p.errors.push(`Row ${e.line}: no organization unit named "${r.target}".`); continue; }
+      if (uid === null) { p.errors.push(`Row ${e.line}: more than one organization unit is named "${r.target}"; rename one, or grant this role on the unit's page.`); continue; }
       if (ctx.held.has(`${k}|unit:${uid}|${r.role}`)) continue;
       p.unitGrants.push({ username: e.username, unitId: uid, target: r.target, role: r.role });
       added++;
@@ -123,4 +125,11 @@ const unguard = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
 /** The roster as CSV, in the same columns the import reads. */
 export function rosterCsv(rows: { username: string; name: string; email: string | null; edipi: string | null; upn: string | null; roles: string; unitRoles: string }[]) {
   return [HEAD.join(","), ...rows.map((r) => [r.username, r.name, r.email ?? "", r.edipi ?? "", r.upn ?? "", r.roles, r.unitRoles].map((v) => quote(String(v))).join(","))].join("\r\n") + "\r\n";
+}
+
+/** Look-up by lower-case name: a name two records share maps to null, so it is refused rather than resolved to either. */
+export function nameIndex(entries: [string, number][]) {
+  const m = new Map<string, number | null>();
+  for (const [k, id] of entries) { const key = k.toLowerCase(), cur = m.get(key); m.set(key, cur === undefined || cur === id ? id : null); }
+  return m;
 }

@@ -21,6 +21,11 @@ test("responsibility values", () => {
   assert.equal(classify("No"), "customer");
   assert.equal(classify("Customer responsibility"), "customer");
   assert.equal(classify("Not inherited"), "customer");
+  assert.equal(classify("Provider and Customer"), "shared", "both parties named, without the word shared");
+  assert.equal(classify("CSP / Tenant"), "shared");
+  assert.equal(classify("Customer and service provider responsibility"), "shared");
+  assert.equal(classify("CSP Corporate"), "inherited");
+  assert.equal(classify("Not inherited from the provider; customer configures"), "customer", "not inherited still means the customer's");
   assert.equal(classify("N/A"), "na");
   assert.equal(classify("maybe"), null);
   assert.equal(combine("inherited", "customer"), "shared");
