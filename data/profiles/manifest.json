@@ -163,6 +163,21 @@
       "source": "NIST SP 800-161r1-upd1 (May 2022, Update 1 Nov 2024), PDF from nvlpubs.nist.gov downloaded 2026-12-10, SHA-256 d2bacbf4053adbbe11628f74f071077d8fd59ba99754a3aab34d7813c1cb3d40; converted by scripts/convert-nist-sp800-161r1.mjs. Appendix A.2 controls with Table 6's baseline and flow-down marks.",
       "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "NIST's C-SCRM supplemental guidance; the SP 800-53 control text itself is not repeated."
+    },
+    {
+      "file": "dod-cmmc-l2-assessment-guide.csv",
+      "sha256": "15bdbb407e33cbd240e4cee54805e78f5f59c87cd68e811b7ad930115207e7de",
+      "family": "dod-cmmc-l2-guide",
+      "title": "DoD CMMC Assessment Guide: Level 2",
+      "publisher": "DoD CIO",
+      "edition": "2.13",
+      "kind": "Guidance",
+      "content": "Openly licensed",
+      "effective_from": "2024-12-16",
+      "requirements": 110,
+      "source": "DoD CMMC Assessment Guide – Level 2, Version 2.13 (September 2024, DoD-CIO-00003), from a plain-text extract of DoD's PDF uploaded to the project 2026-12-10, SHA-256 4a116d2af876165adac5406aaeea99a3b223f3265330c5af8f09cf7ce3db28a0; converted by scripts/convert-cmmc-assessment-guide.mjs. Each requirement's Further Discussion, examples, Potential Assessment Considerations and Key References; statements checked against the bundled CMMC catalog.",
+      "license_note": "U.S. Government work (DoD), DISTRIBUTION STATEMENT A: approved for public release, distribution unlimited. Converted to RAMP's import format (layout only; footnotes and running headers removed; text unchanged).",
+      "caveat": "DoD's guidance for assessors; it does not have the force of law. The assessment objectives and NIST discussion are on the CMMC pages from the bundled catalog and are not repeated."
     }
   ],
   "references": [

@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 11);
+  assert.equal(manifest.profiles.length, 12);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -210,4 +210,23 @@ test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS
   const asvs = parseProfileRows(parseCsv(fs.readFileSync(new URL("owasp-asvs-5.0.0.csv", dir), "utf8"))).reqs;
   assert.equal(asvs.filter((r) => !r.parent_ref).length, 17);
   assert.ok(asvs.filter((r) => r.kind === "Requirement").every((r) => /^Level [123]$/.test(r.title)));
+});
+
+test("DoD CMMC Level 2 Assessment Guide: the 110 requirements under their 14 domains and CMMC IDs, with the guide's sections", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dod-cmmc-l2-assessment-guide.csv", dir), "utf8"))).reqs;
+  const doms = r.filter((x) => x.kind === "Domain"), reqs = r.filter((x) => x.kind === "Requirement");
+  assert.deepEqual(doms.map((x) => x.ref), ["AC", "AT", "AU", "CM", "IA", "IR", "MA", "MP", "PS", "PE", "RA", "CA", "SC", "SI"]);
+  assert.equal(reqs.length, 110);
+  assert.ok(reqs.every((x) => x.parent_ref === x.ref.slice(0, 2) && /^[A-Z]{2}\.L2-3\.\d+\.\d+$/.test(x.ref) && x.title));
+  assert.ok(reqs.every((x) => /\n\nFurther discussion:\n/.test(x.text) && /\n\nExample( \d)?:\n/.test(x.text) && /\n\nPotential assessment considerations:\n• /.test(x.text) && /\n\nKey references:\n• NIST SP 800-171 Rev\.? 2 3\./.test(x.text)), "PE.L2-3.10.2 reads \"Rev 2\" in the guide");
+  const by = new Map(reqs.map((x) => [x.ref, x]));
+  const ac1 = by.get("AC.L2-3.1.1")!;
+  assert.equal(ac1.title, "Authorized Access Control [CUI Data]");
+  assert.match(ac1.text, /^Limit system access to authorized users, processes acting on behalf of authorized users, and devices \(including other systems\)\.\n\nFurther discussion:\nIdentify users, processes, and devices/);
+  assert.match(ac1.text, /\n\nExample 1:\nYour company maintains a list[^\n]+\[a,d\]\.\n\nExample 2:\n/);
+  assert.match(ac1.text, /\n\nKey references:\n• NIST SP 800-171 Rev\. 2 3\.1\.1\n• FAR Clause 52\.204-21 b\.1\.i$/);
+  assert.match(by.get("AC.L2-3.1.19")!.text, /\n\nKey references:\n• NIST SP 800-171 Rev\. 2 3\.1\.19$/, "the guide's singular KEY REFERENCE heading");
+  assert.match(by.get("AC.L2-3.1.19")!.text, /e-readers\.\nBecause the use of cryptography/, "a paragraph across a page break, without the running header");
+  assert.ok(!reqs.some((x) => /CMMC Assessment Guide – Level 2 \||800-171A, p\. \d|ASSESSMENT OBJECTIVES|DISCUSSION \[NIST/.test(x.text)), "no running headers, footnotes or the sections the CMMC pages already show");
+  assert.ok(!/one hour\d/.test(r.map((x) => x.text).join("\n")), "footnote marks are removed");
 });
