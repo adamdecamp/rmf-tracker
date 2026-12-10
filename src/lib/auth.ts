@@ -159,10 +159,15 @@ export async function requireAdminPage(): Promise<User> {
   return u;
 }
 
+// An unknown username still costs one scrypt, as a wrong password does. Hashing a fresh dummy each time cost two (hash,
+// then verify), so an unknown name took twice as long to refuse, which told the timing apart.
+let dummy: string | null = null;
+const dummyHash = () => (dummy ??= hashPassword("timing-equalizer"));
+
 export function login(username: string, password: string): { user?: User; error?: string } {
   const u = get<User & { password_hash: string; failed_logins: number; locked_until: string | null }>("SELECT * FROM users WHERE username = ?", username);
   const generic = "Invalid username or password.";
-  if (!u) { verifyPassword(password, hashPassword("timing-equalizer")); return { error: generic }; }
+  if (!u) { verifyPassword(password, dummyHash()); return { error: generic }; }
   // Failed attempts are counted for the next sign-in's notice (AC-9), including attempts while locked.
   const failed = () => run("UPDATE users SET failed_since_success = failed_since_success + 1, last_failed_at = ? WHERE id = ?", new Date().toISOString(), u.id);
   if (u.locked_until && u.locked_until > new Date().toISOString()) { failed(); return { error: `Account locked after ${LOCK_AFTER} failed attempts. Try again later or ask an administrator.` }; }

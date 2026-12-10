@@ -146,3 +146,13 @@ test("modules: turning one off removes its program, sign-off and reminders, keep
   assert.equal(programStatus(sid, "txramp")!.stages.flatMap((s) => s.items).find((i) => i.item.id === "prov")!.state.values.granted, "2025-01-15", "data kept");
   assert.doesNotThrow(() => requireModule("txramp"));
 });
+
+test("program role checks count only active accounts: a disabled AO, SCA or SO is not a holder", async () => {
+  const { facts } = await import("../../src/lib/accred.ts");
+  const sid = system("TEST disabled holders"), ao = user(), sca = user(), so = user();
+  role(ao, sid, "AO"); role(sca, sid, "SCA"); role(so, sid, "SO");
+  const counts = () => { const f = facts(sid); return [f.aoUsers, f.scaUsers, f.soUsers, f.aoIds, f.scaIds].map((x) => (x as unknown[]).length); };
+  assert.deepEqual(counts(), [1, 1, 1, 1, 1]);
+  run("UPDATE users SET active = 0 WHERE id IN (?, ?, ?)", ao.id, sca.id, so.id);
+  assert.deepEqual(counts(), [0, 0, 0, 0, 0]);
+});
