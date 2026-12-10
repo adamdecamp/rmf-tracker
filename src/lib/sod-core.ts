@@ -24,6 +24,20 @@ export function editClosureNeedsValidation(o: { beforeStatus: string | null | un
   return closureNeedsValidation(o.severity, scope) || closureNeedsValidation(o.beforeSeverity, scope);
 }
 
+/** Who may lower the severity of an item in scope: the ISSM at the minimum, or the AO above them. */
+export const DOWNGRADE_ROLES = ["ISSM", "AO"] as const;
+const RANK = ["very low", "low", "moderate", "high", "very high"];
+const rank = (v: string | null | undefined) => RANK.indexOf((v ?? "").trim().toLowerCase());
+
+/**
+ * Whether an edit lowers the severity of an item whose current severity is in the closure scope. Lowering it in one
+ * save and closing it in the next would skip validation, so the ISSM (or AO) makes that call, not any editor (AC-5).
+ */
+export function downgradeNeedsIssm(beforeSeverity: string | null | undefined, severity: string, scope: ClosureScope) {
+  const was = rank(beforeSeverity), now = rank(severity);
+  return was >= 0 && now >= 0 && now < was && closureNeedsValidation(beforeSeverity, scope);
+}
+
 /** Normalize a stored scope; validation of High and Very High closures is the default. */
 export const closureScope = (v: string | undefined): ClosureScope => ((CLOSURE_SCOPES as readonly string[]).includes(v ?? "") ? (v as ClosureScope) : "high");
 

@@ -105,7 +105,7 @@ import { recordExercise as recordIrExerciseLib, EXERCISE_KINDS as IR_EXERCISE_KI
 import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, saveIec, markIecSent, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
 import { listOf, type IecReport } from "@/lib/fedramp-iec-core";
 import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
-import { assertReviewSeparation, needsValidation, editNeedsValidation, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
+import { assertReviewSeparation, needsValidation, editNeedsValidation, downgradeNeedsApproval, DOWNGRADE_ROLES, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
 import { BANNER_MODES as LOGIN_BANNER_MODES, BANNER_MAX as LOGIN_BANNER_MAX } from "@/lib/login-notice-core";
 import { IDLE_MIN as SESSION_IDLE_MIN, IDLE_MAX as SESSION_IDLE_MAX, MAX_HOURS_MIN as SESSION_HOURS_MIN, MAX_HOURS_MAX as SESSION_HOURS_MAX } from "@/lib/session-core";
 import { runInactivity, submitReview, INACTIVE_MIN_DAYS, INACTIVE_MAX_DAYS, REVIEW_MONTHS } from "@/lib/account-review";
@@ -1059,6 +1059,7 @@ export async function savePoam(fd: FormData) {
     const renewAcceptance = status === "Risk Accepted" && (before?.status !== "Risk Accepted" || (acceptExpires ?? null) !== (before?.acceptance_expires ?? null));
     if (status === "Risk Accepted" && (renewAcceptance || !acceptExpires)) { const pr = acceptanceExpiryProblem(acceptExpires, today); if (pr) throw new Error(pr); }
     const severity = pickOne(fd, "severity", SEVERITIES, "Severity", "Moderate") as string;
+    if (before && downgradeNeedsApproval(before.severity, severity)) assertRole(u, id, [...DOWNGRADE_ROLES], `lower the severity of a ${before.severity} item`);
     let closureRequested = false;
     if (editNeedsValidation({ beforeStatus: before?.status, beforeSeverity: before?.severity, status, severity })) {
       const was = before?.severity && before.severity !== severity && needsValidation(before.severity) && !needsValidation(severity) ? before.severity : severity;

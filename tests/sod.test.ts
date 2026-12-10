@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { closureNeedsValidation, editClosureNeedsValidation, closureScope, reviewActionProblem, closureDecisionProblem, isClosed } from "../src/lib/sod-core.ts";
+import { closureNeedsValidation, editClosureNeedsValidation, downgradeNeedsIssm, DOWNGRADE_ROLES, closureScope, reviewActionProblem, closureDecisionProblem, isClosed } from "../src/lib/sod-core.ts";
 
 test("which closures need a second person", () => {
   assert.equal(closureNeedsValidation("High", "high"), true);
@@ -38,4 +38,16 @@ test("closing an item while lowering its severity still needs validation", () =>
   assert.equal(edit("High", "High", "Completed", "Completed"), false, "already closed");
   assert.equal(editClosureNeedsValidation({ beforeStatus: null, beforeSeverity: null, status: "Completed", severity: "High" }, "high"), true, "a new item created closed");
   assert.equal(editClosureNeedsValidation({ beforeStatus: "Open", beforeSeverity: "High", status: "Completed", severity: "Low" }, "off"), false);
+});
+
+test("lowering the severity of an item in scope needs the ISSM or AO", () => {
+  assert.deepEqual([...DOWNGRADE_ROLES], ["ISSM", "AO"]);
+  assert.equal(downgradeNeedsIssm("High", "Low", "high"), true, "High lowered out of scope");
+  assert.equal(downgradeNeedsIssm("Very High", "High", "high"), true, "lowered but still in scope");
+  assert.equal(downgradeNeedsIssm("High", "High", "high"), false, "unchanged");
+  assert.equal(downgradeNeedsIssm("High", "Very High", "high"), false, "raised");
+  assert.equal(downgradeNeedsIssm("Moderate", "Low", "high"), false, "Moderate is not in the default scope");
+  assert.equal(downgradeNeedsIssm("Moderate", "Low", "all"), true, "every item is in scope");
+  assert.equal(downgradeNeedsIssm("High", "Low", "off"), false, "validation off");
+  assert.equal(downgradeNeedsIssm(null, "Low", "high"), false, "a new item");
 });
