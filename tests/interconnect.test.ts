@@ -72,6 +72,8 @@ test("ports named on an interconnection, read from free text", () => {
   assert.deepEqual(txt("HTTPS (443) over TLS 1.2, SNMPv3 traps, X.509 certificates"), ["443"], "versions and names are not ports");
   assert.deepEqual(txt("Port 70000 and 1521-1525"), ["1521-1525"], "numbers above 65535 are skipped");
   assert.deepEqual(txt(""), []);
+  assert.deepEqual(txt("Cutover 2025-01-01 at 10:30, then 1/15/2026"), [], "dates and times are not ports");
+  assert.deepEqual(txt("10.0.0.1:22 and 10.0.0.2:443, port 0"), ["22", "443"], "a port after an address is kept; port 0 is not a port");
 });
 
 test("ports crossing a connection must be in the PPSM registry (DoDI 8551.01)", () => {
