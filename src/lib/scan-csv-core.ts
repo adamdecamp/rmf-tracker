@@ -30,12 +30,13 @@ export function parseScanCsv(rows: string[][], reportName: string): Scan & { war
   const g = (r: string[], k: string) => (c[k] != null ? (r[c[k]] ?? "").trim() : "");
   const hosts = new Map<string, ScanHost & { checks: Set<string>; hasInfo19506: boolean }>();
   const seen = new Map<string, Set<string>>();
+  const seenFinding = new Map<string, Set<string>>();
   for (const r of rows.slice(hi + 1)) {
     const ip = g(r, "ip"), dns = g(r, "dns"), nb = g(r, "netbios");
     if (!ip && !dns && !nb) continue;
     const key = `${ip}|${dns.toLowerCase()}|${nb.toLowerCase()}`;
     let h = hosts.get(key);
-    if (!h) { h = { name: dns || ip || nb, ip, fqdn: dns, netbios: nb, os: g(r, "os"), mac: g(r, "mac"), credentialed: false, start: null, end: null, vulns: [], compliance: 0, info: 0, ports: [], checks: new Set(), hasInfo19506: false }; hosts.set(key, h); seen.set(key, new Set()); }
+    if (!h) { h = { name: dns || ip || nb, ip, fqdn: dns, netbios: nb, os: g(r, "os"), mac: g(r, "mac"), credentialed: false, start: null, end: null, vulns: [], compliance: 0, info: 0, ports: [], checks: new Set(), hasInfo19506: false }; hosts.set(key, h); seen.set(key, new Set()); seenFinding.set(key, new Set()); }
     const pid = Number(g(r, "plugin")) || 0;
     const sevText = g(r, "severity").toLowerCase();
     const sev = /^\d$/.test(sevText) ? Number(sevText) : SEV[sevText] ?? 0;
@@ -47,15 +48,22 @@ export function parseScanCsv(rows: string[][], reportName: string): Scan & { war
     const check = g(r, "check").toLowerCase();
     if (check) h.checks.add(check);
     if (pid === 19506) { h.hasInfo19506 = true; h.credentialed = /Credentialed checks\s*:\s*yes/i.test(g(r, "output")); }
-    if (/compliance/i.test(g(r, "family"))) { h.compliance++; continue; }
-    if (!(sev >= 1 && sev <= 4)) { h.info++; continue; }
-    const xref = g(r, "xref");
+    // Nessus writes one row per CVE: the same plugin on the same port is one finding, its CVEs merged.
+    const cves = [...new Set(g(r, "cve").split(/[\s,;]+/).filter((x) => /^CVE-\d{4}-\d+$/i.test(x)).map((x) => x.toUpperCase()))];
+    const xref = g(r, "xref"), iavm = [...new Set([...xref.matchAll(/IAV[ABT]\s*#?\s*:?\s*(\d{4}-[ABT]-\d{4})/gi)].map((m) => m[1].toUpperCase()))];
+    const fk = `${pid}|${proto}|${port}`, again = pid > 0 && seenFinding.get(key)!.has(fk);
+    if (pid > 0) seenFinding.get(key)!.add(fk);
+    if (/compliance/i.test(g(r, "family"))) { if (!again) h.compliance++; continue; }
+    if (!(sev >= 1 && sev <= 4)) { if (!again) h.info++; continue; }
+    if (again) {
+      const v = h.vulns.find((x) => x.pluginId === pid && x.port === port && x.protocol === proto.toLowerCase());
+      if (v) { v.cves = [...new Set([...v.cves, ...cves])]; v.iavm = [...new Set([...v.iavm, ...iavm])]; continue; }
+    }
     const num = (k: string) => { const v = parseFloat(g(r, k)); return Number.isFinite(v) ? v : null; };
     h.vulns.push({
       pluginId: pid, pluginName: g(r, "name"), family: g(r, "family"), severity: sev as Vuln["severity"], cat: catFor(sev, g(r, "stig")),
       port, protocol: proto.toLowerCase(), service: "",
-      cves: [...new Set(g(r, "cve").split(/[\s,;]+/).filter((x) => /^CVE-\d{4}-\d+$/i.test(x)).map((x) => x.toUpperCase()))],
-      iavm: [...new Set([...xref.matchAll(/IAV[ABT]\s*#?\s*:?\s*(\d{4}-[ABT]-\d{4})/gi)].map((m) => m[1].toUpperCase()))],
+      cves, iavm,
       cvss3: num("cvss3"), vpr: num("vpr"), exploit: /^(yes|true)$/i.test(g(r, "exploit")),
       synopsis: g(r, "synopsis"), solution: g(r, "solution"), output: g(r, "output").slice(0, 4000), patchPublished: g(r, "patch"),
     });

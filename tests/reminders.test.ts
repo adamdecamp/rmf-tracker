@@ -65,7 +65,12 @@ test("schedule", () => {
   assert.equal(runDue("Daily", 7, mon9, "2026-11-30"), false, "already ran today");
   assert.equal(runDue("Daily", 7, mon6, null), false, "before the hour");
   assert.equal(runDue("Weekly", 7, mon9, "2026-11-23"), true);
-  assert.equal(runDue("Weekly", 7, tue9, "2026-11-23"), false, "weekly runs Mondays");
+  assert.equal(runDue("Weekly", 7, tue9, "2026-11-30"), false, "weekly: already ran this Monday");
+  assert.equal(runDue("Weekly", 7, tue9, "2026-11-23"), true, "weekly: Monday's run was missed, so it runs Tuesday");
+  const sun23 = new Date(2026, 11, 6, 23, 0), nextMon6 = new Date(2026, 11, 7, 6, 0);
+  assert.equal(runDue("Weekly", 7, sun23, "2026-12-01"), false, "a catch-up run counts for its week (Sunday ends the week)");
+  assert.equal(runDue("Weekly", 7, nextMon6, "2026-12-01"), false, "next Monday waits for the hour");
+  assert.equal(runDue("Weekly", 7, new Date(2026, 11, 7, 7, 0), "2026-12-01"), true);
   assert.equal(runDue("Off", 7, mon9, null), false);
 });
 

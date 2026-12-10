@@ -1,4 +1,5 @@
 import "server-only";
+import { isDate } from "./accred-core";
 import { parseCsv } from "./table-core";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -50,7 +51,7 @@ export function readProfileFile(name: string, data: Buffer): { reqs: ParsedReq[]
 }
 
 const pick = <T extends readonly string[]>(list: T, v: string, label: string): T[number] => { const x = list.find((k) => k === v); if (!x) throw new Error(`${label}: choose one of the listed values.`); return x; };
-const date = (v: string, label: string) => { if (!v) return null; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error(`${label}: enter a date.`); return v; };
+const date = (v: string, label: string) => { if (!v) return null; if (!isDate(v)) throw new Error(`${label}: enter a date.`); return v; };
 
 /**
  * Import one edition of a profile. A new edition is a new profile, so earlier editions and every mapping and

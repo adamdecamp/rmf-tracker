@@ -289,12 +289,21 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
   return { subject, text: lines.join("\n") };
 }
 
-/** Whether a scheduled run is due now: at or after the send hour, not yet run today, and on Monday for weekly. */
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * Whether a scheduled run is due now: at or after the send hour, and not yet run today (daily) or since this week's Monday
+ * (weekly). A weekly run missed on Monday, because the server was down or restarted then, runs later that week instead of
+ * waiting a whole week more.
+ */
 export function runDue(freq: Frequency, hour: number, now: Date, lastRun: string | null) {
   if (freq === "Off") return false;
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const today = ymd(now);
   if (lastRun === today || now.getHours() < hour) return false;
-  if (freq === "Weekly" && now.getDay() !== 1) return false;
+  if (freq === "Weekly") {
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    if (lastRun && lastRun >= ymd(monday)) return false;
+  }
   return true;
 }
 

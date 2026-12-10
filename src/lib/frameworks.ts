@@ -1,7 +1,9 @@
 import "server-only";
+import { isDate as realDay } from "./accred-core";
 import fs from "node:fs";
 import path from "node:path";
 import { APP_ROOT, all, get, run, tx, getSetting, setSetting } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, type User } from "./auth";
 import { getSystem } from "./systems";
 import { withRev } from "./rev";
@@ -94,8 +96,7 @@ export function fwView(a: FwAssessment, today = new Date().toISOString().slice(0
 /* ---------------- changes ---------------- */
 
 const clip = (s: string | null | undefined, n: number) => (s ?? "").trim().slice(0, n);
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const isDate = (d: string | null | undefined): d is string => !!d && DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+const isDate = (d: string | null | undefined): d is string => !!d && realDay(d);
 const today = () => new Date().toISOString().slice(0, 10);
 
 export type FwMeta = { name: string; scope: string; cage_codes: string; assessor: string; assessment_uid: string; ssp_ref: string };
@@ -491,7 +492,8 @@ export function fwCsvRows(a: FwAssessment, file: (typeof FW_FILES)[number], sysN
 
 export type Required = { target: string; basis: string; added_at: string; added_by: string | null };
 export const requiredFrameworks = (systemId: number) =>
-  all<Required>("SELECT f.target, f.basis, f.added_at, u.display_name AS added_by FROM system_frameworks f LEFT JOIN users u ON u.id = f.added_by WHERE f.system_id = ?", systemId)
+  systemRows<Required>("requiredFrameworks", systemId, "f.system_id", (where, by) =>
+    `SELECT f.target, f.basis, f.added_at, u.display_name AS added_by${by ? ", f.system_id" : ""} FROM system_frameworks f LEFT JOIN users u ON u.id = f.added_by WHERE ${where}${by ? ` ORDER BY ${by}f.rowid` : ""}`, true)
     .filter((r) => target(r.target))
     .sort((a, b) => TARGETS.findIndex((t) => t.id === a.target) - TARGETS.findIndex((t) => t.id === b.target));
 
@@ -598,7 +600,7 @@ export function completeFwPoams(u: User, a: FwAssessment) {
 
 /** The latest completed CMMC assessment of each kind on a system, and its required frameworks, for the digests. */
 export function fwReminderInput(systemId: number, system: string): FwReminderInput | null {
-  const rows = all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND status = 'Completed' ORDER BY COALESCE(status_date, assessed_on) DESC, id DESC", systemId);
+  const rows = systemRows<FwAssessment>("fwCompleted", systemId, "system_id", (where, by) => `SELECT * FROM fw_assessments WHERE ${where} AND status = 'Completed' ORDER BY ${by}COALESCE(status_date, assessed_on) DESC, id DESC`);
   const latest = new Map<string, FwAssessment>();
   for (const r of rows) if (target(r.target)?.level && !latest.has(r.target)) latest.set(r.target, r);
   const required = systemStandings(systemId).map((r) => ({ target: r.target, basis: r.basis, standing: r.standing }));

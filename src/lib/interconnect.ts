@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get } from "./db";
+import { perSystem, bySystemId } from "./org-batch";
 import { getSystem, overallImpact } from "./systems";
 import { checkInterconnection, partnerRecordDiffers, interconnectControlResult, needsAction, type Interconnection, type IcCheck } from "./interconnect-core";
 import { ppsEntries } from "./ppsm";
@@ -14,8 +15,9 @@ export function atoTerm(status: string) {
 
 /** Interconnections of a system. When the partner is another system in RAMP, its name, authorization and impact come from that system's record. */
 export function interconnections(systemId: number): (Interconnection & { linked: boolean; artifact_title: string | null })[] {
-  const rows = all<Interconnection & { artifact_title: string | null }>(
-    "SELECT i.*, a.title AS artifact_title FROM interconnections i LEFT JOIN artifacts a ON a.id = i.artifact_id AND a.system_id = i.system_id WHERE i.system_id = ? ORDER BY i.status = 'Disconnected', i.name", systemId);
+  type Row = Interconnection & { artifact_title: string | null };
+  const sql = (where: string, by: string) => `SELECT i.*, a.title AS artifact_title FROM interconnections i LEFT JOIN artifacts a ON a.id = i.artifact_id AND a.system_id = i.system_id ${where} ORDER BY ${by}i.status = 'Disconnected', i.name`;
+  const rows = perSystem("interconnections", systemId, () => all<Row>(sql("WHERE i.system_id = ?", ""), systemId), () => bySystemId(all<Row & { system_id: number }>(sql("", "i.system_id, "))), []);
   return rows.map((r) => {
     const p = r.partner_system_id ? getSystem(r.partner_system_id) : undefined;
     if (!p) return { ...r, linked: false };

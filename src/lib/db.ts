@@ -2136,6 +2136,9 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("132", 132);
   // v133: incident response tests and exercises (IR-3) (table and index are created by SCHEMA)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("133", 133);
+  // v134: a web or database STIG checklist's site and instance, so each instance on a host keeps its own current checklist
+  add("stig_checklists", { target: "TEXT NOT NULL DEFAULT ''" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("134", 134);
   // v135: a completed CMMC assessment records how long its record and cited evidence are kept, and which artifacts, so
   // reopening it can't release them. Existing completed CMMC assessments get theirs from what they cite now.
   if (!cols("fw_assessments").has("retain_until")) {

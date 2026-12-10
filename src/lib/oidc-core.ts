@@ -5,6 +5,17 @@ import crypto from "node:crypto";
 export const b64url = (b: Buffer) => b.toString("base64url");
 export const randomToken = (bytes = 32) => b64url(crypto.randomBytes(bytes));
 
+/**
+ * Whether the state the IdP sent back is the one this browser was given when it started signing in. Without this
+ * check, someone could start a sign-in with their own IdP account and send the callback link to another person, who
+ * would then be signed in to RAMP as them (login CSRF).
+ */
+export function stateMatches(fromBrowser: string | undefined, fromIdp: string) {
+  if (!fromBrowser || !fromIdp) return false;
+  const a = Buffer.from(fromBrowser), b = Buffer.from(fromIdp);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 export function pkcePair() {
   const verifier = randomToken(48);
   return { verifier, challenge: b64url(crypto.createHash("sha256").update(verifier).digest()) };
@@ -95,6 +106,9 @@ export function verifyIdToken(token: string, keys: Jwk[], o: { issuer: string; c
 export const MATCH_FIELDS = ["username", "email", "cert_edipi", "cert_upn"] as const;
 export type MatchField = (typeof MATCH_FIELDS)[number];
 export const MATCH_LABEL: Record<MatchField, string> = { username: "Username", email: "Email address", cert_edipi: "DoD ID (EDIPI)", cert_upn: "UPN" };
+
+/** Whether the IdP says the email claim is not verified (some send the flag as a string). A missing flag isn't a "no". */
+export const emailUnverified = (c: Record<string, unknown>) => c.email_verified === false || c.email_verified === "false";
 
 /** A claim as a trimmed string, or "" when missing or not a scalar. */
 export function claimText(c: Record<string, unknown>, name: string) {

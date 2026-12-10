@@ -2,6 +2,7 @@ import "server-only";
 import { remediationTimelines } from "./remediation";
 import crypto from "node:crypto";
 import { all, get, run, tx, getSetting } from "./db";
+import { likePattern } from "./search-core";
 import { audit, assertRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { assertMarking } from "./handling";
@@ -338,7 +339,7 @@ export function findings(u: User, f: FindingFilter) {
   if (f.profile) { where.push("EXISTS (SELECT 1 FROM lib_finding_links l JOIN lib_mappings m ON m.control_id = l.control_id AND m.review = 'Accepted' WHERE l.finding_id = f.id AND m.profile_id = ?)"); args.push(f.profile); }
   if (f.identity) { where.push("f.identity_id = ?"); args.push(f.identity); }
   if (f.control) { where.push("EXISTS (SELECT 1 FROM lib_finding_links l WHERE l.finding_id = f.id AND l.control_id = ?)"); args.push(f.control); }
-  if (f.q) { where.push("(f.title LIKE ? ESCAPE '\\' OR f.cves LIKE ? ESCAPE '\\' OR f.stig_rule LIKE ? ESCAPE '\\')"); const p = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; args.push(p, p, p); }
+  if (f.q) { where.push("(f.title LIKE ? ESCAPE '\\' OR f.cves LIKE ? ESCAPE '\\' OR f.stig_rule LIKE ? ESCAPE '\\')"); const p = likePattern(f.q); args.push(p, p, p); }
   return all<FindingRow>(`SELECT f.*, a.name AS asset, s.name AS system, u.display_name AS owner, (SELECT status FROM poam_items p WHERE p.id = f.poam_id) AS poam_status,
       (SELECT group_concat(DISTINCT o.product) FROM integ_obs o WHERE o.finding_id = f.id) AS sources, (SELECT COUNT(*) FROM integ_obs o WHERE o.finding_id = f.id) AS obs
     FROM integ_findings f LEFT JOIN integ_assets a ON a.id = f.asset_id LEFT JOIN systems s ON s.id = f.system_id LEFT JOIN users u ON u.id = f.owner_id
@@ -362,7 +363,7 @@ export type IdentityRow = { id: number; account: string; domain: string; upn: st
 export function identities(u: User, f: { q?: string; env?: string }) {
   const v = visibleSql(u, "f.system_id"), v2 = visibleSql(u, "f2.system_id");
   const where: string[] = [], args: (string | number)[] = [];
-  if (f.q) { const p = `%${f.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`; where.push("(i.account LIKE ? ESCAPE '\\' OR i.domain LIKE ? ESCAPE '\\' OR i.upn LIKE ? ESCAPE '\\')"); args.push(p, p, p); }
+  if (f.q) { const p = likePattern(f.q); where.push("(i.account LIKE ? ESCAPE '\\' OR i.domain LIKE ? ESCAPE '\\' OR i.upn LIKE ? ESCAPE '\\')"); args.push(p, p, p); }
   if (f.env) { where.push("i.environment = ?"); args.push(f.env); }
   const rows = all<IdentityRow>(`SELECT i.*, COUNT(f.id) findings, SUM(CASE WHEN f.status IN ('Open','Fixed - pending verification') THEN 1 ELSE 0 END) open,
       group_concat(DISTINCT s.name) systems, (SELECT group_concat(DISTINCT o.product) FROM integ_obs o JOIN integ_findings f2 ON f2.id = o.finding_id WHERE f2.identity_id = i.id AND (${v2.sql})) sources
@@ -380,7 +381,7 @@ export function assets(u: User, f: { system?: number; q?: string; review?: boole
   if (f.system) { where.push("a.system_id = ?"); args.push(f.system); }
   if (f.review) where.push("a.review = 1");
   if (f.source) { where.push("EXISTS (SELECT 1 FROM integ_obs o WHERE o.asset_id = a.id AND o.sources LIKE ?)"); args.push(`%"${f.source}"%`); }
-  if (f.q) { where.push("(a.name LIKE ? OR a.ip LIKE ? OR a.hostname LIKE ? OR a.os LIKE ?)"); const p = `%${f.q}%`; args.push(p, p, p, p); }
+  if (f.q) { where.push("(a.name LIKE ? ESCAPE '\\' OR a.ip LIKE ? ESCAPE '\\' OR a.hostname LIKE ? ESCAPE '\\' OR a.os LIKE ? ESCAPE '\\')"); const p = likePattern(f.q); args.push(p, p, p, p); }
   return all<AssetRow>(`SELECT a.*, s.name AS system, (SELECT COUNT(*) FROM integ_findings x WHERE x.asset_id = a.id AND x.status IN ('Open','Fixed - pending verification')) AS open,
       (SELECT group_concat(DISTINCT o.product) FROM integ_obs o WHERE o.asset_id = a.id) AS sources FROM integ_assets a LEFT JOIN systems s ON s.id = a.system_id WHERE ${where.join(" AND ")} ORDER BY a.review DESC, a.name LIMIT 1000`, ...args);
 }

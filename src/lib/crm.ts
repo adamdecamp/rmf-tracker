@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { all, get, run, tx } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, hasRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { getSystem } from "./systems";
@@ -87,8 +88,8 @@ export const providerOptionsFor = (systemId: number) => providersFor(systemId).m
 export const TABLE_EXT_CRM = /\.(csv|tsv|txt|xlsx)$/i;
 
 /** The internal common control providers this system inherits from, with their authorization and how many controls come from each. */
-export const inheritedProviders = (systemId: number) => all<InheritedProvider>(
-  `SELECT p.id, p.name, p.ato_status, p.ato_expiration, p.disposed_at, COUNT(*) AS controls FROM system_controls sc JOIN systems p ON p.id = sc.inherited_from
-   WHERE sc.system_id = ? AND sc.included = 1 GROUP BY p.id ORDER BY p.name`, systemId);
+export const inheritedProviders = (systemId: number) => systemRows<InheritedProvider>("inheritedProviders", systemId, "sc.system_id", (where, by) =>
+  `SELECT ${by ? "sc.system_id, " : ""}p.id, p.name, p.ato_status, p.ato_expiration, p.disposed_at, COUNT(*) AS controls FROM system_controls sc JOIN systems p ON p.id = sc.inherited_from
+   WHERE ${where} AND sc.included = 1 GROUP BY ${by}p.id ORDER BY ${by}p.name`, true);
 
 export const inheritanceProblems = (systemId: number) => providerProblems(inheritedProviders(systemId), new Date().toISOString().slice(0, 10));

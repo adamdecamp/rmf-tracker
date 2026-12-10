@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, run, tx, getSetting, setSetting } from "./db";
+import { systemRows } from "./org-batch";
 import { MKT_URL, parseMarketplace, mktCheck, type MktData, type MktProduct } from "./fedramp-mkt-core";
 import { kevRefreshDue } from "./kev-core";
 import { networkMode, outboundFetch } from "./network";
@@ -45,7 +46,7 @@ export async function downloadMarketplace(source: string) {
 /** Each cloud provider of a system, with its check against the loaded data. */
 export function providerMarketplace(systemId: number, systemImpact: string | null) {
   const st = mktStatus();
-  return all<{ id: number; name: string; fedramp_id: string }>("SELECT id, name, fedramp_id FROM external_providers WHERE system_id = ? ORDER BY name", systemId)
+  return systemRows<{ id: number; name: string; fedramp_id: string }>("mktProviders", systemId, "system_id", (where, by) => `SELECT id, name, fedramp_id${by ? ", system_id" : ""} FROM external_providers WHERE ${where} ORDER BY ${by}name`, true)
     .map((p) => ({ ...p, product: p.fedramp_id ? mktProduct(p.fedramp_id) : undefined, check: mktCheck(p.fedramp_id, p.fedramp_id ? mktProduct(p.fedramp_id) : undefined, st.n > 0, systemImpact, st.lastChange) }));
 }
 
