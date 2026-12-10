@@ -194,8 +194,11 @@ export async function pushPoams(systemId: number, u: User) {
         run("UPDATE poam_items SET emass_display_id = ? WHERE id = ?", r.displayPoamId ?? null, a.item.id);
         const mr = await call("GET", `/api/systems/${eid}/poams/${r.poamId}/milestones`);
         const got = responseItems(mr.status, mr.body) as unknown as { milestoneId: number; description: string; scheduledCompletionDate: number }[];
+        // Two milestones with the same text and date are two eMASS milestones: each remote one is claimed once.
+        const claimed = new Set<number>();
         for (const m of a.item.milestones.filter((x) => x.due_date)) {
-          const b = milestoneBody(m), hit = got.find((g) => g.description === b.description && g.scheduledCompletionDate === b.scheduledCompletionDate);
+          const b = milestoneBody(m), hit = got.find((g) => !claimed.has(g.milestoneId) && g.description === b.description && g.scheduledCompletionDate === b.scheduledCompletionDate);
+          if (hit) claimed.add(hit.milestoneId);
           if (hit) run("UPDATE poam_milestones SET emass_milestone_id = ?, emass_hash = ? WHERE id = ?", hit.milestoneId, hash(b), m.id);
         }
       }
