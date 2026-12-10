@@ -59,6 +59,12 @@ protection in the United States (17 U.S.C. 105).
     profile import format (text unchanged). The referenced documents belong
     to their publishers; only their identifiers appear.
 
+  data/profiles/nist-sp800-137a.csv
+    NIST Special Publication 800-137A, Assessing Information Security
+    Continuous Monitoring (ISCM) Programs (May 2020): the assessment elements
+    and procedures of NIST's Element Catalog workbook, a U.S. Government
+    work, converted to RAMP's profile import format (text unchanged).
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,

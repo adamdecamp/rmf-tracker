@@ -88,6 +88,21 @@
       "source": "NIST CPRT export of SP_800_218_1_1_0 (SSDF Version 1.1, February 2022), downloaded 2026-12-10; source file SHA-256 ac74d59adbef7696d57d64dbb7c27bc9ebfb17e78ca2302797d00d781c237658. Groups and practices as headings, tasks as requirements, examples left out; converted by scripts/convert-nist-cprt.mjs.",
       "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105).",
       "caveat": "Version 1.1. NIST is updating the SSDF; check csrc.nist.gov for a later final version."
+    },
+    {
+      "file": "nist-sp800-137a.csv",
+      "sha256": "321480f515a37156d06169dda504b4d8e15a48ea74340e142610a1ec26662d7e",
+      "family": "nist-sp800-137a",
+      "title": "NIST SP 800-137A: Assessing ISCM Programs",
+      "publisher": "NIST",
+      "edition": "May 2020",
+      "kind": "Verification standard",
+      "content": "Openly licensed",
+      "effective_from": "2020-05-21",
+      "requirements": 128,
+      "source": "NIST's SP 800-137A Element Catalog workbook (csrc.nist.gov), downloaded 2026-12-10; source file SHA-256 c694053b4430bc045e67e791a3a3c205c6bf5ed3114e27a6bd992e1aa28296d1. ISCM steps as headings; elements with NIST's assessment procedures; converted by scripts/convert-nist-sp800-137a.ts.",
+      "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105).",
+      "caveat": "Assesses an organization's ISCM program, not a system's controls; titles give the levels (1 organization, 2 mission/business, 3 system) each element applies to."
     }
   ],
   "references": [

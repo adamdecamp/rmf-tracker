@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 6 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 7 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -234,6 +234,7 @@ Loaded as profiles from licensed or official content. 6 are bundled because thei
 | DHS 4300A: IT System Security Program, Sensitive Systems | Agency policy | Optional | Implemented and verified (edition 13.3 bundled) | A U.S. Government work published by DHS. |
 | NIST SP 800-172: Enhanced Security Requirements for Protecting CUI | Control framework | Optional | Implemented and verified (edition Feb 2021 bundled) | A U.S. Government work; NIST publishes it in machine-readable form (CPRT). |
 | NIST SP 800-218: Secure Software Development Framework (SSDF) | Control framework | Optional | Implemented and verified (edition 1.1 bundled) | A U.S. Government work; NIST publishes it in machine-readable form (CPRT). |
+| NIST SP 800-137A: Assessing ISCM Programs | Verification standard | Optional | Implemented and verified (edition May 2020 bundled) | A U.S. Government work; NIST publishes the elements as a workbook. |
 | NIST SP 800-146: Cloud Computing Synopsis and Recommendations | Guidance | Optional | Implemented and verified (edition May 2012 bundled) | A U.S. Government work published by NIST. |
 | CSA Cloud Controls Matrix (with CAIQ) | Control framework | Optional | Awaiting licensed or official framework content | Under CSA terms; download from CSA and import. |
 | HITRUST CSF | Control framework | Optional | Awaiting licensed or official framework content | Licensed by HITRUST; import your licensed copy. |
