@@ -42,6 +42,14 @@ protection in the United States (17 U.S.C. 105).
     to RAMP's profile import format (families as headings, numbered policy
     statements as requirements, line-end hyphenation joined).
 
+  data/profiles/nist-sp800-172.csv
+  data/profiles/nist-sp800-172-references.csv
+    NIST Special Publication 800-172, Enhanced Security Requirements for
+    Protecting Controlled Unclassified Information (February 2021), and its
+    mapping to SP 800-53 Rev. 5.1.0, U.S. Government works, from NIST's
+    Cybersecurity and Privacy Reference Tool export, converted to RAMP's
+    profile import format (text unchanged).
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,

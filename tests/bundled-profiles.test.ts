@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 4);
+  assert.equal(manifest.profiles.length, 5);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -22,7 +22,7 @@ test("each bundled profile matches its recorded hash, parses cleanly, and has th
 
 test("the bundled CSF 2.0 informative references match their hash: every Subcategory, identifiers only, 800-53 included", () => {
   const refs = (manifest as any).references as { file: string; sha256: string; family: string; edition: string; references: number; sources: number; caveat: string }[];
-  assert.equal(refs.length, 1);
+  assert.equal(refs.length, 2); assert.equal(refs[0].family, "nist-csf");
   const data = fs.readFileSync(new URL(refs[0].file, dir));
   assert.equal(crypto.createHash("sha256").update(data).digest("hex"), refs[0].sha256);
   const rows = parseCsv(data.toString("utf8")).slice(1).filter((r) => r[0]);
@@ -73,6 +73,22 @@ test("NIST SP 800-146: its recommendation sections as headings, each bulleted re
   assert.match(by.get("9.3.2")!.text, /strong \(FIP 140-2 compliant\)/, "NIST's text as written");
   assert.match(by.get("9.5.1")!.text, /variable response times/, "text across a page break is joined");
   assert.ok(!r.some((x) => /[\x80-\x9f]|\\|CLOUD COMPUTING SYNOPSIS/.test(x.text)), "no PDF escapes, control characters or running headers");
+});
+
+test("NIST SP 800-172: the 35 enhanced requirements under their families, NIST's parameters kept, and its SP 800-53 references", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-sp800-172.csv", dir), "utf8"))).reqs;
+  assert.deepEqual(r.filter((x) => x.kind === "Domain").map((x) => x.ref), ["3.1", "3.2", "3.4", "3.5", "3.6", "3.9", "3.11", "3.12", "3.13", "3.14"]);
+  const req = r.filter((x) => x.kind === "Requirement");
+  assert.equal(req.length, 35); assert.ok(req.every((x) => /^3\.\d+\.\de$/.test(x.ref) && x.parent_ref === x.ref.replace(/\.\de$/, "")));
+  assert.equal(req[0].ref, "3.1.1e"); assert.equal(req.at(-1)!.ref, "3.14.7e");
+  assert.match(r.find((x) => x.ref === "3.9.1e")!.text, /^Conduct \[Assignment: organization-defined enhanced personnel screening\]/);
+  const ref = (manifest as any).references.find((x: any) => x.family === "nist-sp800-172");
+  const data = fs.readFileSync(new URL(ref.file, dir));
+  assert.equal(crypto.createHash("sha256").update(data).digest("hex"), ref.sha256);
+  const rows = parseCsv(data.toString("utf8")).slice(1).filter((x) => x[0]);
+  assert.equal(rows.length, ref.references);
+  assert.ok(rows.every((x) => req.some((q) => q.ref === x[0]) && x[1] === "SP 800-53 Rev 5.1.0" && /^[A-Z]{2}-\d+(\(\d+\))?$/.test(x[2])));
+  assert.ok(rows.some((x) => x[0] === "3.1.1e" && x[2] === "AC-3(2)"));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

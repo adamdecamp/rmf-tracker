@@ -58,6 +58,21 @@
       "source": "NIST SP 800-146 (May 2012), PDF from nvlpubs.nist.gov downloaded 2026-12-10, SHA-256 03dd14aafeb121566b5c79167824327e8e3b1ed1cb5bd68989370ca8f23cf55c; converted by scripts/convert-nist-sp800-146.mjs. The recommendation sections only, ID'd in order (NIST bullets them unnumbered).",
       "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; recommendation text unchanged).",
       "caveat": "Guidance from 2012, not a control baseline: FISMA, FIPS 199/200 and SP 800-53 still apply to cloud systems."
+    },
+    {
+      "file": "nist-sp800-172.csv",
+      "sha256": "2dbbd88e15545e0e46400eb0d5f6b55519f919e4b027c70d468c210e2af38972",
+      "family": "nist-sp800-172",
+      "title": "NIST SP 800-172: Enhanced Security Requirements for Protecting CUI",
+      "publisher": "NIST",
+      "edition": "Feb 2021",
+      "kind": "Control framework",
+      "content": "Openly licensed",
+      "effective_from": "2021-02-02",
+      "requirements": 35,
+      "source": "NIST CPRT export of SP_800_172_1_0_0 (SP 800-172, February 2021), downloaded 2026-12-10; source file SHA-256 d98377b992f00d3fb46b38e2a5b49fdd53f7b978d506f9381a56339d19f1af98. The 10 families with enhanced requirements as headings; converted by scripts/convert-nist-cprt.mjs.",
+      "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105).",
+      "caveat": "The full SP 800-172 set: CMMC Level 3 selects 24 of these, with DoD's parameter values, and stays on the CMMC pages."
     }
   ],
   "references": [
@@ -72,6 +87,19 @@
       "source": "NIST CSF 2.0 Informative References download (\"Download English (xlsx)\" on https://www.nist.gov/cyberframework/informative-references, https://csrc.nist.gov/extensions/nudp/services/json/csf/download?olirids=all), downloaded 2026-11-30; source file SHA-256 57fc1b8fd322875191ec4386ac46617b5547916d2719358776bf3d7c7cab2f48. Every informative reference of each Subcategory as listed (source document and identifier only, no text from those documents), one row per reference; converted by scripts/convert-csf-refs.mjs.",
       "license_note": "Compiled and published by NIST (a U.S. Government work, not subject to copyright in the United States, 17 U.S.C. 105). The referenced documents (ISO/IEC 27001, PCI DSS, CIS Controls, CSA CCM and others) belong to their publishers; only their identifiers appear here.",
       "caveat": "NIST's download describes itself as a user-generated export from the CSF 2.0 Reference Tool, not an official NIST publication. Many references were submitted to NIST's OLIR program by other organizations, and NIST says it does not test those for correctness. Informative references relate the documents; they are not an assessment of any control."
+    },
+    {
+      "file": "nist-sp800-172-references.csv",
+      "sha256": "b993a4d4d433abbbf2ca3d0e9d59082ce5e46c745931024ff2fa38202ea39393",
+      "family": "nist-sp800-172",
+      "edition": "Feb 2021",
+      "references": 103,
+      "sources": 1,
+      "label": "NIST's SP 800-172 mapping to SP 800-53",
+      "source": "The same CPRT export of SP_800_172_1_0_0: each enhanced requirement's SP 800-53 Rev. 5.1.0 controls, as NIST lists them (identifiers only); converted by scripts/convert-nist-cprt.mjs.",
+      "license_note": "Compiled and published by NIST (a U.S. Government work, not subject to copyright in the United States, 17 U.S.C. 105).",
+      "caveat": "NIST lists these as the SP 800-53 controls a requirement relates to. They relate the documents; they are not an assessment of any control.",
+      "sp80053": "SP 800-53 Rev 5.1.0"
     }
   ]
 }
