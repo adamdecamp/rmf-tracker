@@ -81,6 +81,9 @@ export function deleteDoc(u: User, id: number) {
   const d = policyDoc(id);
   if (!d) throw new Error("Document not found.");
   if (d.status !== "Draft") throw new Error("Only drafts can be deleted; retire an approved document instead.");
+  // A document set back to Draft after it was approved or reviewed is still on record: deleting it would erase that
+  // history, which retiring keeps.
+  if (d.approved_date || get("SELECT 1 AS x FROM policy_reviews WHERE doc_id = ?", id)) throw new Error("This document was approved or reviewed before, so it stays on record; retire it instead.");
   run("DELETE FROM policy_docs WHERE id = ?", id);
   audit(u, "Deleted policy document", { entity: "policy_doc", id, details: { title: d.title } });
   return d.stored_name;
