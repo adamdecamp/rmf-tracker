@@ -83,6 +83,7 @@ import { CATEGORIES as ARTIFACT_CATEGORIES } from "@/lib/artifact-core";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
+import { isLocalPath, sameSite } from "@/lib/action-dest-core";
 import { createAccountRequest, accountRequestStatus, decideAccountRequest, setAccountRequests } from "@/lib/account-requests";
 import { importScanUploads, importStigUploads, startTask } from "@/lib/uploads";
 import { readiness as packageReadiness, readinessGateOn, setReadinessGate } from "@/lib/readiness";
@@ -178,7 +179,7 @@ async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | st
     // With the rules-of-behavior gate on, nothing but the acknowledgement itself runs until the user acknowledges (PL-4).
     if (!opts.ungated && robGateOn() && !robStatus(u.id).current) throw new Error("Acknowledge the rules of behavior first.");
     const r = await fn(u);
-    dest = typeof r === "string" && r.startsWith("/") ? r : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
+    dest = typeof r === "string" && isLocalPath(r) ? sameSite(r) : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
     const ref = errorRef(), shown = shownError(e, ref);
