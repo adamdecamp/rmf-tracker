@@ -96,7 +96,7 @@ import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } fro
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { saveRegistration, initialRegistration, EMPTY as EMPTY_REGISTRATION, inputProblem as registrationProblem, type Registration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
-import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondProblem as respondEvidenceProblem } from "@/lib/evidence";
+import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondCheck as respondEvidenceCheck } from "@/lib/evidence";
 import { unitRefs, createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
 import { createChange, analyzeChange, decideChange, implementChange, verifyChange, saveScn, markScnSent } from "@/lib/changes";
 import type { Scn, ScnNotice } from "@/lib/fedramp-scn-core";
@@ -1062,6 +1062,8 @@ export async function savePoam(fd: FormData) {
     if (!pid && !vals[10]) vals[10] = timelineDue(new Date().toISOString().slice(0, 10), vals[4] as string, remediationTimelines());
     // Separation of duties (AC-5): closing an item in scope waits for validation by a second person; the rest of the edit is saved.
     const before = pid ? get<{ status: string; severity: string; updated_at: string; acceptance_expires: string | null }>("SELECT status, severity, updated_at, acceptance_expires FROM poam_items WHERE id = ? AND system_id = ?", pid, id) : null;
+    // An item on another system is not found: every write below is for this system's item only.
+    if (pid && !before) throw new Error("POA&M item not found.");
     if (pid) assertFresh(fd, before?.updated_at, "This POA&M item");
     // A risk acceptance expires within a year (RA-3, PM-9): a new acceptance or a changed expiry records the AO and the day.
     const today = new Date().toISOString().slice(0, 10);
@@ -1082,8 +1084,8 @@ export async function savePoam(fd: FormData) {
       run(`UPDATE poam_items SET control_id = ?, weakness = ?, description = ?, source = ?, severity = ?, likelihood = ?, impact = ?, status = ?, poc = ?, resources = ?, scheduled_completion = ?, remediation_plan = ?, risk_acceptance = ?,
            completed_at = CASE WHEN ? IN ('Completed','Closed') AND completed_at IS NULL THEN datetime('now') WHEN ? NOT IN ('Completed','Closed') THEN NULL ELSE completed_at END, updated_at = datetime('now') WHERE id = ? AND system_id = ?`, ...vals, savedStatus, savedStatus, pid, id);
     } else poam = Number(run("INSERT INTO poam_items(control_id, weakness, description, source, severity, likelihood, impact, status, poc, resources, scheduled_completion, remediation_plan, risk_acceptance, system_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", ...vals, id).lastInsertRowid);
-    if (savedStatus !== "Risk Accepted") run("UPDATE poam_items SET accepted_by = NULL, accepted_at = NULL, acceptance_expires = NULL WHERE id = ? AND (acceptance_expires IS NOT NULL OR accepted_by IS NOT NULL)", poam);
-    else if (renewAcceptance) run("UPDATE poam_items SET accepted_by = ?, accepted_at = datetime('now'), acceptance_expires = ? WHERE id = ?", u.id, acceptExpires, poam);
+    if (savedStatus !== "Risk Accepted") run("UPDATE poam_items SET accepted_by = NULL, accepted_at = NULL, acceptance_expires = NULL WHERE id = ? AND system_id = ? AND (acceptance_expires IS NOT NULL OR accepted_by IS NOT NULL)", poam, id);
+    else if (renewAcceptance) run("UPDATE poam_items SET accepted_by = ?, accepted_at = datetime('now'), acceptance_expires = ? WHERE id = ? AND system_id = ?", u.id, acceptExpires, poam, id);
     audit(u, pid ? "Updated POA&M item" : "Created POA&M item", { system: id, entity: "poam", id: poam, details: { status: savedStatus, severity, ...(renewAcceptance ? { acceptance_expires: acceptExpires } : {}) } });
     if (closureRequested) {
       requestClosure(u, { id: poam, system_id: id, severity }, status, s(fd, "closure_justification"));
@@ -3583,7 +3585,7 @@ export async function evidenceAction(fd: FormData) {
       if (!r) throw new Error("Evidence request not found.");
       const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
       // Check the response is allowed before storing anything.
-      respondEvidenceCheck(r, { response: s(fd, "response"), files: files.length + evidenceFiles(rid).length });
+      respondEvidenceCheck(u, id, r, { response: s(fd, "response"), files: files.length + evidenceFiles(rid).length });
       if (files.length) await storeArtifacts(u, id, files, { control_id: r.control_id, poam_id: null, assessment_id: r.assessment_id, evidence_request_id: rid, title: "", category: "Evidence", expires_at: null });
       respondEvidenceRequest(u, id, rid, s(fd, "response"), files.length);
       return back("Evidence submitted for review.");
@@ -3592,11 +3594,6 @@ export async function evidenceAction(fd: FormData) {
     if (op === "cancel") { cancelEvidenceRequest(u, id, rid); return back("Request cancelled."); }
     throw new Error("Unknown action.");
   });
-}
-
-function respondEvidenceCheck(r: { status: string; due_date: string | null; requested_by: number | null; assignee_id: number | null; responded_by: number | null }, x: { response: string; files: number }) {
-  const p = respondEvidenceProblem(r, x);
-  if (p) throw new Error(p);
 }
 
 /* ---------- Comment threads and @mentions ---------- */

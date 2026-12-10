@@ -1246,7 +1246,7 @@ Under **Settings & data → Single sign-on**, an administrator connects any Open
   - Issuer URL, client ID and client authentication (secret by HTTP Basic, secret by form post, or a public client with PKCE only).
   - Scopes, the app's own address (which gives the redirect URI to register at the IdP), and the button text.
   - The client secret is read only from `RMF_OIDC_CLIENT_SECRET` and is never stored in the database.
-- **Flow.** Authorization code with PKCE (S256). State, nonce and verifier are kept server-side for ten minutes and used once.
+- **Flow.** Authorization code with PKCE (S256). State, nonce and verifier are kept server-side for ten minutes and used once. The state is also set in a cookie on the browser that started the sign-in, and the callback refuses a state that browser was not given, so a callback link from someone else's sign-in can't sign you in as them (login CSRF).
 - **ID token checks.**
   - The signature is checked against the IdP's published keys (RS256/384/512, PS256/384/512, ES256/384/512).
   - `alg: none` and HMAC algorithms are refused.

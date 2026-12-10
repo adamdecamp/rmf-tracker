@@ -6,6 +6,7 @@ import { audit, hasRole, type User } from "./auth";
 import { splitConditions, type Condition } from "./ato-conditions-core";
 import { notifyUsers } from "./notify";
 import { getSystem } from "./systems";
+import { isDate } from "./accred-core";
 
 /** Tell a new owner, as POA&M and control owners are told (e-mail when SMTP is set up). */
 function tellOwner(u: User, systemId: number, ownerId: number | null, text: string, due: string | null) {
@@ -59,6 +60,9 @@ export function updateCondition(u: User, id: number, op: string, x: { evidence: 
   const ao = hasRole(u, c.system_id, ["AO", "AODR"]), editor = hasRole(u, c.system_id, ["ISSM", "SO", "ISSO"]);
   const today = new Date().toISOString().slice(0, 10);
   const on = isDate(x.on) && x.on <= today ? x.on : today;
+  // A closed condition is reopened before it is closed another way: otherwise an editor could turn the AO's waiver
+  // into "Met" (or the AO a met condition into a waiver), overwriting the recorded reason and closer.
+  if ((op === "met" || op === "waive") && c.status !== "Open") throw new Error(`This condition is already ${c.status.toLowerCase()}; reopen it first.`);
   if (op === "met") {
     if (!ao && !editor) throw new Error("The ISSM, ISSO, system owner, AO or AODR records a condition as met.");
     const ev = x.evidence.trim();
@@ -70,6 +74,7 @@ export function updateCondition(u: User, id: number, op: string, x: { evidence: 
     if (!why) throw new Error("Give the reason for waiving it.");
     run("UPDATE ato_conditions SET status = 'Waived', evidence = ?, closed_on = ?, closed_by = ?, updated_at = datetime('now') WHERE id = ?", why.slice(0, 4000), on, u.id, id);
   } else if (op === "reopen") {
+    if (c.status === "Open") throw new Error("This condition is already open.");
     if (!ao && !hasRole(u, c.system_id, ["ISSM"])) throw new Error("The ISSM, AO or AODR reopens a condition.");
     run("UPDATE ato_conditions SET status = 'Open', closed_on = NULL, closed_by = NULL, updated_at = datetime('now') WHERE id = ?", id);
   } else if (op === "plan") {
