@@ -60,11 +60,22 @@ test("every table is searched for spillage, or exempt for a stated reason", asyn
     registrations: "identifiers and choices; edit the registration profile", schedules: "dates only",
     external_providers: "provider names and the CRM file name; edit them on the Controls page",
     metrics_snapshots: "computed counts", conmon_snapshots: "computed counts",
-    emass_ap_map: "eMASS bookkeeping", emass_test_sent: "eMASS bookkeeping", emass_control_sent: "eMASS bookkeeping", emass_push_log: "eMASS bookkeeping",
+    emass_ap_map: "eMASS bookkeeping", emass_test_sent: "eMASS bookkeeping", emass_control_sent: "eMASS bookkeeping",
     package_log: "hashes of generated packages", reminder_log: "email delivery log",
     audit_archives: "tamper-evident archives of the audit log, which is report-only",
   };
   const covered = new Set(PLACES.map((p) => p.table));
   assert.deepEqual(tables.filter((t) => !covered.has(t) && !(t in EXEMPT)), [], "add a place in spill-core.ts or an exemption with its reason");
   assert.deepEqual(Object.keys(EXEMPT).filter((t) => covered.has(t) || !tables.includes(t)), [], "exemptions name only uncovered, existing tables");
+});
+
+test("the eMASS exchange log is searched and its details redacted, keeping the counts", () => {
+  const p = PLACES.find((x) => x.key === "emass_push_log")!;
+  const row = { id: 9, system_id: 2, details: JSON.stringify({ fields: ["Description: Contains PROJECT ZEBRA data"] }) };
+  assert.equal(rowHits(row, p.search, ["PROJECT ZEBRA"]).length, 1);
+  const st = redactStatement(p, 9)!;
+  assert.match(st.sql, /^UPDATE emass_push_log SET details = /);
+  assert.ok(!/sent|ok|failed/.test(st.sql.replace(/WHERE.*/, "").replace("emass_push_log", "")), "counts are kept");
+  assert.deepEqual(JSON.parse(String(st.params[0])), { removed: "spillage cleanup" }, "still JSON, so the eMASS page reads it");
+  assert.equal(p.link?.(row), "/systems/2/emass");
 });

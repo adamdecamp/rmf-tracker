@@ -1,6 +1,7 @@
 "use server";
 
 import crypto from "node:crypto";
+import { withParam, localPath } from "@/lib/local-url-core";
 import fs from "node:fs";
 import path from "node:path";
 import { redirect } from "next/navigation";
@@ -58,6 +59,7 @@ import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewM
 import { readTable, hasColumns } from "@/lib/table-core";
 import { readSspUpload as readOscalSspUpload, storedSsp as storedOscalSsp, applySsp as applyOscalSspImport } from "@/lib/oscal-import";
 import { assertPoamEditable, setPoamRecordOwner } from "@/lib/poam-owner";
+import { generatePoamsFromAssessment } from "@/lib/assessment-poams";
 import { readMappedUpload, storedMapped, saveMapping as saveGrcColumnMapping, asPoamImport, asArImport, asSspImport, kindOf as grcKindOf, pageFor as grcPageFor } from "@/lib/grc-mapped";
 import { savePull as saveGrcPullSettings, pullNow as runGrcPullNow, deletePull as deleteGrcPullSettings } from "@/lib/grc-pull";
 import { readResultsUpload, storedPoam as storedOscalPoam, storedAr as storedOscalAr, applyPoam as applyOscalPoamPlan, applyAr as applyOscalArPlan, assertImporter as assertOscalImporter } from "@/lib/oscal-results-import";
@@ -84,7 +86,7 @@ import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, su
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
 import { named, personNamed } from "@/lib/name-match-core";
-import { isLocalPath, sameSite } from "@/lib/action-dest-core";
+import { isLocalPath } from "@/lib/action-dest-core";
 import { createAccountRequest, accountRequestStatus, decideAccountRequest, setAccountRequests } from "@/lib/account-requests";
 import { importScanUploads, importStigUploads, startTask } from "@/lib/uploads";
 import { readiness as packageReadiness, readinessGateOn, setReadinessGate } from "@/lib/readiness";
@@ -162,12 +164,6 @@ function assertFresh(fd: FormData, current: string | null | undefined, what: str
 function msg(e: unknown) {
   return e instanceof Error ? e.message : String(e);
 }
-function withParam(url: string, k: string, v: string) {
-  const u = new URL(url, "http://x");
-  u.searchParams.delete("ok"); u.searchParams.delete("err");
-  u.searchParams.set(k, v);
-  return u.pathname + u.search + u.hash;
-}
 
 /** Run a mutation and send the user back with a flash message. */
 async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | string | void, opts: { ungated?: boolean } = {}) {
@@ -183,7 +179,7 @@ async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | st
     const sid = Number(fd.get("system_id"));
     await screenFormFiles(u, new URL(back, "http://x").pathname, Number.isInteger(sid) && sid > 0 && getSystem(sid) ? sid : null, fd.values());
     const r = await fn(u);
-    dest = typeof r === "string" && isLocalPath(r) ? sameSite(r) : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
+    dest = typeof r === "string" && isLocalPath(r) ? localPath(r) : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
     const ref = errorRef(), shown = shownError(e, ref);
@@ -561,11 +557,7 @@ export async function addRisk(fd: FormData) {
 }
 export async function deleteRisk(fd: FormData) {
   await handle(fd, async (u) => {
-    const r = get<{ system_id: number }>("SELECT system_id FROM risk_assessments WHERE id = ?", n(fd, "id"));
-    if (!r) throw new Error("Not found");
-    if (r.system_id === 0) await requireAdmin(); else editor(u, r.system_id);
-    run("DELETE FROM risk_assessments WHERE id = ?", n(fd, "id"));
-    audit(u, "Deleted risk", { system: r.system_id || null, entity: "risk", id: n(fd, "id") });
+    await deleteRiskRow(u, n(fd, "id"));
   });
 }
 
@@ -1022,24 +1014,8 @@ export async function recordResult(fd: FormData) {
 
 export async function generatePoams(fd: FormData) {
   await handle(fd, (u) => {
-    const a = get<{ id: number; system_id: number }>("SELECT * FROM assessments WHERE id = ?", n(fd, "assessment_id"));
-    if (!a) throw new Error("Assessment not found.");
-    assertRole(u, a.system_id, ["SCA", "ISSM", "ISSO", "SO"], "generate POA&M items");
-    const findings = all<{ control_id: string; objective_id: string; finding: string; severity: string | null }>("SELECT * FROM assessment_results WHERE assessment_id = ? AND result = 'Other Than Satisfied'", a.id);
-    let made = 0;
-    const timelines = remediationTimelines();
-    tx(() => {
-      for (const f of findings) {
-        const weak = `${f.control_id.toUpperCase()}${f.objective_id ? " " + f.objective_id : ""}: ${f.finding.split("\n")[0].slice(0, 180)}`;
-        if (get("SELECT 1 AS x FROM poam_items WHERE system_id = ? AND assessment_id = ? AND weakness = ?", a.system_id, a.id, weak)) continue;
-        run("INSERT INTO poam_items(system_id, control_id, assessment_id, weakness, description, source, severity, scheduled_completion) VALUES (?,?,?,?,?,?,?, date('now', ?))",
-          a.system_id, f.control_id, a.id, weak, f.finding, "Security Control Assessment", f.severity ?? "Moderate", `+${poamDays(timelines, f.severity)} days`);
-        made++;
-      }
-    });
-    setTask(a.system_id, "A-6", "In Progress", u.id);
-    audit(u, "Generated POA&M items from assessment", { system: a.system_id, entity: "assessment", id: a.id, details: { created: made } });
-    return `${made} POA&M item(s) created from ${findings.length} finding(s).`;
+    const r = generatePoamsFromAssessment(u, n(fd, "assessment_id"));
+    return `${r.made} POA&M item(s) created from ${r.findings} finding(s).`;
   });
 }
 
@@ -2923,7 +2899,8 @@ export async function applyOscalPoam(fd: FormData) {
     const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
     const r = applyOscalPoamPlan(id, imp, u, mode, { includeClosed: !!fd.get("include_closed") });
     const parts = [`${r.imported} imported`, `${r.updated} updated`, r.statusSet ? `${r.statusSet} status change(s)` : "", r.closures ? `${r.closures} closure request(s) waiting for validation` : "",
-      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : ""].filter(Boolean);
+      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : "",
+      r.severityKept ? `${r.severityKept} lower severity(ies) not applied (the ISSM or AO lowers a severity that needs closure validation)` : ""].filter(Boolean);
     return withParam(`/systems/${id}/poam`, "ok", `OSCAL POA&M from ${imp.source} (${imp.filename}): ${parts.join(", ")}.`);
   });
 }
@@ -2996,7 +2973,8 @@ export async function applyMappedPoam(fd: FormData) {
     const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
     const r = applyOscalPoamPlan(id, imp, u, mode, { includeClosed: !!fd.get("include_closed") });
     const parts = [`${r.imported} imported`, `${r.updated} updated`, r.statusSet ? `${r.statusSet} status change(s)` : "", r.closures ? `${r.closures} closure request(s) waiting for validation` : "",
-      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : ""].filter(Boolean);
+      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : "",
+      r.severityKept ? `${r.severityKept} lower severity(ies) not applied (the ISSM or AO lowers a severity that needs closure validation)` : ""].filter(Boolean);
     return withParam(`/systems/${id}/poam`, "ok", `${imp.source} export (${imp.filename}): ${parts.join(", ")}.`);
   });
 }
@@ -3653,10 +3631,20 @@ export async function policyAction(fd: FormData) {
         file = { filename: path.basename(f.name).slice(0, 200), stored_name: `policy-${crypto.randomUUID()}${ext}`, sha256: crypto.createHash("sha256").update(buf).digest("hex"), size: f.size };
         fs.writeFileSync(path.join(UPLOAD_DIR, file.stored_name), buf, { flag: "wx" });
       }
-      const nid = savePolicyDoc(u, id, {
-        family: s(fd, "family"), kind: s(fd, "kind"), title: s(fd, "title"), status: s(fd, "status"), owner: s(fd, "owner"), version: s(fd, "version"), approved_by: s(fd, "approved_by"),
-        approved_date: date("approved_date", "Approved"), last_review: date("last_review", "Last review"), review_months: n(fd, "review_months") || 12, location: s(fd, "location"), notes: String(fd.get("notes") ?? ""),
-      }, file);
+      let saved: { id: number; replaced: string | null };
+      try {
+        saved = savePolicyDoc(u, id, {
+          family: s(fd, "family"), kind: s(fd, "kind"), title: s(fd, "title"), status: s(fd, "status"), owner: s(fd, "owner"), version: s(fd, "version"), approved_by: s(fd, "approved_by"),
+          approved_date: date("approved_date", "Approved"), last_review: date("last_review", "Last review"), review_months: n(fd, "review_months") || 12, location: s(fd, "location"), notes: String(fd.get("notes") ?? ""),
+        }, file);
+      } catch (e) {
+        // Nothing points at a file whose document wasn't saved.
+        if (file) { try { fs.unlinkSync(path.join(UPLOAD_DIR, file.stored_name)); } catch { /* already gone */ } }
+        throw e;
+      }
+      // The file a new upload replaced is no longer the document's: remove it rather than leave it on disk.
+      if (saved.replaced) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(saved.replaced))); } catch { /* already gone */ } }
+      const nid = saved.id;
       return withParam(`/organization/policies?d=${nid}#doc`, "ok", id ? "Document saved." : "Document added.");
     }
     if (op === "review") {
@@ -4036,7 +4024,7 @@ export async function integPoamAction(fd: FormData) {
       assertRole(u, sid, [...EDITOR_ROLES, "SCA"], "create POA&M items");
       const r = integRaisePoams(u, sid, [fid]);
       if (r.skipped.length) throw new Error(`Not raised: ${r.skipped[0].replace(/^#\d+: /, "")}`);
-      return r.made ? "POA&M item created and linked." : "The linked POA&M item was refreshed.";
+      return r.made ? "POA&M item created and linked." : `The linked POA&M item was refreshed.${r.severityKept.length ? " The finding is now scored lower; the item keeps its severity until someone who may lower it does so on the item." : ""}`;
     }
     const sid = n(fd, "system_id");
     if (!sid) throw new Error("Choose a system.");
@@ -4128,7 +4116,7 @@ export async function integBulkAction(fd: FormData) {
     if (op === "poam") {
       assertRole(u, sid, [...EDITOR_ROLES, "SCA"], "create POA&M items");
       const r = integRaisePoams(u, sid, fids);
-      return `${r.made} POA&M item(s) created${r.refreshed ? `, ${r.refreshed} refreshed` : ""}${r.skipped.length ? `; ${r.skipped.length} skipped (${r.skipped.slice(0, 3).join("; ")})` : ""}.`;
+      return `${r.made} POA&M item(s) created${r.refreshed ? `, ${r.refreshed} refreshed` : ""}${r.severityKept.length ? ` (${r.severityKept.length} kept their higher severity: ${r.severityKept.slice(0, 5).map((x) => `#${x}`).join(", ")})` : ""}${r.skipped.length ? `; ${r.skipped.length} skipped (${r.skipped.slice(0, 3).join("; ")})` : ""}.`;
     }
     if (!["assign", "exception", "false-positive", "verify"].includes(op)) throw new Error("Choose an action.");
     const date = (k: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error("Enter a valid date."); } };

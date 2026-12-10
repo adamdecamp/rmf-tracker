@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
+import { currentUser, canView } from "@/lib/auth";
 import { fwAssessment, fwView, fwLocked, completablePoams, fwDefaults, OCCASIONS } from "@/lib/frameworks";
 import { RESULTS } from "@/lib/frameworks-core";
 import { fwImportAction, fwQuickAction, fwCompleteAction, fwStatusDateAction, fwCloseoutAction, fwAffirmAction, fwReopenAction, fwDeleteAction, fwPoamAction, fwMetaAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
-export async function generateMetadata({ params }: { params: Promise<{ aid: string }> }) {
-  return { title: fwAssessment(Number((await params).aid))?.name ?? "Assessment" };
+// The title names the assessment only for someone who may see it, on its own system's path (the page itself 404s otherwise).
+export async function generateMetadata({ params }: { params: Promise<{ id: string; aid: string }> }) {
+  const p = await params, u = await currentUser(), a = fwAssessment(Number(p.aid));
+  return { title: u && a && a.system_id === Number(p.id) && canView(u, a.system_id) ? a.name : "Assessment" };
 }
 
 const TONE: Record<string, string> = { MET: "ok", "NOT MET": "bad", "N/A": "" };
