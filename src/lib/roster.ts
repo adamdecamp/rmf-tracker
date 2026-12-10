@@ -3,14 +3,13 @@ import crypto from "node:crypto";
 import { all, run, tx } from "./db";
 import { audit, hashPassword, type User } from "./auth";
 import { roleConflicts } from "./access-core";
-import { parseRoster, planRoster, rosterCsv, type Ctx } from "./roster-core";
+import { parseRoster, planRoster, rosterCsv, targetKeys, type Ctx } from "./roster-core";
 export * from "./roster-core";
 
 function context(): Ctx {
   const users = all<{ id: number; username: string; display_name: string; email: string | null; cert_edipi: string | null; cert_upn: string | null; active: number }>("SELECT id, username, display_name, email, cert_edipi, cert_upn, active FROM users");
   const systems = all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL");
-  const sysKeys = new Map<string, number>();
-  for (const s of systems) { sysKeys.set(s.name.toLowerCase(), s.id); if (s.acronym) sysKeys.set(s.acronym.toLowerCase(), s.id); }
+  const sysKeys = targetKeys(systems.map((s) => ({ id: s.id, names: [s.name, s.acronym] })));
   const roles = all<{ username: string; system_id: number; role: string }>("SELECT u.username, r.system_id, r.role FROM system_roles r JOIN users u ON u.id = r.user_id");
   const unitRoles = all<{ username: string; org_unit_id: number; role: string }>("SELECT u.username, r.org_unit_id, r.role FROM org_roles r JOIN users u ON u.id = r.user_id");
   const eff = all<{ username: string; system_id: number; role: string }>("SELECT DISTINCT u.username, e.system_id, e.role FROM effective_roles e JOIN users u ON u.id = e.user_id");
@@ -19,7 +18,7 @@ function context(): Ctx {
     edipiOwner: new Map(users.filter((u) => u.cert_edipi).map((u) => [u.cert_edipi!, u.username.toLowerCase()])),
     upnOwner: new Map(users.filter((u) => u.cert_upn).map((u) => [u.cert_upn!.toLowerCase(), u.username.toLowerCase()])),
     systems: sysKeys,
-    units: new Map(all<{ id: number; name: string }>("SELECT id, name FROM org_units").map((x) => [x.name.toLowerCase(), x.id])),
+    units: targetKeys(all<{ id: number; name: string }>("SELECT id, name FROM org_units").map((x) => ({ id: x.id, names: [x.name] }))),
     held: new Set([...roles.map((r) => `${r.username.toLowerCase()}|${r.system_id}|${r.role}`), ...unitRoles.map((r) => `${r.username.toLowerCase()}|unit:${r.org_unit_id}|${r.role}`)]),
     conflicts: roleConflicts,
     heldOn: (user, sid) => eff.filter((r) => r.username.toLowerCase() === user && r.system_id === sid).map((r) => r.role),

@@ -59,7 +59,7 @@ export function parseRoster(all: string[][]): { entries: Entry[]; errors: string
 export type Ctx = {
   users: Map<string, { id: number; name: string; email: string | null; edipi: string | null; upn: string | null; active: boolean }>; // by lower-case username
   edipiOwner: Map<string, string>; upnOwner: Map<string, string>; // identifier → lower-case username
-  systems: Map<string, number>; units: Map<string, number>; // lower-case acronym or name → id
+  systems: Map<string, number>; units: Map<string, number>; // lower-case acronym, name or "#id" → id; AMBIGUOUS when it names several
   held: Set<string>; // "user|system|ROLE" and "user|unit:ID|ROLE" for roles already held (lower-case user)
   conflicts: (role: string, heldOnSystem: string[]) => string | null;
   heldOn: (user: string, systemId: number) => string[];
@@ -68,6 +68,19 @@ export type Plan = {
   create: Entry[]; update: { entry: Entry; fields: string[] }[]; grants: { username: string; systemId: number; target: string; role: string }[];
   unitGrants: { username: string; unitId: number; target: string; role: string }[]; unchanged: number; warnings: string[]; errors: string[];
 };
+
+/** The id a roster key maps to when it names more than one system or unit. */
+export const AMBIGUOUS = -1;
+
+/** Lookup keys for systems or units: each lower-case name and acronym, and "#id". A key two records share maps to AMBIGUOUS. */
+export function targetKeys(rows: { id: number; names: (string | null)[] }[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const r of rows) {
+    m.set(`#${r.id}`, r.id);
+    for (const n of new Set(r.names.filter((x): x is string => !!x).map((x) => x.toLowerCase()))) m.set(n, m.has(n) && m.get(n) !== r.id ? AMBIGUOUS : r.id);
+  }
+  return m;
+}
 
 export function planRoster(entries: Entry[], ctx: Ctx): Plan {
   const p: Plan = { create: [], update: [], grants: [], unitGrants: [], unchanged: 0, warnings: [], errors: [] };
@@ -92,6 +105,7 @@ export function planRoster(entries: Entry[], ctx: Ctx): Plan {
     for (const r of e.roles) {
       const sid = ctx.systems.get(r.target.toLowerCase());
       if (sid === undefined) { p.errors.push(`Row ${e.line}: no system named or abbreviated "${r.target}".`); continue; }
+      if (sid === AMBIGUOUS) { p.errors.push(`Row ${e.line}: "${r.target}" names more than one system; give it as #id (the number in the system's address).`); continue; }
       if (ctx.held.has(`${k}|${sid}|${r.role}`) || p.grants.some((g) => g.username.toLowerCase() === k && g.systemId === sid && g.role === r.role)) continue;
       const already = [...(cur ? ctx.heldOn(k, sid) : []), ...p.grants.filter((g) => g.username.toLowerCase() === k && g.systemId === sid).map((g) => g.role)];
       const c = ctx.conflicts(r.role, already);
@@ -102,6 +116,7 @@ export function planRoster(entries: Entry[], ctx: Ctx): Plan {
     for (const r of e.unitRoles) {
       const uid = ctx.units.get(r.target.toLowerCase());
       if (uid === undefined) { p.errors.push(`Row ${e.line}: no organization unit named "${r.target}".`); continue; }
+      if (uid === AMBIGUOUS) { p.errors.push(`Row ${e.line}: "${r.target}" names more than one organization unit; give it as #id.`); continue; }
       if (ctx.held.has(`${k}|unit:${uid}|${r.role}`)) continue;
       p.unitGrants.push({ username: e.username, unitId: uid, target: r.target, role: r.role });
       added++;
