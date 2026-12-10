@@ -46,7 +46,7 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
           : <span className="mut">Not signed. To sign reports, set RMF_POSTURE_SIGNING_KEY on the server to a private key file (ECDSA P-384 recommended).</span>}</span>
       </form>
       <ReportingDuty back={back} admin={!!u.is_admin} />
-      <SinceLastSent unit={unit} fisma={fisma} groups={groups} />
+      <SinceLastSent unit={unit} fisma={fisma} groups={groups} admin={!!u.is_admin} />
       <UpstreamTargets back={back} admin={!!u.is_admin} groups={groups} />
       <PostureRemarksCard back={back} admin={!!u.is_admin} groups={groups} />
       <form method="get" className="card actions noprint">
