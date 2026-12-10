@@ -3635,6 +3635,11 @@ export async function policyAction(fd: FormData) {
     const op = s(fd, "op"), id = n(fd, "doc_id") || null;
     const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
     if (op === "save") {
+      // Read the whole form first, so a bad date doesn't leave a stored file behind.
+      const input = {
+        family: s(fd, "family"), kind: s(fd, "kind"), title: s(fd, "title"), status: s(fd, "status"), owner: s(fd, "owner"), version: s(fd, "version"), approved_by: s(fd, "approved_by"),
+        approved_date: date("approved_date", "Approved"), last_review: date("last_review", "Last review"), review_months: n(fd, "review_months") || 12, location: s(fd, "location"), notes: String(fd.get("notes") ?? ""),
+      };
       const f = fd.get("file");
       let file: { filename: string; stored_name: string; sha256: string; size: number } | null = null;
       if (f instanceof File && f.size > 0) {
@@ -3645,10 +3650,13 @@ export async function policyAction(fd: FormData) {
         file = { filename: path.basename(f.name).slice(0, 200), stored_name: `policy-${crypto.randomUUID()}${ext}`, sha256: crypto.createHash("sha256").update(buf).digest("hex"), size: f.size };
         fs.writeFileSync(path.join(UPLOAD_DIR, file.stored_name), buf, { flag: "wx" });
       }
-      const nid = savePolicyDoc(u, id, {
-        family: s(fd, "family"), kind: s(fd, "kind"), title: s(fd, "title"), status: s(fd, "status"), owner: s(fd, "owner"), version: s(fd, "version"), approved_by: s(fd, "approved_by"),
-        approved_date: date("approved_date", "Approved"), last_review: date("last_review", "Last review"), review_months: n(fd, "review_months") || 12, location: s(fd, "location"), notes: String(fd.get("notes") ?? ""),
-      }, file);
+      let nid: number;
+      try { nid = savePolicyDoc(u, id, input, file); }
+      catch (e) {
+        // The document was refused (missing title, unknown family, ...): remove the file stored for it.
+        if (file) { try { fs.unlinkSync(path.join(UPLOAD_DIR, file.stored_name)); } catch { /* already gone */ } }
+        throw e;
+      }
       return withParam(`/organization/policies?d=${nid}#doc`, "ok", id ? "Document saved." : "Document added.");
     }
     if (op === "review") {
