@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 10);
+  assert.equal(manifest.profiles.length, 11);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -156,6 +156,20 @@ test("NIST SP 800-210: guidance sections under the IaaS, PaaS and SaaS chapters,
   assert.equal(rows.length, ref.references);
   assert.ok(rows.every((x) => by.get(x[0])?.title.startsWith("Guidance") && x[1] === "SP 800-53 Rev 4" && /^AC-\d+$/.test(x[2])));
   assert.deepEqual(rows.filter((x) => x[0] === "3.1").map((x) => x[2]), ["AC-1", "AC-3", "AC-4", "AC-5", "AC-10", "AC-17", "AC-21", "AC-22"], "a wrapped cell (AC- / 21) is read whole");
+});
+
+test("NIST SP 800-172A: an assessment procedure for each SP 800-172 requirement, under the same families and IDs", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-sp800-172a.csv", dir), "utf8"))).reqs;
+  const p172 = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-sp800-172.csv", dir), "utf8"))).reqs;
+  assert.deepEqual(r.map((x) => [x.ref, x.parent_ref, x.kind]), p172.map((x) => [x.ref, x.parent_ref, x.kind]), "same families and IDs, in order");
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(by.get("3.1.1e")!.text, "Employ dual authorization to execute critical or sensitive system and organizational operations.\n\nDetermine if:\n3.1.1e[a] Critical or sensitive system and organizational operations for which dual authorization is to be enforced are identified.\n3.1.1e[b] Dual authorization is employed to execute critical or sensitive system and organizational operations.\n\nExamine: [SELECT FROM: List of critical or sensitive system and organizational operations; access control policy; dual authorization policy; procedures addressing access enforcement and dual authorization; security plan; configuration management plan; system design documentation; system configuration settings and associated documentation; list of privilege access authorizations; commands requiring dual authorization; list of actions requiring dual authorization; system audit records; list of approved authorizations (user privileges); system generated list of dual authorization credentials or rules; logs or records of deletion or destruction of backup information; list of system media requiring dual authorization for sanitization; authorization records; media sanitization records; audit records; other relevant documents or records].\nInterview: [SELECT FROM: System and network administrators; system developers; organizational personnel responsible for access enforcement, system backup, dual authorization enforcement for implementing system changes, system media sanitization, audit and accountability, and information security].\nTest: [SELECT FROM: Mechanisms implementing the enforcement of dual authorization].");
+  assert.match(by.get("3.1.2e")!.text, /\nTest: \[SELECT FROM: Mechanisms implementing restrictions on the use of non-organizationally owned/, "a method after a page break");
+  assert.match(by.get("3.2.1e")!.text, /\n3\.2\.1e\[d\] Awareness training is updated <3\.2\.1e_ODP\[2\]: frequency> or when/, "an objective around the 3.3 heading the PDF draws mid-procedure");
+  assert.match(by.get("3.1.3e")!.text, /\n3\.1\.3e_ODP\[1\] Secure information transfer solutions are defined\.\n/);
+  assert.equal(r.filter((x) => x.kind === "Requirement").reduce((n, x) => n + (x.text.match(/^3\.\d+\.\d+e(_ODP)?\[\w+\] /gm) ?? []).length, 0), 141);
+  assert.ok(r.filter((x) => x.kind === "Requirement").every((x) => /\n\nDetermine if:\n/.test(x.text) && /\nExamine: \[/.test(x.text)));
+  assert.ok(!r.some((x) => /There are no enhanced|NIST SP 800-172A|ASSESSING ENHANCED/.test(x.text)), "no empty-family notes or running headers");
 });
 
 test("NIST SP 800-161 Rev. 1: Appendix A.2 by 800-53 family, 800-53 IDs and names, Table 6's marks, and a reference per 800-53 control", () => {

@@ -89,6 +89,12 @@ protection in the United States (17 U.S.C. 105).
     and Appendix B's baseline and flow-down marks), and a mapping of each
     control to the SP 800-53 Rev. 5 control it supplements.
 
+  data/profiles/nist-sp800-172a.csv
+    NIST Special Publication 800-172A, Assessing Enhanced Security
+    Requirements for Controlled Unclassified Information (March 2022), a
+    U.S. Government work published by NIST, converted to RAMP's profile
+    import format (its Chapter 3 assessment procedures, text unchanged).
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,
