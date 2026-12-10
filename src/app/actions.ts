@@ -3645,10 +3645,20 @@ export async function policyAction(fd: FormData) {
         file = { filename: path.basename(f.name).slice(0, 200), stored_name: `policy-${crypto.randomUUID()}${ext}`, sha256: crypto.createHash("sha256").update(buf).digest("hex"), size: f.size };
         fs.writeFileSync(path.join(UPLOAD_DIR, file.stored_name), buf, { flag: "wx" });
       }
-      const nid = savePolicyDoc(u, id, {
-        family: s(fd, "family"), kind: s(fd, "kind"), title: s(fd, "title"), status: s(fd, "status"), owner: s(fd, "owner"), version: s(fd, "version"), approved_by: s(fd, "approved_by"),
-        approved_date: date("approved_date", "Approved"), last_review: date("last_review", "Last review"), review_months: n(fd, "review_months") || 12, location: s(fd, "location"), notes: String(fd.get("notes") ?? ""),
-      }, file);
+      let saved: { id: number; replaced: string | null };
+      try {
+        saved = savePolicyDoc(u, id, {
+          family: s(fd, "family"), kind: s(fd, "kind"), title: s(fd, "title"), status: s(fd, "status"), owner: s(fd, "owner"), version: s(fd, "version"), approved_by: s(fd, "approved_by"),
+          approved_date: date("approved_date", "Approved"), last_review: date("last_review", "Last review"), review_months: n(fd, "review_months") || 12, location: s(fd, "location"), notes: String(fd.get("notes") ?? ""),
+        }, file);
+      } catch (e) {
+        // Nothing points at a file whose document wasn't saved.
+        if (file) { try { fs.unlinkSync(path.join(UPLOAD_DIR, file.stored_name)); } catch { /* already gone */ } }
+        throw e;
+      }
+      // The file a new upload replaced is no longer the document's: remove it rather than leave it on disk.
+      if (saved.replaced) { try { fs.unlinkSync(path.join(UPLOAD_DIR, path.basename(saved.replaced))); } catch { /* already gone */ } }
+      const nid = saved.id;
       return withParam(`/organization/policies?d=${nid}#doc`, "ok", id ? "Document saved." : "Document added.");
     }
     if (op === "review") {
