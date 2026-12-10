@@ -182,6 +182,28 @@ export function login(username: string, password: string): { user?: User; error?
   return { user: u };
 }
 
+/**
+ * Check a signed-in user's current password before they change it. Wrong guesses count toward the same lockout as
+ * sign-in (AC-7), so someone holding an unattended session can't try passwords without limit to take the account:
+ * at the limit the account locks and its sessions end. Returns the problem, or null when the password is right.
+ */
+export function confirmCurrentPassword(userId: number, password: string): string | null {
+  const u = get<{ password_hash: string; failed_logins: number; locked_until: string | null }>("SELECT password_hash, failed_logins, locked_until FROM users WHERE id = ?", userId);
+  if (!u) return "Account not found.";
+  const now = new Date().toISOString();
+  if (u.locked_until && u.locked_until > now) return `Account locked after ${LOCK_AFTER} failed attempts. Try again later or ask an administrator.`;
+  if (verifyPassword(password, u.password_hash)) {
+    if (u.failed_logins) run("UPDATE users SET failed_logins = 0 WHERE id = ?", userId);
+    return null;
+  }
+  const n = u.failed_logins + 1, lock = n >= LOCK_AFTER;
+  run("UPDATE users SET failed_logins = ?, locked_until = ?, failed_since_success = failed_since_success + 1, last_failed_at = ? WHERE id = ?",
+    lock ? 0 : n, lock ? new Date(Date.now() + LOCK_MINUTES * 60000).toISOString() : null, now, userId);
+  if (!lock) return "Current password is incorrect.";
+  run("DELETE FROM sessions WHERE user_id = ?", userId);
+  return `Current password is incorrect. After ${LOCK_AFTER} failed attempts the account is locked for ${LOCK_MINUTES} minutes and signed out.`;
+}
+
 /** Find the account bound to a CAC/PIV identity: EDIPI first, then UPN. */
 export function userForCert(id: { edipi: string | null; upn: string | null }) {
   type Row = User & { failed_logins: number; locked_until: string | null };
