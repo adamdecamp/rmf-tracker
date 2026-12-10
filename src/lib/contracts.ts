@@ -37,17 +37,18 @@ export function contractsFor(u: User, day = today()): ContractView[] {
     const ids = all<{ system_id: number }>("SELECT cs.system_id FROM contract_systems cs JOIN systems s ON s.id = cs.system_id WHERE cs.contract_id = ? ORDER BY s.name", c.id).map((r) => r.system_id);
     const mine = ids.filter((id) => canView(u, id));
     if (!u.is_admin && !mine.length) continue;
-    // Eligibility covers every linked system; ones this user can't see are counted, never named.
+    // Eligibility covers every linked system; ones this user can't see are counted, never named. Each system's messages
+    // come from that system alone, so the split is exact even when one system's name starts with another's.
     const every = ids.map((id) => linked(c, id, day));
     const elig = eligibility(c, every, day);
-    const hiddenNames = every.filter((s) => !mine.includes(s.system_id)).map((s) => `${s.system}:`);
-    if (hiddenNames.length) {
-      const named = (m: string) => hiddenNames.some((n) => m.startsWith(n));
-      const hp = elig.problems.filter(named).length, hw = elig.warnings.filter(named).length;
-      elig.problems = [...elig.problems.filter((m) => !named(m)), ...(hp ? [`${hp} problem(s) on linked systems you can't see.`] : [])];
-      elig.warnings = [...elig.warnings.filter((m) => !named(m)), ...(hw ? [`${hw} warning(s) on linked systems you can't see.`] : [])];
+    const shown = every.filter((s) => mine.includes(s.system_id)), unseen = every.filter((s) => !mine.includes(s.system_id));
+    if (unseen.length) {
+      const seen = shown.length ? eligibility(c, shown, day) : { problems: [], warnings: [] };
+      const hid = eligibility(c, unseen, day), hp = hid.problems.length, hw = hid.warnings.length;
+      elig.problems = [...seen.problems, ...(hp ? [`${hp} problem(s) on linked systems you can't see.`] : [])];
+      elig.warnings = [...seen.warnings, ...(hw ? [`${hw} warning(s) on linked systems you can't see.`] : [])];
     }
-    out.push({ ...c, systems: every.filter((s) => mine.includes(s.system_id)), hidden: ids.length - mine.length, elig, active: isActive(c, day), subs: subsOf(c, day) });
+    out.push({ ...c, systems: shown, hidden: ids.length - mine.length, elig, active: isActive(c, day), subs: subsOf(c, day) });
   }
   return out;
 }
