@@ -70,6 +70,6 @@ export function closuresWaitingOn(u: User) {
   return all<Closure & { system_name: string; weakness: string; severity: string }>(
     `SELECT c.*, ru.username AS requester, NULL AS decider, s.name AS system_name, p.weakness, p.severity FROM poam_closures c
      JOIN poam_items p ON p.id = c.poam_id JOIN systems s ON s.id = c.system_id LEFT JOIN users ru ON ru.id = c.requested_by
-     WHERE c.status = 'Pending' AND c.requested_by <> ? ORDER BY c.requested_at`, u.id,
+     WHERE c.status = 'Pending' AND c.requested_by <> ? AND s.disposed_at IS NULL ORDER BY c.requested_at`, u.id,
   ).filter((c) => hasRole(u, c.system_id, [...VALIDATOR_ROLES]));
 }
