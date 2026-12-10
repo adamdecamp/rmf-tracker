@@ -17,6 +17,12 @@ import { parseFindingFilter, type FindingFilter } from "./integ-core";
 let kevCache: { at: number; map: ReturnType<typeof kevMap> } | null = null;
 const kevNow = () => { if (!kevCache || Date.now() - kevCache.at > 60_000) kevCache = { at: Date.now(), map: kevMap() }; return kevCache.map; };
 import { identsOf, matchAsset, obsKey, findingKey, rekeyAsset, movedKey, familyOf, obsState, nextStatus, riskScore, maxSeverity, sevRank, type Batch, type Obs, type Severity, type FindingStatus, type RecordType } from "./integ-core";
+
+/**
+ * A finding nobody has acted on: still open, with no owner, exception, note, POA&M item or incident. Only such a finding
+ * may be dropped when its evidence moves elsewhere; anything else is kept, so a POA&M item or incident keeps its source.
+ */
+const UNTOUCHED = "status IN ('Open', 'Fixed - pending verification') AND owner_id IS NULL AND exception_note IS NULL AND status_note IS NULL AND poam_id IS NULL AND incident_id IS NULL";
 export * from "./integ-core";
 
 /* ---------- connectors and runs ---------- */
@@ -163,7 +169,7 @@ export function ingest(c: Connector, runId: number, product: string, b: Batch): 
     }
     for (const fid of findings) {
       // A finding emptied by re-filing has no evidence of its own; drop it unless someone has acted on it (kept for their record).
-      if (!get("SELECT 1 FROM integ_obs WHERE finding_id = ?", fid) && get("SELECT 1 FROM integ_findings WHERE id = ? AND status IN ('Open', 'Fixed - pending verification') AND owner_id IS NULL AND exception_note IS NULL AND status_note IS NULL", fid)) {
+      if (!get("SELECT 1 FROM integ_obs WHERE finding_id = ?", fid) && get(`SELECT 1 FROM integ_findings WHERE id = ? AND ${UNTOUCHED}`, fid)) {
         run("DELETE FROM integ_findings WHERE id = ?", fid); continue;
       }
       recompute(fid);
@@ -454,14 +460,14 @@ export function mergeAssets(u: User, from: number, into: number) {
       run("UPDATE integ_obs SET asset_id = ?, okey = ? WHERE id = ?", into, k !== o.okey && get("SELECT 1 FROM integ_obs WHERE okey = ?", k) ? `${o.okey}|merged:${o.id}` : k, o.id);
     }
     const touched = new Set<number>();
-    for (const f of all<{ id: number; fkey: string; status: string; owner_id: number | null; exception_note: string | null; status_note: string | null }>("SELECT id, fkey, status, owner_id, exception_note, status_note FROM integ_findings WHERE asset_id = ?", from)) {
+    for (const f of all<{ id: number; fkey: string; status: string; owner_id: number | null; exception_note: string | null; status_note: string | null; poam_id: number | null; incident_id: number | null }>("SELECT id, fkey, status, owner_id, exception_note, status_note, poam_id, incident_id FROM integ_findings WHERE asset_id = ?", from)) {
       const k = rekeyAsset(f.fkey, from, into, "finding");
       const same = k !== f.fkey ? get<{ id: number }>("SELECT id FROM integ_findings WHERE fkey = ?", k) : undefined;
       if (!same) { run("UPDATE integ_findings SET asset_id = ?, fkey = ? WHERE id = ?", into, k, f.id); touched.add(f.id); continue; }
       // The same finding exists on the surviving asset: its observations join that one.
       run("UPDATE integ_obs SET finding_id = ? WHERE finding_id = ?", same.id, f.id);
       touched.add(same.id);
-      const actedOn = !["Open", "Fixed - pending verification"].includes(f.status) || f.owner_id || f.exception_note || f.status_note;
+      const actedOn = !["Open", "Fixed - pending verification"].includes(f.status) || f.owner_id || f.exception_note || f.status_note || f.poam_id || f.incident_id;
       if (actedOn) { run("UPDATE integ_findings SET asset_id = ?, fkey = ? WHERE id = ?", into, `${f.fkey}|merged:${f.id}`, f.id); touched.add(f.id); }
       else run("DELETE FROM integ_findings WHERE id = ?", f.id);
     }
@@ -536,7 +542,7 @@ export function separateAsset(u: User, fromId: number, x: { obsIds: number[]; so
     }
     run("UPDATE integ_assets SET review = 0, match_note = ? WHERE id = ?", `Records were separated to another asset by ${u.username}.`, fromId);
     for (const fid of findingsTouched) {
-      if (!get("SELECT 1 FROM integ_obs WHERE finding_id = ?", fid) && get("SELECT 1 FROM integ_findings WHERE id = ? AND status IN ('Open', 'Fixed - pending verification') AND owner_id IS NULL AND exception_note IS NULL AND status_note IS NULL", fid)) {
+      if (!get("SELECT 1 FROM integ_obs WHERE finding_id = ?", fid) && get(`SELECT 1 FROM integ_findings WHERE id = ? AND ${UNTOUCHED}`, fid)) {
         run("DELETE FROM integ_findings WHERE id = ?", fid); continue;
       }
       recompute(fid);

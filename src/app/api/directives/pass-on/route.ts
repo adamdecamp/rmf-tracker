@@ -4,6 +4,7 @@ import { all, getSetting, run } from "@/lib/db";
 import { csv, bannerCsv } from "@/lib/table-core";
 import { getDirective, canManageDirectives, passOnRow, PASS_ON_HEAD, type Directive } from "@/lib/directives";
 import { passedOnFile } from "@/lib/passed-on";
+import { fromOtherSite } from "@/lib/fetch-site-core";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +26,12 @@ export async function GET(req: Request) {
   const list = one ? [one] : all<Directive>("SELECT * FROM directives WHERE status <> 'Closed' ORDER BY COALESCE(comply_due, '9999'), number");
   const today = new Date().toISOString().slice(0, 10);
   const slug = one ? `_${one.number.replace(/[^a-z0-9.-]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 60)}` : "";
-  // Each organization below is now expected to report where it stands on these (Reported directives).
-  for (const d of list) run("UPDATE directives SET passed_on_at = datetime('now') WHERE id = ?", d.id);
+  // Each organization below is now expected to report where it stands on these (Reported directives). Not when a link on
+  // another site opened this: that would add directives to the posture reports sent up without anyone here choosing to.
+  const record = !fromOtherSite(req.headers);
+  if (record) for (const d of list) run("UPDATE directives SET passed_on_at = datetime('now') WHERE id = ?", d.id);
   const asCsv = new URL(req.url).searchParams.get("as") === "csv";
-  audit(u, "Passed on security directives", { entity: "directive", id: one?.id, details: { directives: list.map((d) => d.number).slice(0, 50), as: asCsv ? "csv" : "ramp" } });
+  audit(u, "Passed on security directives", { entity: "directive", id: one?.id, details: { directives: list.map((d) => d.number).slice(0, 50), as: asCsv ? "csv" : "ramp", ...(record ? {} : { recorded: false, from: "another site" }) } });
   if (!asCsv) return new Response(JSON.stringify(passedOnFile(list, !one), null, 1), {
     headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="directives-to-pass-on${slug}_${today}.json"`, "Cache-Control": "private, no-store" },
   });

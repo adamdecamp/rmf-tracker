@@ -45,8 +45,11 @@ export function parseGroupMap(text: string, systems: SystemRef[], roles: readonl
       rules.push({ line: i + 1, group, kind: "unitrole", role, unitId: f.unit.id });
       return;
     }
-    const sys = ref.startsWith("#") ? systems.find((s) => s.id === Number(ref.slice(1)))
-      : systems.find((s) => (s.acronym ?? "").toLowerCase() === ref.toLowerCase()) ?? systems.find((s) => s.name.toLowerCase() === ref.toLowerCase());
+    // Acronyms and names aren't unique: one that fits two systems is refused rather than granting on either.
+    const r = ref.toLowerCase(), byAcr = systems.filter((s) => (s.acronym ?? "").toLowerCase() === r), byName = systems.filter((s) => s.name.toLowerCase() === r);
+    const hits = ref.startsWith("#") ? systems.filter((s) => s.id === Number(ref.slice(1))) : byAcr.length ? byAcr : byName;
+    if (hits.length > 1) { errors.push(`Line ${i + 1}: "${ref}" fits ${hits.length} systems; use the system's #id (${hits.map((s) => `#${s.id}`).join(", ")}).`); return; }
+    const sys = hits[0];
     if (!sys) { errors.push(`Line ${i + 1}: no system "${ref}" (use its acronym, exact name, or #id).`); return; }
     rules.push({ line: i + 1, group, kind: "role", role, systemId: sys.id });
   });
