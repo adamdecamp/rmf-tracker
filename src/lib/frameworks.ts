@@ -13,6 +13,8 @@ import { readTable } from "./table-core";
 import { isResultsHeader, parseResults } from "./fw-import-core";
 import { scopePicture, cmmcRequired } from "./cmmc-scope";
 import { summaryLine } from "./cmmc-scope-core";
+import { capPicture, overdueMilestones } from "./cap-core";
+import { capRows } from "./cap";
 import {
   requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, poamProblem, isResult, addDays, standing, holdsFrom, withRetained, retainUntil, RETAIN_YEARS, TARGETS,
   type Req, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done, type Hold,
@@ -634,14 +636,19 @@ export function fwReminderInput(systemId: number, system: string): FwReminderInp
   const latest = new Map<string, FwAssessment>();
   for (const r of rows) if (target(r.target)?.level && !latest.has(r.target)) latest.set(r.target, r);
   const required = systemStandings(systemId).map((r) => ({ target: r.target, basis: r.basis, standing: r.standing }));
-  if (!latest.size && !required.length) return null;
+  // Third-party assessments still under way, or in their POA&M closeout: their CAP milestones past the planned date.
+  const day = today();
+  const process = all<FwAssessment>("SELECT * FROM fw_assessments WHERE system_id = ? AND target IN ('cmmc-l2-c3pao', 'cmmc-l3') AND (status <> 'Completed' OR (outcome = 'Conditional' AND closeout_on IS NULL))", systemId)
+    .map((a) => ({ id: a.id, target: a.target, name: a.name, overdue: overdueMilestones(capPicture(capRows(a.id), a, day)).map((m) => ({ label: m.label, planned_on: m.planned_on! })) }))
+    .filter((p) => p.overdue.length);
+  if (!latest.size && !required.length && !process.length) return null;
   const sc = cmmcRequired(systemId) ? scopePicture(systemId) : null;
   // A plan is called for by SP 800-171 (3.12.4), so by CMMC Levels 2 and 3 and either revision; not by Level 1 alone.
   const needsPlan = required.filter((r) => r.target !== "cmmc-l1");
   const planRev = needsPlan.length && needsPlan.every((r) => r.target === "nist-171r3") ? "r3" : "r2";
   const plan = needsPlan.length ? { rev: planRev as "r2" | "r3", published_on: get<{ published_on: string }>("SELECT published_on FROM fw_ssp_versions WHERE system_id = ? AND rev = ? ORDER BY published_on DESC, id DESC LIMIT 1", systemId, planRev)?.published_on ?? null } : undefined;
   return {
-    system_id: systemId, system, required, plan, scope: sc ? { level: sc.level, gaps: sc.gaps.length, espProblems: sc.espProblems } : undefined,
+    system_id: systemId, system, required, plan, process, scope: sc ? { level: sc.level, gaps: sc.gaps.length, espProblems: sc.espProblems } : undefined,
     assessments: [...latest.values()].map((a) => {
       const v = fwView(a);
       return { id: a.id, name: a.name, target: a.target, dates: a, affirmed: v.affirmations.map((x) => ({ on: x.affirmed_on, occasion: x.occasion })), notMetWithoutPoam: v.notMetNoPoam.length };

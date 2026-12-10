@@ -179,6 +179,8 @@ export const PLACES: Place[] = [
     search: ["note"], redact: { note: REMOVED }, link: (r) => sys(r, `/frameworks/${r.assessment_id}/${encodeURIComponent(String(r.req_id))}`) },
   { key: "fw_affirmations", label: "CMMC affirmations", table: "fw_affirmations", select: "SELECT f.id, a.system_id, f.assessment_id, f.official, f.official_title, f.contact FROM fw_affirmations f JOIN fw_assessments a ON a.id = f.assessment_id",
     search: ["official", "official_title", "contact"], redact: { official: REMOVED, official_title: "", contact: "" }, link: (r) => sys(r, `/frameworks/${r.assessment_id}`) },
+  { key: "fw_cap", label: "CMMC assessment process milestones", table: "fw_cap", idCol: "rowid", select: "SELECT c.rowid AS id, a.system_id, c.assessment_id, c.owner, c.note FROM fw_cap c JOIN fw_assessments a ON a.id = c.assessment_id",
+    search: ["owner", "note"], redact: { owner: "", note: REMOVED }, link: (r) => sys(r, `/frameworks/${r.assessment_id}`) },
   { key: "cmmc_assets", label: "CMMC asset scoping notes", table: "cmmc_assets", idCol: "component_id", select: "SELECT component_id AS id, system_id, note FROM cmmc_assets",
     search: ["note"], redact: { note: REMOVED }, link: (r) => sys(r, "/frameworks/scope") },
   { key: "fw_ssp", label: "SP 800-171 plan entries", table: "fw_ssp", idCol: "rowid", select: "SELECT rowid AS id, system_id, rev, req_id, statement, responsible FROM fw_ssp",

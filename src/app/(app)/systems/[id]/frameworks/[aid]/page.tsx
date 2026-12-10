@@ -4,8 +4,10 @@ import { loadSystem } from "@/lib/page";
 import { currentUser, canView } from "@/lib/auth";
 import { fwAssessment, fwView, fwLocked, completablePoams, fwDefaults, resultsOwned, OCCASIONS } from "@/lib/frameworks";
 import { fwAssessors, takesAssessor } from "@/lib/c3pao";
+import { capView } from "@/lib/cap";
+import { CapTimeline } from "@/components/CapTimeline";
 import { RESULTS } from "@/lib/frameworks-core";
-import { fwImportAction, fwQuickAction, fwCompleteAction, fwStatusDateAction, fwCloseoutAction, fwAffirmAction, fwReopenAction, fwDeleteAction, fwPoamAction, fwMetaAction, fwAssessorAction } from "@/app/actions";
+import { fwImportAction, fwQuickAction, fwCompleteAction, fwStatusDateAction, fwCloseoutAction, fwAffirmAction, fwReopenAction, fwDeleteAction, fwPoamAction, fwMetaAction, fwAssessorAction, fwCapAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
 
@@ -195,6 +197,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
         </div>
       )}
 
+      {takesAssessor(a) && <CapTimeline phases={capView(a)} aid={a.id} back={back} action={edit ? fwCapAction : undefined} />}
       {takesAssessor(a) && (manage || assessors.length > 0) && (
         <div className="card">
           <h2>External assessors</h2>

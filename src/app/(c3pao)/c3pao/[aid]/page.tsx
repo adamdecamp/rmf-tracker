@@ -5,7 +5,9 @@ import { fwView, fwLocked } from "@/lib/frameworks";
 import { RESULTS } from "@/lib/frameworks-core";
 import { assignedAssessment, evidenceList } from "@/lib/c3pao";
 import { getSystem } from "@/lib/systems";
-import { c3paoQuickAction } from "@/app/actions";
+import { c3paoQuickAction, c3paoCapAction } from "@/app/actions";
+import { capView } from "@/lib/cap";
+import { CapTimeline } from "@/components/CapTimeline";
 import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect, fmtDate } from "@/components/ui";
 
 const TONE: Record<string, string> = { MET: "ok", "NOT MET": "bad", "N/A": "" };
@@ -77,6 +79,7 @@ export default async function AssessorAssessment({ params, searchParams }: { par
           ) : <p className="small mut">The organization hasn&apos;t linked evidence to any requirement yet.</p>}
         </div>
       </div>
+      <CapTimeline phases={capView(a)} aid={a.id} back={back} action={c3paoCapAction} />
       {carried > 0 && <div className="card" style={{ borderColor: "var(--warn)" }}><p style={{ margin: 0 }}><b>{carried}</b> result{carried === 1 ? " was" : "s were"} carried forward from an earlier assessment and {carried === 1 ? "is" : "are"} not yet confirmed. Re-verify each one and confirm it or change it. <Link href={`${here}?result=carried`}>Show them</Link>.</p></div>}
       <div className="card tight">
         <h2>Requirements</h2>

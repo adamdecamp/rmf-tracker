@@ -386,6 +386,19 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
   - **Artifact hash list CSV:** the evidence artifacts with their SHA-256 hashes and the algorithm, as 170.17(a)(1)(i)(J) asks.
 - **Reopening and deleting:** an ISSM or system owner can reopen a completed assessment to correct it, with a reason, unless it has been closed out. An assessment still in progress can be deleted. A completed one is kept as a record, because assessment artifacts are retained for six years.
 
+## The CMMC Assessment Process
+
+A Level 2 (C3PAO) or Level 3 (DIBCAC) assessment tracks the CMMC Assessment Process (CAP) the assessing organization follows, under **Assessment process** on the assessment. Each milestone has a planned date, the date it was done, an owner and a note:
+
+1. **Plan and prepare the assessment:** assessment requested from the C3PAO; arrangements agreed (contract, team, dates); CMMC Assessment Scope and system security plan provided; pre-assessment form uploaded to CMMC eMASS; assessment plan agreed; readiness review and the decision to proceed.
+2. **Conduct the assessment:** kickoff meeting; evidence examined, interviews and tests held; preliminary results validated with the organization.
+3. **Report the assessment results:** final findings briefing; results submitted to CMMC eMASS. The submission takes its date from the assessment's CMMC Status Date.
+4. **POA&M closeout assessment:** needed only after a Conditional status. It takes its date from the recorded closeout, and is planned for 180 days after the status date unless another date is set (32 CFR 170.21(b)).
+
+- **Status:** each phase is Not started, In progress or Done from its milestones. The section names the phase the assessment is in.
+- **Overdue milestones:** a planned milestone past its date and not done is marked Overdue. Until the assessment is completed, or its closeout recorded, it also appears in the digests and under **My work**, under **CMMC**.
+- **Who keeps it:** system editors and SCAs, and the assessment's external assessors. Saving checks every row first, so one wrong date saves nothing.
+
 ## External C3PAO assessors
 
 A Level 2 (C3PAO) or Level 3 (DIBCAC) assessment can have the assessing organization's own people work in RAMP, kept apart from the organization's staff.
@@ -412,7 +425,8 @@ The digests have a **CMMC** section with these items:
 - POA&M closeouts due within 30 days or missed;
 - reassessments due within 60 days or overdue;
 - affirmations due;
-- NOT MET requirements without a POA&M item.
+- NOT MET requirements without a POA&M item;
+- CMMC Assessment Process milestones past their planned date.
 
 The same items appear under **My work** for each person whose role they are addressed to. Assessments in progress also appear there for the people who record their results, with how many results are left to assess or confirm. When a required level is already met through another assessment, for example Level 1 through a Final Level 2, the older assessment's own status reminders are dropped.
 

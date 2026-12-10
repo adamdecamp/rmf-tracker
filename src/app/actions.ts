@@ -81,7 +81,8 @@ import { addCondition as addAtoCondition, updateCondition as updateAtoCondition,
 import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkSystem as unlinkContractSystem, saveSub as saveContractSub, deleteSub as deleteContractSub } from "@/lib/contracts";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev, fillOdpsFromOrg, saveOrgOdps, allOdps } from "@/lib/ssp171";
 import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, saveEvidence as saveFwEvidence, resultsOwned as fwResultsOwned, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
-import { addAssessor, removeAssessor, assignedAssessment } from "@/lib/c3pao";
+import { addAssessor, removeAssessor, assignedAssessment, takesAssessor } from "@/lib/c3pao";
+import { saveMilestones as saveCapMilestones } from "@/lib/cap";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { CATEGORIES as ARTIFACT_CATEGORIES } from "@/lib/artifact-core";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
@@ -4342,6 +4343,17 @@ export async function fwAssessorAction(fd: FormData) {
   });
 }
 
+/** The CMMC Assessment Process milestones of a C3PAO or DIBCAC assessment, from one form (staff or its assessor). */
+const capForm = (fd: FormData) => fd.getAll("ck").map(String).map((key) => ({ key, planned_on: s(fd, `cp:${key}`), done_on: s(fd, `cd:${key}`), owner: s(fd, `co:${key}`), note: s(fd, `cn:${key}`) }));
+export async function fwCapAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = fwFor(u, fd, FW_EDIT, "track the assessment process");
+    if (!takesAssessor(a)) throw new Error("The assessment process is tracked for Level 2 (C3PAO) and Level 3 (DIBCAC) assessments.");
+    const n = saveCapMilestones(u, a, capForm(fd));
+    return n ? `${n} milestone(s) saved.` : "Nothing changed.";
+  });
+}
+
 /* ---------- the external assessor's pages (/c3pao) ---------- */
 
 /** The assessment named in the form, if this external assessor is assigned to it now. */
@@ -4363,6 +4375,13 @@ export async function c3paoResultAction(fd: FormData) {
     const msg = `${req}: ${r ?? "not assessed"}.`;
     const next = s(fd, "next");
     return next && fd.get("go") === "next" ? `${c3paoPath(a)}/${encodeURIComponent(next)}?ok=${encodeURIComponent(`Saved. ${msg}`)}` : `Saved. ${msg}`;
+  }, { who: "assessor" });
+}
+
+export async function c3paoCapAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const n = saveCapMilestones(u, c3paoFor(u, fd), capForm(fd));
+    return n ? `${n} milestone(s) saved.` : "Nothing changed.";
   }, { who: "assessor" });
 }
 

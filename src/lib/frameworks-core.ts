@@ -446,6 +446,8 @@ export type FwReminderInput = {
   scope?: { level: number; gaps: number; espProblems: number };
   /** The SP 800-171 system security plan, when a required framework calls for one (3.12.4). */
   plan?: { rev: "r2" | "r3"; published_on: string | null };
+  /** Third-party assessments under way (or in their POA&M closeout) with CMMC Assessment Process milestones past their planned date. */
+  process?: { id: number; target: string; name: string; overdue: { label: string; planned_on: string }[] }[];
 };
 /** Reassessments and affirmations due within this many days are flagged as due soon. */
 export const FW_LEAD_DAYS = 60;
@@ -477,6 +479,11 @@ export function fwReminders(x: FwReminderInput, today: string): Reminder[] {
   if (x.scope && (x.scope.gaps || x.scope.espProblems))
     out.push({ ...base, path: `/systems/${x.system_id}/frameworks/scope`, urgency: "Waiting", due: null,
       title: `CMMC scope (Level ${x.scope.level} rules): ${[x.scope.gaps ? `${x.scope.gaps} scoping gap${x.scope.gaps === 1 ? "" : "s"}` : "", x.scope.espProblems ? `${x.scope.espProblems} service provider issue${x.scope.espProblems === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ")} to resolve before an assessment (32 CFR 170.19).` });
+  for (const p of x.process ?? []) {
+    const t = target(p.target);
+    for (const m of p.overdue)
+      out.push({ ...base, path: `/systems/${x.system_id}/frameworks/${p.id}`, urgency: "Overdue", due: m.planned_on, title: `${t?.label ?? p.name} (${p.name}): ${m.label} was planned for ${m.planned_on}.` });
+  }
   for (const a of x.assessments) {
     const t = target(a.target);
     if (!t?.level) continue;

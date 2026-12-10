@@ -48,11 +48,12 @@ const fwAid = Number(run("INSERT INTO fw_assessments(system_id, target, name, sc
 const fwArt = Number(run("INSERT INTO artifacts(system_id, title, category, filename, stored_name, mime, size, sha256) VALUES (?, 'CHECK access policy', 'Policy', 'policy.pdf', 'check-policy.pdf', 'application/pdf', 1, 'ab')", systems[0]).lastInsertRowid);
 run("INSERT INTO fw_results(assessment_id, req_id, result, artifact_ids) VALUES (?, 'AC.L2-3.1.1', 'MET', ?)", fwAid, JSON.stringify([fwArt]));
 run("INSERT INTO fw_assessors(assessment_id, user_id, added_by) VALUES (?,?,?)", fwAid, users.c3pao.id, users.admin.id);
+run("INSERT INTO fw_cap(assessment_id, key, planned_on, done_on, owner) VALUES (?, 'request', NULL, date('now', '-30 days'), 'CHECK ISSM'), (?, 'plan', date('now', '-1 day'), NULL, 'CHECK lead')", fwAid, fwAid);
 fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "c3pao", path: "/c3pao", has: ["Your assessments", "CHECK C3PAO assessment", "CHECK Mission Application"], lacks: ["Dashboard", "Systems"] },
-  { who: "c3pao", path: `/c3pao/${fwAid}`, has: ["CHECK enclave", "CHECK access policy", "Save results"] },
+  { who: "c3pao", path: `/c3pao/${fwAid}`, has: ["CHECK enclave", "CHECK access policy", "Save results", "Assessment process", "Plan and prepare the assessment", "Save milestones"] },
   { who: "c3pao", path: `/c3pao/${fwAid}/AC.L2-3.1.1`, has: ["CHECK access policy", "Requirement result"] },
-  { who: "admin", path: `/systems/${systems[0]}/frameworks/${fwAid}`, has: ["External assessors", "CHECK C3PAO", "results here are read-only for staff"], lacks: ["Save results"] },
+  { who: "admin", path: `/systems/${systems[0]}/frameworks/${fwAid}`, has: ["External assessors", "CHECK C3PAO", "results here are read-only for staff", "Assessment process", "1 overdue", "CHECK lead"], lacks: ["Save results"] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-2.3`, has: ["DHS 4300A Moderate", "thirty-five (35) days", "Proposed (new or modified) DHS TIER 1 ODP"] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-1`, has: ["DHS 4300A Moderate", "DHS core control:"] },
   { who: "admin", path: `/systems/${systems[1]}/controls/ac-2.5`, has: ["DHS 4300A High", "Not in the DHS High baseline", "DHS removed this control from its baseline:"] },

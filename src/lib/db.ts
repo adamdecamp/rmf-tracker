@@ -1508,6 +1508,19 @@ CREATE TABLE IF NOT EXISTS fw_assessors (
   PRIMARY KEY (assessment_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS fw_assessors_user ON fw_assessors(user_id);
+-- The CMMC Assessment Process (CAP) of a third-party assessment: each milestone's planned date, date done and owner
+-- (cap-core.ts names the milestones).
+CREATE TABLE IF NOT EXISTS fw_cap (
+  assessment_id INTEGER NOT NULL REFERENCES fw_assessments(id) ON DELETE CASCADE,
+  key TEXT NOT NULL,
+  planned_on TEXT,
+  done_on TEXT,
+  owner TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  updated_by INTEGER,
+  updated_at TEXT,
+  PRIMARY KEY (assessment_id, key)
+);
 CREATE TABLE IF NOT EXISTS fw_affirmations (
   id INTEGER PRIMARY KEY,
   assessment_id INTEGER NOT NULL REFERENCES fw_assessments(id) ON DELETE CASCADE,
@@ -2171,6 +2184,8 @@ function migrate(db: DatabaseSync) {
       WHEN (SELECT external_org FROM users WHERE id = NEW.user_id) IS NOT NULL
       BEGIN SELECT RAISE(ABORT, 'An external assessor account can hold no unit role.'); END;`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("136", 136);
+  // v137: CMMC Assessment Process milestones (fw_cap, created with the schema above)
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("137", 137);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */
