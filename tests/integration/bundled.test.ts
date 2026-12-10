@@ -8,7 +8,7 @@ import { user } from "./fixtures.ts";
 test("bundled profiles load through the ordinary import, once, by administrators only", () => {
   const admin = user({ admin: true }), viewer = user();
   const b = bundledProfiles();
-  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true]]);
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-ssdf", "1.1", true]]);
   assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
   const r = loadBundled(admin, "nist-csf", "2.0");
   assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
@@ -78,4 +78,13 @@ test("SP 800-172 suggestions come from NIST's mapping to SP 800-53 Rev. 5.1.0, m
   const cid = get<{ id: number }>("SELECT id FROM lib_controls WHERE ref = 'TEST-172-1'")!.id;
   const s = suggestionsFor(pid).filter((x) => x.control_id === cid && x.source === "Reference mapping");
   assert.ok(s.some((x) => x.req_ref === "3.1.1e" && /NIST's SP 800-172 mapping to SP 800-53 lists SP 800-53 AC-3\(2\)/.test(x.basis)));
+});
+
+test("SSDF 1.1 loads with its 42 tasks, and a control citing SA-15 is suggested for PO.1.1 through NIST's references", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "nist-ssdf", "1.1").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 42);
+  saveLibControl(admin, null, { ref: "TEST-SSDF-1", title: "TEST development process", statement: "TEST: implements SA-15.", owner_id: null, status: "Active" });
+  const cid = get<{ id: number }>("SELECT id FROM lib_controls WHERE ref = 'TEST-SSDF-1'")!.id;
+  assert.ok(suggestionsFor(pid).some((x) => x.control_id === cid && x.req_ref === "PO.1.1" && x.source === "Reference mapping"));
 });
