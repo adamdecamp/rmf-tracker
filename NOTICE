@@ -31,6 +31,13 @@ protection in the United States (17 U.S.C. 105).
     scripts/convert-cmmc-scoping-guide.mjs (its sections and footnotes,
     text unchanged).
 
+  data/frameworks/cmmc-scoping-l2.json
+    DoD CMMC Scoping Guide – Level 2, Version 2.13 (September 2024,
+    DoD-CIO-00006), DoD Chief Information Officer (Distribution Statement A:
+    approved for public release, distribution unlimited), converted by
+    scripts/convert-cmmc-scoping-guide.mjs (its sections, Table 2 and its
+    footnote, text unchanged; Table 1 left out).
+
   data/profiles/nist-csf-2.0.csv
     The NIST Cybersecurity Framework (CSF) 2.0 Core (NIST CSWP 29, February
     2024), converted to RAMP's profile import format from NIST's Cybersecurity

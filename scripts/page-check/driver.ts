@@ -55,6 +55,7 @@ fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
   { who: "c3pao", path: `/c3pao/${fwAid}/AC.L2-3.1.1`, has: ["CHECK access policy", "Requirement result"] },
   { who: "admin", path: `/systems/${systems[0]}/frameworks/${fwAid}`, has: ["External assessors", "CHECK C3PAO", "results here are read-only for staff", "Assessment process", "1 overdue", "CHECK lead", "C3PAO evidence package"], lacks: ["Save results"] },
   { who: "admin", path: `/systems/${systems[0]}/frameworks/scope?level=1&guide=specialized-assets`, has: ["DoD CMMC Scoping Guide – Level 1", "DoD scoping guide", "Government Furnished Equipment (GFE) has the same meaning", "Note 2: It is recommended that an OSA develop a SSP"] },
+  { who: "admin", path: `/systems/${systems[0]}/frameworks/scope?level=2&guide=external-service-provider-considerations`, has: ["DoD CMMC Scoping Guide – Level 2", "Security Protection Asset Examples", "ESPs that are CSPs,", "Use of Enclaves"] },
   { who: "admin", path: `/systems/${systems[0]}/frameworks/scope?level=3`, has: ["No DoD scoping guide for Level 3 is bundled"] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-2.3`, has: ["DHS 4300A Moderate", "thirty-five (35) days", "Proposed (new or modified) DHS TIER 1 ODP"] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-1`, has: ["DHS 4300A Moderate", "DHS core control:"] },

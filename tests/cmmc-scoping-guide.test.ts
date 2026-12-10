@@ -20,6 +20,22 @@ test("the bundled Level 1 scoping guide: DoD's sections in order, footnotes as n
   assert.ok(!g.sections.some((s) => /CMMC Assessment Scope – Level \d \||intentionally left blank|NOTICES/.test(s.text)));
 });
 
+test("the bundled Level 2 scoping guide: every category's section, Table 2 as bullets, the ESP rules nested, Table 1 left out", () => {
+  const g = guide(2);
+  assert.equal(g.document, "DoD-CIO-00006");
+  assert.match(g.source, /SHA-256 377b7583/);
+  assert.deepEqual(g.sections.map((s) => s.heading), ["Introduction", "Purpose and Audience", "Identifying the CMMC Assessment Scope", "CMMC Asset Categories", "Additional Guidance on Level 2 Scoping", "CUI Assets",
+    "Security Protection Assets/Security Protection Data", "Contractor Risk Managed Assets", "Specialized Assets", "Out-of-Scope Assets", "Defining the CMMC Assessment Scope", "Separation Techniques",
+    "External Service Provider Considerations", "Use Cases", "FCI and CUI in the Same Assessment Scope", "FCI and CUI in Different Assessment Scopes", "Use of Enclaves", "Security Protection Data"]);
+  const by = new Map(g.sections.map((s) => [s.id, s]));
+  assert.match(by.get("security-protection-assets-security-protection-data")!.text,
+    /Table 2\. Security Protection Asset Examples:\n• People: Consultants who provide cybersecurity service; Managed service provider personnel who implement system maintenance; Enterprise network administrators\n• Technology: Cloud-based security solutions; Hosted Virtual Private Network \(VPN\) services; SIEM solutions\n• Facilities: Co-located data centers; Security Operations Centers \(SOCs\); OSA office buildings\n/);
+  assert.match(by.get("external-service-provider-considerations")!.text, /\n• ESPs that are CSPs,\n  ◦ and store, process, or transmit CUI, must meet the FedRAMP requirements in DFARS clause 252\.204-7012\.\n  ◦ and do NOT store/);
+  assert.match(by.get("specialized-assets")!.text, /\n\nNote 1: OT includes hardware and software/);
+  assert.match(by.get("security-protection-assets-security-protection-data")!.text, /an OSA's assessed environment/, "entities decoded");
+  assert.ok(!g.sections.some((s) => /Table 1\. CMMC Asset|Asset Description|OSA Requirements|CMMC Assessment Scope – Level \d \|/.test(s.text)), "Table 1 and running headers left out");
+});
+
 test("each Level 1 and 2 asset category points at a section of the bundled guide; Level 3 has none", () => {
   for (const level of [1, 2] as const) {
     if (!fs.existsSync(new URL(`../data/frameworks/cmmc-scoping-l${level}.json`, import.meta.url))) continue;
