@@ -2,6 +2,7 @@ import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
 import { verReports } from "@/lib/fedramp-ver";
+import { isDate } from "@/lib/accred-core";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const q = new URL(req.url).searchParams;
   const kind = q.get("kind") as keyof typeof KINDS;
   if (!(kind in KINDS)) return new Response("Unknown report", { status: 400 });
-  const day = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const day = (v: string | null) => (v && isDate(v) ? v : null);
   const from = day(q.get("from")), to = day(q.get("to"));
   if (kind !== "history" && (!from || !to || to < from)) return new Response("Give the period as from and to dates.", { status: 400 });
   const r = verReports(s.id, from ? `${from}T00:00:00.000Z` : "", to ? `${to}T23:59:59.999Z` : "");

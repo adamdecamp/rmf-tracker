@@ -1,6 +1,6 @@
 import { moduleGate } from "@/lib/modules";
-import path from "node:path";
 import { audit, hasRole } from "@/lib/auth";
+import { uploadedFiles } from "@/lib/api-body";
 import { authenticate, json, systemFor, notFound, badRequest } from "@/lib/api";
 import { cryptoPicture, importCrypto } from "@/lib/crypto";
 import { EDITOR_ROLES } from "@/lib/rmf";
@@ -50,14 +50,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     if (s.disposed_at) throw new Error("This system is decommissioned.");
     if (!hasRole(c.user, s.id, EDITOR_ROLES)) throw new Error(`You need one of these roles on this system to import its cryptographic inventory: ${EDITOR_ROLES.join(", ")}.`);
-    let file: { name: string; data: Buffer } | null = null;
-    if ((req.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
-      const f = (await req.formData()).get("file");
-      if (f instanceof File && f.size) file = { name: f.name, data: Buffer.from(await f.arrayBuffer()) };
-    } else {
-      const name = new URL(req.url).searchParams.get("filename") ?? "crypto.csv";
-      file = { name: path.basename(name), data: Buffer.from(await req.arrayBuffer()) };
-    }
+    const file = (await uploadedFiles(req, 11 * 1024 * 1024, "crypto.csv"))[0] ?? null;
     if (!file || !file.data.length) throw new Error("Send the file as multipart/form-data, or as the request body.");
     if (file.data.length > 10 * 1024 * 1024) throw new Error("The file is larger than 10 MB.");
     screenFiles(c.user, { name: "Cryptography API", system_id: s.id }, [file]);

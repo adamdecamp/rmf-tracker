@@ -21,5 +21,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ pid: st
   const head = x.kind === "listed" ? ["CSF 2.0 Subcategory", "Source", "Reference"] : ["Requirement", "Listed By", "CSF 2.0 Subcategory"];
   const note = [`${x.label}. ${x.caveat}`];
   return new Response(bannerCsv(getSetting("classification_banner") || "", csv([note, [], head, ...rows])), { headers: { "Content-Type": "text/csv; charset=utf-8",
-    "Content-Disposition": `attachment; filename="${p.family}_${p.edition}_informative_references.csv"`, "Cache-Control": "private, no-store" } });
+    "Content-Disposition": `attachment; filename="${`${p.family}_${p.edition}`.replace(/[^A-Za-z0-9._-]+/g, "_")}_informative_references.csv"`, "Cache-Control": "private, no-store" } });
 }

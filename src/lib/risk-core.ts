@@ -34,6 +34,8 @@ export type Acceptance = "None" | "Accepted" | "Expiring" | "Expired";
 export function acceptanceState(r: { accepted_at: string | null; acceptance_expires: string | null }, today: string): Acceptance {
   if (!r.accepted_at || !r.acceptance_expires) return "None";
   const left = days(today, r.acceptance_expires);
+  // An expiry that isn't a real date can't be shown to still hold: treat it as lapsed, not as accepted for good.
+  if (!Number.isFinite(left)) return "Expired";
   return left < 0 ? "Expired" : left <= EXPIRING_DAYS ? "Expiring" : "Accepted";
 }
 

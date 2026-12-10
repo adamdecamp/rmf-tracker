@@ -2139,6 +2139,15 @@ function migrate(db: DatabaseSync) {
   // v134: a web or database STIG checklist's site and instance, so each instance on a host keeps its own current checklist
   add("stig_checklists", { target: "TEXT NOT NULL DEFAULT ''" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("134", 134);
+  // v135: a completed CMMC assessment records how long its record and cited evidence are kept, and which artifacts, so
+  // reopening it can't release them. Existing completed CMMC assessments get theirs from what they cite now.
+  if (!cols("fw_assessments").has("retain_until")) {
+    add("fw_assessments", { retain_until: "TEXT", retained_artifacts: "TEXT NOT NULL DEFAULT '[]'" });
+    db.exec(`UPDATE fw_assessments SET retain_until = date(COALESCE(status_date, assessed_on), '+6 years'),
+      retained_artifacts = COALESCE((SELECT json_group_array(DISTINCT CAST(j.value AS INTEGER)) FROM fw_results r, json_each(r.artifact_ids) j WHERE r.assessment_id = fw_assessments.id), '[]')
+      WHERE status = 'Completed' AND target LIKE 'cmmc-%' AND COALESCE(status_date, assessed_on) IS NOT NULL`);
+  }
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("135", 135);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

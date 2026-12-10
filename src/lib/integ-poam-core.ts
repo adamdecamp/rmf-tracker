@@ -7,6 +7,17 @@ export const INTEG_POAM_SOURCE = "Security tool integration";
 export const POAM_TYPES = ["vulnerability", "configuration"] as const;
 
 /** DoD categories: critical and high are CAT I, medium CAT II, low and info CAT III. Unknown is treated as CAT II and said so. */
+const POAM_RANK = ["very low", "low", "moderate", "high", "very high"];
+/**
+ * The severity a refreshed POA&M item keeps: the finding's when it is the same or higher, else the item's own. A tool
+ * that now scores a finding lower doesn't lower the item; lowering a severity is a person's call (the ISSM's, for items
+ * whose closure needs validation), made on the item.
+ */
+export function refreshedSeverity(current: string | null | undefined, fromFinding: string): string {
+  const a = POAM_RANK.indexOf((current ?? "").trim().toLowerCase()), b = POAM_RANK.indexOf(fromFinding.trim().toLowerCase());
+  return a > b ? current! : fromFinding;
+}
+
 export function catFor(sev: Severity | null): { cat: "CAT I" | "CAT II" | "CAT III"; poam: "High" | "Moderate" | "Low"; assumed: boolean } {
   if (sev === "critical" || sev === "high") return { cat: "CAT I", poam: "High", assumed: false };
   if (sev === "low" || sev === "info") return { cat: "CAT III", poam: "Low", assumed: false };
