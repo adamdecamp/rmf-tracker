@@ -4,6 +4,7 @@ import { audit, hasRole, type User } from "./auth";
 import { splitConditions, type Condition } from "./ato-conditions-core";
 import { notifyUsers } from "./notify";
 import { getSystem } from "./systems";
+import { isDate } from "./accred-core";
 
 /** Tell a new owner, as POA&M and control owners are told (e-mail when SMTP is set up). */
 function tellOwner(u: User, systemId: number, ownerId: number | null, text: string, due: string | null) {
@@ -20,13 +21,12 @@ export const conditionsFor = (systemId: number) => all<ConditionRow>(
   `SELECT c.*, o.display_name AS owner, x.display_name AS closer FROM ato_conditions c LEFT JOIN users o ON o.id = c.owner_id LEFT JOIN users x ON x.id = c.closed_by
    WHERE c.system_id = ? ORDER BY c.status <> 'Open', COALESCE(c.due_date, '9999'), c.id`, systemId);
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ownerOk = (systemId: number, id: number | null) => !id || !!get("SELECT 1 FROM effective_roles e JOIN users u ON u.id = e.user_id WHERE e.system_id = ? AND e.user_id = ? AND e.role <> 'VIEW' AND u.active = 1", systemId, id);
 
 export function addCondition(u: User, systemId: number, x: { text: string; due_date: string; owner_id: number | null }) {
   const text = x.text.trim().slice(0, 2000);
   if (!text) throw new Error("Describe the condition.");
-  if (x.due_date && !DATE.test(x.due_date)) throw new Error("Give the due date as a date.");
+  if (x.due_date && !isDate(x.due_date)) throw new Error("Give the due date as a date.");
   if (!ownerOk(systemId, x.owner_id)) throw new Error("The owner needs an active account and a role on this system.");
   const auth = get<{ id: number }>("SELECT id FROM authorizations WHERE system_id = ? ORDER BY id DESC LIMIT 1", systemId);
   const id = Number(run("INSERT INTO ato_conditions(system_id, authorization_id, text, due_date, owner_id, created_by) VALUES (?,?,?,?,?,?)", systemId, auth?.id ?? null, text, x.due_date || null, x.owner_id, u.id).lastInsertRowid);
@@ -57,7 +57,10 @@ export function updateCondition(u: User, id: number, op: string, x: { evidence: 
   if (!c) throw new Error("Condition not found.");
   const ao = hasRole(u, c.system_id, ["AO", "AODR"]), editor = hasRole(u, c.system_id, ["ISSM", "SO", "ISSO"]);
   const today = new Date().toISOString().slice(0, 10);
-  const on = DATE.test(x.on) && x.on <= today ? x.on : today;
+  const on = isDate(x.on) && x.on <= today ? x.on : today;
+  // A closed condition is reopened before it is closed another way: otherwise an editor could turn the AO's waiver
+  // into "Met" (or the AO a met condition into a waiver), overwriting the recorded reason and closer.
+  if ((op === "met" || op === "waive") && c.status !== "Open") throw new Error(`This condition is already ${c.status.toLowerCase()}; reopen it first.`);
   if (op === "met") {
     if (!ao && !editor) throw new Error("The ISSM, ISSO, system owner, AO or AODR records a condition as met.");
     const ev = x.evidence.trim();
@@ -69,11 +72,12 @@ export function updateCondition(u: User, id: number, op: string, x: { evidence: 
     if (!why) throw new Error("Give the reason for waiving it.");
     run("UPDATE ato_conditions SET status = 'Waived', evidence = ?, closed_on = ?, closed_by = ?, updated_at = datetime('now') WHERE id = ?", why.slice(0, 4000), on, u.id, id);
   } else if (op === "reopen") {
+    if (c.status === "Open") throw new Error("This condition is already open.");
     if (!ao && !hasRole(u, c.system_id, ["ISSM"])) throw new Error("The ISSM, AO or AODR reopens a condition.");
     run("UPDATE ato_conditions SET status = 'Open', closed_on = NULL, closed_by = NULL, updated_at = datetime('now') WHERE id = ?", id);
   } else if (op === "plan") {
     if (!ao && !editor) throw new Error("The ISSM, ISSO, system owner, AO or AODR sets a condition's due date and owner.");
-    if (x.due_date && !DATE.test(x.due_date)) throw new Error("Give the due date as a date.");
+    if (x.due_date && !isDate(x.due_date)) throw new Error("Give the due date as a date.");
     if (x.owner_id !== c.owner_id && !ownerOk(c.system_id, x.owner_id)) throw new Error("The owner needs an active account and a role on this system.");
     run("UPDATE ato_conditions SET due_date = ?, owner_id = ?, updated_at = datetime('now') WHERE id = ?", x.due_date || null, x.owner_id, id);
     if (x.owner_id !== c.owner_id) tellOwner(u, c.system_id, x.owner_id, c.text, x.due_date || null);
