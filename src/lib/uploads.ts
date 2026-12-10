@@ -41,10 +41,10 @@ export function importScanUploads(u: User, id: number, files: Upload[], linkComp
   const fresh = results.filter((r) => !r.duplicate);
   audit(u, "Imported vulnerability scans", { system: id, entity: "scan", details: { files: results.map((r) => `${r.name}: ${r.duplicate ? "already imported" : `${r.hosts} host(s), ${r.vulns} finding(s)${r.older ? `, ${r.older} older than current` : ""}`}`), via } });
   if (fresh.length) startTask(id, "M-2", u.id);
-  const dup = results.length - fresh.length, older = fresh.reduce((a, r) => a + r.older, 0);
+  const dup = results.length - fresh.length, older = fresh.reduce((a, r) => a + r.older, 0), ambiguous = fresh.reduce((a, r) => a + r.ambiguous, 0);
   return {
     results, warnings: csvWarnings,
-    message: `Imported ${fresh.length} scan file(s): ${fresh.reduce((a, r) => a + r.hosts, 0)} host(s), ${fresh.reduce((a, r) => a + r.vulns, 0)} vulnerability finding(s)${csvWarnings.length ? ` (${csvWarnings.join(" ")})` : ""}${dup ? `; ${dup} already imported` : ""}${older ? `; ${older} host result(s) were older than the current scan and kept as history` : ""}.`,
+    message: `Imported ${fresh.length} scan file(s): ${fresh.reduce((a, r) => a + r.hosts, 0)} host(s), ${fresh.reduce((a, r) => a + r.vulns, 0)} vulnerability finding(s)${csvWarnings.length ? ` (${csvWarnings.join(" ")})` : ""}${dup ? `; ${dup} already imported` : ""}${older ? `; ${older} host result(s) were older than the current scan and kept as history` : ""}${ambiguous ? `; ${ambiguous} host(s) matched more than one component and were left unlinked` : ""}.`,
   };
 }
 
@@ -62,6 +62,6 @@ export function importStigUploads(u: User, id: number, files: Upload[], linkComp
   const fresh = results.filter((r) => !r.duplicate);
   audit(u, "Imported STIG checklists", { system: id, entity: "stig", details: { checklists: results.map((r) => `${r.host}: ${r.stig}${r.duplicate ? " (already imported)" : `, ${r.open} open`}`), via } });
   if (fresh.length) startTask(id, "I-2", u.id);
-  const dup = results.length - fresh.length;
-  return { results, message: `Imported ${fresh.length} checklist(s) from ${parsed.length} file(s)${dup ? `; ${dup} already imported` : ""}. ${fresh.reduce((a, r) => a + r.open, 0)} open findings.` };
+  const dup = results.length - fresh.length, unlinked = new Set(fresh.filter((r) => r.ambiguous).map((r) => r.host)).size;
+  return { results, message: `Imported ${fresh.length} checklist(s) from ${parsed.length} file(s)${dup ? `; ${dup} already imported` : ""}${unlinked ? `; ${unlinked} host(s) matched more than one component and were left unlinked` : ""}. ${fresh.reduce((a, r) => a + r.open, 0)} open findings.` };
 }
