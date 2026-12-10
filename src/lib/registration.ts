@@ -2,6 +2,7 @@ import "server-only";
 import { moduleOn } from "./modules";
 import { cmsHva } from "./cms-ars";
 import { all, get, run } from "./db";
+import { perSystem } from "./org-batch";
 import { audit, assertRole, type User } from "./auth";
 import { getSystem, overallImpact } from "./systems";
 import { providerMarketplace } from "./fedramp-mkt";
@@ -48,7 +49,8 @@ export function registrationPicture(systemId: number) {
         const selected = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND included = 1", systemId).map((r) => r.control_id));
         return cmsHva().filter((id) => !selected.has(id)).length;
       })(),
-      cmsHvaApplied: !!get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND origin = 'overlay:cms-hva' AND included = 1 LIMIT 1", systemId),
+      cmsHvaApplied: perSystem("cmsHvaApplied", systemId, () => !!get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND origin = 'overlay:cms-hva' AND included = 1 LIMIT 1", systemId),
+        () => new Map(all<{ system_id: number }>("SELECT DISTINCT system_id FROM system_controls WHERE origin = 'overlay:cms-hva' AND included = 1").map((r) => [r.system_id, true])), false),
       cloudProviders: get<{ n: number }>("SELECT COUNT(*) AS n FROM external_providers WHERE system_id = ?", systemId)?.n ?? 0,
       marketplace: providerMarketplace(systemId, overallImpact(s)).map((p) => ({ name: p.name, state: p.check.state, text: p.check.text })),
       cuiCrypto: get<{ n: number }>("SELECT COUNT(*) AS n FROM crypto_items WHERE system_id = ? AND protects_cui = 1 AND status <> 'Retired'", systemId)?.n ?? 0,

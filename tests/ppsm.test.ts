@@ -13,6 +13,9 @@ const entry = (o: Partial<PpsEntry>): PpsEntry => ({
 test("port parsing and vocabulary", () => {
   assert.deepEqual(parsePorts("443"), [[443, 443]]);
   assert.deepEqual(parsePorts("80, 443;8000-8080 9000–9001"), [[80, 80], [443, 443], [8000, 8080], [9000, 9001]]);
+  assert.deepEqual(parsePorts("8000 - 8080"), [[8000, 8080]], "spaces around the dash");
+  assert.deepEqual(parsePorts("443, 8000 – 8080 9000 -9001"), [[443, 443], [8000, 8080], [9000, 9001]]);
+  assert.throws(() => parsePorts("80 -"), /not a port/);
   assert.throws(() => parsePorts(""), /Enter a port/);
   assert.throws(() => parsePorts("70000"), /outside/);
   assert.throws(() => parsePorts("90-80"), /reversed/);

@@ -6,9 +6,11 @@ import path from "node:path";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
+import { openPoamByPrefix } from "@/lib/poam-match";
 import { personFromForm, WHO } from "@/lib/people";
 import {
-  audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, verifyPassword, type User,
+  audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, type User,
+  confirmCurrentPassword, endOtherSessions,
 } from "@/lib/auth";
 import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
@@ -64,7 +66,7 @@ import { runBackup as runBackupNow } from "@/lib/backup";
 import { dailyMaintenance as integDailyMaintenance, pruneHistory as integPruneHistory, assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, syncSpool as integSyncSpool, syncWatched as integSyncWatched, checkWatchDir as integCheckWatchDir, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
-import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
+import { assertMarking, assertEntryMarking, screenRecords, screenFormFiles, saveHandling } from "@/lib/handling";
 import { startSweep, redactSweep } from "@/lib/spill";
 import { integControlResults, rollupSeverity as integRollupSeverity } from "@/lib/integ-controls";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
@@ -81,6 +83,8 @@ import { CATEGORIES as ARTIFACT_CATEGORIES } from "@/lib/artifact-core";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
 import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
+import { named, personNamed } from "@/lib/name-match-core";
+import { isLocalPath, sameSite } from "@/lib/action-dest-core";
 import { createAccountRequest, accountRequestStatus, decideAccountRequest, setAccountRequests } from "@/lib/account-requests";
 import { importScanUploads, importStigUploads, startTask } from "@/lib/uploads";
 import { readiness as packageReadiness, readinessGateOn, setReadinessGate } from "@/lib/readiness";
@@ -92,7 +96,7 @@ import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } fro
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { saveRegistration, initialRegistration, EMPTY as EMPTY_REGISTRATION, inputProblem as registrationProblem, type Registration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
-import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondProblem as respondEvidenceProblem } from "@/lib/evidence";
+import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondCheck as respondEvidenceCheck } from "@/lib/evidence";
 import { unitRefs, createUnit as createOrgUnit, updateUnit as updateOrgUnit, deleteUnit as deleteOrgUnit, grantUnitRole, revokeUnitRole, setSystemUnit } from "@/lib/orgs";
 import { createChange, analyzeChange, decideChange, implementChange, verifyChange, saveScn, markScnSent } from "@/lib/changes";
 import type { Scn, ScnNotice } from "@/lib/fedramp-scn-core";
@@ -105,7 +109,7 @@ import { recordExercise as recordIrExerciseLib, EXERCISE_KINDS as IR_EXERCISE_KI
 import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, saveIec, markIecSent, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
 import { listOf, type IecReport } from "@/lib/fedramp-iec-core";
 import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
-import { assertReviewSeparation, needsValidation, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
+import { assertReviewSeparation, needsValidation, editNeedsValidation, downgradeNeedsApproval, DOWNGRADE_ROLES, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
 import { BANNER_MODES as LOGIN_BANNER_MODES, BANNER_MAX as LOGIN_BANNER_MAX } from "@/lib/login-notice-core";
 import { IDLE_MIN as SESSION_IDLE_MIN, IDLE_MAX as SESSION_IDLE_MAX, MAX_HOURS_MIN as SESSION_HOURS_MIN, MAX_HOURS_MAX as SESSION_HOURS_MAX } from "@/lib/session-core";
 import { runInactivity, submitReview, INACTIVE_MIN_DAYS, INACTIVE_MAX_DAYS, REVIEW_MONTHS } from "@/lib/account-review";
@@ -175,8 +179,11 @@ async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | st
     who = u;
     // With the rules-of-behavior gate on, nothing but the acknowledgement itself runs until the user acknowledges (PL-4).
     if (!opts.ungated && robGateOn() && !robStatus(u.id).current) throw new Error("Acknowledge the rules of behavior first.");
+    // Every uploaded file passes the handling boundary and spillage screen before the action reads it (AC-4, IR-9).
+    const sid = Number(fd.get("system_id"));
+    await screenFormFiles(u, new URL(back, "http://x").pathname, Number.isInteger(sid) && sid > 0 && getSystem(sid) ? sid : null, fd.values());
     const r = await fn(u);
-    dest = typeof r === "string" && r.startsWith("/") ? r : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
+    dest = typeof r === "string" && isLocalPath(r) ? sameSite(r) : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
     const ref = errorRef(), shown = shownError(e, ref);
@@ -284,15 +291,17 @@ export async function logoutAction() {
 }
 
 export async function changePassword(fd: FormData) {
-  await handle(fd, (u) => {
-    const row = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = ?", u.id)!;
-    if (!verifyPassword(String(fd.get("current") ?? ""), row.password_hash)) throw new Error("Current password is incorrect.");
+  await handle(fd, async (u) => {
+    const wrong = confirmCurrentPassword(u.id, String(fd.get("current") ?? ""));
+    if (wrong) { audit(u, "Password change refused: wrong current password"); throw new Error(wrong); }
     const pw = String(fd.get("password") ?? "");
     const p = passwordProblem(pw) ?? (pw !== String(fd.get("confirm") ?? "") ? "Passwords do not match." : null);
     if (p) throw new Error(p);
     run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(pw), u.id);
-    audit(u, "Changed own password");
-    return "Password changed.";
+    // Whoever knew the old password may still be signed in elsewhere: those sessions end now.
+    const ended = await endOtherSessions(u.id);
+    audit(u, "Changed own password", { details: ended ? { other_sessions_ended: ended } : undefined });
+    return ended ? `Password changed. You were signed out on ${ended} other browser${ended === 1 ? "" : "s"}.` : "Password changed.";
   });
 }
 
@@ -1059,9 +1068,11 @@ export async function savePoam(fd: FormData) {
     const renewAcceptance = status === "Risk Accepted" && (before?.status !== "Risk Accepted" || (acceptExpires ?? null) !== (before?.acceptance_expires ?? null));
     if (status === "Risk Accepted" && (renewAcceptance || !acceptExpires)) { const pr = acceptanceExpiryProblem(acceptExpires, today); if (pr) throw new Error(pr); }
     const severity = pickOne(fd, "severity", SEVERITIES, "Severity", "Moderate") as string;
+    if (before && downgradeNeedsApproval(before.severity, severity)) assertRole(u, id, [...DOWNGRADE_ROLES], `lower the severity of a ${before.severity} item`);
     let closureRequested = false;
-    if (isClosed(status) && !isClosed(before?.status) && needsValidation(severity)) {
-      if (!s(fd, "closure_justification")) throw new Error(`Closing a ${severity} item needs validation by the ISSM or SCA: fill in the closure justification (what was fixed and the evidence).`);
+    if (editNeedsValidation({ beforeStatus: before?.status, beforeSeverity: before?.severity, status, severity })) {
+      const was = before?.severity && before.severity !== severity && needsValidation(before.severity) && !needsValidation(severity) ? before.severity : severity;
+      if (!s(fd, "closure_justification")) throw new Error(`Closing a ${was} item needs validation by the ISSM or SCA: fill in the closure justification (what was fixed and the evidence).`);
       vals[7] = before?.status ?? "Open";
       closureRequested = true;
     }
@@ -1432,12 +1443,12 @@ export async function importStigs(fd: FormData) {
 export async function deleteChecklist(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete STIG checklists");
-    const c = get<{ host_name: string; stig_id: string; superseded: number }>("SELECT host_name, stig_id, superseded FROM stig_checklists WHERE id = ? AND system_id = ?", n(fd, "checklist_id"), id);
+    const c = get<{ host_name: string; stig_id: string; target: string; superseded: number }>("SELECT host_name, stig_id, target, superseded FROM stig_checklists WHERE id = ? AND system_id = ?", n(fd, "checklist_id"), id);
     if (!c) throw new Error("Checklist not found.");
     tx(() => {
       run("DELETE FROM stig_checklists WHERE id = ?", n(fd, "checklist_id"));
-      // Restore the previous import for that host and STIG, if any.
-      if (!c.superseded) run("UPDATE stig_checklists SET superseded = 0 WHERE id = (SELECT id FROM stig_checklists WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? ORDER BY imported_at DESC, id DESC LIMIT 1)", id, c.host_name, c.stig_id);
+      // Restore the previous import for that host, STIG and (web or database) target, if any.
+      if (!c.superseded) run("UPDATE stig_checklists SET superseded = 0 WHERE id = (SELECT id FROM stig_checklists WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? AND target = ? ORDER BY imported_at DESC, id DESC LIMIT 1)", id, c.host_name, c.stig_id, c.target);
     });
     audit(u, "Deleted STIG checklist", { system: id, entity: "stig", details: c });
   });
@@ -2116,7 +2127,7 @@ export async function interconnectPoams(fd: FormData) {
         const desc = [`Source: ${IC_SOURCE}`, `Partner: ${[c.partner_system, c.partner_org].filter(Boolean).join(", ")}`, ...k.issues, ...(k.partnerIssue ? [k.partnerIssue] : [])].join("\n");
         const severity = k.state === "No agreement" || k.state === "Expired" || k.state === "Unsigned" ? (c.pii_shared || c.classification !== "Unclassified" ? "High" : "Moderate") : "Low";
         const days = poamDays(remediationTimelines(), severity);
-        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, IC_SOURCE, `Interconnection ${c.name}:%`);
+        const existing = openPoamByPrefix(id, IC_SOURCE, `Interconnection ${c.name}:`);
         if (existing) { run("UPDATE poam_items SET weakness = ?, description = ?, updated_at = datetime('now') WHERE id = ?", weak, desc, existing.id); updated++; continue; }
         run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
           id, withRev(rev, "ca-3"), weak, desc, IC_SOURCE, severity, icAddDays(new Date().toISOString().slice(0, 10), days),
@@ -2451,7 +2462,7 @@ export async function cryptoPoams(fd: FormData) {
         const desc = [`Source: ${CRYPTO_SOURCE}`, `Use: ${c.use}${c.module ? `; module ${c.module}` : ""}${c.cmvp_cert ? ` (CMVP ${c.cmvp_cert})` : ""}`, `Validation: ${c.validation || "Unknown"}`, `Algorithms: ${c.algorithms || "not recorded"}`, ...k.issues, ...k.warnings].join("\n");
         const severity = w!.severity, plan = w!.plan;
         const days = poamDays(remediationTimelines(), severity);
-        const existing = get<{ id: number }>("SELECT id FROM poam_items WHERE system_id = ? AND source = ? AND weakness LIKE ? AND status IN ('Open','Ongoing')", id, CRYPTO_SOURCE, `Cryptography ${c.name}:%`);
+        const existing = openPoamByPrefix(id, CRYPTO_SOURCE, `Cryptography ${c.name}:`);
         if (existing) { run("UPDATE poam_items SET weakness = ?, description = ?, updated_at = datetime('now') WHERE id = ?", weak, desc, existing.id); updated++; continue; }
         run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, scheduled_completion, remediation_plan) VALUES (?,?,?,?,?,?,?,?)",
           id, withRev(rev, "sc-13"), weak, desc, CRYPTO_SOURCE, severity, icAddDays(today, days), plan);
@@ -3572,7 +3583,7 @@ export async function evidenceAction(fd: FormData) {
       if (!r) throw new Error("Evidence request not found.");
       const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
       // Check the response is allowed before storing anything.
-      respondEvidenceCheck(r, { response: s(fd, "response"), files: files.length + evidenceFiles(rid).length });
+      respondEvidenceCheck(u, id, r, { response: s(fd, "response"), files: files.length + evidenceFiles(rid).length });
       if (files.length) await storeArtifacts(u, id, files, { control_id: r.control_id, poam_id: null, assessment_id: r.assessment_id, evidence_request_id: rid, title: "", category: "Evidence", expires_at: null });
       respondEvidenceRequest(u, id, rid, s(fd, "response"), files.length);
       return back("Evidence submitted for review.");
@@ -3581,11 +3592,6 @@ export async function evidenceAction(fd: FormData) {
     if (op === "cancel") { cancelEvidenceRequest(u, id, rid); return back("Request cancelled."); }
     throw new Error("Unknown action.");
   });
-}
-
-function respondEvidenceCheck(r: { status: string; due_date: string | null; requested_by: number | null; assignee_id: number | null; responded_by: number | null }, x: { response: string; files: number }) {
-  const p = respondEvidenceProblem(r, x);
-  if (p) throw new Error(p);
 }
 
 /* ---------- Comment threads and @mentions ---------- */
@@ -5060,11 +5066,11 @@ export async function importCertificateSheet(fd: FormData) {
     const ownerOf = ownerResolver(id);
     const comps = all<{ id: number; name: string }>("SELECT id, name FROM components WHERE system_id = ?", id);
     const resolved = entries.map((e) => {
-      const o = e.owner_text ? ownerOf(e.owner_text) : undefined;
-      if (e.owner_text && !o) errors.push(`Row ${e.line}: owner "${e.owner_text}" can't own work on this system.`);
-      const c = e.component_text ? comps.find((x) => x.name.toLowerCase() === e.component_text.toLowerCase()) : undefined;
-      if (e.component_text && !c) errors.push(`Row ${e.line}: no component named "${e.component_text}" on this system.`);
-      return { ...e, owner_id: o?.id ?? null, component_id: c?.id ?? null };
+      const o = e.owner_text ? ownerOf(e.owner_text) : { hit: undefined, count: 0 };
+      if (e.owner_text) ownerProblem(errors, e.line, e.owner_text, o.count);
+      const c = named(comps, (x) => x.name, e.component_text ?? "");
+      if (e.component_text && c.count !== 1) errors.push(c.count ? `Row ${e.line}: ${c.count} components on this system are named "${e.component_text}"; give them distinct names first.` : `Row ${e.line}: no component named "${e.component_text}" on this system.`);
+      return { ...e, owner_id: o.hit?.id ?? null, component_id: c.hit?.id ?? null };
     });
     if (errors.length) throw new Error(`Nothing was imported. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
     let added = 0, known = 0;
@@ -5092,11 +5098,11 @@ export async function importFacilitySheet(fd: FormData) {
     const ownerOf = ownerResolver(id);
     const docs = all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL", id);
     const resolved = entries.map((e) => {
-      const o = e.owner_text ? ownerOf(e.owner_text) : undefined;
-      if (e.owner_text && !o) errors.push(`Row ${e.line}: owner "${e.owner_text}" can't own work on this system.`);
-      const d = e.document_text ? docs.find((x) => x.title.toLowerCase() === e.document_text.toLowerCase()) : undefined;
-      if (e.document_text && !d) errors.push(`Row ${e.line}: no current artifact titled "${e.document_text}" on this system.`);
-      return { ...e, owner_id: o?.id ?? null, artifact_id: d?.id ?? null };
+      const o = e.owner_text ? ownerOf(e.owner_text) : { hit: undefined, count: 0 };
+      if (e.owner_text) ownerProblem(errors, e.line, e.owner_text, o.count);
+      const d = named(docs, (x) => x.title, e.document_text ?? "");
+      if (e.document_text && d.count !== 1) errors.push(d.count ? `Row ${e.line}: ${d.count} current artifacts on this system are titled "${e.document_text}"; give their file or ID in the notes and link it by hand.` : `Row ${e.line}: no current artifact titled "${e.document_text}" on this system.`);
+      return { ...e, owner_id: o.hit?.id ?? null, artifact_id: d.hit?.id ?? null };
     });
     if (errors.length) throw new Error(`Nothing was imported. ${errors.length} problem(s): ${errors.slice(0, 8).join(" ")}${errors.length > 8 ? " …" : ""}`);
     let added = 0, known = 0;
@@ -5112,10 +5118,15 @@ export async function importFacilitySheet(fd: FormData) {
 }
 
 /** Find a person who can own work on the system by username or display name (case ignored), for spreadsheet imports. */
+function ownerProblem(errors: string[], line: number, text: string, count: number) {
+  if (count > 1) errors.push(`Row ${line}: ${count} people who can own work on this system are named "${text}"; give the username.`);
+  else if (!count) errors.push(`Row ${line}: owner "${text}" can't own work on this system.`);
+}
+
 function ownerResolver(systemId: number) {
   const people = all<{ id: number; username: string; display_name: string }>(
     "SELECT u.id, u.username, u.display_name FROM users u WHERE u.id IN (" + assignable(systemId).map((p) => p.id).join(",") + (assignable(systemId).length ? "" : "0") + ")");
-  return (text: string) => { const t = text.trim().toLowerCase(); return people.find((p) => p.username.toLowerCase() === t || p.display_name.toLowerCase() === t); };
+  return (text: string) => personNamed(people, text);
 }
 
 /* ---------- framework profiles and the shared control library ---------- */

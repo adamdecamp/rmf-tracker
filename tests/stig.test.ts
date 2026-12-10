@@ -97,3 +97,10 @@ test("finding statuses: STIG Viewer words, short forms and pass/fail wording; a 
   ];
   for (const [raw, want] of cases) assert.equal(normStatus(raw), want, raw);
 });
+
+test("severity overrides from other tools: High, CAT I", async () => {
+  const { normOverride, parseCklb } = await import("../src/lib/stig-core.ts");
+  assert.deepEqual(["High", "CAT I", "cat  iii", "Medium", "", "none"].map(normOverride), ["high", "high", "low", "medium", "", ""]);
+  const c = parseCklb(JSON.stringify({ stigs: [{ stig_id: "X", rules: [{ group_id: "V-1", severity: "low", status: "open", overrides: { severity: { severity: "High", reason: "exposed" } } }] }] }));
+  assert.equal(c.stigs[0].findings[0].severityOverride, "high");
+});

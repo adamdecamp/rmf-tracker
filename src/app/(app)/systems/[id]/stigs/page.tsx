@@ -88,7 +88,7 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
             const reviewed = c.total - c.not_reviewed;
             return (
               <tr key={c.id} className={c.superseded ? "dim" : undefined}>
-                <td><Link href={q({ host: c.host_name, status: "Open" })}>{c.host_name}</Link><div className="small mut">{[c.host_ip, c.host_role].filter(Boolean).join(" · ")}</div></td>
+                <td><Link href={q({ host: c.host_name, status: "Open" })}>{c.host_name}</Link><div className="small mut">{[c.target, c.host_ip, c.host_role].filter(Boolean).join(" · ")}</div></td>
                 <td className="small">{c.stig_title}<div className="mut mono">{c.stig_id}</div></td>
                 <td className="small">V{c.stig_version} {c.stig_release.replace(/Release:\s*/i, "R").replace(/Benchmark Date:\s*/i, "· ")}</td>
                 <td className="num">{c.open_cat1 ? <Chip v={String(c.open_cat1)} tone="bad" /> : 0}</td><td className="num">{c.open_cat2}</td><td className="num">{c.open_cat3}</td>

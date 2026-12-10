@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
+import { likePattern } from "@/lib/search-core";
 import { families, catalogMetas } from "@/lib/catalog";
 import { REVS, type Rev } from "@/lib/rev";
 
@@ -18,7 +19,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
   const q = (sp.q ?? "").trim().toLowerCase();
   const base = sp.base ?? "";
   const where = ["rev = ?"], args: string[] = [rev];
-  if (q) { where.push("(lower(label) LIKE ? OR lower(title) LIKE ? OR lower(statement) LIKE ?)"); args.push(`%${q}%`, `%${q}%`, `%${q}%`); } else { where.push("family_id = ?"); args.push(fam); }
+  if (q) { where.push("(lower(label) LIKE ? ESCAPE '\\' OR lower(title) LIKE ? ESCAPE '\\' OR lower(statement) LIKE ? ESCAPE '\\')"); const p = likePattern(q); args.push(p, p, p); } else { where.push("family_id = ?"); args.push(fam); }
   if (["low", "moderate", "high", "privacy"].includes(base)) where.push(`base_${base} = 1`);
   const rows = all<{ id: string; label: string; title: string; parent_id: string | null; withdrawn: number; withdrawn_to: string | null; base_low: number; base_moderate: number; base_high: number; base_privacy: number }>(
     `SELECT id, label, title, parent_id, withdrawn, withdrawn_to, base_low, base_moderate, base_high, base_privacy FROM controls WHERE ${where.join(" AND ")} ORDER BY family_id, sort_id LIMIT 600`, ...args);

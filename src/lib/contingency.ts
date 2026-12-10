@@ -1,5 +1,7 @@
 import "server-only";
+import { isDate } from "./accred-core";
 import { all, get, run, tx } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { bareId, withRev } from "./rev";
@@ -14,7 +16,8 @@ export type ProfileRow = Profile & { plan_version: string; telecom: string; note
 export type FuncRow = Func & { dependencies: string; procedure: string };
 export type TestRow = { id: number; test_date: string; kind: string; scenario: string; participants: string; result: string | null; findings: string; outcomes: string; artifact_id: number | null; artifact_title: string | null; review_event_id: number | null; poam_ids: string; recorded_by_name: string | null };
 
-export const profile = (systemId: number) => get<ProfileRow>("SELECT p.*, a.title AS plan_title FROM contingency_profiles p LEFT JOIN artifacts a ON a.id = p.plan_artifact_id WHERE p.system_id = ?", systemId) ?? null;
+export const profile = (systemId: number) => systemRows<ProfileRow>("cpProfileRow", systemId, "p.system_id", (where) =>
+  `SELECT p.*, a.title AS plan_title FROM contingency_profiles p LEFT JOIN artifacts a ON a.id = p.plan_artifact_id WHERE ${where}`)[0] ?? null;
 export const functions = (systemId: number) => all<FuncRow>("SELECT * FROM contingency_functions WHERE system_id = ? ORDER BY priority, name", systemId);
 export const tests = (systemId: number) => all<TestRow>("SELECT t.*, a.title AS artifact_title, u.display_name AS recorded_by_name FROM contingency_tests t LEFT JOIN artifacts a ON a.id = t.artifact_id LEFT JOIN users u ON u.id = t.recorded_by WHERE t.system_id = ? ORDER BY t.test_date DESC, t.id DESC", systemId);
 
@@ -96,7 +99,7 @@ export type TestInput = { test_date: string; kind: string; scenario: string; par
 export function recordTest(u: User, systemId: number, rev: string, t: TestInput) {
   assertCan(u, systemId);
   if (!(TEST_KINDS as readonly string[]).includes(t.kind)) throw new Error("Choose the kind of test.");
-  if (!/^\d{4}-\d\d-\d\d$/.test(t.test_date)) throw new Error("Enter the test date.");
+  if (!isDate(t.test_date)) throw new Error("Enter the test date.");
   if (t.test_date > new Date().toISOString().slice(0, 10)) throw new Error("The test date cannot be in the future.");
   if (!t.scenario.trim()) throw new Error("Describe the scenario that was tested.");
   if (t.artifact_id && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", t.artifact_id, systemId)) t.artifact_id = null;
