@@ -75,6 +75,21 @@
       "caveat": "The full SP 800-172 set: CMMC Level 3 selects 24 of these, with DoD's parameter values, and stays on the CMMC pages."
     },
     {
+      "file": "nist-sp800-172a.csv",
+      "sha256": "947a337b47d0bffa2363ef531633f809a86bb40bfd94d2cebb989286ab8b4381",
+      "family": "nist-sp800-172a",
+      "title": "NIST SP 800-172A: Assessing Enhanced Security Requirements for CUI",
+      "publisher": "NIST",
+      "edition": "Mar 2022",
+      "kind": "Verification standard",
+      "content": "Openly licensed",
+      "effective_from": "2022-03-15",
+      "requirements": 35,
+      "source": "NIST SP 800-172A (March 2022), PDF uploaded to the project 2026-12-10, SHA-256 2fdde6c8726831a2aa4d550fb4cda052c3408a4ddd0b06baf19c701b7cc8f9ac; converted by scripts/convert-nist-sp800-172a.mjs. Chapter 3's assessment procedures, by SP 800-172 family and ID.",
+      "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Assessment procedures for SP 800-172's 35 enhanced requirements (same IDs): the requirement, NIST's determination statements, and the methods and objects to assess it."
+    },
+    {
       "file": "nist-sp800-218-1.1.csv",
       "sha256": "97a0295ea3fb99603fd16692e9476afd2bfda388f83aaa8d3572bb2ceca6525b",
       "family": "nist-ssdf",

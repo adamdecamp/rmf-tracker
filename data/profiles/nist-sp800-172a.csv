@@ -1,0 +1,397 @@
+ID,Parent,Title,Text,Type
+3.1,,Access Control,,Domain
+3.1.1e,3.1,,"Employ dual authorization to execute critical or sensitive system and organizational operations.
+
+Determine if:
+3.1.1e[a] Critical or sensitive system and organizational operations for which dual authorization is to be enforced are identified.
+3.1.1e[b] Dual authorization is employed to execute critical or sensitive system and organizational operations.
+
+Examine: [SELECT FROM: List of critical or sensitive system and organizational operations; access control policy; dual authorization policy; procedures addressing access enforcement and dual authorization; security plan; configuration management plan; system design documentation; system configuration settings and associated documentation; list of privilege access authorizations; commands requiring dual authorization; list of actions requiring dual authorization; system audit records; list of approved authorizations (user privileges); system generated list of dual authorization credentials or rules; logs or records of deletion or destruction of backup information; list of system media requiring dual authorization for sanitization; authorization records; media sanitization records; audit records; other relevant documents or records].
+Interview: [SELECT FROM: System and network administrators; system developers; organizational personnel responsible for access enforcement, system backup, dual authorization enforcement for implementing system changes, system media sanitization, audit and accountability, and information security].
+Test: [SELECT FROM: Mechanisms implementing the enforcement of dual authorization].",Requirement
+3.1.2e,3.1,,"Restrict access to systems and system components to only those information resources that are owned, provisioned, or issued by the organization.
+
+Determine if:
+3.1.2e[a] Information resources that are owned, provisioned, or issued by the organization are identified.
+3.1.2e[b] Access to systems and system components is restricted to only those information resources that are owned, provisioned, or issued by the organization.
+
+Examine: [SELECT FROM: Access control policy; procedures addressing the use of external systems; list of information resources owned, provisioned, or issued by the organization; security plan; system design documentation; system configuration settings and associated documentation; system connection or processing agreements; system audit records; account management documents; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for restricting or prohibiting the use of non-organizationally owned systems, system components, or devices; system and network administrators; organizational personnel responsible for system security].
+Test: [SELECT FROM: Mechanisms implementing restrictions on the use of non-organizationally owned systems, components, or devices].",Requirement
+3.1.3e,3.1,,"Employ [Assignment: organization-defined secure information transfer solutions] to control information flows between security domains on connected systems.
+
+Determine if:
+3.1.3e_ODP[1] Secure information transfer solutions are defined.
+3.1.3e[a] Information flows between security domains on connected systems are identified.
+3.1.3e[b] <3.1.3e_ODP[1]: solutions> are employed to control information flows between security domains on connected systems.
+
+Examine: [SELECT FROM: Access control policy; information flow control policies; procedures addressing information flow enforcement; system design documentation; security plan; system configuration settings and associated documentation; system audit records; system baseline configuration; list of information flow authorizations; other relevant documents or records].
+Interview: [SELECT FROM: System and network administrators; organizational personnel responsible for information security; system developers].
+Test: [SELECT FROM: Mechanisms implementing information flow enforcement policy; mechanisms implementing secure information transfer solutions].",Requirement
+3.2,,Awareness and Training,,Domain
+3.2.1e,3.2,,"Provide awareness training [Assignment: organization-defined frequency] focused on recognizing and responding to threats from social engineering, advanced persistent threat actors, breaches, and suspicious behaviors; update the training [Assignment: organization-defined frequency] or when there are significant changes to the threat.
+
+Determine if:
+3.2.1e_ODP[1] The frequency of providing awareness training is defined.
+3.2.1e_ODP[2] The frequency of updating awareness training is defined.
+3.2.1e[a] Threats from social engineering, advanced persistent threat actors, breaches, and suspicious behaviors are identified.
+3.2.1e[b] Awareness training focused on recognizing and responding to threats from social engineering, advanced persistent threat actors, breaches, and suspicious behaviors is provided <3.2.1e_ODP[1]: frequency>.
+3.2.1e[c] Significant changes to the threats from social engineering, advanced persistent threat actors, breaches, and suspicious behaviors are identified.
+3.2.1e[d] Awareness training is updated <3.2.1e_ODP[2]: frequency> or when there are significant changes to the threat.
+
+Examine: [SELECT FROM: Awareness training policy; procedures addressing awareness training implementation; appropriate codes of federal regulations; awareness training curriculum; awareness training materials; security plan; training records; threat information on social engineering, advanced persistent threat actors, suspicious behaviors, and breaches; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for awareness training; organizational personnel responsible for information security; organizational personnel comprising the general system user community].
+Test: [SELECT FROM: Mechanisms managing awareness training; mechanisms managing threat information].",Requirement
+3.2.2e,3.2,,"Include practical exercises in awareness training for [Assignment: organization-defined roles] that are aligned with current threat scenarios, and provide feedback to individuals involved in the training and their supervisors.
+
+Determine if:
+3.2.2e_ODP[1] Roles to be included in awareness training practical exercises are defined.
+3.2.2e[a] Practical exercises are identified.
+3.2.2e[b] Current threat scenarios are identified.
+3.2.2e[c] Individuals involved in training and their supervisors are identified.
+3.2.2e[d] Practical exercises that are aligned with current threat scenarios are included in awareness training for <3.2.2e_ODP[1]: roles>.
+3.2.2e[e] Feedback is provided to individuals involved in the training and their supervisors.
+
+Examine: [SELECT FROM: Awareness training policy; procedures addressing awareness training implementation; appropriate codes of federal regulations; awareness training curriculum; awareness training materials; security plan; training records; threat information on social engineering, advanced persistent threat actors, suspicious behaviors, breaches, or other relevant adversary tactics, techniques, or procedures; feedback on practical exercises and awareness training; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for awareness training; organizational personnel responsible for information security; organizational personnel with roles identified for practical exercises; supervisors of personnel with roles identified for practical exercises].
+Test: [SELECT FROM: Mechanisms managing awareness training; mechanisms managing threat information].",Requirement
+3.4,,Configuration Management,,Domain
+3.4.1e,3.4,,"Establish and maintain an authoritative source and repository to provide a trusted source and accountability for approved and implemented system components.
+
+Determine if:
+3.4.1e[a] Approved system components are identified.
+3.4.1e[b] Implemented system components are identified.
+3.4.1e[c] An authoritative source and repository are established to provide a trusted source and accountability for approved and implemented system components.
+3.4.1e[d] An authoritative source and repository are maintained to provide a trusted source and accountability for approved and implemented system components.
+
+Examine: [SELECT FROM: Configuration management policy; procedures addressing the baseline configuration of the system; configuration management plan; enterprise architecture documentation; system design documentation; system architecture and configuration documentation; system configuration settings and associated documentation; change control records; system and system component inventory records; inventory reviews and update records; security plan; system audit records; change control audit and review reports; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for configuration management; organizational personnel responsible for system component inventory; organizational personnel responsible for configuration change control; organizational personnel responsible for information security; system/network administrators; members of a change control board or similar].
+Test: [SELECT FROM: Mechanisms that implement configuration change control; mechanisms supporting configuration control of the baseline configuration; mechanisms supporting and/or implementing the system component inventory].",Requirement
+3.4.2e,3.4,,"Employ automated mechanisms to detect misconfigured or unauthorized system components; after detection, [Selection (one or more): remove the components; place the components in a quarantine or remediation network] to facilitate patching, re-configuration, or other mitigations.
+
+Determine if:
+3.4.2e_ODP[1] One or more of the following is/are selected: remove the components; place the components in a quarantine or remediation network.
+3.4.2e[a] Automated mechanisms to detect misconfigured or unauthorized system components are identified.
+3.4.2e[b] Automated mechanisms are employed to detect misconfigured or unauthorized system components.
+3.4.2e[c] Misconfigured or unauthorized system components are detected.
+3.4.2e[d] After detection, system components are <3.4.2.e_ODP[1]: removed and/or placed in a quarantine or remediation network> to facilitate patching, re-configuration, or other mitigations.
+
+Examine: [SELECT FROM: Configuration management policy; procedures addressing the baseline configuration of the system; configuration management plan; authoritative source or repository; enterprise architecture documentation; system design documentation; system architecture and configuration documentation; system procedures addressing system configuration change control; configuration settings and associated documentation; change control records; change control audit and review reports; agenda/minutes from configuration change control oversight meetings; alerts/notifications of unauthorized baseline configuration changes; security plan; system audit records; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for configuration management; organizational personnel responsible for information security; organizational personnel responsible for configuration change control; system developers; system/network administrators; members of a change control board or similar roles].
+Test: [SELECT FROM: Automated mechanisms supporting configuration control of the baseline configuration; automated mechanisms that implement security responses to changes to the baseline configurations; automated mechanisms that implement configuration change control; automated mechanisms that detect misconfigured or unauthorized system components].",Requirement
+3.4.3e,3.4,,"Employ automated discovery and management tools to maintain an up-to-date, complete, accurate, and readily available inventory of system components.
+
+Determine if:
+3.4.3e[a] Automated discovery and management tools for the inventory of system components are identified.
+3.4.3e[b] An up-to-date, complete, accurate, and readily available inventory of system components exists.
+3.4.3e[c] Automated discovery and management tools are employed to maintain an up-to-date, complete, accurate, and readily available inventory of system components.
+
+Examine: [SELECT FROM: Configuration management policy; configuration management plan; procedures addressing system component inventory; procedures addressing the baseline configuration of the system; configuration management plan; system design documentation; system architecture and configuration documentation; security plan; system configuration settings and associated documentation; configuration change control records; system inventory records; change control records; system maintenance records; system audit records; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for configuration management; organizational personnel responsible for managing the automated mechanisms implementing the system component inventory; system developers; system/network administrators].
+Test: [SELECT FROM: Automated mechanisms implementing baseline configuration maintenance; automated mechanisms implementing the system component inventory].",Requirement
+3.5,,Identification and Authentication,,Domain
+3.5.1e,3.5,,"Identify and authenticate [Assignment: organization-defined systems and system components] before establishing a network connection using bidirectional authentication that is cryptographically-based and replay-resistant.
+
+Determine if:
+3.5.1e_ODP[1] Systems and system components to identify and authenticate are defined.
+3.5.1e[a] Bidirectional authentication that is cryptographically-based is implemented.
+3.5.1e[b] Bidirectional authentication that is replay-resistant is implemented.
+3.5.1e[c] <3.5.1e_ODP[1]: systems and system components> are identified and authenticated before establishing a network connection using bidirectional authentication that is cryptographically-based and replay-resistant.
+
+Examine: [SELECT FROM: Identification and authentication policy; procedures addressing device identification and authentication; network connection policy; security plan; system configuration settings and associated documentation; system design documentation; list of devices requiring unique identification and authentication; device connection reports; system audit records; list of privileged system accounts; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for system operations; organizational personnel responsible for account management; organizational personnel responsible for device identification and authentication; organizational personnel responsible for information security; system/network administrators; system developers].
+Test: [SELECT FROM: Cryptographically-based bidirectional authentication mechanisms; mechanisms supporting and/or implementing network connection policy; mechanisms supporting and/or implementing replay-resistant authentication mechanisms; mechanisms supporting and/or implementing an identification and authentication capability; mechanisms supporting and/or implementing a device identification and authentication capability].",Requirement
+3.5.2e,3.5,,"Employ automated mechanisms for the generation, protection, rotation, and management of passwords for systems and system components that do not support multifactor authentication or complex account management.
+
+Determine if:
+3.5.2e[a] Systems and system components that do not support multifactor authentication or complex account management are identified.
+3.5.2e[b] Automated mechanisms for the generation, protection, rotation, and management of passwords for systems and system components that do not support multifactor authentication or complex account management are identified.
+3.5.2e[c] Automated mechanisms for the generation, protection, rotation, and management of passwords for systems and system components that do not support multifactor authentication or complex account management are employed.
+
+Examine: [SELECT FROM: Identification and authentication policy; password policy; procedures addressing authenticator management; system design documentation; security plan; system configuration settings and associated documentation; list of system authenticator types; change control records associated with managing system authenticators; system audit records; password configurations and associated documentation; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for authenticator management; system developers; system/network administrators].
+Test: [SELECT FROM: Automated mechanisms supporting and/or implementing an authenticator management capability].",Requirement
+3.5.3e,3.5,,"Employ automated or manual/procedural mechanisms to prohibit system components from connecting to organizational systems unless the components are known, authenticated, in a properly configured state, or in a trust profile.
+
+Determine if:
+3.5.3e[a] System components that are known, authenticated, in a properly configured state, or in a trust profile are identified.
+3.5.3e[b] Automated or manual/procedural mechanisms to prohibit system components from connecting to organizational systems are identified.
+3.5.3e[c] Automated or manual/procedural mechanisms are employed to prohibit system components from connecting to organizational systems unless the components are known, authenticated, in a properly configured state, or in a trust profile.
+
+Examine: [SELECT FROM: Configuration management policy; identification and authentication policy; system and information integrity policy; procedures addressing system component inventory; procedures addressing device identification and authentication; procedures addressing device configuration management; procedures addressing system monitoring tools and techniques; configuration management plan; security plan; system design documentation; system configuration settings and associated documentation; system inventory records; configuration management records; system monitoring records; alerts/notifications of unauthorized components within the system; change control records; system audit records; system monitoring tools and techniques documentation; documented authorization/approval of network services; notifications or alerts of unauthorized network services; system monitoring logs or records; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for managing the mechanisms implementing unauthorized system component detection; organizational personnel responsible for device identification and authentication; organizational personnel responsible for information security; organizational personnel responsible for installing, configuring, and/or maintaining the system; system/network administrators; organizational personnel responsible for monitoring the system; system developers].
+Test: [SELECT FROM: Mechanisms implementing the detection of unauthorized system components; mechanisms supporting and/or implementing a device identification and authentication capability; mechanisms for providing alerts; mechanisms supporting and/or implementing configuration management; cryptographic mechanisms supporting device attestation; mechanisms supporting and/or implementing a system monitoring capability; mechanisms for auditing network services].",Requirement
+3.6,,Incident Response,,Domain
+3.6.1e,3.6,,"Establish and maintain a security operations center capability that operates [Assignment: organization-defined time period].
+
+Determine if:
+3.6.1e_ODP[1] A time period to operate a security operations center capability is defined.
+3.6.1e[a] A security operations center capability is established.
+3.6.1e[b] The security operations center capability operates <3.6.1e_ODP[1]: time period>.
+3.6.1e[c] The security operations center capability is maintained.
+
+Examine: [SELECT FROM: Incident response policy; contingency planning policy; procedures addressing incident handling; procedures addressing the security operations center operations; mechanisms supporting dynamic response capabilities; incident response plan; contingency plan; security plan; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for incident handling; organizational personnel responsible for contingency planning; security operations center personnel; organizational personnel responsible for information security].
+Test: [SELECT FROM: Mechanisms that support and/or implement the security operations center capability; mechanisms that support and/or implement the incident handling process].",Requirement
+3.6.2e,3.6,,"Establish and maintain a cyber incident response team that can be deployed by the organization within [Assignment: organization-defined time period].
+
+Determine if:
+3.6.2e_ODP[1] A time period for deploying a cyber incident response team is defined.
+3.6.2e[a] A cyber incident response team is established.
+3.6.2e[b] The cyber incident response team can be deployed by the organization within <3.6.2e_ODP[1]: time period>.
+3.6.2e[c] The cyber incident response team is maintained.
+
+Examine: [SELECT FROM: Incident response policy; procedures addressing incident response; incident response plan; security plan; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for incident response; organizational personnel from the incident response team; organizational personnel responsible for information security].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing incident response].",Requirement
+3.9,,Personnel Security,,Domain
+3.9.1e,3.9,,"Conduct [Assignment: organization-defined enhanced personnel screening] for individuals and reassess individual positions and access to CUI [Assignment: organization-defined frequency].
+
+Determine if:
+3.9.1e_ODP[1] Enhanced personnel screening for individuals is defined.
+3.9.1e_ODP[2] The frequency with which to reassess individual positions and access to CUI is defined.
+3.9.1e[a] Individuals that require enhanced personnel screening are identified.
+3.9.1e[b] Positions that require access to CUI are identified.
+3.9.1e[c] <3.9.1e_ODP[1]: enhanced personnel screening> is conducted for individuals.
+3.9.1e[d] Individual positions and access to CUI is reassessed <3.9.1e_ODP[2]: frequency>.
+
+Examine: [SELECT FROM: Personnel security policy; system and services acquisition policy; records of screened personnel; procedures addressing personnel screening; security plan; list of appropriate access authorizations required by developers of the system; personnel screening criteria and associated documentation; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for personnel security; organizational personnel responsible for information security; organizational personnel responsible for system and services acquisition; organizational personnel responsible for developer and personnel screening].
+Test: [SELECT FROM: Organizational processes for personnel screening; organizational processes for developer screening; mechanisms supporting developer screening].",Requirement
+3.9.2e,3.9,,"Ensure that organizational systems are protected if adverse information develops or is obtained about individuals with access to CUI.
+
+Determine if:
+3.9.2e[a] Individuals with access to CUI are identified.
+3.9.2e[b] Adverse information about individuals with access to CUI is defined.
+3.9.2e[c] Organizational systems to which individuals have access are identified.
+3.9.2e[d] Mechanisms are in place to protect organizational systems if adverse information develops or is obtained about individuals with access to CUI.
+
+Examine: [SELECT FROM: Personnel security policy; system and services acquisition policy; procedures addressing personnel screening; records of screened personnel; enterprise architecture documentation; system design documentation; system architecture and configuration documentation; security plan; list of individuals who have been identified as posing an increased level of risk; list of appropriate access authorizations required for system personnel; personnel screening criteria and associated documentation; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for personnel security; organizational personnel responsible for information security; organizational personnel responsible for system and services acquisition; organizational personnel responsible for personnel screening].
+Test: [SELECT FROM: Organizational processes for personnel screening; mechanisms supporting personnel screening].",Requirement
+3.11,,Risk Assessment,,Domain
+3.11.1e,3.11,,"Employ [Assignment: organization-defined sources of threat intelligence] as part of a risk assessment to guide and inform the development of organizational systems, security architectures, selection of security solutions, monitoring, threat hunting, and response and recovery activities.
+
+Determine if:
+3.11.1e_ODP[1] Sources of threat intelligence are defined.
+3.11.1e[a] A risk assessment methodology is identified.
+3.11.1e[b] <3.11.1e_ODP[1]: sources of threat intelligence> are employed as part of a risk assessment to guide and inform the development of organizational systems and security architectures.
+3.11.1e[c] <3.11.1e_ODP[1]: sources of threat intelligence> are employed as part of a risk assessment to guide and inform the selection of security solutions.
+3.11.1e[d] <3.11.1e_ODP[1]: sources of threat intelligence> are employed as part of a risk assessment to guide and inform system monitoring activities.
+3.11.1e[e] <3.11.1e_ODP[1]: sources of threat intelligence> are employed as part of a risk assessment to guide and inform threat hunting activities.
+3.11.1e[f] <3.11.1e_ODP[1]: sources of threat intelligence> are employed as part of a risk assessment to guide and inform response and recovery activities.
+
+Examine: [SELECT FROM: Information security program plan; risk assessment policy; threat awareness program documentation; procedures for the threat awareness program; security planning policy and procedures; procedures addressing organizational assessments of risk; threat hunting program documentation; procedures for the threat hunting program; risk assessment results relevant to threat awareness; threat hunting results; list or other documentation on the cross-organization, information-sharing capability; security plan; risk assessment; risk assessment results; risk assessment reviews; risk assessment updates; contingency planning policy; contingency plan; incident response policy; incident response plan; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security program planning and plan implementation; organizational personnel responsible for the threat awareness and threat hunting programs; organizational personnel responsible for risk assessments; organizational personnel responsible for the cross-organization, information-sharing capability; organizational personnel responsible for information security; organizational personnel responsible for contingency planning; organizational personnel responsible for incident response; personnel with whom threat awareness information is shared by the organization].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing the threat awareness program; mechanisms supporting and/or implementing the cross-organization, information-sharing capability; mechanisms supporting and/or implementing the threat hunting program; mechanisms for conducting, documenting, reviewing, disseminating, and updating risk assessments; mechanisms supporting and/or implementing contingency plans; mechanisms supporting and/or implementing incident response plans].",Requirement
+3.11.2e,3.11,,"Conduct cyber threat hunting activities [Selection (one or more): [Assignment: organization-defined frequency]; [Assignment: organization-defined event]] to search for indicators of compromise in [Assignment: organization-defined systems] and detect, track, and disrupt threats that evade existing controls.
+
+Determine if:
+3.11.2e_ODP[1] One or more of the following is/are selected: the frequency with which to conduct cyber threat hunting activities; the event triggering cyber threat hunting activities.
+3.11.2e_ODP[2] The frequency with which to conduct cyber threat hunting activities is defined. (If selected in 3.11.2e_ODP[1])
+3.11.2e_ODP[3] The event triggering cyber threat hunting activities is defined. (If selected in 3.11.2e_ODP[1])
+3.11.2e_ODP[4] Organizational systems to search for indicators of compromise are defined.
+3.11.2e[a] Indicators of compromise are identified.
+3.11.2e[b] Cyber threat hunting activities are conducted <3.11.2e_ODP[2] frequency and/or 3.11.2e_ODP[3] event> to search for indicators of compromise in <3.11.2e_ODP[4]: systems>.
+3.11.2e[c] Cyber threat hunting activities are conducted <3.11.2e_ODP[2] frequency and/or 3.11.2e_ODP[3] event> to detect, track, and disrupt threats that evade existing controls.
+
+Examine: [SELECT FROM: System and information integrity policy; policy and procedures addressing system monitoring; threat hunting program documentation; procedures for the threat hunting program; threat hunting results; system design documentation; security plan; system monitoring tools and techniques documentation; security planning policy and procedures; system configuration settings and associated documentation; system monitoring logs or records; system audit records; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for threat hunting program; system/network administrators; organizational personnel responsible for information security; system developers; organizational personnel installing, configuring, and/or maintaining the system; organizational personnel responsible for monitoring the system and/or network].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing a threat hunting program; mechanisms supporting and/or implementing a system monitoring capability; mechanisms supporting and/or implementing the discovery, collection, distribution, and use of indicators of compromise].",Requirement
+3.11.3e,3.11,,"Employ advanced automation and analytics capabilities in support of analysts to predict and identify risks to organizations, systems, and system components.
+
+Determine if:
+3.11.3e[a] Advanced automation and analytics capabilities to predict and identify risks to organizations, systems, and system components are identified.
+3.11.3e[b] Analysts to predict and identify risks to organizations, systems, and system components are identified.
+3.11.3e[c] Advanced automation and analytics capabilities are employed in support of analysts to predict and identify risks to organizations, systems, and system components.
+
+Examine: [SELECT FROM: System and information integrity policy; risk assessment policy; security planning policy and procedures; procedures addressing organizational assessments of risk; procedures addressing system monitoring; enterprise architecture documentation; system design documentation; system architecture and configuration documentation; system monitoring tools and techniques documentation; system configuration settings and associated documentation; system monitoring logs or records; system audit records; security plan; risk assessment artifacts; risk assessment results; risk assessment reviews; risk assessment updates; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for risk assessments; risk analysts; system developers; organizational personnel installing, configuring, and/or maintaining the system; organizational personnel responsible for monitoring; system/network administrators].
+Test: [SELECT FROM: Automated mechanisms supporting and/or implementing risk analytics capabilities; automated mechanisms supporting and/or implementing system monitoring capability; automated mechanisms supporting and/or implementing the discovery, collection, distribution, and use of indicators of compromise; automated mechanisms for conducting, documenting, reviewing, disseminating, and updating risk assessments].",Requirement
+3.11.4e,3.11,,"Document or reference in the system security plan the security solution selected, the rationale for the security solution, and the risk determination.
+
+Determine if:
+3.11.4e[a] The system security plan documents or references the security solution selected.
+3.11.4e[b] The system security plan documents or references the rationale for the security solution.
+3.11.4e[c] The system security plan documents or references the risk determination.
+
+Examine: [SELECT FROM: system security plan; records of security plan reviews and updates; system design documentation; security planning policy; procedures addressing security plan development; procedures addressing security plan reviews and updates; enterprise architecture documentation; enterprise security architecture documentation; system interconnection security agreements and other information exchange agreements; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for developing, implementing, or approving system interconnection and information exchange agreements; personnel managing the systems to which the Interconnection Security Agreement/Information Exchange Agreement applies; system developers; organizational personnel responsible for security planning and plan implementation; organizational personnel responsible for boundary protection; system developers; system/network administrators].
+Test: [SELECT FROM: Organizational processes for security plan development, review, update, and approval].",Requirement
+3.11.5e,3.11,,"Assess the effectiveness of security solutions [Assignment: organization-defined frequency] to address anticipated risk to organizational systems and the organization based on current and accumulated threat intelligence.
+
+Determine if:
+3.11.5e_ODP[1] The frequency to assess the effectiveness of security solutions is defined.
+3.11.5e[a] Security solutions are identified.
+3.11.5e[b] Current and accumulated threat intelligence is identified.
+3.11.5e[c] Anticipated risk to organizational systems and the organization based on current and accumulated threat intelligence is identified.
+3.11.5e[d] The effectiveness of security solutions is assessed <3.11.5e_ODP[1]: frequency> to address anticipated risk to organizational systems and the organization based on current and accumulated threat intelligence.
+
+Examine: [SELECT FROM: Risk assessment policy; security planning policy and procedures; security assessment policy and procedures; security assessment plans; security assessment results; procedures addressing organizational assessments of risk; security plan; risk assessment; risk assessment results; risk assessment reviews; risk assessment updates; threat intelligence information; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for security assessments; organizational personnel responsible for risk assessments; organizational personnel responsible for threat analysis; organizational personnel responsible for information security].
+Test: [SELECT FROM: Mechanisms supporting, conducting, documenting, reviewing, disseminating, and updating risk assessments; mechanisms supporting and/or implementing security assessments].",Requirement
+3.11.6e,3.11,,"Assess, respond to, and monitor supply chain risks associated with organizational systems and system components.
+
+Determine if:
+3.11.6e[a] Supply chain risks associated with organizational systems and system components are identified.
+3.11.6e[b] Supply chain risks associated with organizational systems and system components are assessed.
+3.11.6e[c] Supply chain risks associated with organizational systems and system components are responded to.
+3.11.6e[d] Supply chain risks associated with organizational systems and system components are monitored.
+
+Examine: [SELECT FROM: Risk assessment policy; procedures addressing organizational assessments of risk; security planning policy and procedures; supply chain risk management plan; security plan; risk assessment; risk assessment results; risk assessment reviews; risk assessment updates; threat intelligence information; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for risk assessments; organizational personnel responsible for supply chain risk management].
+Test: [SELECT FROM: Mechanisms supporting, conducting, documenting, reviewing, disseminating, and updating risk assessments].",Requirement
+3.11.7e,3.11,,"Develop a plan for managing supply chain risks associated with organizational systems and system components; update the plan [Assignment: organization-defined frequency].
+
+Determine if:
+3.11.7e_ODP[1] The frequency for updating the supply chain risk management plan is defined.
+3.11.7e[a] Supply chain risks associated with organizational systems and system components are identified.
+3.11.7e[b] Organizational systems and system components to include in a supply chain risk management plan are identified.
+3.11.7e[c] A plan for managing supply chain risks associated with organizational systems and system components is developed.
+3.11.7e[d] The plan for managing supply chain risks is updated <3.11.7e_ODP[1]: frequency>.
+
+Examine: [SELECT FROM: Risk assessment policy; supply chain risk management plan; security planning policy and procedures; procedures addressing organizational assessments of risk; security plan; risk assessment; risk assessment results; risk assessment reviews; risk assessment updates; threat intelligence information; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for risk assessments; organizational personnel responsible for supply chain risk management].
+Test: [SELECT FROM: Automated mechanisms supporting, conducting, documenting, reviewing, disseminating, and updating risk assessments].",Requirement
+3.12,,Security Assessment,,Domain
+3.12.1e,3.12,,"Conduct penetration testing [Assignment: organization-defined frequency], leveraging automated scanning tools and ad hoc tests using subject matter experts.
+
+Determine if:
+3.12.1e_ODP[1] The frequency to conduct penetration testing is defined.
+3.12.1e[a] Automated scanning tools are identified.
+3.12.1e[b] Ad hoc tests using subject matter experts are identified.
+3.12.1e[c] Penetration testing is conducted <3.12.1e_ODP[1]: frequency> leveraging automated scanning tools and ad hoc tests using subject matter experts.
+
+Examine: [SELECT FROM: Security assessment policy; procedures addressing penetration testing; security plan; security assessment plan; penetration test report; security assessment report; security assessment evidence; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for security assessments; penetration testing team; system/network administrators; organizational personnel responsible for information security].
+Test: [SELECT FROM: Automated mechanisms supporting security assessments; automated mechanisms supporting penetration testing].",Requirement
+3.13,,System and Communications Protection,,Domain
+3.13.1e,3.13,,"Create diversity in [Assignment: organization-defined system components] to reduce the extent of malicious code propagation.
+
+Determine if:
+3.13.1e_ODP[1] System components that require diversity are defined.
+3.13.1e[a] Diversity in <3.13.1e_ODP[1]: system components> is created to reduce the extent of malicious code propagation.
+
+Examine: [SELECT FROM: Security planning policy; procedures addressing information security architecture development; procedures addressing information security architecture reviews and updates; enterprise architecture documentation; information security architecture documentation; security plan; security CONOPS for the system; records of information security architecture reviews and updates; system and communications protection policy; system design documentation; system component inventory; list of technologies deployed in the system; acquisition documentation; acquisition contracts for system components or services; system audit records; system and services acquisition policy; enterprise architecture policy; procedures addressing developer security architecture and design specification for the system; solicitation documentation; service-level agreements; design specification and security architecture documentation for the system; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for information security architecture design and development; organizational personnel responsible for system acquisition, development, and implementation; system/network administrators; system developers].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing the development, review, and update of the information security architecture; mechanisms supporting and/or implementing employment of a diverse set of information technologies].",Requirement
+3.13.2e,3.13,,"Implement the following changes to organizational systems and system components to introduce a degree of unpredictability into operations: [Assignment: organization-defined changes and frequency of changes by system and system component].
+
+Determine if:
+3.13.2e_ODP[1] Changes to organizational systems and system components to introduce a degree of unpredictability into operations are defined.
+3.13.2e_ODP[2] The frequency of changes by system and system components is defined.
+3.13.2e[a] Organizational systems and system components necessitating unpredictability are identified.
+3.13.2e[b] <3.13.2e_ODP[1]: changes> to organizational systems and system components are implemented <3.13.2e_ODP[2]: frequency> to introduce a degree of unpredictability into operations.
+
+Examine: [SELECT FROM: System and communications protection policy; procedures addressing concealment and misdirection techniques for the system; system design documentation; security plan; system configuration settings and associated documentation; system change control documentation; system architecture documentation; list of techniques to be employed to introduce randomness into organizational operations and assets; system audit records; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for change management; organizational personnel responsible for implementing concealment and misdirection techniques for systems; system/network administrators].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing randomness as a concealment and misdirection technique; mechanisms supporting and/or implementing change control for the system].",Requirement
+3.13.3e,3.13,,"Employ [Assignment: organization-defined technical and procedural means] to confuse and mislead adversaries.
+
+Determine if:
+3.13.3e_ODP[1] Technical and procedural means to confuse and mislead adversaries are defined.
+3.13.3e[a] <3.13.3e_ODP[1]: technical and procedural means> are employed to confuse and mislead adversaries.
+
+Examine: [SELECT FROM: System and communications protection policy; procedures addressing concealment and misdirection techniques for the system; list of concealment and misdirection techniques to be employed for organizational systems; system design documentation; procedures addressing the use of honeypots; security plan; system configuration settings and associated documentation; system design documentation; system architecture; list of techniques to be employed to introduce randomness into organizational operations and assets; system audit records; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; system developers; system/network administrators; organizational personnel responsible for implementing concealment and misdirection techniques for systems].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing the concealment or randomization of communications patterns; mechanisms supporting and/or implementing alternative physical safeguards; mechanisms supporting and/or implementing honey pots; mechanisms supporting and/or implementing concealment and misdirection techniques].",Requirement
+3.13.4e,3.13,,"Employ [Selection: (one or more): [Assignment: organization-defined physical isolation techniques]; [Assignment: organization-defined logical isolation techniques]] in organizational systems and system components.
+
+Determine if:
+3.13.4e_ODP[1] One or more of the following is/are selected: physical isolation techniques; logical isolation techniques.
+3.13.4e_ODP[2] Physical isolation techniques are defined. (If selected in 3.13.4e_ODP[1])
+3.13.4e_ODP[3] Logical isolation techniques are defined. (If selected in 3.13.4e_ODP[1])
+3.13.4e[a] <3.13.4e_ODP[2]: physical isolation techniques and/or 3.13.4e_ODP[3] logical isolation techniques> are employed in organizational systems and system components.
+
+Examine: [SELECT FROM: System and communications protection policy; procedures addressing boundary protection; system design documentation; procedures addressing the use of thin nodes; list of key internal boundaries of the system; security plan; boundary protection hardware and software; system configuration settings and associated documentation; enterprise architecture documentation; system architecture; security architecture documentation; system audit records; system component inventory; list of security tools and support components to be isolated from other system components; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; system/network administrators; system developers; organizational personnel responsible for boundary protection].
+Test: [SELECT FROM: Mechanisms implementing the boundary protection capability; mechanisms implementing physical isolation techniques; mechanisms supporting and/or implementing the isolation of information security tools, mechanisms, and support components; mechanisms supporting and/or implementing the capability to separate system components supporting organizational missions and business functions; mechanisms implementing logical isolation techniques; mechanisms supporting or implementing separate network addresses/different subnets; mechanisms supporting and/or implementing thin nodes].",Requirement
+3.13.5e,3.13,,"Distribute and relocate the following system functions or resources [Assignment: organization-defined frequency]: [Assignment: organization-defined system functions or resources].
+
+Determine if:
+3.13.5e_ODP[1] System functions or resources to distribute and relocate are defined.
+3.13.5e_ODP[2] Frequency to distribute and relocate system functions or resources is defined.
+3.13.5e[a] <3.13.5e_ODP[1]: system functions or resources> are distributed and relocated <3.13.5e_ODP[2]: frequency>.
+
+Examine: [SELECT FROM: System and communications protection policy; security plan; configuration management policy and procedures; procedures addressing concealment and misdirection techniques for the system; list of processing/storage locations to be changed at organizational time intervals; system component inventory; change control records; configuration management records; system audit records; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for changing processing and/or storage locations; system/network administrators].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing changing processing and/or storage locations].",Requirement
+3.14,,System and Information Integrity,,Domain
+3.14.1e,3.14,,"Verify the integrity of [Assignment: organization-defined security critical or essential software] using root of trust mechanisms or cryptographic signatures.
+
+Determine if:
+3.14.1e_ODP[1] Security critical or essential software is defined.
+3.14.1e[a] Root of trust mechanisms or cryptographic signatures are identified.
+3.14.1e[b] The integrity of <3.14.1e_ODP[1]: security critical or essential software> is verified using root of trust mechanisms or cryptographic signatures.
+
+Examine: [SELECT FROM: System and information integrity policy; procedures addressing software, firmware, and information integrity; system design documentation; security plan; system configuration settings and associated documentation; system component inventory; integrity verification tools and associated documentation; records of integrity verification scans; system audit records; cryptographic mechanisms and associated documentation; records of detected unauthorized changes to software, firmware, and information; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for software, firmware, and/or information integrity; system developers; system/network administrators].
+Test: [SELECT FROM: Software, firmware, and information integrity verification tools; mechanisms supporting and/or implementing integrity verification of the boot process; mechanisms supporting and/or implementing protection of the integrity of boot firmware; cryptographic mechanisms implementing software, firmware, and information integrity; safeguards implementing protection of the integrity of boot firmware].",Requirement
+3.14.2e,3.14,,"Monitor organizational systems and system components on an ongoing basis for anomalous or suspicious behavior.
+
+Determine if:
+3.14.2e[a] Anomalous or suspicious behavior is defined.
+3.14.2e[b] Organizational systems and system components are monitored on an ongoing basis for anomalous or suspicious behavior.
+
+Examine: [SELECT FROM: Audit and accountability policy; procedures addressing audit review, analysis, and reporting; procedures addressing physical access monitoring; system design documentation; documentation providing evidence of correlated information obtained from audit records and physical access monitoring records; system configuration settings and associated documentation; procedures addressing system monitoring tools and techniques; system monitoring logs or records; system and information integrity policy; system monitoring tools and techniques documentation; system configuration settings and associated documentation; system protocols; system audit records; security plan; system component inventory; records of actions taken to terminate suspicious events; alerts/notifications generated based on detected suspicious events; network diagram; system monitoring logs or records; list of profiles representing common traffic patterns and/or events; system protocols documentation; list of acceptable thresholds for false positives and false negatives; list of individuals who have been identified as posing an increased level of risk; list of privileged users; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for audit review, analysis, and reporting; organizational personnel responsible for information security; organizational personnel responsible for physical access monitoring; organizational personnel responsible for installing, configuring, and/or maintaining the system; organizational personnel responsible for monitoring the system; organizational personnel responsible for the intrusion detection system; system/network administrators].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing the system monitoring capability; mechanisms supporting and/or implementing actions to terminate suspicious events; mechanisms supporting and/or implementing the monitoring of inbound/outbound communications traffic; mechanisms implementing the capability to correlate information from audit records with information from monitoring physical access; mechanisms supporting and/or implementing notifications to incident response personnel; mechanisms supporting and/or implementing analysis of outbound communications traffic; mechanisms supporting and/or implementing analysis of communications traffic/event patterns].",Requirement
+3.14.3e,3.14,,"Ensure that [Assignment: organization-defined systems and system components] are included in the scope of the specified enhanced security requirements or are segregated in purpose-specific networks.
+
+Determine if:
+3.14.3e_ODP[1] Systems and system components included in the scope of the specified enhanced security requirements are identified.
+3.14.3e[a] <3.14.3e_ODP[1]: systems and system components> are included in the scope of the specified enhanced security requirements.
+3.14.3e[b] Systems and system components that are not included in <3.14.3e_ODP[1]: systems and system components> are segregated in purpose-specific networks.
+
+Examine: [SELECT FROM: Access control policy; information flow control policies; system and services acquisition policy; system and communications protection policy; procedures addressing security function isolation; procedures addressing application partitioning; procedures addressing security engineering principles used in the specification, design, development, implementation, and modification of the system; procedures addressing information flow enforcement; procedures addressing access enforcement; system architecture; system design documentation; security plan; system component inventory; system configuration settings and associated documentation; system baseline configuration; list of security functions to be isolated from non-security functions; system audit records; security requirements and specifications for the system; list of approved authorizations (user privileges); list of information flow authorizations; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for access enforcement; system/network administrators; organizational personnel responsible for information security; system developers; system integrators; organizational personnel responsible for acquisition/contracting; organizational personnel responsible for determining system security requirements; system security architects; enterprise architects; organizational personnel responsible for system specification, design, development, implementation, and modification].
+Test: [SELECT FROM: Mechanisms implementing the access control policy; mechanisms implementing the information flow enforcement policy; mechanisms supporting the application of security engineering principles in system specification, design, development, implementation, and modification].",Requirement
+3.14.4e,3.14,,"Refresh [Assignment: organization-defined systems and system components] from a known, trusted state [Assignment: organization-defined frequency].
+
+Determine if:
+3.14.4e_ODP[1] Systems and system components to refresh from a known, trusted state are defined.
+3.14.4e_ODP[2] The frequency to refresh systems and systems components is defined.
+3.14.4e[a] A known, trusted state is identified for <3.14.4e_ODP[1]: systems and system components>.
+3.14.4e[b] <3.14.4e_ODP[1]: systems and system components> are refreshed from a known, trusted state <ODP-3.14.e[2]: frequency>.
+
+Examine: [SELECT FROM: System and information integrity policy; procedures addressing non-persistence for system components and information; system design documentation; security plan; system component inventory; system configuration settings and associated documentation; system audit records; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security; organizational personnel responsible for non-persistence; system/network administrators; system developers].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing the initiation and termination of non-persistent components; mechanisms supporting and/or implementing component and service refreshes].",Requirement
+3.14.5e,3.14,,"Conduct reviews of persistent organizational storage locations [Assignment: organization-defined frequency] and remove CUI that is no longer needed.
+
+Determine if:
+3.14.5e_ODP[1] The frequency with which to conduct reviews of persistent organizational storage locations is defined.
+3.14.5e[a] Persistent organizational storage locations are identified.
+3.14.5e[b] Reviews of persistent organizational storage locations are conducted <3.14.5e_ODP[1]: frequency> to identify CUI that is no longer needed.
+3.14.5e[c] CUI that is no longer needed is removed.
+
+Examine: [SELECT FROM: System and communications protection policy; procedures addressing the protection of information at rest; system and information integrity policy; procedures addressing non-persistence for system components; system audit records; system design documentation; system configuration settings and associated documentation; security plan; cryptographic mechanisms and associated configuration documentation; offline storage locations for information at rest; system audit records; other relevant documents or records].
+Interview: [SELECT FROM: System/network administrators; system developers; organizational personnel responsible for non-persistence; organizational personnel responsible for information security].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing the removal of information from online storage; mechanisms supporting and/or implementing the storage of information offline; mechanisms supporting and/or implementing the initiation and termination of non-persistent components].",Requirement
+3.14.6e,3.14,,"Use threat indicator information and effective mitigations obtained from [Assignment: organization-defined external organizations] to guide and inform intrusion detection and threat hunting.
+
+Determine if:
+3.14.6e_ODP[1] External organizations from which to obtain threat indicator information and effective mitigations are defined.
+3.14.6e[a] Threat indicator information is identified.
+3.14.6e[b] Effective mitigations are identified.
+3.14.6e[c] Intrusion detection approaches are identified.
+3.14.6e[d] Threat hunting activities are identified.
+3.14.6e[e] Threat indicator information and effective mitigations obtained from <3.14.6e_ODP[1]: external organizations> are used to guide and inform intrusion detection and threat hunting.
+
+Examine: [SELECT FROM: System and information integrity policy; information security program plan; procedures addressing security alerts, advisories, and directives; threat awareness program documentation; procedures addressing system monitoring; procedures for the threat awareness program; risk assessment results relevant to threat awareness; records of security alerts and advisories; system design documentation; security plan; system monitoring tools and techniques documentation; system configuration settings and associated documentation; system monitoring logs or records; system audit records; documentation on the cross-organization information-sharing capability; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for information security program planning and plan implementation; system/network administrators; organizational personnel responsible for the threat awareness program; organizational personnel responsible for the cross-organization information-sharing capability; organizational personnel responsible for information security; organizational personnel responsible for installing, configuring, and/or maintaining the system; organizational personnel responsible for monitoring system hosts; organizational personnel responsible for security alerts and advisories; organizational personnel responsible for implementing, operating, maintaining, and using the system; organizational personnel, organizational elements, and/or external organizations to whom alerts, advisories, and directives are to be disseminated; personnel with whom threat awareness information is shared by the organization; system developers].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing the threat awareness program; mechanisms supporting and/or implementing the cross-organization information-sharing capability; mechanisms supporting and/or implementing the system monitoring capability; mechanisms supporting and/or implementing the definition, receipt, generation, and dissemination of security alerts, advisories, and directives; mechanisms supporting and/or implementing security directives; mechanisms supporting and/or implementing threat hunting; mechanisms supporting and/or implementing intrusion detection; mechanisms supporting and/or implementing the discovery, collection, distribution, and use of indicators of compromise].",Requirement
+3.14.7e,3.14,,"Verify the correctness of [Assignment: organization-defined security critical or essential software, firmware, and hardware components] using [Assignment: organization-defined verification methods or techniques].
+
+Determine if:
+3.14.7e_ODP[1] Security critical or essential software components for which to verify correctness are defined.
+3.14.7e_ODP[2] Security critical or essential firmware components for which to verify correctness are defined.
+3.14.7e_ODP[3] Security critical or essential hardware components for which to verify correctness are defined.
+3.14.7e_ODP[4] Verification methods or techniques are defined.
+3.14.7e[a] The correctness of <3.14.7e_ODP[1]: security critical or essential software components> is verified using <3.14.7e_ODP[4]: verification methods or techniques>.
+3.14.7e[b] The correctness of <3.14.7e_ODP[2]: security critical or essential firmware components> is verified using <3.14.7e_ODP[4]: verification methods or techniques>.
+3.14.7e[c] The correctness of <3.14.7e_ODP[3]: security critical or essential hardware components> is verified using <3.14.7e_ODP[4]: verification methods or techniques>.
+
+Examine: [SELECT FROM: System and services acquisition policy; enterprise architecture policy; procedures addressing developer security architecture and design specifications for the system; solicitation documentation; acquisition documentation; service-level agreements; acquisition contracts for the system, system component, or system service; design specification and security architecture documentation for the system; system design documentation; security plan; system component inventory; system configuration settings and associated documentation; other relevant documents or records].
+Interview: [SELECT FROM: Organizational personnel responsible for system and services acquisition; organizational personnel responsible for information security; system developers; organizational personnel responsible for security architecture and design].
+Test: [SELECT FROM: Mechanisms supporting and/or implementing integrity verification methods or techniques].",Requirement
