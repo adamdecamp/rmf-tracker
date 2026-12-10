@@ -94,6 +94,8 @@ export function recordReport(u: User, systemId: number, id: number, at: string, 
   assertCan(u, systemId, "record an incident report");
   const cur = incident(systemId, id);
   if (!cur) throw new Error("Incident not found.");
+  // The report time decides whether it was on time; once closed, changing it needs a reopen, like any other detail.
+  if (cur.stage === "Closed") throw new Error("This incident is closed. Reopen it to change the report.");
   if (!to.trim()) throw new Error("Say who it was reported to (for example the CSSP, CISA or the component SOC).");
   if (Date.parse(at) < Date.parse(cur.detected_at)) throw new Error("The report time is before the detection time.");
   const st = reportStatus({ ...cur, reported_at: at }, reportHours(), Date.now());
