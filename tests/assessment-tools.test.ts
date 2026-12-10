@@ -41,7 +41,9 @@ test("reassessment cadence: never assessed, overdue, due within 30 days; nothing
   assert.deepEqual(reassessState({ decision: "Applies", months: 12, lastCompleted: "2025-12-15" }, t), { state: "Due soon", due: "2026-12-15" });
   assert.equal(reassessState({ decision: "Applies", months: 12, lastCompleted: "2026-06-01" }, t), null);
   assert.equal(reassessState({ decision: "Does not apply", months: 12, lastCompleted: null }, t), null);
-  assert.equal(reassessState({ decision: "Applies", months: null, lastCompleted: null }, t), null);
+  assert.equal(reassessState({ decision: "Applies", months: null, lastCompleted: null }, t), null);  // The end of a shorter month, not a few days into the next one.
+  assert.deepEqual(reassessState({ decision: "Applies", months: 6, lastCompleted: "2026-08-31" }, "2027-03-01"), { state: "Overdue", due: "2027-02-28" });
+  assert.deepEqual(reassessState({ decision: "Applies", months: 1, lastCompleted: "2027-01-31 09:00:00" }, "2027-02-20"), { state: "Due soon", due: "2027-02-28" });
 });
 
 import { ownerSheetChanges } from "../src/lib/profile-assess-core.ts";
