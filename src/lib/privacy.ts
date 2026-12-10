@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get } from "./db";
+import { perSystem } from "./org-batch";
 import { getSystem } from "./systems";
 import { visibleSystemIds, type User } from "./auth";
 import { blankPrivacy, determination, privacyConflicts, PII_INFO_TYPES, obligations, privacyControlResults, reviewState, privacySummary, privacyOrder, ARRAY_FIELDS, type Privacy } from "./privacy-core";
@@ -11,8 +12,9 @@ const list = (v: unknown) => { try { const a = JSON.parse(String(v ?? "[]")); re
 
 /** The system's PTA/PIA record, or null when none has been started. */
 export function privacyRecord(systemId: number): PrivacyRow | null {
-  const r = get<Record<string, unknown>>("SELECT p.*, u.display_name AS updated_by_name FROM privacy_assessments p LEFT JOIN users u ON u.id = p.updated_by WHERE p.system_id = ?", systemId);
-  return r ? parsed(r) as PrivacyRow : null;
+  const sql = "SELECT p.*, u.display_name AS updated_by_name FROM privacy_assessments p LEFT JOIN users u ON u.id = p.updated_by";
+  return perSystem("privacyRecord", systemId, () => { const r = get<Record<string, unknown>>(`${sql} WHERE p.system_id = ?`, systemId); return r ? parsed(r) as PrivacyRow : null; },
+    () => new Map(all<Record<string, unknown>>(sql).map((r) => { const p = parsed(r) as PrivacyRow; return [p.system_id, p]; })), null);
 }
 
 const parsed = (r: Record<string, unknown>) => { for (const k of ARRAY_FIELDS) r[k] = list(r[k]); return r as unknown as Privacy & { system_id: number }; };

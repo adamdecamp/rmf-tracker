@@ -1,5 +1,6 @@
 import "server-only";
 import { all } from "./db";
+import { perSystem, bySystemId } from "./org-batch";
 import { ownerSummary, type OwnRow } from "./ownership-core";
 
 const OWNER = (t: string) => `u.display_name AS owner, u.active AS owner_active,
@@ -19,4 +20,6 @@ export const ownControlRows = (systemId?: number) => all<OwnRow & { system_id: n
    WHERE sc.included = 1 AND sc.owner_id IS NOT NULL AND s.disposed_at IS NULL ${systemId ? "AND sc.system_id = ?" : ""}
    ORDER BY c.family_id, c.sort_id`, ...(systemId ? [systemId] : []));
 
-export const ownerPicture = (systemId: number) => ownerSummary(ownPoamRows(systemId), ownControlRows(systemId));
+export const ownerPicture = (systemId: number) => ownerSummary(
+  perSystem("ownPoamRows", systemId, () => ownPoamRows(systemId), () => bySystemId(ownPoamRows()), []),
+  perSystem("ownControlRows", systemId, () => ownControlRows(systemId), () => bySystemId(ownControlRows()), []));
