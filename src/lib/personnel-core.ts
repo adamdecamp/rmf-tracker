@@ -202,15 +202,19 @@ export function parsePersonnel(rows: string[][], users: { id: number; username: 
   if (!cols.length) return { entries, errors: ["No personnel columns found (such as Eligibility, Investigation, SF 312 Signed)."] };
   // An Interim column decides interim; without one, the eligibility cell does ("Interim Secret").
   const hasInterimCol = cols.some(([f]) => f === "interim");
-  const byId = new Map(users.filter((u) => u.edipi).map((u) => [String(u.edipi).replace(/\D/g, ""), u]));
-  const byName = new Map(users.map((u) => [u.username.toLowerCase(), u])), byEmail = new Map(users.filter((u) => u.email).map((u) => [u.email!.toLowerCase(), u]));
+  // A DoD ID or email that more than one account shares can't say which account a row means.
+  const index = (key: (u: (typeof users)[number]) => string) => { const m = new Map<string, (typeof users)[number][]>(); for (const u of users) { const k = key(u); if (k) m.set(k, [...(m.get(k) ?? []), u]); } return m; };
+  const byId = index((u) => String(u.edipi ?? "").replace(/\D/g, "")), byEmail = index((u) => (u.email ?? "").trim().toLowerCase());
+  const byName = new Map(users.map((u) => [u.username.toLowerCase(), u]));
   const seen = new Set<number>();
   rows.slice(hi + 1).forEach((r, k) => {
     const line = hi + k + 2, cell = (i: number) => (i >= 0 ? (r[i] ?? "").trim() : "");
     if (!r.some((c) => (c ?? "").trim())) return;
     // Username first, then DoD ID (security office rosters key on it), then email.
     const name = cell(ui), mail = cell(ei), dodid = cell(di).replace(/\D/g, "");
-    const u = (name && byName.get(name.toLowerCase())) || (!name && dodid ? byId.get(dodid) : undefined) || (!name && !dodid && mail ? byEmail.get(mail.toLowerCase()) : undefined);
+    const shared = !name && dodid ? byId.get(dodid) ?? [] : !name && !dodid && mail ? byEmail.get(mail.toLowerCase()) ?? [] : [];
+    if (shared.length > 1) { errors.push(`Row ${line}: ${shared.length} accounts have ${dodid ? `DoD ID ${dodid}` : `email ${mail}`} (${shared.map((x) => x.username).join(", ")}); give the username.`); return; }
+    const u = (name && byName.get(name.toLowerCase())) || shared[0];
     if (!u) { errors.push(`Row ${line}: no account ${name ? `with username ${name}` : dodid ? `with DoD ID ${dodid}` : mail ? `with email ${mail}` : "named"}.`); return; }
     if (seen.has(u.id)) { errors.push(`Row ${line}: ${u.username} appears more than once.`); return; }
     seen.add(u.id);

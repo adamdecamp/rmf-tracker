@@ -5,6 +5,7 @@ import { iavmNotices, effectiveDue } from "./iavm";
 import { kevMap, kevMatches, type KevEntry } from "./kev";
 import crypto from "node:crypto";
 import { all, get, run, tx } from "./db";
+import { systemRows } from "./org-batch";
 import { hostKey, dueDate, scanControlResults, scanOrder, type Scan, type Cat } from "./scan-core";
 import { visibleSystemIds, type User } from "./auth";
 import { eolLookup } from "./inventory-core";
@@ -60,8 +61,8 @@ export function importScan(systemId: number, name: string, data: Buffer, scan: S
 
 export type ScanHostRow = { id: number; import_id: number; host_key: string; name: string; ip: string; fqdn: string; netbios: string; os: string; credentialed: number; scan_start: string | null; scan_end: string | null; crit: number; high: number; med: number; low: number; superseded: number; filename: string; report_name: string; component_id: number | null; ports: string | null };
 
-export const scanHosts = (systemId: number, includeSuperseded = false) => all<ScanHostRow>(
-  `SELECT h.*, i.filename, i.report_name FROM scan_hosts h JOIN scan_imports i ON i.id = h.import_id WHERE h.system_id = ? ${includeSuperseded ? "" : "AND h.superseded = 0"} ORDER BY h.host_key, h.scan_end DESC`, systemId);
+export const scanHosts = (systemId: number, includeSuperseded = false) => systemRows<ScanHostRow>(`scanHosts ${includeSuperseded}`, systemId, "h.system_id", (where, by) =>
+  `SELECT h.*, i.filename, i.report_name FROM scan_hosts h JOIN scan_imports i ON i.id = h.import_id WHERE ${where} ${includeSuperseded ? "" : "AND h.superseded = 0"} ORDER BY ${by}h.host_key, h.scan_end DESC`);
 
 export const scanImports = (systemId: number) => all<{ id: number; filename: string; report_name: string; policy_name: string; hosts: number; imported_at: string; current: number }>(
   "SELECT i.*, (SELECT COUNT(*) FROM scan_hosts h WHERE h.import_id = i.id AND h.superseded = 0) current FROM scan_imports i WHERE i.system_id = ? ORDER BY i.imported_at DESC, i.id DESC", systemId);

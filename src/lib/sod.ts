@@ -2,7 +2,7 @@ import "server-only";
 import { all, get, getSetting, run, tx } from "./db";
 import { audit, hasRole, type User } from "./auth";
 import { assertPoamEditable } from "./poam-owner";
-import { closureScope, closureNeedsValidation, closureDecisionProblem, reviewActionProblem, VALIDATOR_ROLES, type ClosureScope } from "./sod-core";
+import { closureScope, closureNeedsValidation, editClosureNeedsValidation, downgradeNeedsIssm, closureDecisionProblem, reviewActionProblem, VALIDATOR_ROLES, type ClosureScope } from "./sod-core";
 export * from "./sod-core";
 
 export function sodSettings(): { reviews: boolean; closureScope: ClosureScope } {
@@ -18,6 +18,8 @@ export function assertReviewSeparation(u: User, workflowId: number) {
 }
 
 export const needsValidation = (severity: string | null | undefined) => closureNeedsValidation(severity, sodSettings().closureScope);
+export const downgradeNeedsApproval = (beforeSeverity: string | null | undefined, severity: string) => downgradeNeedsIssm(beforeSeverity, severity, sodSettings().closureScope);
+export const editNeedsValidation = (o: Parameters<typeof editClosureNeedsValidation>[0]) => editClosureNeedsValidation(o, sodSettings().closureScope);
 
 export type Closure = { id: number; poam_id: number; system_id: number; to_status: string; justification: string; requested_by: number; requester: string; requested_at: string; status: string; decided_by: number | null; decider: string | null; decided_at: string | null; decision_note: string };
 const SELECT = `SELECT c.*, ru.username AS requester, du.username AS decider FROM poam_closures c LEFT JOIN users ru ON ru.id = c.requested_by LEFT JOIN users du ON du.id = c.decided_by`;
@@ -29,6 +31,8 @@ export const pendingClosuresForSystem = (systemId: number) => all<Closure>(`${SE
 /** Ask for a closure to be validated. One pending request per item; the item's status does not change until approved. */
 export function requestClosure(u: User, poam: { id: number; system_id: number; severity: string }, toStatus: string, justification: string) {
   if (!justification.trim()) throw new Error(`Closing a ${poam.severity} item needs validation by the ISSM or SCA: give a closure justification (what was fixed and the evidence).`);
+  // The item must be on the system the request is recorded for: that system's validators decide it.
+  if (!get("SELECT 1 AS x FROM poam_items WHERE id = ? AND system_id = ?", poam.id, poam.system_id)) throw new Error("POA&M item not found.");
   if (pendingClosure(poam.id)) throw new Error("A closure request for this item is already waiting for validation.");
   assertPoamEditable(poam.id);
   const id = Number(run("INSERT INTO poam_closures(poam_id, system_id, to_status, justification, requested_by) VALUES (?,?,?,?,?)", poam.id, poam.system_id, toStatus, justification.trim().slice(0, 4000), u.id).lastInsertRowid);
@@ -47,8 +51,8 @@ export function decideClosure(u: User, requestId: number, decision: "approve" | 
   tx(() => {
     run("UPDATE poam_closures SET status = ?, decided_by = ?, decided_at = datetime('now'), decision_note = ? WHERE id = ?", decision === "approve" ? "Approved" : "Rejected", u.id, note.trim().slice(0, 2000), c.id);
     if (decision === "approve")
-      run("UPDATE poam_items SET status = ?, completed_at = COALESCE(completed_at, datetime('now')), updated_at = datetime('now'), description = description || ? WHERE id = ?",
-        c.to_status, `\nClosure validated ${today} by ${u.username} (requested by ${c.requester}).`, c.poam_id);
+      run("UPDATE poam_items SET status = ?, completed_at = COALESCE(completed_at, datetime('now')), updated_at = datetime('now'), description = description || ? WHERE id = ? AND system_id = ?",
+        c.to_status, `\nClosure validated ${today} by ${u.username} (requested by ${c.requester}).`, c.poam_id, c.system_id);
   });
   audit(u, decision === "approve" ? "Validated POA&M closure" : "Rejected POA&M closure", { system: c.system_id, entity: "poam", id: c.poam_id, details: { request: c.id, requested_by: c.requester, note: note.trim() || undefined } });
 }

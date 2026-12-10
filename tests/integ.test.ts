@@ -57,6 +57,18 @@ test("SARIF", () => {
   assert.throws(() => fromSarif("{}", "x"), /No SARIF runs/);
 });
 
+test("SARIF: passing and not-applicable results are not findings", () => {
+  const doc = { version: "2.1.0", runs: [{ tool: { driver: { name: "Checkov", rules: [{ id: "CKV_1" }, { id: "CKV_2" }, { id: "CKV_3" }] } }, results: [
+    { ruleId: "CKV_1", kind: "fail", level: "error", message: { text: "Open security group" } },
+    { ruleId: "CKV_2", kind: "pass", level: "none", message: { text: "Encryption is on" } },
+    { ruleId: "CKV_3", kind: "notApplicable", message: { text: "No S3 buckets" } },
+    { ruleId: "CKV_1", level: "warning", message: { text: "kind defaults to fail" } },
+  ] }] };
+  const [r] = fromSarif(JSON.stringify(doc), "checkov.sarif");
+  assert.deepEqual(r.batch.obs.map((o) => o.description), ["Open security group", "kind defaults to fail"]);
+  assert.match(r.batch.warnings.join(" "), /2 passing or not-applicable result\(s\) skipped/);
+});
+
 test("Nmap discovery creates assets and services, not findings", () => {
   const b = fromNmap(fx("nmap.xml"), "nmap");
   assert.equal(b.assets.length, 2, "the down host is skipped");

@@ -65,7 +65,12 @@ test("schedule", () => {
   assert.equal(runDue("Daily", 7, mon9, "2026-11-30"), false, "already ran today");
   assert.equal(runDue("Daily", 7, mon6, null), false, "before the hour");
   assert.equal(runDue("Weekly", 7, mon9, "2026-11-23"), true);
-  assert.equal(runDue("Weekly", 7, tue9, "2026-11-23"), false, "weekly runs Mondays");
+  assert.equal(runDue("Weekly", 7, tue9, "2026-11-30"), false, "weekly: already ran this Monday");
+  assert.equal(runDue("Weekly", 7, tue9, "2026-11-23"), true, "weekly: Monday's run was missed, so it runs Tuesday");
+  const sun23 = new Date(2026, 11, 6, 23, 0), nextMon6 = new Date(2026, 11, 7, 6, 0);
+  assert.equal(runDue("Weekly", 7, sun23, "2026-12-01"), false, "a catch-up run counts for its week (Sunday ends the week)");
+  assert.equal(runDue("Weekly", 7, nextMon6, "2026-12-01"), false, "next Monday waits for the hour");
+  assert.equal(runDue("Weekly", 7, new Date(2026, 11, 7, 7, 0), "2026-12-01"), true);
   assert.equal(runDue("Off", 7, mon9, null), false);
 });
 
@@ -321,4 +326,46 @@ test("reminders added since the email order was set have their place: an overdue
   const m = renderDigest(d, { org: "Org", baseUrl: "", today: "2026-12-08" });
   const at = (k: string) => m.text.indexOf(`${k} item`);
   assert.deepEqual([...kinds].sort((a, b) => at(a) - at(b)), ["Authorization", "Incident", "STIG", "Supplier", "Contingency plan", "POA&M"]);
+});
+
+test("SMTP: data sent after the STARTTLS reply, before TLS, is refused (response injection)", async () => {
+  const srv = net.createServer((s) => {
+    s.write("220 fake ESMTP\r\n");
+    let buf = "";
+    s.on("data", (d) => {
+      buf += d.toString();
+      let i;
+      while ((i = buf.indexOf("\r\n")) >= 0) {
+        const c = buf.slice(0, 4).toUpperCase(); buf = buf.slice(i + 2);
+        if (c === "EHLO") s.write("250-fake\r\n250-STARTTLS\r\n250 AUTH PLAIN\r\n");
+        else if (c === "STAR") s.write("220 go ahead\r\n250-injected\r\n250 AUTH PLAIN\r\n");
+      }
+    });
+  });
+  const port = await new Promise<number>((res) => srv.listen(0, "127.0.0.1", () => res((srv.address() as net.AddressInfo).port)));
+  try {
+    await assert.rejects(sendMail({ host: "127.0.0.1", port, security: "starttls", from: "rmf@example.mil", user: "u", pass: "p", timeoutMs: 3000 }, { to: ["a@example.mil"], subject: "x", text: "y" }),
+      /sent data after its STARTTLS reply/);
+  } finally { srv.close(); }
+});
+
+test("SMTP: a server that never completes the STARTTLS handshake times out", async () => {
+  const srv = net.createServer((s) => {
+    s.write("220 fake ESMTP\r\n");
+    let buf = "";
+    s.on("data", (d) => {
+      buf += d.toString();
+      let i;
+      while ((i = buf.indexOf("\r\n")) >= 0) {
+        const c = buf.slice(0, 4).toUpperCase(); buf = buf.slice(i + 2);
+        if (c === "EHLO") s.write("250-fake\r\n250 STARTTLS\r\n");
+        else if (c === "STAR") s.write("220 go ahead\r\n");
+      }
+    });
+  });
+  const port = await new Promise<number>((res) => srv.listen(0, "127.0.0.1", () => res((srv.address() as net.AddressInfo).port)));
+  try {
+    await assert.rejects(sendMail({ host: "127.0.0.1", port, security: "starttls", from: "rmf@example.mil", timeoutMs: 500 }, { to: ["a@example.mil"], subject: "x", text: "y" }),
+      /did not complete the TLS handshake/);
+  } finally { srv.close(); }
 });

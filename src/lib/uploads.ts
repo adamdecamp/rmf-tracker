@@ -61,7 +61,7 @@ export function importStigUploads(u: User, id: number, files: Upload[], linkComp
   const results = parsed.flatMap((p) => importChecklist(id, getSystem(id)!.control_rev, p.name, p.data, p.cl, u.id, linkComponents));
   const fresh = results.filter((r) => !r.duplicate);
   audit(u, "Imported STIG checklists", { system: id, entity: "stig", details: { checklists: results.map((r) => `${r.host}: ${r.stig}${r.duplicate ? " (already imported)" : `, ${r.open} open`}`), via } });
-  startTask(id, "I-2", u.id);
+  if (fresh.length) startTask(id, "I-2", u.id);
   const dup = results.length - fresh.length, unlinked = new Set(fresh.filter((r) => r.ambiguous).map((r) => r.host)).size;
   return { results, message: `Imported ${fresh.length} checklist(s) from ${parsed.length} file(s)${dup ? `; ${dup} already imported` : ""}${unlinked ? `; ${unlinked} host(s) matched more than one component and were left unlinked` : ""}. ${fresh.reduce((a, r) => a + r.open, 0)} open findings.` };
 }

@@ -5,13 +5,15 @@ import { parseGroupMap, claimGroups, groupsOverage, desiredAccess, roleChanges, 
 import { audit, hashPassword, loginBanner, type User } from "./auth";
 import { unitRefs } from "./orgs";
 import {
-  checkDiscovery, authorizationUrl, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError,
+  checkDiscovery, authorizationUrl, stateMatches, emailUnverified, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError,
   MATCH_FIELDS, type Discovery, type Jwk, type Claims, type MatchField,
 } from "./oidc-core";
 export * from "./oidc-core";
 
 export const CALLBACK_PATH = "/api/auth/oidc/callback";
-const STATE_MINUTES = 10;
+export const STATE_MINUTES = 10;
+/** The cookie that ties a sign-in to the browser that started it. */
+export const STATE_COOKIE = "rmf_oidc_state";
 
 export function oidcConfig() {
   const mf = getSetting("oidc_match_field") as MatchField;
@@ -83,7 +85,7 @@ export async function startLogin() {
   const state = randomToken(), nonce = randomToken(), { verifier, challenge } = pkcePair();
   run("DELETE FROM oidc_states WHERE created_at < datetime('now', ?)", `-${STATE_MINUTES} minutes`);
   run("INSERT INTO oidc_states(state, nonce, verifier) VALUES (?,?,?)", state, nonce, verifier);
-  return authorizationUrl(d, { clientId: cfg.clientId, redirectUri: cfg.redirectUri, scope: cfg.scope, state, nonce, challenge });
+  return { url: authorizationUrl(d, { clientId: cfg.clientId, redirectUri: cfg.redirectUri, scope: cfg.scope, state, nonce, challenge }), state };
 }
 
 async function exchange(d: Discovery, code: string, verifier: string) {
@@ -108,7 +110,13 @@ function accountFor(c: Claims): { user: Row; created?: boolean; linked?: boolean
   if (bound) return { user: bound };
   const val = claimText(c, cfg.matchClaim);
   if (!val) throw new Error(`The IdP did not send the "${cfg.matchClaim}" claim this app matches accounts on. Ask an administrator to check the SSO settings.`);
-  const found = get<Row>(`SELECT * FROM users WHERE ${cfg.matchField} = ? COLLATE NOCASE`, val);
+  // An address the IdP says it hasn't verified could be anyone's: matching on it would hand over that person's account.
+  if (cfg.matchClaim === "email" && emailUnverified(c)) throw new Error("Your identity provider has not verified your email address, so it can't be used to find your account. Verify it with your identity provider, or ask an administrator.");
+  // Emails (and the other match fields but username) need not be unique: a person's everyday and privileged accounts often
+  // share one. Linking to whichever came first could hand the privileged account to a routine sign-in, so refuse instead.
+  const matches = all<Row>(`SELECT * FROM users WHERE ${cfg.matchField} = ? COLLATE NOCASE ORDER BY id LIMIT 2`, val);
+  if (matches.length > 1) throw new Error(`More than one account has the ${cfg.matchField === "email" ? "email address" : cfg.matchField} ${val}, so single sign-on can't tell which is yours. Ask an administrator to link your account.`);
+  const found = matches[0];
   if (found) {
     if (found.oidc_sub) throw new Error("This account is already linked to a different single sign-on identity. Ask an administrator.");
     run("UPDATE users SET oidc_iss = ?, oidc_sub = ? WHERE id = ?", c.iss, c.sub, found.id);
@@ -116,7 +124,7 @@ function accountFor(c: Claims): { user: Row; created?: boolean; linked?: boolean
   }
   if (!cfg.provision || (cfg.matchField !== "username" && cfg.matchField !== "email")) throw new Error(`No account matches ${val}. Ask an administrator to create your account.`);
   const email = claimText(c, "email");
-  const verifiedEmail = email && c.email_verified !== false ? email : null;
+  const verifiedEmail = email && !emailUnverified(c) ? email : null;
   const base = usernameFrom(val) || usernameFrom(verifiedEmail ?? "");
   if (!base) throw new Error(`Cannot make a username from ${val}. Ask an administrator to create your account.`);
   let username = base;
@@ -128,13 +136,14 @@ function accountFor(c: Claims): { user: Row; created?: boolean; linked?: boolean
 }
 
 /** Complete sign-in from the IdP redirect. Returns the user to start a session for. */
-export async function finishLogin(q: URLSearchParams): Promise<User> {
+export async function finishLogin(q: URLSearchParams, browserState: string | undefined): Promise<User> {
   const cfg = oidcConfig();
   if (!oidcReady()) throw new Error("Single sign-on is not set up.");
   const err = q.get("error");
   if (err) throw new Error(`The IdP did not sign you in: ${err}${q.get("error_description") ? ` (${q.get("error_description")!.slice(0, 200)})` : ""}.`);
   const state = q.get("state") ?? "", code = q.get("code") ?? "";
   if (!state || !code) throw new Error("The sign-in response is incomplete. Start again.");
+  if (!stateMatches(browserState, state)) throw new Error("This sign-in was not started in this browser. Start again from the sign-in page.");
   const st = get<{ nonce: string; verifier: string; created_at: string }>("SELECT nonce, verifier, created_at FROM oidc_states WHERE state = ? AND created_at >= datetime('now', ?)", state, `-${STATE_MINUTES} minutes`);
   run("DELETE FROM oidc_states WHERE state = ?", state);
   if (!st) throw new Error("This sign-in link has expired or was already used. Start again.");

@@ -2,6 +2,7 @@
 // CISA emergency and binding operational directives, and agency memos, and each system's response to them. SI-5 d asks
 // that security directives be implemented within their time frames, or that the issuing organization be told the degree
 // of noncompliance. Pure.
+import { isDate } from "./accred-core.ts";
 import { ORG, type Reminder } from "./reminder-core.ts";
 import { parsePackageQuery } from "./packages-core.ts";
 import { parseRange } from "./versions-core.ts";
@@ -54,7 +55,6 @@ export type DirResponse = {
 };
 export type ResponseInput = Pick<DirResponse, "status" | "acknowledged_on" | "completed_on" | "extension_to" | "notes" | "artifact_id">;
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -64,7 +64,7 @@ export function directiveProblem(d: DirectiveInput): string | null {
   if (!d.title.trim()) return "Give the directive a title.";
   if (!(KINDS as readonly string[]).includes(d.kind)) return "Choose the kind of directive.";
   const dates = [["issued_on", "date issued"], ["ack_due", "acknowledge-by date"], ["comply_due", "compliance date"], ["report_due", "report-by date"]] as const;
-  for (const [k, label] of dates) { const v = d[k]; if (v && !ISO.test(v)) return `The ${label} isn't a date.`; }
+  for (const [k, label] of dates) { const v = d[k]; if (v && !isDate(v)) return `The ${label} isn't a date.`; }
   if (d.issued_on && d.comply_due && d.comply_due < d.issued_on) return "The compliance date is before the date issued.";
   if (d.ack_due && d.comply_due && d.ack_due > d.comply_due) return "The acknowledge-by date is after the compliance date.";
   if (d.pkg_query.trim() && !parsePackageQuery(d.pkg_query)) return "The package to look for isn't a name, package URL or CPE that can be read.";
@@ -78,7 +78,7 @@ export function directiveProblem(d: DirectiveInput): string | null {
 export function responseProblem(d: Pick<Directive, "comply_due">, r: ResponseInput, today: string): string | null {
   if (!(RESPONSES as readonly string[]).includes(r.status)) return "Choose a response.";
   const dates = [["acknowledged_on", "acknowledged"], ["completed_on", "completed"], ["extension_to", "extension"]] as const;
-  for (const [k, label] of dates) { const v = r[k]; if (v && !ISO.test(v)) return `The ${label} date isn't a date.`; }
+  for (const [k, label] of dates) { const v = r[k]; if (v && !isDate(v)) return `The ${label} date isn't a date.`; }
   if (r.acknowledged_on && r.acknowledged_on > today) return "The acknowledged date is in the future.";
   if (r.completed_on && r.completed_on > today) return "The completed date is in the future.";
   if (r.extension_to && d.comply_due && r.extension_to <= d.comply_due) return `An extension has to run past the compliance date (${d.comply_due}).`;

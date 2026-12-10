@@ -17,6 +17,13 @@ test("CEF header and extension, with escapes and a syslog prefix", () => {
   assert.equal(parseLine("CEF:0|only|three"), null);
 });
 
+test("an escaped backslash before n or r stays a backslash and the letter", () => {
+  const e = cefExtension(String.raw`filePath=C:\\Windows\\notepad.exe dir=D:\\reports msg=line1\nline2\rend`);
+  assert.equal(e.filePath, String.raw`C:\Windows\notepad.exe`);
+  assert.equal(e.dir, String.raw`D:\reports`);
+  assert.equal(e.msg, "line1\nline2\rend", "an escaped n or r is still a line break");
+});
+
 test("LEEF 1.0 (tab) and 2.0 (named delimiter)", () => {
   const a = parseLine(LEEF1)!, b = parseLine(LEEF2)!;
   assert.equal(a.format, "LEEF"); assert.equal(a.ext.usrName, "pat"); assert.equal(a.severity, "5"); assert.equal(a.name, "Authentication");

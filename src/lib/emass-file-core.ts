@@ -45,7 +45,8 @@ export function poamsFromWorkbook(sheets: SheetRows[]): { items: (RemotePoamFull
   for (const r of t.rows) {
     if (!r || r.every((c) => !c || !String(c).trim())) continue;
     const id = Number(g(r, "id")) || 0, desc = g(r, "desc");
-    if (desc || (id && id !== cur?.displayPoamId)) {
+    // A row with the same item ID as the one before continues that item, even when the export repeats its description.
+    if (id ? id !== cur?.displayPoamId : !!desc) {
       const ctl = g(r, "control").split(/[\s,;]+/)[0]?.replace(/\.\d+$/, "") ?? "";
       const sched = cellDate(g(r, "scheduled")), done = cellDate(g(r, "completed"));
       cur = {

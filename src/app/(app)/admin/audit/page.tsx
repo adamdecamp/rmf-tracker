@@ -3,6 +3,7 @@ import { requireAdminPage, audit } from "@/lib/auth";
 import { verifyAuditChain, chainStart, chainHead } from "@/lib/audit-chain";
 import path from "node:path";
 import { all } from "@/lib/db";
+import { likePattern } from "@/lib/search-core";
 import { retentionSettings, listArchives, archivePlan, DEFAULT_ARCHIVE_DIR, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-archive";
 import { saveAuditRetention, archiveAuditNow } from "@/app/actions";
 import { Back, Chip, Flash } from "@/components/ui";
@@ -23,10 +24,10 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Re
   const back = "/admin/audit";
   const q = (sp.q ?? "").trim();
   const before = pageStart(sp.before);
-  const conds = [...(q ? ["(a.action LIKE ? OR a.username LIKE ? OR a.details LIKE ?)"] : []), ...(before ? ["a.id < ?"] : [])];
+  const conds = [...(q ? ["(a.action LIKE ? ESCAPE '\\' OR a.username LIKE ? ESCAPE '\\' OR a.details LIKE ? ESCAPE '\\')"] : []), ...(before ? ["a.id < ?"] : [])];
   const { rows, older } = pageOf(all<{ id: number; at: string; username: string; system_id: number | null; system: string | null; action: string; entity: string | null; entity_id: string | null; details: string | null }>(
     `SELECT a.*, s.name system FROM audit_log a LEFT JOIN systems s ON s.id = a.system_id ${conds.length ? `WHERE ${conds.join(" AND ")}` : ""} ORDER BY a.id DESC LIMIT ${AUDIT_PAGE + 1}`,
-    ...(q ? [`%${q}%`, `%${q}%`, `%${q}%`] : []), ...(before ? [before] : [])));
+    ...(q ? [likePattern(q), likePattern(q), likePattern(q)] : []), ...(before ? [before] : [])));
   const pager = (rows.length > 0 || before) && (
     <nav className="row small" aria-label="Audit log pages" style={{ gap: 12, padding: "8px 16px" }}>
       <span className="mut">{rows.length ? `Entries ${rows[0].id} to ${rows[rows.length - 1].id}` : "No entries"}{q ? ` matching "${q}"` : ""}</span>
