@@ -68,15 +68,25 @@ export function assertEntryMarking(u: User, src: Source, marking: string, what: 
 
 /**
  * Expand ZIP archives so their contents are screened, not their compressed bytes. Excel, Word and PowerPoint files
- * (.xlsx, .docx, .pptx and the like) are ZIP archives of XML, so their text is screened the same way.
+ * (.xlsx, .docx, .pptx and the like) are ZIP archives of XML, so their text is screened the same way. A ZIP is known by
+ * its leading bytes as well as its name, and a ZIP inside a ZIP is opened too, a few levels deep, so renaming a file or
+ * wrapping it in a second archive doesn't hide it.
  */
-function expand(files: { name: string; data: Buffer }[]) {
+const ZIP_NAME = /\.(zip|xlsx|xlsm|docx|docm|pptx|pptm)$/i, ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]), ZIP_DEPTH = 4;
+const looksZip = (f: { name: string; data: Buffer }) => ZIP_NAME.test(f.name) || f.data.subarray(0, 4).equals(ZIP_MAGIC);
+const EXPAND_BUDGET = 400 * 1024 * 1024;
+function expand(files: { name: string; data: Buffer }[], depth = 0, budget = { left: EXPAND_BUDGET }) {
   const out: { name: string; text: string }[] = [];
   for (const f of files) {
-    if (/\.(zip|xlsx|xlsm|docx|docm|pptx|pptm)$/i.test(f.name)) {
-      try { for (const e of unzipEntries(f.data, /./)) out.push({ name: `${f.name}/${e.name}`, text: e.data.toString("utf8") }); }
-      catch { out.push({ name: f.name, text: f.data.toString("latin1") }); }
-    } else out.push({ name: f.name, text: f.data.toString("utf8") });
+    // Nested archives each have their own size limit, so cap what one upload may expand to in all.
+    if (depth > 0 && (budget.left -= f.data.length) < 0) throw new Error("The upload expands beyond the 400 MB safety limit; extract it first.");
+    if (looksZip(f) && depth < ZIP_DEPTH) {
+      let inner: { name: string; data: Buffer }[] | null = null;
+      try { inner = unzipEntries(f.data, /./); } catch { /* not readable as a ZIP: screen the bytes as they are */ }
+      if (inner) out.push(...expand(inner.map((e) => ({ name: `${f.name}/${e.name}`, data: e.data })), depth + 1, budget));
+      else out.push({ name: f.name, text: f.data.toString("latin1") });
+    } else if (looksZip(f)) throw new Error(`${f.name} nests archives more than ${ZIP_DEPTH} deep; extract it first.`);
+    else out.push({ name: f.name, text: f.data.toString("utf8") });
   }
   return out;
 }

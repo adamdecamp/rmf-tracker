@@ -38,3 +38,19 @@ test("the cryptography API screens its upload before importing", async () => {
   assert.match(lastSpill(), /Cryptography API/);
   setSetting("integ_spill_words", "");
 });
+
+test("a ZIP inside a ZIP, or a ZIP under another name, is opened and screened", async () => {
+  const { zip } = await import("../../src/lib/zip.ts");
+  const u = user(), sid = system("TEST upload screen nested");
+  setSetting("integ_spill_words", "TOP SECRET");
+  const inner = zip([{ name: "notes.txt", data: "copied from a TOP SECRET system" }]);
+  const outer = zip([{ name: "inner.zip", data: inner }, { name: "readme.txt", data: "nothing here" }]);
+  assert.ok(!outer.toString("latin1").includes("TOP SECRET"));
+  await assert.rejects(screenFormFiles(u, `/systems/${sid}/evidence`, sid, [new File([outer], "bundle.zip")]), SpillError, "the inner archive is opened");
+  await assert.rejects(screenFormFiles(u, `/systems/${sid}/evidence`, sid, [new File([inner], "evidence.bin")]), SpillError, "known by its leading bytes, not only its name");
+  let deep: Buffer = inner;
+  for (let i = 0; i < 5; i++) deep = zip([{ name: `level${i}.zip`, data: deep }]);
+  await assert.rejects(screenFormFiles(u, `/systems/${sid}/evidence`, sid, [new File([deep], "deep.zip")]), /nests archives more than 4 deep/);
+  await screenFormFiles(u, `/systems/${sid}/evidence`, sid, [new File([zip([{ name: "ok.zip", data: zip([{ name: "a.txt", data: "fine" }]) }])], "clean.zip")]);
+  setSetting("integ_spill_words", "");
+});
