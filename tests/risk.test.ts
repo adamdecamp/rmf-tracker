@@ -43,3 +43,9 @@ test("heat map and review cadence", () => {
   assert.equal(reviewDue({ risk: "High", reviewed_at: "2026-10-01", created_at: "2026-01-01" }), "2026-12-30");
   assert.equal(reviewDue({ risk: "Low", reviewed_at: null, created_at: "2026-01-01 10:00:00" }), "2027-01-01");
 });
+
+test("acceptance: an expiry that isn't a real date is refused, and one already stored reads as lapsed", () => {
+  const today = "2026-11-28", why = "Compensating controls in place";
+  for (const bad of ["2027-13-01", "2027-00-10", "2027-02-30"]) assert.match(acceptanceProblem({ rationale: why, expires: bad, today })!, /expires/, bad);
+  assert.equal(acceptanceState({ accepted_at: "2026-01-01", acceptance_expires: "2027-13-01" }, today), "Expired", "not accepted for good");
+});
