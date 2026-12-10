@@ -64,7 +64,7 @@ import { runBackup as runBackupNow } from "@/lib/backup";
 import { dailyMaintenance as integDailyMaintenance, pruneHistory as integPruneHistory, assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, syncSpool as integSyncSpool, syncWatched as integSyncWatched, checkWatchDir as integCheckWatchDir, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
-import { assertMarking, assertEntryMarking, screenRecords, saveHandling } from "@/lib/handling";
+import { assertMarking, assertEntryMarking, screenRecords, screenFormFiles, saveHandling } from "@/lib/handling";
 import { startSweep, redactSweep } from "@/lib/spill";
 import { integControlResults, rollupSeverity as integRollupSeverity } from "@/lib/integ-controls";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
@@ -175,6 +175,9 @@ async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | st
     who = u;
     // With the rules-of-behavior gate on, nothing but the acknowledgement itself runs until the user acknowledges (PL-4).
     if (!opts.ungated && robGateOn() && !robStatus(u.id).current) throw new Error("Acknowledge the rules of behavior first.");
+    // Every uploaded file passes the handling boundary and spillage screen before the action reads it (AC-4, IR-9).
+    const sid = Number(fd.get("system_id"));
+    await screenFormFiles(u, new URL(back, "http://x").pathname, Number.isInteger(sid) && sid > 0 && getSystem(sid) ? sid : null, fd.values());
     const r = await fn(u);
     dest = typeof r === "string" && r.startsWith("/") ? r : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
   } catch (e) {
