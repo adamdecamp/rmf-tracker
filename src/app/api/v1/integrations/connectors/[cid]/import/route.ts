@@ -1,6 +1,6 @@
 import { moduleGate } from "@/lib/modules";
-import path from "node:path";
 import { audit } from "@/lib/auth";
+import { uploadedFiles } from "@/lib/api-body";
 import { authenticate, json, badRequest } from "@/lib/api";
 import { connector, assertCanImport } from "@/lib/integ";
 import { importFiles, impl } from "@/lib/integ-connectors";
@@ -28,15 +28,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ cid: st
   if (!con.enabled) return badRequest(new Error("This connector is disabled."));
   const q = new URL(req.url).searchParams;
   try {
-    const files: { name: string; data: Buffer }[] = [];
-    if ((req.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
-      for (const f of (await req.formData()).getAll("file")) if (f instanceof File && f.size) files.push({ name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
-    } else {
-      const name = q.get("filename") ?? "";
-      if (!name) throw new Error("Give the file name in ?filename=, or send multipart/form-data.");
-      if (Number(req.headers.get("content-length") ?? 0) > MAX) throw new Error("The upload is larger than 300 MB.");
-      files.push({ name: path.basename(name), data: Buffer.from(await req.arrayBuffer()) });
-    }
+    const files = await uploadedFiles(req, MAX);
     if (!files.length) throw new Error("No file was sent.");
     if (files.reduce((a, f) => a + f.data.length, 0) > MAX) throw new Error("The upload is larger than 300 MB in total.");
     const preview = q.get("preview") === "1", force = q.get("force") === "1";
