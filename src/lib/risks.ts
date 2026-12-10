@@ -80,7 +80,9 @@ export async function reviewRisk(u: User, id: number) {
 export async function deleteRiskRow(u: User, id: number) {
   const r = riskById(id);
   if (!r) throw new Error("Risk not found.");
-  await assertEdit(u, r.system_id);
+  // An accepted risk is the AO's record (the authorization decision lists it), so only whoever may accept it may delete it.
+  if (r.accepted_at && r.system_id !== 0) { if (!hasRole(u, r.system_id, ["AO", "AODR"])) throw new Error("This risk was accepted by the AO: only the AO or AODR can delete it. Close it instead."); }
+  else await assertEdit(u, r.system_id);
   run("DELETE FROM risk_assessments WHERE id = ?", id);
   audit(u, "Deleted risk", { system: r.system_id || null, entity: "risk", id, details: { title: r.title } });
 }
