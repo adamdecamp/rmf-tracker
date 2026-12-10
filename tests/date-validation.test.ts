@@ -23,3 +23,16 @@ test("real dates still pass, including Feb 29 in a leap year", () => {
   assert.equal(assignmentProblem({ refs: ["R1"], due: "2027-04-30", today, periodEnd: null }), null);
   assert.equal(ocrProblem("2026-10-01", "2026-12-31"), null);
 });
+
+test("more date checks refuse days that don't exist", async () => {
+  const { scnProblem, parseScn } = await import("../src/lib/fedramp-scn-core.ts");
+  const { acceptanceProblem } = await import("../src/lib/risk-core.ts");
+  const { pentestProblem } = await import("../src/lib/pentest-core.ts");
+  assert.equal(scnProblem({ ...parseScn(null), plannedStart: "2027-02-30" }), "Enter dates as dates.");
+  assert.equal(scnProblem({ ...parseScn(null), plannedStart: "2027-02-28" }), null);
+  assert.equal(acceptanceProblem({ rationale: "Compensating controls in place.", expires: "2027-02-30", today }), "Set when the acceptance expires.");
+  assert.equal(acceptanceProblem({ rationale: "Compensating controls in place.", expires: "2027-02-28", today }), null);
+  const pt = { title: "Annual test", kind: "Penetration test", roe_approved_on: null, roe_approved_by: "", start_on: "2027-04-31", end_on: null, report_on: null } as unknown as Parameters<typeof pentestProblem>[0];
+  assert.equal(pentestProblem(pt), "Start: enter a date.");
+  assert.equal(pentestProblem({ ...pt, start_on: "2027-04-30" }), null);
+});

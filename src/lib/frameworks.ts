@@ -1,4 +1,5 @@
 import "server-only";
+import { isDate as realDay } from "./accred-core";
 import fs from "node:fs";
 import path from "node:path";
 import { APP_ROOT, all, get, run, tx, getSetting, setSetting } from "./db";
@@ -93,8 +94,7 @@ export function fwView(a: FwAssessment, today = new Date().toISOString().slice(0
 /* ---------------- changes ---------------- */
 
 const clip = (s: string | null | undefined, n: number) => (s ?? "").trim().slice(0, n);
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const isDate = (d: string | null | undefined): d is string => !!d && DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+const isDate = (d: string | null | undefined): d is string => !!d && realDay(d);
 const today = () => new Date().toISOString().slice(0, 10);
 
 export type FwMeta = { name: string; scope: string; cage_codes: string; assessor: string; assessment_uid: string; ssp_ref: string };

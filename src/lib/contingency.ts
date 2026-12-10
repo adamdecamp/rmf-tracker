@@ -1,4 +1,5 @@
 import "server-only";
+import { isDate } from "./accred-core";
 import { all, get, run, tx } from "./db";
 import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
@@ -96,7 +97,7 @@ export type TestInput = { test_date: string; kind: string; scenario: string; par
 export function recordTest(u: User, systemId: number, rev: string, t: TestInput) {
   assertCan(u, systemId);
   if (!(TEST_KINDS as readonly string[]).includes(t.kind)) throw new Error("Choose the kind of test.");
-  if (!/^\d{4}-\d\d-\d\d$/.test(t.test_date)) throw new Error("Enter the test date.");
+  if (!isDate(t.test_date)) throw new Error("Enter the test date.");
   if (t.test_date > new Date().toISOString().slice(0, 10)) throw new Error("The test date cannot be in the future.");
   if (!t.scenario.trim()) throw new Error("Describe the scenario that was tested.");
   if (t.artifact_id && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", t.artifact_id, systemId)) t.artifact_id = null;

@@ -1,4 +1,5 @@
 import "server-only";
+import { isDate } from "./accred-core";
 import { all, get, run } from "./db";
 import { audit, type User } from "./auth";
 import { RECIPROCITY_STATUSES, type Reciprocity } from "./reciprocity-core";
@@ -6,9 +7,8 @@ import { RECIPROCITY_STATUSES, type Reciprocity } from "./reciprocity-core";
 export type ReciprocityRow = Reciprocity & { system_id: number; updated_at: string };
 export const reciprocityFor = (systemId: number) => all<ReciprocityRow>("SELECT * FROM reciprocity WHERE system_id = ? ORDER BY status <> 'Accepted', status <> 'Requested', organization", systemId);
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const clip = (s: string, n: number) => s.trim().slice(0, n);
-const date = (s: string) => (DATE.test(s) ? s : null);
+const date = (s: string) => (isDate(s) ? s : null);
 
 export type ReciprocityInput = { organization: string; poc: string; status: string; requested_on: string; decided_on: string; expires_on: string; basis: string; conditions: string; notes: string };
 
