@@ -386,6 +386,17 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
   - **Artifact hash list CSV:** the evidence artifacts with their SHA-256 hashes and the algorithm, as 170.17(a)(1)(i)(J) asks.
 - **Reopening and deleting:** an ISSM or system owner can reopen a completed assessment to correct it, with a reason, unless it has been closed out. An assessment still in progress can be deleted. A completed one is kept as a record, because assessment artifacts are retained for six years.
 
+## External C3PAO assessors
+
+A Level 2 (C3PAO) or Level 3 (DIBCAC) assessment can have the assessing organization's own people work in RAMP, kept apart from the organization's staff.
+
+- **Assigning:** an ISSM or system owner assigns an assessor under **External assessors** on the assessment. A new username creates the assessor's account with the organization's name (the C3PAO, or DCMA DIBCAC) and an initial password; an assessor who already has one is assigned by username. An optional last day of access ends it automatically. Assessors can be added while the assessment is in progress or during its POA&M closeout.
+- **What the account reaches:** only the assessments it is assigned to, at **/c3pao**. Everything else in RAMP treats it as signed out: no system, page, export or API. It can't hold a role on a system or unit, by any path (the database refuses it), can't be made an administrator, and can't use API tokens.
+- **What the assessor sees:** the assessment's details and CMMC Assessment Scope, the score and result so far, each requirement with its objectives, assessment methods and discussion, what the system security plan says about it, and the evidence linked to it. Evidence downloads are limited to the artifacts linked to that assessment, and each download is audited.
+- **Who records the results:** while an assessor is assigned, the results, objective results and notes are the assessor's to record, including confirming carried-forward results and, during the closeout, recording remediated requirements as MET. Staff see them read-only. Staff still link evidence on each requirement's page, keep the assessment's details, and complete the assessment, record dates, affirmations and POA&M items as before. Every result keeps the name of whoever recorded it.
+- **Ending access:** removing an assessor, or passing their last day, ends their access and returns the results to staff. A removed assessor's sessions end when they have no other assessment.
+- **Signing in:** the usual sign-in page, with a password. Where CAC/PIV or single sign-on is required, an assessor uses the password form under the break-glass section, since the organization's cards and identity provider don't cover outside assessors. The session timeouts, the classification banner and the rules of behavior apply to them as to staff. They change their own password on their **Password** page.
+
 ## Evidence retention
 
 Assessment artifacts are kept for six years from the CMMC Status Date (32 CFR 170.15(c)(2), 170.16(c)(4), 170.17(c)(4), 170.18(c)(4)). An artifact cited as evidence is held from deletion in these cases:
@@ -408,6 +419,7 @@ The same items appear under **My work** for each person whose role they are addr
 ## Roles and records
 
 - **Recording results:** system editors and SCAs record results and complete assessments.
+- **External assessors:** assigned by ISSMs and system owners; while one is assigned, the results are theirs (see above).
 - **POA&M items:** editors raise them.
 - **ISSMs and system owners:** set the required frameworks, record affirmations, and reopen or delete assessments.
 - **Audit log:** every change is written to it.

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
-import { fwAssessment, fwView, fwLocked, sourceControls } from "@/lib/frameworks";
+import { fwAssessment, fwView, fwLocked, sourceControls, resultsOwned } from "@/lib/frameworks";
 import { sspEntries } from "@/lib/ssp171";
 import { RESULTS, poamProblem } from "@/lib/frameworks-core";
 import { fwResultAction } from "@/app/actions";
@@ -39,7 +39,10 @@ export default async function FwRequirement({ params, searchParams }: { params: 
   const base = `/systems/${sys.id}/frameworks/${a.id}`;
   const here = `${base}/${encodeURIComponent(r.id)}`;
   const lock = fwLocked(a, res);
-  const edit = can([...EDITOR_ROLES, "SCA"]) && !lock;
+  // With an external assessor assigned, staff link evidence; the result, objectives and notes are the assessor's.
+  const owned = resultsOwned(a.id);
+  const linkEvidence = can([...EDITOR_ROLES, "SCA"]) && !lock;
+  const edit = linkEvidence && !owned;
   const closeout = a.status === "Completed";
   const arts = all<{ id: number; title: string; filename: string; sha256: string; category: string; uploaded_at: string }>(
     "SELECT id, title, filename, sha256, category, uploaded_at FROM artifacts WHERE system_id = ? AND (superseded_at IS NULL OR id IN (SELECT value FROM json_each(?))) ORDER BY uploaded_at DESC LIMIT 200", sys.id, res?.artifact_ids ?? "[]");
@@ -84,6 +87,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
         {problem && v.t.level && <p className="small" style={{ color: "var(--bad)", margin: "4px 0" }}>NOT MET and not eligible for a POA&amp;M: {problem}</p>}
         {res?.poam_id && <p className="small" style={{ margin: "4px 0" }}>POA&amp;M: <Link href={`/systems/${sys.id}/poam/${res.poam_id}`}>#{res.poam_id}</Link> {res.poam_status && <Chip v={res.poam_status} />}</p>}
         {lock && <p className="small" style={{ color: "var(--warn)", margin: "4px 0" }}>{lock}</p>}
+        {owned && !lock && <p className="small" style={{ color: "var(--warn)", margin: "4px 0" }}>An external assessor is assigned: the result, objectives and notes are theirs to record. You can link evidence below.</p>}
         {res?.carried && !lock ? <p className="small" style={{ color: "var(--warn)", margin: "4px 0" }}>Carried forward from an earlier assessment and not yet confirmed. Re-verify it; saving confirms it as it stands.</p> : null}
       </div>
 
@@ -201,17 +205,17 @@ export default async function FwRequirement({ params, searchParams }: { params: 
             <div style={{ maxHeight: 220, overflow: "auto", border: "1px solid var(--line)", borderRadius: 6, padding: "4px 8px" }}>
               {arts.map((x) => (
                 <label key={x.id} className="chk small" style={{ display: "flex" }}>
-                  <input type="checkbox" name="art" value={x.id} defaultChecked={chosenArts.has(x.id)} disabled={!edit} />
+                  <input type="checkbox" name="art" value={x.id} defaultChecked={chosenArts.has(x.id)} disabled={!linkEvidence} />
                   <span>{x.title} <span className="mut">· {x.filename} · {x.category} · <span className="mono">{x.sha256.slice(0, 12)}…</span></span></span>
                 </label>
               ))}
             </div>
           ) : <p className="small mut" style={{ margin: 0 }}>No artifacts on this system yet. Upload evidence under <Link href={`/systems/${sys.id}/artifacts`}>Artifacts</Link>.</p>}
         </fieldset>
-        {edit && (
+        {linkEvidence && (
           <div className="actions">
-            <button className="pri" name="go" value="stay">Save</button>
-            {next && <button name="go" value="next">Save and go to {next.id}</button>}
+            <button className="pri" name="go" value="stay">{edit ? "Save" : "Save evidence"}</button>
+            {edit && next && <button name="go" value="next">Save and go to {next.id}</button>}
           </div>
         )}
         {res?.updated_at && <p className="small mut" style={{ marginBottom: 0 }}>Last recorded {res.updated_at.slice(0, 16).replace("T", " ")}{res.updated_by ? ` by ${res.updated_by}` : ""}.</p>}

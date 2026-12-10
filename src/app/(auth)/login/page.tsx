@@ -40,7 +40,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
         )}
         {pwHidden ? (
           <details>
-            <summary className="small mut">Administrator break-glass sign-in</summary>
+            <summary className="small mut">Administrator break-glass or external assessor sign-in</summary>
             <PasswordForm />
           </details>
         ) : (

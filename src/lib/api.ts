@@ -66,6 +66,7 @@ export function authenticate(req: Request, need: Scope): ApiCaller | Response {
   if (p) { audit(null, "API request refused", { details: { reason: p, token: t?.prefix ?? secret.slice(0, 12) } }); return fail(401, p); }
   if (!allows(t!.scope, need)) return fail(403, `This token has the ${t!.scope} scope; this request needs ${need}.`);
   const user = get<User>("SELECT * FROM users WHERE id = ?", t!.user_id)!;
+  if (user.external_org) return fail(403, "An external assessor's account can't use the API.");
   if (robGateOn() && !robStatus(user.id).current) return fail(403, "Acknowledge the current rules of behavior in the app before using the API.");
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || null;
   run("UPDATE api_tokens SET last_used_at = datetime('now'), last_used_ip = ? WHERE id = ?", ip ? ip.slice(0, 64) : null, t!.id);

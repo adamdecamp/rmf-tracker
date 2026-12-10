@@ -16,7 +16,9 @@ const mk = (username: string, admin: boolean) => {
   run("INSERT OR IGNORE INTO users(username, display_name, password_hash, is_admin) VALUES (?,?,?,?)", username, `Check ${username}`, "not-a-real-hash", admin ? 1 : 0);
   return get("SELECT * FROM users WHERE username = ?", username);
 };
-const users = { admin: mk("check-admin", true), isso: mk("check-isso", false), issm: mk("check-issm", false), sca: mk("check-sca", false), ao: mk("check-ao", false), none: mk("check-no-role", false) };
+const users = { admin: mk("check-admin", true), isso: mk("check-isso", false), issm: mk("check-issm", false), sca: mk("check-sca", false), ao: mk("check-ao", false), none: mk("check-no-role", false), c3pao: mk("check-c3pao", false) };
+// An external C3PAO assessor: reaches only the assessment assigned to it below, through /c3pao.
+run("UPDATE users SET external_org = 'CHECK C3PAO' WHERE id = ?", users.c3pao.id);
 const sys = (name: string, acronym: string, ccp: number, rev: string) =>
   Number(run("INSERT INTO systems(name, acronym, description, system_type, is_ccp, control_rev) VALUES (?,?,?,?,?,?)", name, acronym, `${name} (check data)`, ccp ? "Common Control Provider" : "Major Application", ccp, rev).lastInsertRowid);
 const systems = [sys("CHECK Mission Application", "CMA", 0, "rev5"), sys("CHECK Common Services", "CCS", 1, "rev5"), sys("CHECK Legacy System", "CLS", 0, "rev4")];
@@ -41,7 +43,16 @@ apply(cmsSys, "cms-moderate");
 // An assessment on the CMS system, for the SAP: two controls in scope, one assessed recently, ending a year out.
 run("UPDATE system_controls SET last_assessed = date('now', '-10 days'), assess_frequency_days = 30 WHERE system_id = ? AND control_id = 'ac-2'", cmsSys);
 run("INSERT INTO assessments(system_id, name, kind, start_date, end_date, control_ids) VALUES (?, 'CHECK CMS assessment', 'Annual', date('now'), date('now', '+1 year'), ?)", cmsSys, JSON.stringify(["ac-2", "ac-3"]));
+// A Level 2 (C3PAO) assessment on the mission system with one result, its evidence, and the external assessor assigned.
+const fwAid = Number(run("INSERT INTO fw_assessments(system_id, target, name, scope, created_by) VALUES (?, 'cmmc-l2-c3pao', 'CHECK C3PAO assessment', 'CHECK enclave', ?)", systems[0], users.admin.id).lastInsertRowid);
+const fwArt = Number(run("INSERT INTO artifacts(system_id, title, category, filename, stored_name, mime, size, sha256) VALUES (?, 'CHECK access policy', 'Policy', 'policy.pdf', 'check-policy.pdf', 'application/pdf', 1, 'ab')", systems[0]).lastInsertRowid);
+run("INSERT INTO fw_results(assessment_id, req_id, result, artifact_ids) VALUES (?, 'AC.L2-3.1.1', 'MET', ?)", fwAid, JSON.stringify([fwArt]));
+run("INSERT INTO fw_assessors(assessment_id, user_id, added_by) VALUES (?,?,?)", fwAid, users.c3pao.id, users.admin.id);
 fs.writeFileSync(path.join(E, "expect.json"), JSON.stringify([
+  { who: "c3pao", path: "/c3pao", has: ["Your assessments", "CHECK C3PAO assessment", "CHECK Mission Application"], lacks: ["Dashboard", "Systems"] },
+  { who: "c3pao", path: `/c3pao/${fwAid}`, has: ["CHECK enclave", "CHECK access policy", "Save results"] },
+  { who: "c3pao", path: `/c3pao/${fwAid}/AC.L2-3.1.1`, has: ["CHECK access policy", "Requirement result"] },
+  { who: "admin", path: `/systems/${systems[0]}/frameworks/${fwAid}`, has: ["External assessors", "CHECK C3PAO", "results here are read-only for staff"], lacks: ["Save results"] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-2.3`, has: ["DHS 4300A Moderate", "thirty-five (35) days", "Proposed (new or modified) DHS TIER 1 ODP"] },
   { who: "admin", path: `/systems/${systems[0]}/controls/ac-1`, has: ["DHS 4300A Moderate", "DHS core control:"] },
   { who: "admin", path: `/systems/${systems[1]}/controls/ac-2.5`, has: ["DHS 4300A High", "Not in the DHS High baseline", "DHS removed this control from its baseline:"] },

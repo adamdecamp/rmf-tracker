@@ -131,6 +131,7 @@ export function createFwAssessment(u: User, systemId: number, targetId: string, 
 /** Confirm carried-forward results as they are (the assessor has re-verified them). */
 export function confirmCarried(u: User, a: FwAssessment, reqIds: string[]) {
   if (a.status === "Completed") throw new Error("The assessment is completed.");
+  mayRecord(u, a);
   let n = 0;
   tx(() => { for (const r of reqIds) n += Number(run("UPDATE fw_results SET carried = 0, updated_by = ?, updated_at = datetime('now') WHERE assessment_id = ? AND req_id = ? AND carried = 1", u.id, a.id, r).changes); });
   if (n) audit(u, "Confirmed carried-forward results", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { confirmed: n } });
@@ -143,6 +144,21 @@ export function updateFwMeta(u: User, a: FwAssessment, m: FwMeta) {
   run("UPDATE fw_assessments SET name = ?, scope = ?, cage_codes = ?, assessor = ?, assessment_uid = ?, ssp_ref = ?, updated_at = datetime('now') WHERE id = ?",
     x.name, x.scope, x.cage_codes, x.assessor, x.assessment_uid, x.ssp_ref, a.id);
   audit(u, "Updated framework assessment details", { system: a.system_id, entity: "fw_assessment", id: a.id, details: x });
+}
+
+/* ---------------- external assessors ---------------- */
+
+/** The assessment's external assessors whose access is current (assigned, not removed, not past their last day, active). */
+export const activeAssessorIds = (aid: number, day = today()) =>
+  all<{ user_id: number }>("SELECT f.user_id FROM fw_assessors f JOIN users u ON u.id = f.user_id WHERE f.assessment_id = ? AND f.removed_at IS NULL AND (f.until IS NULL OR f.until >= ?) AND u.active = 1", aid, day).map((r) => r.user_id);
+/** With an external assessor assigned, the results are theirs: staff link evidence but don't change results, objectives or notes. */
+export const resultsOwned = (aid: number, day = today()) => activeAssessorIds(aid, day).length > 0;
+export const OWNED = "An external assessor is assigned to this assessment, so its results, objectives and notes are theirs to record. You can still link evidence.";
+
+/** Who may record results: staff while no external assessor is assigned; otherwise only an assigned assessor. */
+function mayRecord(u: User, a: FwAssessment) {
+  if (u.external_org) { if (!activeAssessorIds(a.id).includes(u.id)) throw new Error("You are not assigned to this assessment."); return; }
+  if (resultsOwned(a.id)) throw new Error(OWNED);
 }
 
 export type ResultInput = { result: string; partial: boolean; objectives: Record<string, string>; note: string; artifact_ids: number[]; keepCarried?: boolean };
@@ -167,6 +183,8 @@ export function saveResult(u: User, a: FwAssessment, reqId: string, x: ResultInp
   const prior = fwResults(a.id).get(reqId);
   const lock = fwLocked(a, prior);
   if (lock) throw new Error(lock);
+  if (u.external_org) mayRecord(u, a);
+  const staffOnly = !u.external_org && resultsOwned(a.id);
   const ids = r.objectives.map((o) => o.id);
   const objectives: Record<string, Result> = {};
   for (const [k, v] of Object.entries(x.objectives)) if (ids.includes(k) && isResult(v)) objectives[k] = v;
@@ -185,10 +203,14 @@ export function saveResult(u: User, a: FwAssessment, reqId: string, x: ResultInp
   const wasNotMet = prior?.result === "NOT MET" || !!prior?.closed_out;
   if (a.status === "Completed" && !wasNotMet) throw new Error("Only requirements that were NOT MET can change during the POA&M closeout.");
   if (a.status === "Completed" && !result) throw new Error("During the POA&M closeout a requirement keeps a result: MET or N/A once remediated, otherwise NOT MET.");
-  const art = [...new Set(x.artifact_ids)].filter((id) => Number.isInteger(id) && get("SELECT 1 FROM artifacts WHERE id = ? AND system_id = ?", id, a.system_id));
+  // Staff link the evidence; an external assessor examines it but doesn't change what is linked.
+  const art = u.external_org ? JSON.parse(prior?.artifact_ids ?? "[]") as number[]
+    : [...new Set(x.artifact_ids)].filter((id) => Number.isInteger(id) && get("SELECT 1 FROM artifacts WHERE id = ? AND system_id = ?", id, a.system_id));
+  if (staffOnly && ((prior?.result ?? null) !== result || !!prior?.partial !== partial || JSON.stringify(objectives) !== JSON.stringify(JSON.parse(prior?.objectives ?? "{}")) || clip(x.note, 4000) !== (prior?.note ?? "")))
+    throw new Error(OWNED);
   const closedOut = a.status === "Completed" && wasNotMet ? 1 : prior?.closed_out ?? 0;
   // Saving confirms a carried-forward result, unless only its note changed (keepCarried) and the result stands as carried.
-  const carried = x.keepCarried && prior?.carried && (prior.result ?? null) === result && !!prior.partial === partial ? 1 : 0;
+  const carried = staffOnly ? prior?.carried ?? 0 : x.keepCarried && prior?.carried && (prior.result ?? null) === result && !!prior.partial === partial ? 1 : 0;
   run(`INSERT INTO fw_results(assessment_id, req_id, result, partial, objectives, note, artifact_ids, closed_out, carried, updated_by, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,datetime('now'))
        ON CONFLICT(assessment_id, req_id) DO UPDATE SET result = excluded.result, partial = excluded.partial, objectives = excluded.objectives, note = excluded.note,
        artifact_ids = excluded.artifact_ids, closed_out = excluded.closed_out, carried = excluded.carried, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
@@ -197,6 +219,13 @@ export function saveResult(u: User, a: FwAssessment, reqId: string, x: ResultInp
   if ((prior?.result ?? null) !== result || !!prior?.partial !== partial)
     audit(u, "Recorded a framework assessment result", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { requirement: reqId, from: prior?.result ?? null, to: result, partial, objectives: Object.keys(objectives).length } });
   return result;
+}
+
+/** Link evidence to a requirement and leave its result, objectives and notes as they are (staff, when an assessor owns them). */
+export function saveEvidence(u: User, a: FwAssessment, reqId: string, artifactIds: number[]) {
+  const prior = fwResults(a.id).get(reqId);
+  const objectives = JSON.parse(prior?.objectives ?? "{}") as Record<string, string>;
+  return saveResult(u, a, reqId, { result: Object.keys(objectives).length ? "" : prior?.result ?? "", partial: !!prior?.partial, objectives, note: prior?.note ?? "", artifact_ids: artifactIds, keepCarried: true });
 }
 
 /** Quick entry from the list: requirement-level results only. Requirements whose objectives carry results keep them. */
@@ -234,6 +263,7 @@ export function saveQuick(u: User, a: FwAssessment, input: { req: string; result
 export function importResults(u: User, a: FwAssessment, name: string, data: Buffer, apply: boolean) {
   const t = mustTarget(a);
   if (a.status === "Completed") throw new Error("Results can be imported into an assessment in progress.");
+  mayRecord(u, a);
   const { rows } = readTable(name, data, isResultsHeader);
   const p = parseResults(rows, reqs(t.set));
   if (!p.rows.length && p.problems.length) throw new Error(p.problems.slice(0, 3).join(" "));

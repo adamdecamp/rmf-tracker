@@ -11,7 +11,7 @@ import { openPoamByPrefix } from "@/lib/poam-match";
 import { personFromForm, WHO } from "@/lib/people";
 import {
   audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, type User,
-  confirmCurrentPassword, endOtherSessions,
+  confirmCurrentPassword, endOtherSessions, requireAssessor, requireSignedIn, signedInUser,
 } from "@/lib/auth";
 import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
 import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
@@ -80,7 +80,8 @@ import { saveReciprocity } from "@/lib/reciprocity";
 import { addCondition as addAtoCondition, updateCondition as updateAtoCondition, conditionsFromDecision } from "@/lib/ato-conditions";
 import { saveContract, deleteContract, linkSystem as linkContractSystem, unlinkSystem as unlinkContractSystem, saveSub as saveContractSub, deleteSub as deleteContractSub } from "@/lib/contracts";
 import { saveSsp as saveSsp171, draftRev3 as draftSsp171Rev3, draftRev3FromRev2 as draftSsp171FromRev2, publishSsp as publishSsp171, isSspRev, fillOdpsFromOrg, saveOrgOdps, allOdps } from "@/lib/ssp171";
-import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
+import { fwAssessment, createFwAssessment, updateFwMeta, saveResult as saveFwResult, saveQuick as saveFwQuick, completeFwAssessment, setStatusDate as setFwStatusDate, closeoutFwAssessment, recordAffirmation as recordFwAffirmation, reopenFwAssessment, deleteFwAssessment, raiseFwPoams, saveFwDefaults, requireOnSystems as requireFwOnSystems, completeFwPoams, importResults as importFwResults, confirmCarried as confirmFwCarried, saveEvidence as saveFwEvidence, resultsOwned as fwResultsOwned, deletionBlocked as fwDeletionBlocked, setRequired as setRequiredFramework, removeRequired as removeRequiredFramework, type FwAssessment } from "@/lib/frameworks";
+import { addAssessor, removeAssessor, assignedAssessment } from "@/lib/c3pao";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { CATEGORIES as ARTIFACT_CATEGORIES } from "@/lib/artifact-core";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
@@ -167,12 +168,16 @@ function msg(e: unknown) {
 }
 
 /** Run a mutation and send the user back with a flash message. */
-async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | string | void, opts: { ungated?: boolean } = {}) {
+/**
+ * Run a form action and redirect back with its message. `who` is the kind of account it serves: staff (the default), an
+ * external assessor on the assessor pages, or either (password, rules of behavior).
+ */
+async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | string | void, opts: { ungated?: boolean; who?: "staff" | "assessor" | "any" } = {}) {
   const back = s(fd, "_back") || "/";
   let dest: string;
   let who: User | null = null;
   try {
-    const u = await requireUser();
+    const u = await (opts.who === "assessor" ? requireAssessor() : opts.who === "any" ? requireSignedIn() : requireUser());
     who = u;
     // With the rules-of-behavior gate on, nothing but the acknowledgement itself runs until the user acknowledges (PL-4).
     if (!opts.ungated && robGateOn() && !robStatus(u.id).current) throw new Error("Acknowledge the rules of behavior first.");
@@ -281,7 +286,7 @@ export async function loginAction(fd: FormData) {
 }
 
 export async function logoutAction() {
-  const u = await requireUser().catch(() => null);
+  const u = await signedInUser().catch(() => null);
   if (u) audit(u, "Logout");
   await destroySession();
   redirect("/login");
@@ -299,7 +304,7 @@ export async function changePassword(fd: FormData) {
     const ended = await endOtherSessions(u.id);
     audit(u, "Changed own password", { details: ended ? { other_sessions_ended: ended } : undefined });
     return ended ? `Password changed. You were signed out on ${ended} other browser${ended === 1 ? "" : "s"}.` : "Password changed.";
-  });
+  }, { who: "any" });
 }
 
 /* ---------- administration ---------- */
@@ -324,6 +329,7 @@ export async function updateUser(fd: FormData) {
     const target = get<User>("SELECT * FROM users WHERE id = ?", id);
     if (!target) throw new Error("User not found.");
     if (id === a.id && (op === "disable" || op === "revoke_admin")) throw new Error("You cannot disable or demote your own account.");
+    if (target.external_org && op === "grant_admin") throw new Error("An external assessor's account can't be an administrator.");
     if (op === "enable") run("UPDATE users SET active = 1, reenabled_at = datetime('now'), disabled_reason = NULL, failed_logins = 0, locked_until = NULL WHERE id = ?", id);
     else if (op === "disable") { run("UPDATE users SET active = 0, disabled_reason = ? WHERE id = ?", `Disabled by ${a.username}`, id); run("DELETE FROM sessions WHERE user_id = ?", id); }
     else if (op === "exempt" || op === "unexempt") run("UPDATE users SET inactivity_exempt = ? WHERE id = ?", op === "exempt" ? 1 : 0, id);
@@ -3667,7 +3673,7 @@ export async function scheduleAction(fd: FormData) {
 
 /** The one action the rules-of-behavior gate lets through. */
 export async function acknowledgeRobAction(fd: FormData) {
-  await handle(fd, (u) => { acknowledgeRob(u, s(fd, "rob_version")); return "Rules of behavior acknowledged."; }, { ungated: true });
+  await handle(fd, (u) => { acknowledgeRob(u, s(fd, "rob_version")); return "Rules of behavior acknowledged."; }, { ungated: true, who: "any" });
 }
 
 export async function accessAction(fd: FormData) {
@@ -4263,6 +4269,8 @@ export async function fwResultAction(fd: FormData) {
   await handle(fd, (u) => {
     const a = fwFor(u, fd, FW_EDIT, "record results");
     const req = s(fd, "req");
+    // With an external assessor assigned, staff link evidence only; the results, objectives and notes are the assessor's.
+    if (fwResultsOwned(a.id)) { saveFwEvidence(u, a, req, fd.getAll("art").map(Number)); return `Evidence for ${req} saved.`; }
     const objectives: Record<string, string> = {};
     for (const [k, v] of fd.entries()) if (k.startsWith("o:") && String(v)) objectives[k.slice(2)] = String(v);
     // A requirement result left as it was loaded gives way to the objectives; one the user changed must agree with them.
@@ -4322,6 +4330,50 @@ export async function fwDeleteAction(fd: FormData) {
     deleteFwAssessment(u, a);
     return `/systems/${a.system_id}/frameworks?ok=${encodeURIComponent("Assessment deleted.")}`;
   });
+}
+
+/** External assessors on a C3PAO or DIBCAC assessment: assign one (creating their account), or end their access. */
+export async function fwAssessorAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = fwFor(u, fd, FW_MANAGE, "assign external assessors");
+    if (s(fd, "op") === "remove") { removeAssessor(u, a, n(fd, "user_id")); return "Assessor removed. Their access to the assessment has ended."; }
+    const r = addAssessor(u, a, { username: s(fd, "username"), display_name: s(fd, "display_name"), email: s(fd, "email"), external_org: s(fd, "external_org"), password: String(fd.get("password") ?? ""), until: s(fd, "until") });
+    return r.created ? `Account ${r.username} created and assigned. Give the assessor the password you set; they sign in at the usual page and see only this assessment.` : `${r.username} assigned.`;
+  });
+}
+
+/* ---------- the external assessor's pages (/c3pao) ---------- */
+
+/** The assessment named in the form, if this external assessor is assigned to it now. */
+function c3paoFor(u: User, fd: FormData): FwAssessment {
+  const a = assignedAssessment(u, n(fd, "aid"));
+  if (!a) throw new Error("Assessment not found.");
+  return a;
+}
+const c3paoPath = (a: { id: number }) => `/c3pao/${a.id}`;
+
+export async function c3paoResultAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = c3paoFor(u, fd);
+    const req = s(fd, "req");
+    const objectives: Record<string, string> = {};
+    for (const [k, v] of fd.entries()) if (k.startsWith("o:") && String(v)) objectives[k.slice(2)] = String(v);
+    const chosen = s(fd, "result"), untouched = chosen === s(fd, "prev_result");
+    const r = saveFwResult(u, a, req, { result: Object.keys(objectives).length && untouched ? "" : chosen, partial: fd.get("partial") === "on", objectives, note: s(fd, "note"), artifact_ids: [] });
+    const msg = `${req}: ${r ?? "not assessed"}.`;
+    const next = s(fd, "next");
+    return next && fd.get("go") === "next" ? `${c3paoPath(a)}/${encodeURIComponent(next)}?ok=${encodeURIComponent(`Saved. ${msg}`)}` : `Saved. ${msg}`;
+  }, { who: "assessor" });
+}
+
+export async function c3paoQuickAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const a = c3paoFor(u, fd);
+    const ids = fd.getAll("q").map(String);
+    const r = saveFwQuick(u, a, ids.map((req) => ({ req, result: s(fd, `r:${req}`), partial: fd.get(`p:${req}`) === "on" })));
+    const confirmed = s(fd, "op") === "confirm" ? confirmFwCarried(u, a, fd.getAll("cf").map(String)) : 0;
+    return `${r.changed} result(s) saved${confirmed ? `, ${confirmed} carried-forward result(s) confirmed` : ""}.${r.skipped.length ? ` Not changed: ${r.skipped.slice(0, 5).join("; ")}${r.skipped.length > 5 ? `; and ${r.skipped.length - 5} more` : ""}.` : ""}`;
+  }, { who: "assessor" });
 }
 
 /** CMMC scoping (32 CFR 170.19): asset categories, or how services count as External Service Providers. */
