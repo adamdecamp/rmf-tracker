@@ -322,3 +322,45 @@ test("reminders added since the email order was set have their place: an overdue
   const at = (k: string) => m.text.indexOf(`${k} item`);
   assert.deepEqual([...kinds].sort((a, b) => at(a) - at(b)), ["Authorization", "Incident", "STIG", "Supplier", "Contingency plan", "POA&M"]);
 });
+
+test("SMTP: data sent after the STARTTLS reply, before TLS, is refused (response injection)", async () => {
+  const srv = net.createServer((s) => {
+    s.write("220 fake ESMTP\r\n");
+    let buf = "";
+    s.on("data", (d) => {
+      buf += d.toString();
+      let i;
+      while ((i = buf.indexOf("\r\n")) >= 0) {
+        const c = buf.slice(0, 4).toUpperCase(); buf = buf.slice(i + 2);
+        if (c === "EHLO") s.write("250-fake\r\n250-STARTTLS\r\n250 AUTH PLAIN\r\n");
+        else if (c === "STAR") s.write("220 go ahead\r\n250-injected\r\n250 AUTH PLAIN\r\n");
+      }
+    });
+  });
+  const port = await new Promise<number>((res) => srv.listen(0, "127.0.0.1", () => res((srv.address() as net.AddressInfo).port)));
+  try {
+    await assert.rejects(sendMail({ host: "127.0.0.1", port, security: "starttls", from: "rmf@example.mil", user: "u", pass: "p", timeoutMs: 3000 }, { to: ["a@example.mil"], subject: "x", text: "y" }),
+      /sent data after its STARTTLS reply/);
+  } finally { srv.close(); }
+});
+
+test("SMTP: a server that never completes the STARTTLS handshake times out", async () => {
+  const srv = net.createServer((s) => {
+    s.write("220 fake ESMTP\r\n");
+    let buf = "";
+    s.on("data", (d) => {
+      buf += d.toString();
+      let i;
+      while ((i = buf.indexOf("\r\n")) >= 0) {
+        const c = buf.slice(0, 4).toUpperCase(); buf = buf.slice(i + 2);
+        if (c === "EHLO") s.write("250-fake\r\n250 STARTTLS\r\n");
+        else if (c === "STAR") s.write("220 go ahead\r\n");
+      }
+    });
+  });
+  const port = await new Promise<number>((res) => srv.listen(0, "127.0.0.1", () => res((srv.address() as net.AddressInfo).port)));
+  try {
+    await assert.rejects(sendMail({ host: "127.0.0.1", port, security: "starttls", from: "rmf@example.mil", timeoutMs: 500 }, { to: ["a@example.mil"], subject: "x", text: "y" }),
+      /did not complete the TLS handshake/);
+  } finally { srv.close(); }
+});
