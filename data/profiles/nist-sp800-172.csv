@@ -1,0 +1,46 @@
+ID,Parent,Title,Text,Type
+3.1,,Access Control,,Domain
+3.1.1e,3.1,,Employ dual authorization to execute critical or sensitive system and organizational operations.,Requirement
+3.1.2e,3.1,,"Restrict access to systems and system components to only those information resources that are owned, provisioned, or issued by the organization.",Requirement
+3.1.3e,3.1,,Employ [Assignment: organization-defined secure information transfer solutions] to control information flows between security domains on connected systems.,Requirement
+3.2,,Awareness and Training,,Domain
+3.2.1e,3.2,,"Provide awareness training [Assignment: organization-defined frequency] focused on recognizing and responding to threats from social engineering, advanced persistent threat actors, breaches, and suspicious behaviors; update the training [Assignment: organization-defined frequency] or when there are significant changes to the threat.",Requirement
+3.2.2e,3.2,,Include practical exercises in awareness training for [Assignment: organization-defined roles] that are aligned with current threat scenarios and provide feedback to individuals involved in the training and their supervisors.,Requirement
+3.4,,Configuration Management,,Domain
+3.4.1e,3.4,,Establish and maintain an authoritative source and repository to provide a trusted source and accountability for approved and implemented system components.,Requirement
+3.4.2e,3.4,,"Employ automated mechanisms to detect misconfigured or unauthorized system components; after detection, [Selection (one or more): remove the components; place the components in a quarantine or remediation network] to facilitate patching, re-configuration, or other mitigations.",Requirement
+3.4.3e,3.4,,"Employ automated discovery and management tools to maintain an up-to-date, complete, accurate, and readily available inventory of system components.",Requirement
+3.5,,Identification and Authentication,,Domain
+3.5.1e,3.5,,Identify and authenticate [Assignment: organization-defined systems and system components] before establishing a network connection using bidirectional authentication that is cryptographically based and replay resistant.,Requirement
+3.5.2e,3.5,,"Employ automated mechanisms for the generation, protection, rotation, and management of passwords for systems and system components that do not support multifactor authentication or complex account management.",Requirement
+3.5.3e,3.5,,"Employ automated or manual/procedural mechanisms to prohibit system components from connecting to organizational systems unless the components are known, authenticated, in a properly configured state, or in a trust profile.",Requirement
+3.6,,Incident Response,,Domain
+3.6.1e,3.6,,Establish and maintain a security operations center capability that operates [Assignment: organization-defined time period].,Requirement
+3.6.2e,3.6,,Establish and maintain a cyber incident response team that can be deployed by the organization within [Assignment: organization-defined time period].,Requirement
+3.9,,Personnel Security,,Domain
+3.9.1e,3.9,,Conduct [Assignment: organization-defined enhanced personnel screening] for individuals and reassess individual positions and access to CUI [Assignment: organization-defined frequency].,Requirement
+3.9.2e,3.9,,Ensure that organizational systems are protected if adverse information develops or is obtained about individuals with access to CUI.,Requirement
+3.11,,Risk Assessment,,Domain
+3.11.1e,3.11,,"Employ [Assignment: organization-defined sources of threat intelligence] as part of a risk assessment to guide and inform the development of organizational systems, security architectures, selection of security solutions, monitoring, threat hunting, and response and recovery activities.",Requirement
+3.11.2e,3.11,,"Conduct cyber threat hunting activities [Selection (one or more): [Assignment: organization-defined frequency]; [Assignment: organization-defined event]] to search for indicators of compromise in [Assignment: organization-defined systems] and detect, track, and disrupt threats that evade existing controls.",Requirement
+3.11.3e,3.11,,"Employ advanced automation and analytics capabilities in support of analysts to predict and identify risks to organizations, systems, and system components.",Requirement
+3.11.4e,3.11,,"Document or reference in the system security plan the security solution selected, the rationale for the security solution, and the risk determination.",Requirement
+3.11.5e,3.11,,Assess the effectiveness of security solutions [Assignment: organization-defined frequency] to address anticipated risk to organizational systems and the organization based on current and accumulated threat intelligence.,Requirement
+3.11.6e,3.11,,"Assess, respond to, and monitor supply chain risks associated with organizational systems and system components.",Requirement
+3.11.7e,3.11,,Develop a plan for managing supply chain risks associated with organizational systems and system components; update the plan [Assignment: organization-defined frequency].,Requirement
+3.12,,Security Assessment,,Domain
+3.12.1e,3.12,,"Conduct penetration testing [Assignment: organization-defined frequency], leveraging automated scanning tools and ad hoc tests using subject matter experts.",Requirement
+3.13,,System and Communications Protection,,Domain
+3.13.1e,3.13,,Create diversity in [Assignment: organization-defined system components] to reduce the extent of malicious code propagation.,Requirement
+3.13.2e,3.13,,Implement the following changes to organizational systems and system components to introduce a degree of unpredictability into operations: [Assignment: organization-defined changes and frequency of changes by system and system component].,Requirement
+3.13.3e,3.13,,Employ [Assignment: organization-defined technical and procedural means] to confuse and mislead adversaries.,Requirement
+3.13.4e,3.13,,Employ [Selection: (one or more): [Assignment: organization-defined physical isolation techniques]; [Assignment: organization-defined logical isolation techniques]] in organizational systems and system components.,Requirement
+3.13.5e,3.13,,Distribute and relocate the following system functions or resources [Assignment: organization-defined frequency]: [Assignment: organization-defined system functions or resources].,Requirement
+3.14,,System and Information Integrity,,Domain
+3.14.1e,3.14,,Verify the integrity of [Assignment: organization-defined security critical or essential software] using root of trust mechanisms or cryptographic signatures.,Requirement
+3.14.2e,3.14,,Monitor organizational systems and system components on an ongoing basis for anomalous or suspicious behavior.,Requirement
+3.14.3e,3.14,,Ensure that [Assignment: organization-defined systems and system components] are included in the scope of the specified enhanced security requirements or are segregated in purpose-specific networks.,Requirement
+3.14.4e,3.14,,"Refresh [Assignment: organization-defined systems and system components] from a known, trusted state [Assignment: organization-defined frequency].",Requirement
+3.14.5e,3.14,,Conduct reviews of persistent organizational storage locations [Assignment: organization-defined frequency] and remove CUI that is no longer needed.,Requirement
+3.14.6e,3.14,,Use threat indicator information and effective mitigations obtained from [Assignment: organization-defined external organizations] to guide and inform intrusion detection and threat hunting.,Requirement
+3.14.7e,3.14,,"Verify the correctness of [Assignment: organization-defined security critical or essential software, firmware, and hardware components] using [Assignment: organization-defined verification methods or techniques].",Requirement

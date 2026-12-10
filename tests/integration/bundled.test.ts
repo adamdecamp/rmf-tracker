@@ -8,7 +8,7 @@ import { user } from "./fixtures.ts";
 test("bundled profiles load through the ordinary import, once, by administrators only", () => {
   const admin = user({ admin: true }), viewer = user();
   const b = bundledProfiles();
-  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true]]);
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true]]);
   assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
   const r = loadBundled(admin, "nist-csf", "2.0");
   assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
@@ -66,4 +66,16 @@ test("crosswalk: an accepted ISO/IEC 27001:2022 mapping suggests the same contro
   assert.equal(refs.kind, "listing"); assert.ok(refs.by.get("A.5.15")![0].refs.includes(listing[0]));
   const csfRefs = profileReferences({ id: csfId, family: "nist-csf", edition: "2.0" })!;
   assert.equal(csfRefs.kind, "listed"); assert.ok(csfRefs.by.get("GV.OC-01")!.some((g) => g.source === "SP 800-53 Rev 5.2.0" && g.refs.includes("PM-11")));
+});
+
+test("SP 800-172 suggestions come from NIST's mapping to SP 800-53 Rev. 5.1.0, matched to controls that cite it", () => {
+  const admin = user({ admin: true });
+  const r = bundledReferences().find((x) => x.family === "nist-sp800-172")!;
+  assert.equal(r.intact, true); assert.equal(r.rows.length, 103); assert.equal(r.pairs.length, 103, "Rev. 5.1.0 references count as 800-53");
+  const pid = loadBundled(admin, "nist-sp800-172", "Feb 2021").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 35);
+  saveLibControl(admin, null, { ref: "TEST-172-1", title: "TEST dual authorization", statement: "TEST: implements AC-3(2).", owner_id: null, status: "Active" });
+  const cid = get<{ id: number }>("SELECT id FROM lib_controls WHERE ref = 'TEST-172-1'")!.id;
+  const s = suggestionsFor(pid).filter((x) => x.control_id === cid && x.source === "Reference mapping");
+  assert.ok(s.some((x) => x.req_ref === "3.1.1e" && /NIST's SP 800-172 mapping to SP 800-53 lists SP 800-53 AC-3\(2\)/.test(x.basis)));
 });
