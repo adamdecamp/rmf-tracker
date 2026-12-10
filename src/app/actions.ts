@@ -1432,12 +1432,12 @@ export async function importStigs(fd: FormData) {
 export async function deleteChecklist(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete STIG checklists");
-    const c = get<{ host_name: string; stig_id: string; superseded: number }>("SELECT host_name, stig_id, superseded FROM stig_checklists WHERE id = ? AND system_id = ?", n(fd, "checklist_id"), id);
+    const c = get<{ host_name: string; stig_id: string; target: string; superseded: number }>("SELECT host_name, stig_id, target, superseded FROM stig_checklists WHERE id = ? AND system_id = ?", n(fd, "checklist_id"), id);
     if (!c) throw new Error("Checklist not found.");
     tx(() => {
       run("DELETE FROM stig_checklists WHERE id = ?", n(fd, "checklist_id"));
-      // Restore the previous import for that host and STIG, if any.
-      if (!c.superseded) run("UPDATE stig_checklists SET superseded = 0 WHERE id = (SELECT id FROM stig_checklists WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? ORDER BY imported_at DESC, id DESC LIMIT 1)", id, c.host_name, c.stig_id);
+      // Restore the previous import for that host, STIG and (web or database) target, if any.
+      if (!c.superseded) run("UPDATE stig_checklists SET superseded = 0 WHERE id = (SELECT id FROM stig_checklists WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? AND target = ? ORDER BY imported_at DESC, id DESC LIMIT 1)", id, c.host_name, c.stig_id, c.target);
     });
     audit(u, "Deleted STIG checklist", { system: id, entity: "stig", details: c });
   });
