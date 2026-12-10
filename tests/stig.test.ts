@@ -87,3 +87,10 @@ test("across systems: summed checklists, filters, most urgent first, and the CSV
   assert.deepEqual(stigCsvRow(two), ["2", "1", "1", "2", "0", "10", "1", "4", "76.9", "2026-10-01 09:00:00"]);
   assert.deepEqual(stigCsvRow(none).slice(-2), ["", ""]);
 });
+
+test("severity overrides from other tools: High, CAT I", async () => {
+  const { normOverride, parseCklb } = await import("../src/lib/stig-core.ts");
+  assert.deepEqual(["High", "CAT I", "cat  iii", "Medium", "", "none"].map(normOverride), ["high", "high", "low", "medium", "", ""]);
+  const c = parseCklb(JSON.stringify({ stigs: [{ stig_id: "X", rules: [{ group_id: "V-1", severity: "low", status: "open", overrides: { severity: { severity: "High", reason: "exposed" } } }] }] }));
+  assert.equal(c.stigs[0].findings[0].severityOverride, "high");
+});

@@ -59,6 +59,14 @@ export type ChecklistStig = { stigId: string; title: string; version: string; re
 export type Checklist = { format: "ckl" | "cklb"; host: { name: string; ip: string; fqdn: string; mac: string; role: string; techArea: string; webOrDb: boolean; webDbSite: string; webDbInstance: string }; stigs: ChecklistStig[] };
 
 const sev = (s: string): Finding["severity"] => { const v = s.toLowerCase(); return v === "high" || v === "cat i" ? "high" : v === "low" || v === "cat iii" ? "low" : "medium"; };
+/**
+ * A severity override as high, medium or low, or "" for none. Checklists from other tools write "High" or "CAT I"; stored
+ * as written, those sorted and exported as CAT II, since every reader compares the lowercase words.
+ */
+export function normOverride(s: string): Finding["severity"] | "" {
+  const v = s.trim().toLowerCase().replace(/\s+/g, " ");
+  return v === "high" || v === "cat i" ? "high" : v === "medium" || v === "cat ii" ? "medium" : v === "low" || v === "cat iii" ? "low" : "";
+}
 export function normStatus(s: string): FindingStatus {
   const v = s.toLowerCase().replace(/[\s_-]/g, "");
   if (v === "open") return "Open";
@@ -85,7 +93,7 @@ export function parseCkl(xml: string): Checklist {
       return {
         vulnId: a.Vuln_Num ?? "", ruleId: a.Rule_ID ?? "", ruleVer: a.Rule_Ver ?? "", groupTitle: a.Group_Title ?? "", ruleTitle: a.Rule_Title ?? "",
         severity: sev(a.Severity ?? "medium"), status: normStatus(tag(v, "STATUS")), findingDetails: tag(v, "FINDING_DETAILS"), comments: tag(v, "COMMENTS"),
-        severityOverride: tag(v, "SEVERITY_OVERRIDE"), severityJustification: tag(v, "SEVERITY_JUSTIFICATION"), ccis, fixText: a.Fix_Text ?? "",
+        severityOverride: normOverride(tag(v, "SEVERITY_OVERRIDE")), severityJustification: tag(v, "SEVERITY_JUSTIFICATION"), ccis, fixText: a.Fix_Text ?? "",
       } satisfies Finding;
     });
     return { stigId: info.stigid ?? "", title: info.title ?? info.stigid ?? "STIG", version: info.version ?? "", release: info.releaseinfo ?? "", findings };
@@ -113,7 +121,7 @@ export function parseCklb(json: string): Checklist {
       return {
         vulnId: str(r.group_id), ruleId: str(r.rule_id), ruleVer: str(r.rule_version), groupTitle: str(r.group_title), ruleTitle: str(r.rule_title),
         severity: sev(str(r.severity)), status: normStatus(str(r.status)), findingDetails: str(r.finding_details), comments: str(r.comments),
-        severityOverride: str(ov.severity), severityJustification: str(ov.reason), ccis: Array.isArray(r.ccis) ? r.ccis.map(str).filter((x: string) => /^CCI-\d+$/.test(x)) : [], fixText: str(r.fix_text),
+        severityOverride: normOverride(str(ov.severity)), severityJustification: str(ov.reason), ccis: Array.isArray(r.ccis) ? r.ccis.map(str).filter((x: string) => /^CCI-\d+$/.test(x)) : [], fixText: str(r.fix_text),
       };
     }),
   }));
