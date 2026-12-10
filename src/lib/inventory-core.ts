@@ -1,4 +1,5 @@
 // Hardware and software inventory (CM-8) with end-of-life tracking (SA-22). Pure functions.
+import { isDate } from "./accred-core.ts";
 
 export const KINDS = ["Hardware", "Software", "Service", "Interconnection", "Data store"] as const;
 /** Suggestions from eMASS baseline examples; free text so Component vocabularies fit. */
@@ -135,19 +136,24 @@ const yn = (v: number) => (v ? "Yes" : "No");
 export const hwRow = (c: Component) => [c.name, c.component_type, c.ip_or_fqdn, c.vendor, c.model, c.serial, c.os || c.version, c.location, c.approval_status, yn(c.public_facing), yn(c.virtual_asset), yn(c.critical_asset), c.eol_date ?? "", c.extended_eol_date ?? "", c.support_note, c.notes];
 export const swRow = (c: Component) => [c.vendor, c.name, c.version, c.software_type, c.approval_status, c.approval_date ?? "", c.eol_date ?? "", c.extended_eol_date ?? "", c.support_note, c.license, c.location, yn(c.critical_asset), c.notes];
 
-/** MM/DD/YYYY, YYYY-MM-DD or anything Date.parse reads, to YYYY-MM-DD; "" for blank; throws on junk. */
+/**
+ * MM/DD/YYYY, YYYY-MM-DD or anything Date.parse reads, to YYYY-MM-DD; "" for blank; throws on junk or a day that
+ * doesn't exist (2026-02-30). Text without a time zone names a calendar day, so it is read in local time and never
+ * shifted by the server's offset from UTC.
+ */
 export function isoDate(v: string) {
   const t = v.trim();
   if (!t) return null;
+  const real = (iso: string) => { if (!isDate(iso)) throw new Error(`"${t}" is not a date.`); return iso; };
   // A date cell read from an .xlsx workbook arrives as its serial day number (Excel's 1900 date system).
   if (/^\d{4,5}(\.\d+)?$/.test(t)) { const n = Number(t); if (n > 20000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86_400_000).toISOString().slice(0, 10); }
   let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  if (m) return real(`${m[1]}-${m[2]}-${m[3]}`);
   m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
+  if (m) return real(`${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
   const d = Date.parse(t);
   // Date.parse accepts odd inputs such as "123456" as a far-off year; only a four-digit year is a date here.
-  if (Number.isFinite(d)) { const iso = new Date(d).toISOString().slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso; }
+  if (Number.isFinite(d)) { const x = new Date(d); return real(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`); }
   throw new Error(`"${t}" is not a date.`);
 }
 const truthy = (v: string) => (/^(y|yes|true|1|x)$/i.test(v.trim()) ? 1 : 0);
