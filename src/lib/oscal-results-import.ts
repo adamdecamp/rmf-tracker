@@ -1,11 +1,11 @@
 import "server-only";
 import crypto from "node:crypto";
 import { all, get, run, tx } from "./db";
-import { audit, assertRole, type User } from "./auth";
+import { audit, assertRole, hasRole, type User } from "./auth";
 import { getSystem } from "./systems";
 import { bareId, withRev } from "./rev";
 import { uuidFor } from "./oscal";
-import { needsValidation, pendingClosure, requestClosure } from "./sod";
+import { needsValidation, downgradeNeedsApproval, DOWNGRADE_ROLES, pendingClosure, requestClosure } from "./sod";
 import { poamOwner } from "./poam-owner";
 import { parsePoam, parseAr, poamPlan, arPlan, type ParsedPoam, type ParsedAr, type LocalPoam } from "./oscal-results-import-core";
 export * from "./oscal-results-import-core";
@@ -69,7 +69,11 @@ export function applyPoam(systemId: number, imp: StoredPoam, u: User, mode: "fil
   assertImporter(u, systemId);
   const s = getSystem(systemId)!;
   const { plan, owned } = poamPreview(systemId, imp, mode);
-  const counts = { imported: 0, updated: 0, closures: 0, statusSet: 0, skippedClosed: 0, notApplied: 0 };
+  const counts = { imported: 0, updated: 0, closures: 0, statusSet: 0, skippedClosed: 0, notApplied: 0, severityKept: 0 };
+  // Lowering an item out of the closure scope is the ISSM's call (or the AO's), as in the POA&M editor; a file the importer
+  // brings can't do it for them. A tool that owns the POA&M is the record, so its values still apply.
+  const mayLower = owned || hasRole(u, systemId, [...DOWNGRADE_ROLES]);
+  const sevNow = new Map(all<{ id: number; severity: string }>("SELECT id, severity FROM poam_items WHERE system_id = ?", systemId).map((p) => [p.id, p.severity]));
   tx(() => {
     for (const r of plan) {
       const it = r.item;
@@ -86,7 +90,9 @@ export function applyPoam(systemId: number, imp: StoredPoam, u: User, mode: "fil
         continue;
       }
       if (r.action !== "Update" || r.localId == null) continue;
-      const sets = r.changes.map((c) => `${c.field} = ?`), vals: string[] = r.changes.map((c) => (c.field === "control_id" ? withRev(s.control_rev, c.to) : c.to));
+      const changes = r.changes.filter((c) => mayLower || c.field !== "severity" || !downgradeNeedsApproval(sevNow.get(r.localId!), c.to));
+      if (changes.length < r.changes.length) counts.severityKept++;
+      const sets = changes.map((c) => `${c.field} = ?`), vals: string[] = changes.map((c) => (c.field === "control_id" ? withRev(s.control_rev, c.to) : c.to));
       if (r.status && !CLOSED.has(r.status.to) && (owned || r.status.to !== "Risk Accepted")) { sets.push("status = ?"); vals.push(r.status.to); counts.statusSet++; }
       if (sets.length) { run(`UPDATE poam_items SET ${sets.join(", ")}, ext_synced_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND system_id = ?`, ...vals, r.localId, systemId); counts.updated++; }
       else run("UPDATE poam_items SET ext_synced_at = datetime('now') WHERE id = ?", r.localId);

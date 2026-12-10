@@ -12,6 +12,6 @@ export async function GET(req: Request) {
   const unitId = Number(q.get("unit")) || null;
   const r = buildPostureReport(c.user, { unit: unitId, fismaOnly: q.get("fisma") === "1", systems: q.get("systems") === "1", directives: q.get("directives") === "1", includeReceived: q.get("include") === "1" });
   audit(c.user, "API: read posture report", { details: { via: c.via, unit: r.unit, systems: !!r.systems, directives: r.directives?.length, sha256: r.sha256 } });
-  recordSent(r, unitId, "api");
+  recordSent(c.user, r, unitId, "api");
   return json(r);
 }

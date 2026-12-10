@@ -1,4 +1,5 @@
 // Risk assessment (RA-3, PM-9, PM-28; NIST SP 800-30 Rev. 1): qualitative scoring, acceptance and review. Pure.
+import { isDate } from "./accred-core.ts";
 
 export const LEVELS = ["Very Low", "Low", "Moderate", "High", "Very High"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -33,13 +34,15 @@ export type Acceptance = "None" | "Accepted" | "Expiring" | "Expired";
 export function acceptanceState(r: { accepted_at: string | null; acceptance_expires: string | null }, today: string): Acceptance {
   if (!r.accepted_at || !r.acceptance_expires) return "None";
   const left = days(today, r.acceptance_expires);
+  // An expiry that isn't a real date can't be shown to still hold: treat it as lapsed, not as accepted for good.
+  if (!Number.isFinite(left)) return "Expired";
   return left < 0 ? "Expired" : left <= EXPIRING_DAYS ? "Expiring" : "Accepted";
 }
 
 /** What accepting a risk needs: a rationale, an expiry no more than a year out, and (if mitigated) a residual rating. */
 export function acceptanceProblem(o: { rationale: string; expires: string; today: string }) {
   if (o.rationale.trim().length < 10) return "Give the rationale for accepting this risk.";
-  if (!/^\d{4}-\d\d-\d\d$/.test(o.expires)) return "Set when the acceptance expires.";
+  if (!isDate(o.expires)) return "Set when the acceptance expires.";
   const d = days(o.today, o.expires);
   if (d <= 0) return "The acceptance must expire in the future.";
   if (d > MAX_ACCEPT_DAYS) return `An acceptance can last at most ${MAX_ACCEPT_DAYS} days; renew it when it expires.`;

@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get } from "./db";
+import { systemRows } from "./org-batch";
 import { controlEvidence, evaluateSnapshot, type AuditPayload, type UserEval } from "./audit-status-core";
 export * from "./audit-status-core";
 
@@ -17,12 +18,10 @@ export const auditImports = (systemId: number) =>
 
 /** The newest snapshot for each A.U.D.I.T. organization linked to this system. */
 export function latestSnapshots(systemId: number): (AuditImport & { evals: UserEval[] })[] {
-  const rows = all<AuditImport>(
+  const rows = systemRows<AuditImport>("latestSnapshots", systemId, "r.system_id", (where, by) =>
     `SELECT r.* FROM audit_imports r
-     WHERE r.system_id = ? AND r.generated_at = (SELECT MAX(generated_at) FROM audit_imports x WHERE x.system_id = r.system_id AND x.audit_system_id = r.audit_system_id AND x.organization = r.organization)
-     ORDER BY r.organization`,
-    systemId,
-  );
+     WHERE ${where} AND r.generated_at = (SELECT MAX(generated_at) FROM audit_imports x WHERE x.system_id = r.system_id AND x.audit_system_id = r.audit_system_id AND x.organization = r.organization)
+     ORDER BY ${by}r.organization`);
   return rows.map((r) => ({ ...r, evals: evaluateSnapshot(JSON.parse(r.payload) as AuditPayload) }));
 }
 

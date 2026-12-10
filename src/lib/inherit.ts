@@ -1,5 +1,6 @@
 import "server-only";
 import { all } from "./db";
+import { perSystem, bySystemId } from "./org-batch";
 import { inheritSummary, inheritState, type InheritRow, type InheritState } from "./inherit-core";
 
 const PROVIDER_COLS = `p.included AS p_included, p.offered_as_common AS p_offered, p.impl_status AS p_impl, p.assess_status AS p_assess, p.last_assessed AS p_last_assessed, p.assess_frequency_days AS p_freq`;
@@ -12,7 +13,8 @@ export const inheritRowsAll = (systemId?: number) => all<InheritRow & { system_i
    WHERE sc.included = 1 AND sc.control_type = 'Common' AND s.disposed_at IS NULL ${systemId ? "AND sc.system_id = ?" : ""}
    ORDER BY c.family_id, c.sort_id`, ...(systemId ? [systemId] : []));
 
-export const inheritPicture = (systemId: number, today = new Date().toISOString().slice(0, 10)) => inheritSummary(inheritRowsAll(systemId), today);
+export const inheritPicture = (systemId: number, today = new Date().toISOString().slice(0, 10)) =>
+  inheritSummary(perSystem("inheritRows", systemId, () => inheritRowsAll(systemId), () => bySystemId(inheritRowsAll()), []), today);
 
 /** For a common control provider: the systems inheriting from it, and each of its controls they inherit with how many
  * systems and any problem on its side (including controls still inherited after the offer was withdrawn). */

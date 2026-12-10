@@ -61,7 +61,7 @@ export function planImport(rows: string[][], ctx: { scope: Map<string, Set<strin
   const seen = new Set<string>();
   rows.forEach((r, i) => {
     const line = i + 2;
-    const [k = "", , , , rawResult = "", rawMethods = "", evidence = "", finding = "", rawSev = "", exportedResult = ""] = r.map((x) => String(x ?? "").trim());
+    const [k = "", , , , rawResult = "", rawMethods = "", evidence = "", finding = "", rawSev = "", exportedResult = "", exportedAssessed = ""] = r.map((x) => String(x ?? "").trim());
     if (!k && !rawResult) return;
     const [control, objective = ""] = k.split("|");
     const label = ctx.labels.get(k) ?? `${ctx.labels.get(control) ?? control}${objective ? ` ${objective}` : ""}`;
@@ -81,11 +81,15 @@ export function planImport(rows: string[][], ctx: { scope: Map<string, Set<strin
     if (result === "clear") {
       if (!cur) { plan.unchanged++; return; }
     } else if (cur && cur.result === result && cur.methods === methods && cur.evidence === after.evidence && cur.finding === after.finding && (cur.severity ?? null) === severity) { plan.unchanged++; return; }
-    // Someone changed this result in the app after the workbook was exported.
-    const changedSince = !!cur && !!ctx.exportedAt && cur.assessed_at > ctx.exportedAt && cur.result !== exportedResult;
+    // Someone changed this result in the app after the workbook was exported. The row carries when the app's result was
+    // last saved, so a change to its evidence, finding or severity counts too, not only a different result.
+    const changedSince = !!cur && (exportedAssessed
+      ? cur.assessed_at !== exportedAssessed
+      : !!ctx.exportedAt && cur.assessed_at > ctx.exportedAt && cur.result !== exportedResult);
     const removedSince = !cur && !!exportedResult;
     if ((changedSince || removedSince) && !ctx.overwrite) {
-      plan.conflicts.push(`${label}: ${removedSince ? "cleared" : `changed to ${cur!.result}`} in the app after this workbook was exported; kept the app's ${removedSince ? "state" : "result"}.`);
+      const what = removedSince ? "cleared" : cur!.result === exportedResult ? "edited" : `changed to ${cur!.result}`;
+      plan.conflicts.push(`${label}: ${what} in the app after this workbook was exported; kept the app's ${removedSince ? "state" : "result"}.`);
       return;
     }
     plan.changes.push({ control, objective, action: result === "clear" ? "clear" : cur ? "update" : "create", ...(result === "clear" ? {} : { result }), ...after });
