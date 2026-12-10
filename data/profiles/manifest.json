@@ -103,6 +103,21 @@
       "source": "NIST's SP 800-137A Element Catalog workbook (csrc.nist.gov), downloaded 2026-12-10; source file SHA-256 c694053b4430bc045e67e791a3a3c205c6bf5ed3114e27a6bd992e1aa28296d1. ISCM steps as headings; elements with NIST's assessment procedures; converted by scripts/convert-nist-sp800-137a.ts.",
       "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105).",
       "caveat": "Assesses an organization's ISCM program, not a system's controls; titles give the levels (1 organization, 2 mission/business, 3 system) each element applies to."
+    },
+    {
+      "file": "nist-sp800-190.csv",
+      "sha256": "132b382276097f24bae47d176f628cf28509c971176056094ffd61449e5eaf86",
+      "family": "nist-sp800-190",
+      "title": "NIST SP 800-190: Application Container Security Guide",
+      "publisher": "NIST",
+      "edition": "Sep 2017",
+      "kind": "Guidance",
+      "content": "Openly licensed",
+      "effective_from": "2017-09-25",
+      "requirements": 30,
+      "source": "NIST SP 800-190 (September 2017), PDF from nvlpubs.nist.gov downloaded 2026-12-10, SHA-256 0ebad52c4a3aba971b3a707b056e57238d1c4ad8f212dffd461ff9f5fed1bdb6; converted by scripts/convert-nist-sp800-190.mjs. Executive Summary recommendations and Section 4 countermeasures only.",
+      "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Guidance from 2017, not a control baseline: recommendations and countermeasures for container technologies."
     }
   ],
   "references": [

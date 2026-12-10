@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 7);
+  assert.equal(manifest.profiles.length, 8);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -122,6 +122,20 @@ test("NIST SP 800-137A: the six ISCM steps as headings, 128 elements titled by l
   assert.match(e.title, /^Level 1; critical element/);
   assert.match(e.text, /^There is an organization-wide ISCM strategy .*\n\nASSESSMENT OBJECTIVE\nDetermine if:\n1-001\(a\)/s);
   assert.ok(!r.some((x) => /_x000D_|\r/.test(x.text)), "no Excel escapes or carriage returns");
+});
+
+test("NIST SP 800-190: six Executive Summary recommendations and the Section 4 countermeasures, NIST's text with its lists", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-sp800-190.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => x.kind === "Domain").map((x) => x.ref), ["ES", "4", "4.1", "4.2", "4.3", "4.4", "4.5"]);
+  const count = (p: string) => r.filter((x) => x.parent_ref === p && x.kind === "Requirement").length;
+  assert.deepEqual(["ES", "4.1", "4.2", "4.3", "4.4", "4.5", "4"].map(count), [6, 5, 3, 5, 5, 5, 1]);
+  assert.equal(by.get("ES.6")!.title, "Use container-aware runtime defense tools.");
+  assert.equal(by.get("4.1.5")!.title, "Use of untrusted images");
+  assert.match(by.get("4.1.5")!.text, /\n• Discrete identification of each image by cryptographic signature, using a NIST-validated implementation;\n/, "a bulleted item, its footnote mark left out");
+  assert.match(by.get("4.6")!.text, /\n1\. Measure firmware, software, and configuration data/);
+  assert.match(by.get("4.1.4")!.text, /contained in validated cryptographic modules\.$/, "text across a footnote is joined");
+  assert.ok(!r.some((x) => /For more information on NIST-validated|NIST SP 800-190 APPLICATION|[\x80-\x9f]/.test(x.text)), "no footnote text, running headers or escapes");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
