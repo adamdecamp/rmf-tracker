@@ -43,8 +43,9 @@ export const profileRemarks = (s: Pick<System, "baseline" | "control_rev"> & Par
   return `Controls were selected with ${baselineName(b)}, from ${src}, not NIST's ${lvl} baseline profile referenced here; the control-implementation lists the controls actually selected and tailored.`;
 };
 
+/** Document metadata. Responsible parties are the active holders of the system's roles; a disabled account no longer holds the role in practice. */
 function metadata(s: System, title: string) {
-  const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ?", s.id);
+  const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 1", s.id);
   const parties = [...new Map(roles.map((r) => [r.user_id, r])).values()].map((r) => ({ uuid: uuidFor("party", r.user_id), type: "person", name: r.display_name, ...(r.email ? { "email-addresses": [r.email] } : {}) }));
   const roleIds = [...new Set(roles.map((r) => r.role))];
   const marking = (getSetting("classification_banner") || "").trim();
@@ -62,7 +63,7 @@ export function oscalSsp(s: System) {
   const types = all<{ id: number; code: string; name: string; conf: string; integ: string; avail: string; pc: string; pi: string; pa: string; justification: string; sp: number }>(
     "SELECT s.id, t.code, t.name, s.conf, s.integ, s.avail, t.conf pc, t.integ pi, t.avail pa, s.justification, (t.source = 'SP 800-60 Vol. 2 Rev. 1' AND t.retired = 0) sp FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", s.id);
   const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; notes: string }>("SELECT * FROM components WHERE system_id = ?", s.id);
-  const users = all<{ user_id: number; role: string }>("SELECT user_id, role FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) WHERE system_id = ?", s.id);
+  const users = all<{ user_id: number; role: string }>("SELECT r.user_id, r.role FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 1", s.id);
   const thisSystem = uuidFor("component", s.id, "this-system");
   const ctrls = systemControls(s.id).filter((r) => r.included);
   return {

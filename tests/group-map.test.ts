@@ -67,3 +67,12 @@ Unit-by-id = SO @ unit #2`, [], ["AO", "SCA", "ISSM", "SO"], units);
   const ch = roleChanges([{ system_id: 2, role: "ISSM", source: "manual" }, { system_id: 4, role: "AO", source: "sso" }], d.unitRoles);
   assert.deepEqual(ch, { grant: [], revoke: ["4|AO"] }, "a hand-granted unit role is kept; a group-granted one no longer matched is removed");
 });
+
+test("a system acronym or name two systems share is refused; #id picks one", () => {
+  const two = [{ id: 1, name: "HR Portal", acronym: "HRP" }, { id: 2, name: "HR Payroll", acronym: "HRP" }, { id: 3, name: "Mail", acronym: null }, { id: 4, name: "mail", acronym: null }];
+  const { rules, errors } = parseGroupMap("G1 = ISSO @ HRP\nG2 = ISSO @ Mail\nG3 = ISSO @ #2\nG4 = ISSO @ HR Portal", two, ROLES);
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /Line 1: "HRP" fits 2 systems; use the system's #id \(#1, #2\)/);
+  assert.match(errors[1], /Line 2: "Mail" fits 2 systems/);
+  assert.deepEqual(rules.map((r) => r.kind === "role" ? r.systemId : null), [2, 1]);
+});
