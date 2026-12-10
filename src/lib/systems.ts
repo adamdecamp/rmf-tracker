@@ -331,9 +331,9 @@ export function workflowEvents(id: number) {
     "SELECT e.*, u.display_name FROM workflow_events e LEFT JOIN users u ON u.id = e.user_id WHERE workflow_id = ? ORDER BY e.id", id);
 }
 
-/** Workflows waiting on a stage role this user holds. */
+/** Workflows waiting on a stage role this user holds. A decommissioned system's open reviews drop out of the queue, as its changes do. */
 export function myQueue(userId: number, isAdmin: boolean) {
-  const open = all<Workflow & { system_name: string }>("SELECT w.*, s.name AS system_name FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review' ORDER BY w.submitted_at");
+  const open = all<Workflow & { system_name: string }>("SELECT w.*, s.name AS system_name FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review' AND s.disposed_at IS NULL ORDER BY w.submitted_at");
   return open.filter((w) => {
     const role = WORKFLOWS[w.kind]?.stages[w.stage];
     if (!role) return false;
