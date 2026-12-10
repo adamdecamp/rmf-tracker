@@ -135,6 +135,21 @@ export function unzipChecklists(zip: Buffer): { name: string; data: Buffer }[] {
   return out;
 }
 
+/**
+ * One entry's content, which must be exactly the size the central directory records: the limits above are checked on
+ * that size, so an entry that says it is small can't expand to more (a ZIP bomb with understated sizes).
+ */
+export function inflateEntry(name: string, method: number, raw: Buffer, usize: number): Buffer {
+  let data: Buffer;
+  if (method === 0) data = Buffer.from(raw);
+  else if (method === 8) {
+    try { data = zlib.inflateRawSync(raw, { maxOutputLength: Math.max(1, usize) }); }
+    catch (e) { throw new Error(e instanceof RangeError ? `${name} expands beyond its recorded size.` : `${name} is corrupt in the ZIP.`); }
+  } else throw new Error(`${name} uses an unsupported ZIP compression method.`);
+  if (data.length !== usize) throw new Error(`${name} doesn't match its recorded size in the ZIP.`);
+  return data;
+}
+
 /** Entries of a ZIP whose names match `want` (stored or deflated), with size, ratio and count limits. */
 export function unzipEntries(zip: Buffer, want: RegExp, max = MAX): { name: string; data: Buffer }[] {
   const eocd = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
@@ -158,8 +173,7 @@ export function unzipEntries(zip: Buffer, want: RegExp, max = MAX): { name: stri
     if (total > 4 * max) throw new Error(`The ZIP expands beyond the ${Math.round((4 * max) / 1048576)} MB safety limit.`);
     const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
     const raw = zip.subarray(start, start + csize);
-    const data = method === 0 ? Buffer.from(raw) : method === 8 ? zlib.inflateRawSync(raw, { maxOutputLength: max }) : (() => { throw new Error(`${name} uses an unsupported ZIP compression method.`); })();
-    out.push({ name: name.split("/").pop()!, data });
+    out.push({ name: name.split("/").pop()!, data: inflateEntry(name, method, raw, usize) });
   }
   return out;
 }

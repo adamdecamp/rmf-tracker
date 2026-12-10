@@ -1,5 +1,6 @@
 import "server-only";
 import { all } from "./db";
+import { systemRows, perSystem } from "./org-batch";
 import { currentVulns } from "./scan";
 import { isSeolPlugin, inventoryControlResults, componentMatches, summarizeInventory, inventoryOrder, unmanagedHosts, type Component } from "./inventory-core";
 import { visibleSystemIds, type User } from "./auth";
@@ -15,7 +16,7 @@ const ENDPOINT_PRODUCTS = CATALOG.filter((p) => p.category === "Endpoint protect
  * connector, with the latest vulnerability-scan, configuration-check and endpoint-agent dates. The same host reported by
  * several tools is merged.
  */
-export const seenHosts = (systemId: number): SeenHost[] => seenHostsBy(systemId).get(systemId) ?? [];
+export const seenHosts = (systemId: number): SeenHost[] => perSystem("seenHosts", systemId, () => seenHostsBy(systemId).get(systemId) ?? [], () => seenHostsBy(), []);
 
 /** Hosts seen, by system: one system's, or (with no id) every system's, in the same two queries. */
 function seenHostsBy(systemId?: number): Map<number, SeenHost[]> {
@@ -48,7 +49,7 @@ export function inventoryCoverage(systemId: number, staleDays: number) {
 }
 
 const COMPONENT_ORDER = "CASE kind WHEN 'Hardware' THEN 0 WHEN 'Software' THEN 1 ELSE 2 END, lower(name), id";
-export const components = (systemId: number) => all<Component>(`SELECT * FROM components WHERE system_id = ? ORDER BY ${COMPONENT_ORDER}`, systemId);
+export const components = (systemId: number) => systemRows<Component>("components", systemId, "system_id", (where, by) => `SELECT * FROM components WHERE ${where} ORDER BY ${by}${COMPONENT_ORDER}`);
 
 export function inventoryPicture(systemId: number) {
   const today = new Date().toISOString().slice(0, 10);

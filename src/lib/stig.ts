@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { all, get, run, tx, APP_ROOT, DATA_DIR } from "./db";
+import { systemRows } from "./org-batch";
 import { parseChecklist, unzipChecklists, parseCciList, controlsForCcis, controlStigResult, catOf, summarizeChecklists, stigOrder, type CciMap, type Checklist, type ChecklistCounts } from "./stig-core";
 import { visibleSystemIds, type User } from "./auth";
 import { bareId, type Rev } from "./rev";
@@ -74,8 +75,8 @@ export function importChecklist(systemId: number, rev: Rev, name: string, data: 
 
 export type ChecklistRow = { id: number; host_name: string; host_ip: string; host_role: string; stig_id: string; stig_title: string; stig_version: string; stig_release: string; format: string; filename: string; open_cat1: number; open_cat2: number; open_cat3: number; naf: number; na: number; not_reviewed: number; superseded: number; imported_at: string; component_id: number | null; total: number };
 
-export const checklists = (systemId: number, includeSuperseded = false) => all<ChecklistRow>(
-  `SELECT c.*, (SELECT COUNT(*) FROM stig_findings f WHERE f.checklist_id = c.id) total FROM stig_checklists c WHERE c.system_id = ? ${includeSuperseded ? "" : "AND c.superseded = 0"} ORDER BY c.host_name, c.stig_title, c.imported_at DESC`, systemId);
+export const checklists = (systemId: number, includeSuperseded = false) => systemRows<ChecklistRow>(`checklists:${includeSuperseded}`, systemId, "c.system_id", (where, by) =>
+  `SELECT c.*, (SELECT COUNT(*) FROM stig_findings f WHERE f.checklist_id = c.id) total FROM stig_checklists c WHERE ${where} ${includeSuperseded ? "" : "AND c.superseded = 0"} ORDER BY ${by}c.host_name, c.stig_title, c.imported_at DESC`);
 
 export type FindingRow2 = { id: number; checklist_id: number; host_name: string; stig_title: string; vuln_id: string; rule_id: string; rule_ver: string; rule_title: string; severity: string; severity_override: string; severity_justification: string; status: string; finding_details: string; comments: string; fix_text: string; ccis: string; controls: string };
 

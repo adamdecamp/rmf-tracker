@@ -39,7 +39,7 @@ export function SsoSettings({ back }: { back: string }) {
         </div>
         <label className="f">Group mapping<textarea name="oidc_group_map" rows={6} defaultValue={c.groupMap} className="mono" placeholder={"# examples\nRMF-Admins = admin\nRMF-Users = signin\nRMF-DMA-ISSO = ISSO @ DMA\nRMF-DMA-AO = AO @ DMA\nRMF-NAVWAR-ISSM = ISSM @ unit NAVWAR\nRMF-PMO-SCA = SCA @ unit Navy / NAVWAR / PMO"} /></label>
         <label className="chk"><input type="checkbox" name="oidc_require_group" defaultChecked={c.requireGroup} /> Allow SSO sign-in only for members of a mapped group (any rule, including signin)</label>
-        <p className="small mut">After the first sign-in an account is bound to the IdP&apos;s subject identifier, so a later change to the matching claim cannot move the account to someone else. Unlink it on the Users page if a person&apos;s IdP identity changes.</p>
+        <p className="small mut">After the first sign-in an account is bound to the IdP&apos;s subject identifier, so a later change to the matching claim cannot move the account to someone else. When accounts are matched on the <code>email</code> claim, an address the IdP marks unverified (<code>email_verified</code> false) is refused. Unlink it on the Users page if a person&apos;s IdP identity changes.</p>
         <div className="actions"><button className="pri">Save single sign-on settings</button></div>
       </form>
       {c.issuer && <form action={testSso} style={{ marginTop: 8 }}><Back to={back} /><button>Test connection to the IdP</button></form>}
