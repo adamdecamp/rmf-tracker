@@ -34,8 +34,9 @@ export const apiConnector = (c: Connector) => ({
   schedule_minutes: c.schedule_minutes, health: connectorHealth(c).label, last_attempt_at: c.last_attempt_at, last_success_at: c.last_success_at, last_error: c.last_error,
 });
 
-/** limit and offset from the query: limit 1 to 1000 (default 200). */
+/** limit and offset from the query: limit 1 to 1000 (default 200). Whole numbers only, since SQLite refuses a fractional LIMIT or OFFSET. */
 export function page(q: URLSearchParams) {
-  const limit = Math.min(1000, Math.max(1, Number(q.get("limit")) || 200)), offset = Math.max(0, Number(q.get("offset")) || 0);
+  const int = (v: string | null) => Math.floor(Number(v));
+  const limit = Math.min(1000, Math.max(1, int(q.get("limit")) || 200)), offset = Math.min(1_000_000_000, Math.max(0, int(q.get("offset")) || 0));
   return { limit, offset };
 }
