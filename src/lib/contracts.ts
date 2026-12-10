@@ -5,6 +5,7 @@ import { getSystem } from "./systems";
 import { doneFor, setRequired } from "./frameworks";
 import { standing, lifecycle, target, TARGETS } from "./frameworks-core";
 import { eligibility, isActive, subStanding, HANDLES, type ContractSystem, type Eligibility, type Sub, type SubStanding } from "./contracts-core";
+import { isDate } from "./accred-core";
 
 export type Contract = { id: number; number: string; title: string; customer: string; target: string; handles: string; starts_on: string | null; ends_on: string | null; cage_codes: string; notes: string; created_at: string; updated_at: string };
 export type SubView = Sub & { st: SubStanding; updated_at: string | null };
@@ -15,7 +16,6 @@ export const subsOf = (c: Pick<Contract, "id" | "target">, day: string): SubView
   all<Sub & { updated_at: string | null }>("SELECT * FROM contract_subs WHERE contract_id = ? ORDER BY name", c.id).map((s) => ({ ...s, st: subStanding(s, c.target || null, day) }));
 
 const today = () => new Date().toISOString().slice(0, 10);
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const clip = (s: string, n: number) => s.trim().slice(0, n);
 export const getContract = (id: number) => get<Contract>("SELECT * FROM contracts WHERE id = ?", id);
 
@@ -58,7 +58,7 @@ export function saveContract(u: User, id: number | null, x: ContractInput) {
   const v = {
     number: clip(x.number, 100), title: clip(x.title, 300), customer: clip(x.customer, 200),
     target: TARGETS.some((t) => t.id === x.target && t.level) ? x.target : "", handles: (HANDLES as readonly string[]).includes(x.handles) ? x.handles : "",
-    starts_on: DATE.test(x.starts_on) ? x.starts_on : null, ends_on: DATE.test(x.ends_on) ? x.ends_on : null, cage_codes: clip(x.cage_codes, 500), notes: clip(x.notes, 4000),
+    starts_on: isDate(x.starts_on) ? x.starts_on : null, ends_on: isDate(x.ends_on) ? x.ends_on : null, cage_codes: clip(x.cage_codes, 500), notes: clip(x.notes, 4000),
   };
   if (!v.number) throw new Error("Give the contract number.");
   if (v.starts_on && v.ends_on && v.ends_on < v.starts_on) throw new Error("The contract ends before it starts.");
@@ -119,7 +119,7 @@ export function saveSub(u: User, contractId: number, id: number | null, x: SubIn
   const c = getContract(contractId);
   if (!c) throw new Error("Contract not found.");
   const level = (v: string) => (TARGETS.some((t) => t.id === v && t.level) ? v : "");
-  const date = (v: string) => (DATE.test(v) ? v : null);
+  const date = (v: string) => (isDate(v) ? v : null);
   const v = {
     name: clip(x.name, 300), cage: clip(x.cage, 20).toUpperCase(), handles: (HANDLES as readonly string[]).includes(x.handles) ? x.handles : "", required: level(x.required), status: level(x.status),
     conditional: x.conditional ? 1 : 0, status_date: date(x.status_date), uid: clip(x.uid, 100), affirmed_on: date(x.affirmed_on), verified_on: date(x.verified_on), poc: clip(x.poc, 300), notes: clip(x.notes, 4000),

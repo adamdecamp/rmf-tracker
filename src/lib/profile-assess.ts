@@ -8,6 +8,7 @@ import { cellDate } from "./xlsx-read-core";
 import { notifyUsers } from "./notify";
 import { createRequest as createEvidenceRequest } from "./evidence";
 import { periodProblem, resultProblem, assessmentScore, carryForward, assignmentState, assignmentProblem, profilePoamFields, approvalProblem, reviewWait, ruleOf, resultSheetChanges, ownerSheetChanges, REVIEW_RULES, type ReviewRule, RESULTS, IMPLEMENTATION, EVIDENCE, REMEDIATION, type PResult } from "./profile-assess-core";
+import { isDate } from "./accred-core";
 export * from "./profile-assess-core";
 
 export type PAssessment = { id: number; profile_id: number; system_id: number | null; system: string | null; name: string; type: string; as_of: string | null; period_start: string | null; period_end: string | null;
@@ -38,7 +39,7 @@ export function scoreOf(a: PAssessment) {
 export const carrySources = (u: User, family: string, systemId: number | null) =>
   all<PAssessment>(`${SELECT} WHERE p.family = ? AND a.status = 'Completed' AND a.system_id IS ? ORDER BY a.id DESC`, family, systemId).filter((a) => visible(u, a));
 
-const date = (v: string, label: string) => { if (!v) return null; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error(`${label}: enter a date.`); return v; };
+const date = (v: string, label: string) => { if (!v) return null; if (!isDate(v)) throw new Error(`${label}: enter a date.`); return v; };
 const one = <T extends readonly string[]>(list: T, v: string, label: string): T[number] => { const x = list.find((k) => k === v); if (!x) throw new Error(`${label}: choose one of the listed values.`); return x; };
 
 export function createAssessment(u: User, x: { profile_id: number; system_id: number | null; name: string; type: string; as_of: string; period_start: string; period_end: string; assessor: string; formal_ref: string; carry_from: number | null }) {
@@ -458,7 +459,7 @@ export function requestEvidenceFor(u: User, id: number, refs: string[], x: { ass
   const want = [...new Set(refs)].slice(0, 200);
   if (!want.length) throw new Error("Choose at least one requirement.");
   if (!x.title.trim()) throw new Error("Say what evidence is needed.");
-  if (x.due_date && !/^\d{4}-\d{2}-\d{2}$/.test(x.due_date)) throw new Error("Due: enter a date.");
+  if (x.due_date && !isDate(x.due_date)) throw new Error("Due: enter a date.");
   const ids: number[] = [];
   tx(() => { for (const ref of want) ids.push(createEvidenceRequest(u, a.system_id!, { title: `${ref}: ${x.title.trim()}`.slice(0, 300), detail: "", assessment_id: null, control_id: null, assignee_id: x.assignee_id, due_date: x.due_date, profile: { assessment_id: id, req_ref: ref } })); });
   return ids;

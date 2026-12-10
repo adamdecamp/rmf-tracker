@@ -15,6 +15,7 @@ import {
   requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, poamProblem, isResult, addDays, standing, holdsFrom, RETAIN_YEARS, TARGETS,
   type Req, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done, type Hold,
 } from "./frameworks-core";
+import { isDate as isRealDate } from "./accred-core";
 
 /* ---------------- the bundled catalog ---------------- */
 
@@ -93,8 +94,7 @@ export function fwView(a: FwAssessment, today = new Date().toISOString().slice(0
 /* ---------------- changes ---------------- */
 
 const clip = (s: string | null | undefined, n: number) => (s ?? "").trim().slice(0, n);
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const isDate = (d: string | null | undefined): d is string => !!d && DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+const isDate = (d: string | null | undefined): d is string => !!d && isRealDate(d);
 const today = () => new Date().toISOString().slice(0, 10);
 
 export type FwMeta = { name: string; scope: string; cage_codes: string; assessor: string; assessment_uid: string; ssp_ref: string };
