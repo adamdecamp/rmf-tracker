@@ -6,6 +6,7 @@ import { fwAssessment, fwView, fwLocked, completablePoams, fwDefaults, resultsOw
 import { fwAssessors, takesAssessor } from "@/lib/c3pao";
 import { capView } from "@/lib/cap";
 import { CapTimeline } from "@/components/CapTimeline";
+import { FwImportForm } from "@/components/FwImportForm";
 import { RESULTS } from "@/lib/frameworks-core";
 import { fwImportAction, fwQuickAction, fwCompleteAction, fwStatusDateAction, fwCloseoutAction, fwAffirmAction, fwReopenAction, fwDeleteAction, fwPoamAction, fwMetaAction, fwAssessorAction, fwCapAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
@@ -282,20 +283,7 @@ export default async function FwAssessmentPage({ params, searchParams }: { param
         </form>
       </div>
 
-      {edit && !owned && a.status !== "Completed" && (
-        <details className="card">
-          <summary>Import results from a spreadsheet</summary>
-          <form action={fwImportAction} style={{ marginTop: 8 }}>
-            <Back to={back} /><Hidden name="aid" value={a.id} />
-            <p className="small mut" style={{ marginTop: 0 }}>A .csv, .tsv or .xlsx with a <b>Requirement</b> column ({v.reqs[0]?.id}{v.reqs[0]?.nist[0] && v.reqs[0].nist[0] !== v.reqs[0].id ? ` or ${v.reqs[0].nist[0]}` : ""}) and a <b>Result</b> column (MET, NOT MET or N/A), and optionally <b>Notes</b> and <b>Partially effective</b> (Yes). This assessment&apos;s Results CSV is in that form, so it can be filled in offline and imported back. Blank results change nothing; results decided by recorded objectives are left alone.</p>
-            <div className="row">
-              <label className="f">File<input type="file" name="file" required accept=".csv,.tsv,.txt,.xlsx" /></label>
-              <label className="chk" style={{ alignSelf: "flex-end", marginBottom: 12 }}><input type="checkbox" name="check" defaultChecked /> Check only</label>
-              <button className="auto" style={{ marginBottom: 10 }}>Import</button>
-            </div>
-          </form>
-        </details>
-      )}
+      {edit && !owned && a.status !== "Completed" && <FwImportForm aid={a.id} back={back} action={fwImportAction} example={{ id: v.reqs[0]?.id ?? "", nist: v.reqs[0]?.nist[0], objective: v.reqs.find((r) => r.objectives.length)?.objectives[0]?.id }} />}
       {edit && a.status !== "Completed" && (
         <div className="card">
           <h2>Complete the assessment</h2>

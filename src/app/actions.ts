@@ -4283,20 +4283,36 @@ export async function fwResultAction(fd: FormData) {
   });
 }
 
+/** The message for a results import: what changed (or would), and what was left alone. */
+function importMessage(r: ReturnType<typeof importFwResults>, apply: boolean) {
+  const list = (xs: string[]) => xs.slice(0, 4).join("; ") + (xs.length > 4 ? `; and ${xs.length - 4} more` : "");
+  const what = `${r.results} result(s), ${r.objectives} objective result(s) and ${r.notes} note(s)`;
+  return `${apply ? `Imported ${r.read} row(s): ${what} changed.` : `Check only: ${r.read} row(s) read; ${what} would change${r.changes.some((c) => c.resultChange) ? ` (${list(r.changes.filter((c) => c.resultChange).map((c) => `${c.req} to ${c.result ?? "not assessed"}`))})` : ""}. Clear "Check only" to import.`}`
+    + (r.problems.length ? ` Problems: ${list(r.problems)}.` : "") + (r.skipped.length ? ` Left alone: ${list(r.skipped)}.` : "");
+}
+async function importFile(fd: FormData) {
+  const f = fd.get("file");
+  if (!(f instanceof File) || !f.size) throw new Error("Choose a .csv, .tsv or .xlsx file.");
+  if (f.size > 10 * 1024 * 1024) throw new Error("File is larger than 10 MB.");
+  return { name: f.name, data: Buffer.from(await f.arrayBuffer()), apply: fd.get("check") !== "on" };
+}
+
 /** Results from a spreadsheet: check only unless the box is cleared. */
 export async function fwImportAction(fd: FormData) {
   await handle(fd, async (u) => {
     const a = fwFor(u, fd, FW_EDIT, "import results");
-    const f = fd.get("file");
-    if (!(f instanceof File) || !f.size) throw new Error("Choose a .csv, .tsv or .xlsx file.");
-    if (f.size > 10 * 1024 * 1024) throw new Error("File is larger than 10 MB.");
-    const apply = fd.get("check") !== "on";
-    const r = importFwResults(u, a, f.name, Buffer.from(await f.arrayBuffer()), apply);
-    const list = (xs: string[]) => xs.slice(0, 4).join("; ") + (xs.length > 4 ? `; and ${xs.length - 4} more` : "");
-    const what = `${r.results} result(s) and ${r.notes} note(s)`;
-    return `${apply ? `Imported ${r.read} row(s): ${what} changed.` : `Check only: ${r.read} row(s) read; ${what} would change${r.changes.length ? ` (${list(r.changes.filter((c) => c.resultChange).map((c) => `${c.req} to ${c.result}`))})` : ""}. Clear "Check only" to import.`}`
-      + (r.problems.length ? ` Problems: ${list(r.problems)}.` : "") + (r.skipped.length ? ` Left alone: ${list(r.skipped)}.` : "");
+    const f = await importFile(fd);
+    return importMessage(importFwResults(u, a, f.name, f.data, f.apply), f.apply);
   });
+}
+
+/** The assessor's findings from a spreadsheet, into their own assessment. */
+export async function c3paoImportAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const a = c3paoFor(u, fd);
+    const f = await importFile(fd);
+    return importMessage(importFwResults(u, a, f.name, f.data, f.apply), f.apply);
+  }, { who: "assessor" });
 }
 
 export async function fwCompleteAction(fd: FormData) {

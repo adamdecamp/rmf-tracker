@@ -44,5 +44,33 @@ test("this app's results CSV reads back, below its summary block", () => {
     'Row 8: "sometimes" is not MET, NOT MET or N/A.',
     "Row 9: AC.L2-3.1.5 has no partially effective scoring; the mark is ignored.",
   ]);
-  assert.deepEqual(parseResults([["Name", "Value"]], L2).problems, ["No header row with a Requirement column and a Result column was found."]);
+  assert.deepEqual(parseResults([["Name", "Value"]], L2).problems, ["No header row with a Requirement (or Objective) column and a Result column was found."]);
+});
+
+test("a C3PAO findings workbook: its column names, and one row per assessment objective", () => {
+  const rows = parseCsv([
+    "Security Requirement,Assessment Objective,Determination,Assessor Comments",
+    "AC.L2-3.1.1,3.1.1[a],Met,Accounts listed",
+    "AC.L2-3.1.1,[b],Other than satisfied,Two shared accounts",
+    ",AC.L2-3.1.2[a],MET,",
+    "AC.L2-3.1.1,a,MET,",
+    "AC.L2-3.1.1,[z],MET,",
+    "AC.L2-3.1.3,,NOT MET,No flow control",
+  ].join("\n"));
+  assert.ok(isResultsHeader(rows[0]));
+  const p = parseResults(rows, L2);
+  assert.deepEqual(p.objectives.map((o) => [o.req, o.obj, o.result, o.note]), [
+    ["AC.L2-3.1.1", "3.1.1[a]", "MET", "Accounts listed"],
+    ["AC.L2-3.1.1", "3.1.1[b]", "NOT MET", "Two shared accounts"],
+    ["AC.L2-3.1.2", "3.1.2[a]", "MET", ""],
+  ], "the objective's id, the requirement's id with its letter, or the letter alone");
+  assert.deepEqual(p.rows.map((r) => [r.req, r.result, r.note]), [["AC.L2-3.1.3", "NOT MET", "No flow control"]]);
+  assert.deepEqual(p.problems, ["Row 5: objective 3.1.1[a] appears more than once.", 'Row 6: "[z]" is not an assessment objective of AC.L2-3.1.1.']);
+});
+
+test("this app's objectives CSV reads back: the objective result counts, the requirement result is derived", () => {
+  const rows = parseCsv(["Requirement,Objective,Objective text,Objective result,Requirement result", "AC.L2-3.1.1,3.1.1[a],x,MET,NOT MET", "AC.L2-3.1.1,3.1.1[b],x,,NOT MET"].join("\n"));
+  const p = parseResults(rows, L2);
+  assert.deepEqual(p.objectives.map((o) => [o.obj, o.result]), [["3.1.1[a]", "MET"], ["3.1.1[b]", null]]);
+  assert.deepEqual(p.rows, []);
 });
