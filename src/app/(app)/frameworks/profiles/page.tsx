@@ -48,7 +48,7 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
 
       <div className="card tight">
         <h2 style={{ padding: "12px 16px 0" }}>Profiles this app is set up for</h2>
-        <p className="small mut" style={{ padding: "0 16px" }}>Most of these aren't bundled: their text belongs to their publishers, so each needs your licensed copy or the publisher's official file imported. Three are bundled because their licenses allow it (NIST CSF 2.0 and DHS 4300A 13.3, U.S. Government works, and OWASP ASVS 5.0.0, CC BY-SA 4.0); an administrator loads them here, as an ordinary import. A profile shows as loaded only once an edition is imported.</p>
+        <p className="small mut" style={{ padding: "0 16px" }}>Most of these aren't bundled: their text belongs to their publishers, so each needs your licensed copy or the publisher's official file imported. Four are bundled because their licenses allow it (NIST CSF 2.0, NIST SP 800-146 and DHS 4300A 13.3, U.S. Government works, and OWASP ASVS 5.0.0, CC BY-SA 4.0); an administrator loads them here, as an ordinary import. A profile shows as loaded only once an edition is imported.</p>
         <div className="tw"><table>
           <thead><tr><th scope="col">Profile</th><th scope="col">Kind</th><th scope="col">Priority</th><th scope="col">Content and license</th><th scope="col">Loaded</th></tr></thead>
           <tbody>{KNOWN_FAMILIES.map((k) => { const eds = fams.get(k.family) ?? []; return (

@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 3 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 4 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -232,6 +232,7 @@ Loaded as profiles from licensed or official content. 3 are bundled because thei
 | OWASP Application Security Verification Standard | Verification standard | Priority | Implemented and verified (edition 5.0.0 bundled) | Openly licensed by OWASP (Creative Commons); the official files can be imported as they are. |
 | NIST Cybersecurity Framework | Control framework | Priority | Implemented and verified (edition 2.0 bundled) | A U.S. Government work; NIST publishes the Core in machine-readable form. |
 | DHS 4300A: IT System Security Program, Sensitive Systems | Agency policy | Optional | Implemented and verified (edition 13.3 bundled) | A U.S. Government work published by DHS. |
+| NIST SP 800-146: Cloud Computing Synopsis and Recommendations | Guidance | Optional | Implemented and verified (edition May 2012 bundled) | A U.S. Government work published by NIST. |
 | CSA Cloud Controls Matrix (with CAIQ) | Control framework | Optional | Awaiting licensed or official framework content | Under CSA terms; download from CSA and import. |
 | HITRUST CSF | Control framework | Optional | Awaiting licensed or official framework content | Licensed by HITRUST; import your licensed copy. |
 | ISA/IEC 62443 | Industry security standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISA and IEC; import your purchased parts. |

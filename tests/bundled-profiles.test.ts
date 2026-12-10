@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 3);
+  assert.equal(manifest.profiles.length, 4);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -54,6 +54,25 @@ test("DHS 4300A 13.3: the 800-53 families as headings, statements ID'd in order,
   assert.match(by.get("AT.9")!.text, /refresher training each fiscal year, thereafter\./, "text after an escaped line break in the PDF is kept");
   assert.match(by.get("SR")!.title, /placeholder for policy in development/);
   assert.ok(!r.some((x) => /[\x80-\x9f]|\\/.test(x.text)), "no stray PDF escapes or control characters");
+});
+
+test("NIST SP 800-146: its recommendation sections as headings, each bulleted recommendation ID'd in order with NIST's run-in title", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-sp800-146.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["3", "5", "6", "7", "9"]);
+  assert.deepEqual(r.filter((x) => x.kind === "Domain" && x.parent_ref).map((x) => x.ref), ["3.4", "5.6", "6.6", "7.6", "9.1", "9.2", "9.3", "9.4", "9.5"]);
+  const count = (s: string) => r.filter((x) => x.parent_ref === s && x.kind === "Requirement").length;
+  assert.deepEqual(["3.4", "5.6", "6.6", "7.6", "9.1", "9.2", "9.3", "9.4", "9.5"].map(count), [6, 4, 8, 6, 9, 6, 7, 2, 6]);
+  assert.ok(r.filter((x) => x.kind === "Requirement").every((x) => /^\d\.\d\.\d$/.test(x.ref) && x.title && !/\.$/.test(x.title)));
+  assert.equal(by.get("3.4.1")!.title, "Terminology");
+  assert.equal(by.get("9.5.6")!.title, "Standard Programming Languages");
+  assert.match(by.get("5.6")!.text, /^For Federal information systems .* recommendations for SaaS systems:$/);
+  assert.match(by.get("9.1.5")!.text, /\(1\) e-Discovery, such as litigation freezes/, "a line-end hyphen that is part of the word stays");
+  assert.match(by.get("9.1.3")!.text, /scope of coverage and applicability\.$/, "footnote 15 and its text are left out");
+  assert.match(by.get("9.1.4")!.text, /^Consumers should make sure .* malicious insiders are adequate\.$/);
+  assert.match(by.get("9.3.2")!.text, /strong \(FIP 140-2 compliant\)/, "NIST's text as written");
+  assert.match(by.get("9.5.1")!.text, /variable response times/, "text across a page break is joined");
+  assert.ok(!r.some((x) => /[\x80-\x9f]|\\|CLOUD COMPUTING SYNOPSIS/.test(x.text)), "no PDF escapes, control characters or running headers");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
