@@ -65,6 +65,12 @@ protection in the United States (17 U.S.C. 105).
     and procedures of NIST's Element Catalog workbook, a U.S. Government
     work, converted to RAMP's profile import format (text unchanged).
 
+  data/profiles/nist-sp800-190.csv
+    NIST Special Publication 800-190, Application Container Security Guide
+    (September 2017), a U.S. Government work published by NIST, converted to
+    RAMP's profile import format (its Executive Summary recommendations and
+    Section 4 countermeasures, text unchanged).
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,
