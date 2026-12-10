@@ -1,8 +1,8 @@
 // Handling boundary for imported security data (AC-4, AC-16, SC-16, IR-9): which markings this instance may hold, and a
 // spillage indicator ("dirty word") screen. Pure, so it is unit-tested directly.
 
-/** Normalize a marking for comparison: case, spacing, and spacing around "/" and "//". */
-export const normMarking = (s: string) => s.trim().toUpperCase().replace(/\s+/g, " ").replace(/\s*\/\/\s*/g, "//").replace(/\s*\/\s*/g, "/");
+/** Normalize a marking for comparison: case, spacing, and spacing around "/", "//" and the commas of "REL TO USA, AUS". */
+export const normMarking = (s: string) => s.trim().toUpperCase().replace(/\s+/g, " ").replace(/\s*\/\/\s*/g, "//").replace(/\s*\/\s*/g, "/").replace(/\s*,\s*/g, ", ");
 
 /** One entry per line. Commas are kept, since markings such as "REL TO USA, AUS" contain them. Blank lines and duplicates are dropped. */
 export function parseLines(text: string, maxItems = 50, maxLen = 120): string[] {
