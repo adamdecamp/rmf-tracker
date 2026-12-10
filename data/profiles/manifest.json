@@ -73,6 +73,21 @@
       "source": "NIST CPRT export of SP_800_172_1_0_0 (SP 800-172, February 2021), downloaded 2026-12-10; source file SHA-256 d98377b992f00d3fb46b38e2a5b49fdd53f7b978d506f9381a56339d19f1af98. The 10 families with enhanced requirements as headings; converted by scripts/convert-nist-cprt.mjs.",
       "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105).",
       "caveat": "The full SP 800-172 set: CMMC Level 3 selects 24 of these, with DoD's parameter values, and stays on the CMMC pages."
+    },
+    {
+      "file": "nist-sp800-218-1.1.csv",
+      "sha256": "97a0295ea3fb99603fd16692e9476afd2bfda388f83aaa8d3572bb2ceca6525b",
+      "family": "nist-ssdf",
+      "title": "NIST SP 800-218: Secure Software Development Framework (SSDF)",
+      "publisher": "NIST",
+      "edition": "1.1",
+      "kind": "Control framework",
+      "content": "Openly licensed",
+      "effective_from": "2022-02-03",
+      "requirements": 42,
+      "source": "NIST CPRT export of SP_800_218_1_1_0 (SSDF Version 1.1, February 2022), downloaded 2026-12-10; source file SHA-256 ac74d59adbef7696d57d64dbb7c27bc9ebfb17e78ca2302797d00d781c237658. Groups and practices as headings, tasks as requirements, examples left out; converted by scripts/convert-nist-cprt.mjs.",
+      "license_note": "U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105).",
+      "caveat": "Version 1.1. NIST is updating the SSDF; check csrc.nist.gov for a later final version."
     }
   ],
   "references": [
@@ -100,6 +115,19 @@
       "license_note": "Compiled and published by NIST (a U.S. Government work, not subject to copyright in the United States, 17 U.S.C. 105).",
       "caveat": "NIST lists these as the SP 800-53 controls a requirement relates to. They relate the documents; they are not an assessment of any control.",
       "sp80053": "SP 800-53 Rev 5.1.0"
+    },
+    {
+      "file": "nist-sp800-218-1.1-references.csv",
+      "sha256": "69b9b23e3027b41621fc8c063018c70c37124d38f09235d32decf6b830f370bc",
+      "family": "nist-ssdf",
+      "edition": "1.1",
+      "references": 579,
+      "sources": 29,
+      "label": "NIST's SSDF 1.1 references",
+      "sp80053": "SP 800-53 Rev 5.1.0",
+      "source": "The same CPRT export of SP_800_218_1_1_0: every reference NIST lists for each task (source and identifier only, no text from those documents), with the SP 800-53 Rev. 5.1.0 controls one per row; converted by scripts/convert-nist-cprt.mjs.",
+      "license_note": "Compiled and published by NIST (a U.S. Government work, not subject to copyright in the United States, 17 U.S.C. 105). The referenced documents (BSIMM, OWASP SAMM, IEC 62443, PCI Secure SLC and others) belong to their publishers; only their identifiers appear here.",
+      "caveat": "References relate the documents; they are not an assessment of any control."
     }
   ]
 }
