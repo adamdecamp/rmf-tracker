@@ -184,6 +184,11 @@ export type SnapshotRow = { id: number; unit_id: number | null; fisma_only: numb
 export const snapshots = (unit: number | null, fismaOnly: boolean) => all<SnapshotRow>(
   "SELECT m.*, u.display_name AS taken_by FROM metrics_snapshots m LEFT JOIN users u ON u.id = m.user_id WHERE m.unit_id IS ? AND m.fisma_only = ? ORDER BY m.taken_at DESC, m.id DESC", unit, fismaOnly ? 1 : 0);
 export const snapshotData = (r: SnapshotRow): Snapshot => JSON.parse(r.data);
+/**
+ * The snapshots a user may compare with. Administrators take them over every system, so only administrators see them:
+ * anyone else's figures cover only the systems they can see, and a change against every system's figures would mislead.
+ */
+export const snapshotsFor = (u: User, unit: number | null, fismaOnly: boolean): SnapshotRow[] => (u.is_admin ? snapshots(unit, fismaOnly) : []);
 
 /** Save the current figures for comparison later (administrators, who see every system). */
 export function saveSnapshot(u: User, unit: number | null, fismaOnly: boolean, label: string) {
