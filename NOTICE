@@ -71,6 +71,14 @@ protection in the United States (17 U.S.C. 105).
     RAMP's profile import format (its Executive Summary recommendations and
     Section 4 countermeasures, text unchanged).
 
+  data/profiles/nist-sp800-210.csv
+  data/profiles/nist-sp800-210-references.csv
+    NIST Special Publication 800-210, General Access Control Guidance for
+    Cloud Systems (July 2020), a U.S. Government work published by NIST,
+    converted to RAMP's profile import format (its guidance and
+    recommendations sections, text unchanged), and its Table 4 mapping to
+    SP 800-53 Rev. 4 AC controls.
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,

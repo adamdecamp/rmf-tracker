@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 8);
+  assert.equal(manifest.profiles.length, 9);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -22,7 +22,7 @@ test("each bundled profile matches its recorded hash, parses cleanly, and has th
 
 test("the bundled CSF 2.0 informative references match their hash: every Subcategory, identifiers only, 800-53 included", () => {
   const refs = (manifest as any).references as { file: string; sha256: string; family: string; edition: string; references: number; sources: number; caveat: string }[];
-  assert.equal(refs.length, 3); assert.equal(refs[0].family, "nist-csf");
+  assert.equal(refs.length, 4); assert.equal(refs[0].family, "nist-csf");
   const data = fs.readFileSync(new URL(refs[0].file, dir));
   assert.equal(crypto.createHash("sha256").update(data).digest("hex"), refs[0].sha256);
   const rows = parseCsv(data.toString("utf8")).slice(1).filter((r) => r[0]);
@@ -136,6 +136,26 @@ test("NIST SP 800-190: six Executive Summary recommendations and the Section 4 c
   assert.match(by.get("4.6")!.text, /\n1\. Measure firmware, software, and configuration data/);
   assert.match(by.get("4.1.4")!.text, /contained in validated cryptographic modules\.$/, "text across a footnote is joined");
   assert.ok(!r.some((x) => /For more information on NIST-validated|NIST SP 800-190 APPLICATION|[\x80-\x9f]/.test(x.text)), "no footnote text, running headers or escapes");
+});
+
+test("NIST SP 800-210: guidance sections under the IaaS, PaaS and SaaS chapters, chapter 6 as one, and NIST's Rev. 4 AC mapping", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-sp800-210.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => x.kind === "Domain").map((x) => x.ref), ["3", "4", "5"]);
+  const req = r.filter((x) => x.kind === "Requirement");
+  assert.deepEqual(req.map((x) => x.ref), ["3.1", "3.2", "3.3", "3.4", "3.5", "4.1", "4.2", "4.3", "5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "5.8", "5.9", "6"]);
+  assert.equal(by.get("5.1")!.title, "Guidance for Data Owner’s Control");
+  assert.match(by.get("3.3")!.text, /^VMs that are created by different end users .* of shared clipboards\.\nIsolation between VMs/s, "headings and paragraphs found on the page NIST tagged as one");
+  assert.match(by.get("3.4")!.text, /network controller for constructing network bridges/, "a character from a composite font is read");
+  assert.match(by.get("3.2")!.text, /guest operating systems \(OSs\), creates new guest OS images/, "footnote mark and text left out");
+  assert.ok(!r.some((x) => /Security impact level etc\.|Table \d:|NIST SP 800-210 GENERAL/.test(x.text)), "no policy-rule tables, captions or running headers");
+  const ref = (manifest as any).references.find((x: any) => x.family === "nist-sp800-210");
+  const data = fs.readFileSync(new URL(ref.file, dir));
+  assert.equal(crypto.createHash("sha256").update(data).digest("hex"), ref.sha256);
+  const rows = parseCsv(data.toString("utf8")).slice(1).filter((x) => x[0]);
+  assert.equal(rows.length, ref.references);
+  assert.ok(rows.every((x) => by.get(x[0])?.title.startsWith("Guidance") && x[1] === "SP 800-53 Rev 4" && /^AC-\d+$/.test(x[2])));
+  assert.deepEqual(rows.filter((x) => x[0] === "3.1").map((x) => x[2]), ["AC-1", "AC-3", "AC-4", "AC-5", "AC-10", "AC-17", "AC-21", "AC-22"], "a wrapped cell (AC- / 21) is read whole");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
