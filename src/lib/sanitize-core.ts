@@ -4,6 +4,7 @@
 // sanitize flash memory; validation of the result), NSA/CSS Policy Manual 9-12 for classified storage devices.
 
 import type { Reminder } from "./reminder-core.ts";
+import { componentsByName, matchComponent } from "./component-match-core.ts";
 
 export const MEDIA_TYPES = ["Hard disk drive", "Solid-state drive", "USB flash drive", "Memory card", "Mobile device", "Magnetic tape", "Optical disc", "Paper", "Other"] as const;
 export const METHODS = ["Clear", "Purge", "Destroy"] as const;
@@ -108,7 +109,7 @@ export function sanitizationFromRows(rows: string[][], components: { id: number;
     ver: col(/^verification$/), dest: col(/destination/, /disposition/), notes: col(/^notes?$/, /comment/),
   };
   if (c.date < 0 || c.method < 0) return { items: [], errors: ['Need a "Date" column and a "Method" (Clear, Purge or Destroy) column in the first row.'], notes: [] };
-  const byName = new Map(components.map((x) => [x.name.trim().toLowerCase(), x.id]));
+  const byName = componentsByName(components);
   const items: SanitizationDraft[] = [], errors: string[] = [], notes: string[] = [];
   const today = new Date().toISOString().slice(0, 10);
   body.forEach((r, i) => {
@@ -125,8 +126,9 @@ export function sanitizationFromRows(rows: string[][], components: { id: number;
     let verified_on: string | null = null;
     try { verified_on = isoDate(g(c.von)); } catch { notes.push(`Row ${row}: verified-on date "${g(c.von)}" is not a date; left blank.`); }
     const compName = g(c.comp);
-    const component_id = compName ? byName.get(compName.toLowerCase()) ?? null : null;
-    if (compName && component_id === null) notes.push(`Row ${row}: component "${compName}" is not in the inventory; left unlinked.`);
+    const hit = compName ? matchComponent(byName, compName) : null;
+    const component_id = hit && "id" in hit ? hit.id : null;
+    if (hit && "why" in hit) notes.push(`Row ${row}: component "${compName}" ${hit.why === "ambiguous" ? "matches more than one component in the inventory" : "is not in the inventory"}; left unlinked.`);
     items.push({
       component_id, media_type: pickOf(MEDIA_TYPES, g(c.type)) ?? wordOf(MEDIA_WORDS, g(c.type)) ?? wordOf(MEDIA_WORDS, g(c.desc)) ?? "Other", description: g(c.desc), serial: g(c.serial, 200), classification: pickOf(CLASSIFICATIONS, g(c.cls)) ?? "",
       method, technique, tool: g(c.tool), performed_on: date, performed_by: g(c.by, 200),

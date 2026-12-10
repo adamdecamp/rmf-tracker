@@ -4,6 +4,7 @@
 // handled, and the check afterward that the security controls still work. Pure: checks, summary, reminders and CSV rows.
 
 import type { Reminder } from "./reminder-core.ts";
+import { componentsByName, matchComponent } from "./component-match-core.ts";
 
 export const KINDS = ["Preventive", "Corrective", "Diagnostic", "Upgrade or patch", "Inspection", "Other"] as const;
 export const MODES = ["On site", "Nonlocal (remote)", "Off site"] as const;
@@ -175,7 +176,7 @@ export function maintFromRows(rows: string[][], components: { id: number; name: 
     checked: col(/^controls checked by$/, /^(checked by|verified by)$/), checkedOn: col(/^checked on$/, /^verified on$/), notes: col(/^notes?$/, /^comments?$/),
   };
   if (c.date < 0 || c.desc < 0) return { items: [], errors: ['Need a "Date" column and a "Description" column in the first row.'], notes: [] };
-  const byName = new Map(components.map((x) => [x.name.trim().toLowerCase(), x.id]));
+  const byName = componentsByName(components);
   const items: MaintDraft[] = [], errors: string[] = [], notes: string[] = [];
   const today = new Date().toISOString().slice(0, 10);
   body.forEach((r, i) => {
@@ -190,8 +191,9 @@ export function maintFromRows(rows: string[][], components: { id: number; name: 
     let checked_on: string | null = null;
     try { checked_on = isoDate(g(c.checkedOn)); } catch { notes.push("Row " + row + ": checked-on date is not a date; left blank."); }
     const compName = g(c.comp);
-    const component_id = compName ? byName.get(compName.toLowerCase()) ?? null : null;
-    if (compName && component_id === null) notes.push("Row " + row + ': component "' + compName + '" is not in the inventory; left unlinked.');
+    const hit = compName ? matchComponent(byName, compName) : null;
+    const component_id = hit && "id" in hit ? hit.id : null;
+    if (hit && "why" in hit) notes.push("Row " + row + ': component "' + compName + (hit.why === "ambiguous" ? '" matches more than one component in the inventory; left unlinked.' : '" is not in the inventory; left unlinked.'));
     const mode = modeOf(g(c.mode) || (c.mode < 0 ? description : ""));
     items.push({
       component_id, performed_on: date, kind: kindOf(g(c.kind) || description), mode, description,
