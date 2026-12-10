@@ -1,5 +1,6 @@
 import "server-only";
 import { all, get, run } from "./db";
+import { systemRows } from "./org-batch";
 import { audit, assertRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { editProblem, nextAfterReview, summary, stateOf, pickerChoices } from "./artifact-core";
@@ -14,7 +15,7 @@ const SELECT = "SELECT a.*, u.display_name AS who, r.display_name AS reviewer FR
 const today = () => new Date().toISOString().slice(0, 10);
 
 export const artifactsFor = (systemId: number, history = false) =>
-  all<ArtifactRow>(`${SELECT} WHERE a.system_id = ?${history ? "" : " AND a.superseded_at IS NULL"} ORDER BY a.category, a.id DESC`, systemId);
+  systemRows<ArtifactRow>(`artifactsFor ${history}`, systemId, "a.system_id", (where, by) => `${SELECT} WHERE ${where}${history ? "" : " AND a.superseded_at IS NULL"} ORDER BY ${by}a.category, a.id DESC`);
 export const artifactById = (systemId: number, id: number) => get<ArtifactRow>(`${SELECT} WHERE a.system_id = ? AND a.id = ?`, systemId, id) ?? null;
 
 /** Every version of an artifact, newest first (following the supersedes chain both ways). */

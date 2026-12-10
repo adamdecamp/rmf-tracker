@@ -1,7 +1,7 @@
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { csv as toCsv } from "@/lib/oscal";
-import { orgMetrics, snapshots, snapshotData, csv } from "@/lib/metrics";
+import { orgMetrics, snapshotsFor, snapshotData, csv } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   if (!u) return new Response("Sign in required", { status: 401 });
   const q = new URL(req.url).searchParams;
   const unit = Number(q.get("unit")) || null, fisma = q.get("fisma") === "1";
-  const snaps = snapshots(unit, fisma);
+  const snaps = snapshotsFor(u, unit, fisma);
   const vs = snaps.find((x) => x.id === Number(q.get("vs"))) ?? snaps[0];
   const today = new Date().toISOString().slice(0, 10);
   const banner = getSetting("classification_banner") || "";
