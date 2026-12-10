@@ -247,3 +247,19 @@ test("OSCAL exports keep NIST's constraints: role-ids defined, no empty POA&M or
   const back = storedPoam(a, readResultsUpload(a, user({ admin: true }), "poam", "self.json", file, "RAMP A"), (get<{ id: number }>("SELECT MAX(id) id FROM users")!).id);
   assert.deepEqual(back && poamPreview(a, back, "fill").plan.map((r) => r.action), ["Own"]);
 });
+
+test("OSCAL POA&M import: lowering a severity out of the closure scope needs the ISSM or AO, as in the editor", () => {
+  const sid = system("TEST oscal downgrade"), isso = user(), issm = user();
+  role(isso, sid, "ISSO"); role(issm, sid, "ISSO"); role(issm, sid, "ISSM");
+  applyPoam(sid, storedPoam(sid, readResultsUpload(sid, isso, "poam", "p.json", poamFile("open", "open"), "Xacta"), isso.id)!, isso, "fill", { includeClosed: false });
+  const lowered = Buffer.from(poamFile("open", "open").toString().replace('"value":"High"', '"value":"Low"'));
+  const sev = () => get<{ severity: string }>("SELECT severity FROM poam_items WHERE system_id = ? AND ext_id = 'grc-item-1'", sid)!.severity;
+
+  const r = applyPoam(sid, storedPoam(sid, readResultsUpload(sid, isso, "poam", "low.json", lowered, "Xacta"), isso.id)!, isso, "overwrite", { includeClosed: false });
+  assert.equal(r.severityKept, 1);
+  assert.equal(sev(), "High", "the ISSO's file can't lower a High item");
+
+  const r2 = applyPoam(sid, storedPoam(sid, readResultsUpload(sid, issm, "poam", "low2.json", lowered, "Xacta"), issm.id)!, issm, "overwrite", { includeClosed: false });
+  assert.equal(r2.severityKept, 0);
+  assert.equal(sev(), "Low");
+});

@@ -2912,7 +2912,8 @@ export async function applyOscalPoam(fd: FormData) {
     const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
     const r = applyOscalPoamPlan(id, imp, u, mode, { includeClosed: !!fd.get("include_closed") });
     const parts = [`${r.imported} imported`, `${r.updated} updated`, r.statusSet ? `${r.statusSet} status change(s)` : "", r.closures ? `${r.closures} closure request(s) waiting for validation` : "",
-      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : ""].filter(Boolean);
+      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : "",
+      r.severityKept ? `${r.severityKept} lower severity(ies) not applied (the ISSM or AO lowers a severity that needs closure validation)` : ""].filter(Boolean);
     return withParam(`/systems/${id}/poam`, "ok", `OSCAL POA&M from ${imp.source} (${imp.filename}): ${parts.join(", ")}.`);
   });
 }
@@ -2985,7 +2986,8 @@ export async function applyMappedPoam(fd: FormData) {
     const mode = s(fd, "mode") === "overwrite" ? "overwrite" : "fill";
     const r = applyOscalPoamPlan(id, imp, u, mode, { includeClosed: !!fd.get("include_closed") });
     const parts = [`${r.imported} imported`, `${r.updated} updated`, r.statusSet ? `${r.statusSet} status change(s)` : "", r.closures ? `${r.closures} closure request(s) waiting for validation` : "",
-      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : ""].filter(Boolean);
+      r.skippedClosed ? `${r.skippedClosed} closed item(s) left out` : "", r.notApplied ? `${r.notApplied} risk acceptance(s) not applied (decide them in RAMP)` : "",
+      r.severityKept ? `${r.severityKept} lower severity(ies) not applied (the ISSM or AO lowers a severity that needs closure validation)` : ""].filter(Boolean);
     return withParam(`/systems/${id}/poam`, "ok", `${imp.source} export (${imp.filename}): ${parts.join(", ")}.`);
   });
 }
