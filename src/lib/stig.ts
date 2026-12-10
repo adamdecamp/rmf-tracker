@@ -42,6 +42,8 @@ export function importChecklist(systemId: number, rev: Rev, name: string, data: 
   const sha = crypto.createHash("sha256").update(data).digest("hex");
   const map = cciMap();
   const host = cl.host.name || cl.host.fqdn || cl.host.ip || (cl.host.webOrDb ? `${cl.host.webDbSite} ${cl.host.webDbInstance}`.trim() : "") || "(no host)";
+  // A web or database checklist covers one site or instance: two SQL Server instances on one host are separate targets.
+  const target = cl.host.webOrDb ? [cl.host.webDbSite, cl.host.webDbInstance].map((x) => x.trim()).filter(Boolean).join(" / ").slice(0, 200) : "";
   const results: { stig: string; host: string; open: number; duplicate: boolean }[] = [];
   tx(() => {
     let componentId: number | null = null;
@@ -57,11 +59,11 @@ export function importChecklist(systemId: number, rev: Rev, name: string, data: 
       const eff = (f: (typeof s.findings)[number]) => (f.severityOverride ? f.severityOverride.toLowerCase() : f.severity);
       const open = s.findings.filter((f) => f.status === "Open");
       const cnt = (st: string) => s.findings.filter((f) => f.status === st).length;
-      run("UPDATE stig_checklists SET superseded = 1 WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? AND superseded = 0", systemId, host, sid);
+      run("UPDATE stig_checklists SET superseded = 1 WHERE system_id = ? AND lower(host_name) = lower(?) AND stig_id = ? AND target = ? AND superseded = 0", systemId, host, sid, target);
       const id = Number(run(
-        `INSERT INTO stig_checklists(system_id, component_id, host_name, host_ip, host_fqdn, host_role, stig_id, stig_title, stig_version, stig_release, format, filename, sha256,
-           open_cat1, open_cat2, open_cat3, naf, na, not_reviewed, imported_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        systemId, componentId, host, cl.host.ip, cl.host.fqdn, cl.host.role, sid, s.title, s.version, s.release, cl.format, name, sha,
+        `INSERT INTO stig_checklists(system_id, component_id, host_name, host_ip, host_fqdn, host_role, target, stig_id, stig_title, stig_version, stig_release, format, filename, sha256,
+           open_cat1, open_cat2, open_cat3, naf, na, not_reviewed, imported_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        systemId, componentId, host, cl.host.ip, cl.host.fqdn, cl.host.role, target, sid, s.title, s.version, s.release, cl.format, name, sha,
         open.filter((f) => eff(f) === "high").length, open.filter((f) => eff(f) === "medium").length, open.filter((f) => eff(f) === "low").length,
         cnt("NotAFinding"), cnt("Not_Applicable"), cnt("Not_Reviewed"), userId).lastInsertRowid);
       for (const f of s.findings) {
@@ -76,7 +78,7 @@ export function importChecklist(systemId: number, rev: Rev, name: string, data: 
   return results;
 }
 
-export type ChecklistRow = { id: number; host_name: string; host_ip: string; host_role: string; stig_id: string; stig_title: string; stig_version: string; stig_release: string; format: string; filename: string; open_cat1: number; open_cat2: number; open_cat3: number; naf: number; na: number; not_reviewed: number; superseded: number; imported_at: string; component_id: number | null; total: number };
+export type ChecklistRow = { id: number; host_name: string; host_ip: string; host_role: string; target: string; stig_id: string; stig_title: string; stig_version: string; stig_release: string; format: string; filename: string; open_cat1: number; open_cat2: number; open_cat3: number; naf: number; na: number; not_reviewed: number; superseded: number; imported_at: string; component_id: number | null; total: number };
 
 export const checklists = (systemId: number, includeSuperseded = false) => systemRows<ChecklistRow>(`checklists:${includeSuperseded}`, systemId, "c.system_id", (where, by) =>
   `SELECT c.*, (SELECT COUNT(*) FROM stig_findings f WHERE f.checklist_id = c.id) total FROM stig_checklists c WHERE ${where} ${includeSuperseded ? "" : "AND c.superseded = 0"} ORDER BY ${by}c.host_name, c.stig_title, c.imported_at DESC`);
