@@ -1,6 +1,7 @@
 "use server";
 
 import crypto from "node:crypto";
+import { withParam, localPath } from "@/lib/local-url-core";
 import fs from "node:fs";
 import path from "node:path";
 import { redirect } from "next/navigation";
@@ -158,12 +159,6 @@ function assertFresh(fd: FormData, current: string | null | undefined, what: str
 function msg(e: unknown) {
   return e instanceof Error ? e.message : String(e);
 }
-function withParam(url: string, k: string, v: string) {
-  const u = new URL(url, "http://x");
-  u.searchParams.delete("ok"); u.searchParams.delete("err");
-  u.searchParams.set(k, v);
-  return u.pathname + u.search + u.hash;
-}
 
 /** Run a mutation and send the user back with a flash message. */
 async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | string | void, opts: { ungated?: boolean } = {}) {
@@ -176,7 +171,7 @@ async function handle(fd: FormData, fn: (u: User) => Promise<string | void> | st
     // With the rules-of-behavior gate on, nothing but the acknowledgement itself runs until the user acknowledges (PL-4).
     if (!opts.ungated && robGateOn() && !robStatus(u.id).current) throw new Error("Acknowledge the rules of behavior first.");
     const r = await fn(u);
-    dest = typeof r === "string" && r.startsWith("/") ? r : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
+    dest = typeof r === "string" && r.startsWith("/") ? localPath(r) : withParam(back, "ok", typeof r === "string" ? r : "Saved.");
   } catch (e) {
     if (e && typeof e === "object" && "digest" in e && String((e as { digest: string }).digest).startsWith("NEXT_REDIRECT")) throw e;
     const ref = errorRef(), shown = shownError(e, ref);
