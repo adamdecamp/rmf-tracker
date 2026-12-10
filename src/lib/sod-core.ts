@@ -14,6 +14,16 @@ export function closureNeedsValidation(severity: string | null | undefined, scop
   return false;
 }
 
+/**
+ * Whether saving an edit that closes a POA&M item needs validation: the item was open and either its severity before the
+ * edit or the one being saved is in scope. Checking only the new severity let a High item be lowered to Low and closed in
+ * the same save, with no second person (AC-5).
+ */
+export function editClosureNeedsValidation(o: { beforeStatus: string | null | undefined; beforeSeverity: string | null | undefined; status: string; severity: string }, scope: ClosureScope) {
+  if (!isClosed(o.status) || isClosed(o.beforeStatus)) return false;
+  return closureNeedsValidation(o.severity, scope) || closureNeedsValidation(o.beforeSeverity, scope);
+}
+
 /** Normalize a stored scope; validation of High and Very High closures is the default. */
 export const closureScope = (v: string | undefined): ClosureScope => ((CLOSURE_SCOPES as readonly string[]).includes(v ?? "") ? (v as ClosureScope) : "high");
 

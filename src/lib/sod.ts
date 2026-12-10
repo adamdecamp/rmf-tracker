@@ -2,7 +2,7 @@ import "server-only";
 import { all, get, getSetting, run, tx } from "./db";
 import { audit, hasRole, type User } from "./auth";
 import { assertPoamEditable } from "./poam-owner";
-import { closureScope, closureNeedsValidation, closureDecisionProblem, reviewActionProblem, VALIDATOR_ROLES, type ClosureScope } from "./sod-core";
+import { closureScope, closureNeedsValidation, editClosureNeedsValidation, closureDecisionProblem, reviewActionProblem, VALIDATOR_ROLES, type ClosureScope } from "./sod-core";
 export * from "./sod-core";
 
 export function sodSettings(): { reviews: boolean; closureScope: ClosureScope } {
@@ -18,6 +18,7 @@ export function assertReviewSeparation(u: User, workflowId: number) {
 }
 
 export const needsValidation = (severity: string | null | undefined) => closureNeedsValidation(severity, sodSettings().closureScope);
+export const editNeedsValidation = (o: Parameters<typeof editClosureNeedsValidation>[0]) => editClosureNeedsValidation(o, sodSettings().closureScope);
 
 export type Closure = { id: number; poam_id: number; system_id: number; to_status: string; justification: string; requested_by: number; requester: string; requested_at: string; status: string; decided_by: number | null; decider: string | null; decided_at: string | null; decision_note: string };
 const SELECT = `SELECT c.*, ru.username AS requester, du.username AS decider FROM poam_closures c LEFT JOIN users ru ON ru.id = c.requested_by LEFT JOIN users du ON du.id = c.decided_by`;
