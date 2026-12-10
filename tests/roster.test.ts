@@ -95,3 +95,9 @@ test("a system or unit name two records share is refused, not resolved to either
   assert.match(plan.errors[1], /more than one organization unit is named "Cyber"/);
   assert.deepEqual(plan.grants.map((g) => [g.systemId, g.role]), [[3, "VIEW"]]);
 });
+
+test("a unit role listed twice on one row is planned once", () => {
+  const { entries } = parseRoster([[...HEAD], ["new.person", "", "", "", "", "", "J6 Cyber:VIEW; j6 cyber:VIEW"]]);
+  const p = planRoster(entries, ctx());
+  assert.deepEqual(p.unitGrants.map((g) => `${g.username}@${g.unitId}:${g.role}`), ["new.person@5:VIEW"]);
+});
