@@ -5,13 +5,15 @@ import { parseGroupMap, claimGroups, groupsOverage, desiredAccess, roleChanges, 
 import { audit, hashPassword, loginBanner, type User } from "./auth";
 import { unitRefs } from "./orgs";
 import {
-  checkDiscovery, authorizationUrl, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError,
+  checkDiscovery, authorizationUrl, stateMatches, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError,
   MATCH_FIELDS, type Discovery, type Jwk, type Claims, type MatchField,
 } from "./oidc-core";
 export * from "./oidc-core";
 
 export const CALLBACK_PATH = "/api/auth/oidc/callback";
-const STATE_MINUTES = 10;
+export const STATE_MINUTES = 10;
+/** The cookie that ties a sign-in to the browser that started it. */
+export const STATE_COOKIE = "rmf_oidc_state";
 
 export function oidcConfig() {
   const mf = getSetting("oidc_match_field") as MatchField;
@@ -83,7 +85,7 @@ export async function startLogin() {
   const state = randomToken(), nonce = randomToken(), { verifier, challenge } = pkcePair();
   run("DELETE FROM oidc_states WHERE created_at < datetime('now', ?)", `-${STATE_MINUTES} minutes`);
   run("INSERT INTO oidc_states(state, nonce, verifier) VALUES (?,?,?)", state, nonce, verifier);
-  return authorizationUrl(d, { clientId: cfg.clientId, redirectUri: cfg.redirectUri, scope: cfg.scope, state, nonce, challenge });
+  return { url: authorizationUrl(d, { clientId: cfg.clientId, redirectUri: cfg.redirectUri, scope: cfg.scope, state, nonce, challenge }), state };
 }
 
 async function exchange(d: Discovery, code: string, verifier: string) {
@@ -128,13 +130,14 @@ function accountFor(c: Claims): { user: Row; created?: boolean; linked?: boolean
 }
 
 /** Complete sign-in from the IdP redirect. Returns the user to start a session for. */
-export async function finishLogin(q: URLSearchParams): Promise<User> {
+export async function finishLogin(q: URLSearchParams, browserState: string | undefined): Promise<User> {
   const cfg = oidcConfig();
   if (!oidcReady()) throw new Error("Single sign-on is not set up.");
   const err = q.get("error");
   if (err) throw new Error(`The IdP did not sign you in: ${err}${q.get("error_description") ? ` (${q.get("error_description")!.slice(0, 200)})` : ""}.`);
   const state = q.get("state") ?? "", code = q.get("code") ?? "";
   if (!state || !code) throw new Error("The sign-in response is incomplete. Start again.");
+  if (!stateMatches(browserState, state)) throw new Error("This sign-in was not started in this browser. Start again from the sign-in page.");
   const st = get<{ nonce: string; verifier: string; created_at: string }>("SELECT nonce, verifier, created_at FROM oidc_states WHERE state = ? AND created_at >= datetime('now', ?)", state, `-${STATE_MINUTES} minutes`);
   run("DELETE FROM oidc_states WHERE state = ?", state);
   if (!st) throw new Error("This sign-in link has expired or was already used. Start again.");
