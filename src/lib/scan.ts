@@ -8,6 +8,7 @@ import { all, get, run, tx } from "./db";
 import { hostKey, dueDate, scanControlResults, scanOrder, type Scan, type Cat } from "./scan-core";
 import { visibleSystemIds, type User } from "./auth";
 import { eolLookup } from "./inventory-core";
+import { findHostComponent } from "./host-component";
 export * from "./scan-core";
 
 /** Hosts whose latest scan is older than this count as stale for RA-5. */
@@ -16,8 +17,8 @@ export const SCAN_MAX_AGE_DAYS = 30;
 /** Store a scan. Each host's newest scan (by scan end time) is current; older ones are kept as history. */
 export function importScan(systemId: number, name: string, data: Buffer, scan: Scan, userId: number, linkComponents: boolean) {
   const sha = crypto.createHash("sha256").update(data).digest("hex");
-  if (get("SELECT 1 AS x FROM scan_imports WHERE system_id = ? AND sha256 = ?", systemId, sha)) return { duplicate: true, hosts: 0, vulns: 0, older: 0 };
-  let vulns = 0, older = 0;
+  if (get("SELECT 1 AS x FROM scan_imports WHERE system_id = ? AND sha256 = ?", systemId, sha)) return { duplicate: true, hosts: 0, vulns: 0, older: 0, ambiguous: 0 };
+  let vulns = 0, older = 0, ambiguous = 0;
   tx(() => {
     const imp = Number(run("INSERT INTO scan_imports(system_id, report_name, policy_name, filename, sha256, hosts, imported_by) VALUES (?,?,?,?,?,?,?)",
       systemId, scan.reportName, scan.policyName, name, sha, scan.hosts.length, userId).lastInsertRowid);
@@ -27,10 +28,11 @@ export function importScan(systemId: number, name: string, data: Buffer, scan: S
       let componentId: number | null = null;
       if (linkComponents) {
         const label = h.fqdn || h.netbios || h.name || h.ip;
-        const c = get<{ id: number }>("SELECT id FROM components WHERE system_id = ? AND (lower(name) = lower(?) OR lower(name) = lower(?) OR (ip_or_fqdn <> '' AND (lower(ip_or_fqdn) = lower(?) OR ip_or_fqdn = ?)))",
-          systemId, label, h.netbios || label, h.fqdn || label, h.ip);
+        const found = findHostComponent(systemId, [label, h.netbios], [h.fqdn, h.ip]);
+        const c = typeof found === "object" ? found : null;
         const ref = h.os ? eolLookup({ os: h.os, vendor: "", name: "", version: "" }) : null;
-        componentId = c?.id ?? Number(run("INSERT INTO components(system_id, name, kind, ip_or_fqdn, notes, os, eol_date, eol_source, source, updated_at) VALUES (?,?,?,?,?,?,?,?,?,datetime('now'))",
+        if (found === "ambiguous") ambiguous++;
+        else componentId = c?.id ?? Number(run("INSERT INTO components(system_id, name, kind, ip_or_fqdn, notes, os, eol_date, eol_source, source, updated_at) VALUES (?,?,?,?,?,?,?,?,?,datetime('now'))",
           systemId, label, "Hardware", h.fqdn || h.ip, `Created from ACAS/Nessus scan ${name}`, h.os.slice(0, 300), ref?.eol ?? null, ref ? `Built-in reference (${ref.product})` : "", "ACAS scan").lastInsertRowid);
         if (c && h.os) run("UPDATE components SET os = ? WHERE id = ? AND os = ''", h.os.slice(0, 300), c.id);
       }
@@ -53,7 +55,7 @@ export function importScan(systemId: number, name: string, data: Buffer, scan: S
       }
     }
   });
-  return { duplicate: false, hosts: scan.hosts.length, vulns, older };
+  return { duplicate: false, hosts: scan.hosts.length, vulns, older, ambiguous };
 }
 
 export type ScanHostRow = { id: number; import_id: number; host_key: string; name: string; ip: string; fqdn: string; netbios: string; os: string; credentialed: number; scan_start: string | null; scan_end: string | null; crit: number; high: number; med: number; low: number; superseded: number; filename: string; report_name: string; component_id: number | null; ports: string | null };

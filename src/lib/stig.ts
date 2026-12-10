@@ -6,6 +6,7 @@ import { all, get, run, tx, APP_ROOT, DATA_DIR } from "./db";
 import { parseChecklist, unzipChecklists, parseCciList, controlsForCcis, controlStigResult, catOf, summarizeChecklists, stigOrder, type CciMap, type Checklist, type ChecklistCounts } from "./stig-core";
 import { visibleSystemIds, type User } from "./auth";
 import { bareId, type Rev } from "./rev";
+import { findHostComponent } from "./host-component";
 export * from "./stig-core";
 
 const BUNDLED = path.join(APP_ROOT, "data", "cci", "cci-map.json");
@@ -41,15 +42,17 @@ export function importChecklist(systemId: number, rev: Rev, name: string, data: 
   const sha = crypto.createHash("sha256").update(data).digest("hex");
   const map = cciMap();
   const host = cl.host.name || cl.host.fqdn || cl.host.ip || (cl.host.webOrDb ? `${cl.host.webDbSite} ${cl.host.webDbInstance}`.trim() : "") || "(no host)";
-  const results: { stig: string; host: string; open: number; duplicate: boolean }[] = [];
+  const results: { stig: string; host: string; open: number; duplicate: boolean; ambiguous: boolean }[] = [];
+  let ambiguous = false;
   tx(() => {
     let componentId: number | null = null;
     if (linkComponents && host !== "(no host)") {
-      const c = get<{ id: number }>("SELECT id FROM components WHERE system_id = ? AND (lower(name) = lower(?) OR (ip_or_fqdn <> '' AND (ip_or_fqdn = ? OR ip_or_fqdn = ?)))", systemId, host, cl.host.ip, cl.host.fqdn);
-      componentId = c?.id ?? Number(run("INSERT INTO components(system_id, name, kind, ip_or_fqdn, notes) VALUES (?,?,?,?,?)", systemId, host, cl.host.webOrDb ? "Software" : "Hardware", cl.host.fqdn || cl.host.ip, `Created from STIG checklist ${name}${cl.host.role ? `; role ${cl.host.role}` : ""}`).lastInsertRowid);
+      const found = findHostComponent(systemId, [host], [cl.host.ip, cl.host.fqdn]);
+      ambiguous = found === "ambiguous";
+      if (!ambiguous) componentId = typeof found === "object" ? found.id : Number(run("INSERT INTO components(system_id, name, kind, ip_or_fqdn, notes) VALUES (?,?,?,?,?)", systemId, host, cl.host.webOrDb ? "Software" : "Hardware", cl.host.fqdn || cl.host.ip, `Created from STIG checklist ${name}${cl.host.role ? `; role ${cl.host.role}` : ""}`).lastInsertRowid);
     }
     for (const s of cl.stigs) {
-      if (get("SELECT 1 AS x FROM stig_checklists WHERE system_id = ? AND sha256 = ? AND stig_id = ?", systemId, sha, s.stigId)) { results.push({ stig: s.title, host, open: 0, duplicate: true }); continue; }
+      if (get("SELECT 1 AS x FROM stig_checklists WHERE system_id = ? AND sha256 = ? AND stig_id = ?", systemId, sha, s.stigId)) { results.push({ stig: s.title, host, open: 0, duplicate: true, ambiguous }); continue; }
       const eff = (f: (typeof s.findings)[number]) => (f.severityOverride ? f.severityOverride.toLowerCase() : f.severity);
       const open = s.findings.filter((f) => f.status === "Open");
       const cnt = (st: string) => s.findings.filter((f) => f.status === st).length;
@@ -66,7 +69,7 @@ export function importChecklist(systemId: number, rev: Rev, name: string, data: 
           id, f.vulnId, f.ruleId, f.ruleVer, f.ruleTitle, f.severity, f.severityOverride, f.severityJustification, f.status, f.findingDetails.slice(0, 20000), f.comments.slice(0, 20000), f.fixText.slice(0, 20000),
           JSON.stringify(f.ccis), JSON.stringify(controlsForCcis(f.ccis, map, rev)));
       }
-      results.push({ stig: s.title, host, open: open.length, duplicate: false });
+      results.push({ stig: s.title, host, open: open.length, duplicate: false, ambiguous });
     }
   });
   return results;
