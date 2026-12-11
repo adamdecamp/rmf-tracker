@@ -7,10 +7,10 @@ import path from "node:path";
 import { all, get, run, tx, APP_ROOT } from "./db";
 import { audit, type User } from "./auth";
 import { readTable } from "./table-core";
-import { benchmarkProblem, parseProfileRows, parseOscalCatalog, coverage, reviewProblem, parseControlSheet, parseMappingSheet, PROFILE_KINDS, CONTENT_ORIGINS, RELATIONS, CONFIDENCE, REVIEW, type ParsedReq } from "./profiles-core";
+import { benchmarkProblem, parseProfileRows, parseOscalCatalog, coverage, reviewProblem, parseControlSheet, parseMappingSheet, PROFILE_KINDS, CONTENT_ORIGINS, ISSUING_ORGS, KNOWN_FAMILIES, RELATIONS, CONFIDENCE, REVIEW, type ParsedReq } from "./profiles-core";
 export * from "./profiles-core";
 
-export type Profile = { id: number; family: string; title: string; publisher: string; edition: string; kind: string; content: string; source: string; license_note: string;
+export type Profile = { id: number; family: string; title: string; publisher: string; issuer: string | null; edition: string; kind: string; content: string; source: string; license_note: string;
   effective_from: string | null; effective_to: string | null; status: string; bench_product: string; bench_version: string; bench_profile: string; file_name: string; file_sha256: string; imported_at: string; importer: string | null; reqs: number };
 export type ProfileReq = { id: number; ref: string; parent_ref: string; title: string; text: string; kind: string; sort: number };
 export type LibControl = { id: number; ref: string; title: string; statement: string; owner_id: number | null; owner: string | null; status: string; created_by: number | null; updated_at: string; mappings: number };
@@ -57,7 +57,7 @@ const date = (v: string, label: string) => { if (!v) return null; if (!isDate(v)
  * Import one edition of a profile. A new edition is a new profile, so earlier editions and every mapping and
  * assessment made against them stay as they were. Re-importing the same edition is refused, never merged.
  */
-export function importProfile(u: User, meta: { family: string; title: string; publisher: string; edition: string; kind: string; content: string; source: string; license_note: string; effective_from: string; effective_to: string; bench_product?: string; bench_version?: string; bench_profile?: string },
+export function importProfile(u: User, meta: { family: string; title: string; publisher: string; issuer?: string; edition: string; kind: string; content: string; source: string; license_note: string; effective_from: string; effective_to: string; bench_product?: string; bench_version?: string; bench_profile?: string },
   file: { name: string; data: Buffer }) {
   MANAGE(u);
   const family = meta.family.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
@@ -65,6 +65,7 @@ export function importProfile(u: User, meta: { family: string; title: string; pu
   if (!meta.title.trim()) throw new Error("Give the profile a title.");
   if (!meta.edition.trim()) throw new Error("Give the edition or version, such as 2022 or 4.0.1.");
   const kind = pick(PROFILE_KINDS, meta.kind, "Kind"), content = pick(CONTENT_ORIGINS, meta.content, "Content");
+  const issuer = issuerFor(family, meta.issuer ?? "");
   const from = date(meta.effective_from, "Effective from"), to = date(meta.effective_to, "Effective to");
   if (from && to && to < from) throw new Error("The effective-to date is before the effective-from date.");
   const bench = { product: (meta.bench_product ?? "").trim().slice(0, 200), version: (meta.bench_version ?? "").trim().slice(0, 60), profile: (meta.bench_profile ?? "").trim().slice(0, 120) };
@@ -75,14 +76,21 @@ export function importProfile(u: User, meta: { family: string; title: string; pu
   if (parsed.errors.length) throw new Error(`Nothing was imported. ${parsed.errors.length} problem(s): ${parsed.errors.slice(0, 6).join(" ")}${parsed.errors.length > 6 ? " …" : ""}`);
   const sha = crypto.createHash("sha256").update(file.data).digest("hex");
   const id = tx(() => {
-    const pid = Number(run(`INSERT INTO profiles(family, title, publisher, edition, kind, content, source, license_note, effective_from, effective_to, file_name, file_sha256, imported_by, bench_product, bench_version, bench_profile)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, family, meta.title.trim().slice(0, 200), meta.publisher.trim().slice(0, 200), meta.edition.trim().slice(0, 120), kind, content,
+    const pid = Number(run(`INSERT INTO profiles(family, title, publisher, issuer, edition, kind, content, source, license_note, effective_from, effective_to, file_name, file_sha256, imported_by, bench_product, bench_version, bench_profile)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, family, meta.title.trim().slice(0, 200), meta.publisher.trim().slice(0, 200), issuer, meta.edition.trim().slice(0, 120), kind, content,
       meta.source.trim().slice(0, 500), meta.license_note.trim().slice(0, 1000), from, to, file.name.slice(0, 200), sha, u.id, ...benchVals).lastInsertRowid);
     for (const r of parsed.reqs) run("INSERT INTO profile_reqs(profile_id, ref, parent_ref, title, text, kind, sort) VALUES (?,?,?,?,?,?,?)", pid, r.ref, r.parent_ref, r.title, r.text, r.kind, r.sort);
     return pid;
   });
   audit(u, "Imported framework profile", { entity: "profile", id, details: { family, edition: meta.edition.trim(), requirements: parsed.reqs.length, content, benchmark: kind === "Configuration benchmark" ? bench : undefined, file: file.name.slice(0, 200), sha256: sha } });
   return { id, count: parsed.reqs.length };
+}
+
+/** The issuer recorded for an imported edition: the one chosen (from ISSUING_ORGS), else the known family's, else none. */
+export function issuerFor(family: string, chosen: string): string | null {
+  const c = chosen.trim();
+  if (c) { if (!(ISSUING_ORGS as readonly string[]).includes(c)) throw new Error("Choose the issuer from the list, or leave it blank."); return c; }
+  return KNOWN_FAMILIES.find((k) => k.family === family)?.issuer ?? null;
 }
 
 /** Mark an edition superseded or withdrawn (it stays, with its mappings, for history), or active again. */

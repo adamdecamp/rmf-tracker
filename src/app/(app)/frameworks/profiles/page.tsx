@@ -11,32 +11,38 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
   const u = await requireUser();
   const bundle = bundledProfiles();
   const sp = await searchParams;
-  const list = profiles();
-  const fams = new Map<string, typeof list>();
-  for (const p of list) fams.set(p.family, [...(fams.get(p.family) ?? []), p]);
+  const all = profiles();
+  const fams = new Map<string, typeof all>();
+  for (const p of all) fams.set(p.family, [...(fams.get(p.family) ?? []), p]);
   const waiting = awaitingReview().length;
   const back = "/frameworks/profiles";
   const issuer = (ISSUING_ORGS as readonly string[]).includes(sp.issuer ?? "") ? sp.issuer : "";
   const known = familiesByIssuer(issuer);
+  const list = issuer ? all.filter((p) => p.issuer === issuer) : all;
   return (
     <>
       <div className="head"><div><h1>Framework profiles</h1><div className="sub">Commercial and other frameworks beyond the bundled NIST SP 800-53, 800-171 and CMMC content: one entry per edition, mapped to the <Link href="/control-library">shared control library</Link>. <Link href="/frameworks/profiles/applicability">Applicability</Link>: which apply to each system. <Link href="/frameworks/profiles/crosswalks">Crosswalks</Link>: your mappings between two profiles. <Link href="/frameworks/profiles/posture">Posture</Link>: what applies and how each system stands. <Link href="/frameworks/profiles/review-rules">Review rules</Link>: whether completing an assessment needs a second person, per system.</div></div></div>
       <Flash sp={sp} />
       <div className="grid g4">
-        <Kpi l="Profile editions" v={list.length} h={`${fams.size} famil${fams.size === 1 ? "y" : "ies"}`} />
-        <Kpi l="Requirements" v={list.reduce((n, p) => n + p.reqs, 0)} />
+        <Kpi l="Profile editions" v={all.length} h={`${fams.size} famil${fams.size === 1 ? "y" : "ies"}`} />
+        <Kpi l="Requirements" v={all.reduce((n, p) => n + p.reqs, 0)} />
         <Kpi l="Mappings awaiting review" v={waiting} h="Not counted as coverage until accepted" />
         <Kpi l="Known profiles not yet loaded" v={KNOWN_FAMILIES.filter((k) => !fams.has(k.family)).length} h="Awaiting licensed or official content" />
       </div>
 
+      <form method="get" className="row noprint">
+        <label className="f">Issued by<KeyedSelect name="issuer" defaultValue={issuer}><option value="">All issuers</option>{ISSUING_ORGS.map((o) => <option key={o}>{o}</option>)}</KeyedSelect></label>
+        <button className="auto" style={{ marginBottom: 10 }}>Show</button>
+      </form>
+
       <div className="card tight">
         <h2 style={{ padding: "12px 16px 0" }}>Loaded editions</h2>
-        {list.length === 0 ? <p className="small mut" style={{ padding: "0 16px 12px" }}>No profile is loaded yet. Import an edition below from your licensed copy or the publisher's official file.</p> : (
+        {list.length === 0 ? <p className="small mut" style={{ padding: "0 16px 12px" }}>{issuer && all.length ? `No loaded edition is issued by ${issuer}.` : "No profile is loaded yet."} Import an edition below from your licensed copy or the publisher's official file.</p> : (
           <div className="tw"><table>
             <thead><tr><th scope="col">Profile</th><th scope="col">Edition</th><th scope="col">Kind</th><th scope="col">Content</th><th scope="col" className="num">Requirements</th><th scope="col">Mapping coverage</th><th scope="col">Status</th></tr></thead>
             <tbody>{list.map((p) => { const c = profileCoverage(p.id); return (
               <tr key={p.id} className={p.status === "Active" ? undefined : "dim"}>
-                <td><Link href={`/frameworks/profiles/${p.id}`}>{p.title}</Link><div className="small mut">{p.publisher}{p.publisher ? " · " : ""}<span className="mono">{p.family}</span></div></td>
+                <td><Link href={`/frameworks/profiles/${p.id}`}>{p.title}</Link><div className="small mut">{p.publisher}{p.publisher ? " · " : ""}{p.issuer && <>{p.issuer} · </>}<span className="mono">{p.family}</span></div></td>
                 <td>{p.edition}{(p.effective_from || p.effective_to) && <div className="small mut">{p.effective_from ?? "…"} to {p.effective_to ?? "…"}</div>}</td>
                 <td className="small">{p.kind}</td>
                 <td className="small">{p.content}</td>
@@ -51,10 +57,6 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
       <div className="card tight">
         <h2 style={{ padding: "12px 16px 0" }}>Profiles this app is set up for</h2>
         <p className="small mut" style={{ padding: "0 16px" }}>Most of these aren't bundled: their text belongs to their publishers, so each needs your licensed copy or the publisher's official file imported. Some are bundled because their licenses allow it (NIST's and DHS's publications, U.S. Government works, and OWASP ASVS 5.0.0, CC BY-SA 4.0); an administrator loads them here, as an ordinary import. A profile shows as loaded only once an edition is imported.</p>
-        <form method="get" className="row" style={{ padding: "0 16px" }}>
-          <label className="f">Issued by<KeyedSelect name="issuer" defaultValue={issuer}><option value="">All issuers</option>{ISSUING_ORGS.map((o) => <option key={o}>{o}</option>)}</KeyedSelect></label>
-          <button className="auto" style={{ marginBottom: 10 }}>Show</button>
-        </form>
         <div className="tw"><table>
           <thead><tr><th scope="col">Profile</th><th scope="col">Kind</th><th scope="col">Priority</th><th scope="col">Content and license</th><th scope="col">Loaded</th></tr></thead>
           <tbody>{known.map((k) => { const eds = fams.get(k.family) ?? []; return (
@@ -79,6 +81,7 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
             <Field label="Title"><input name="title" required maxLength={200} /></Field>
             <Field label="Edition or version" hint="Such as 2022, 4.0.1, or product + benchmark version + profile"><input name="edition" required maxLength={120} /></Field>
             <Field label="Publisher"><input name="publisher" maxLength={200} /></Field>
+            <Field label="Issued by" hint="Blank takes the known profile's issuer"><KeyedSelect name="issuer" defaultValue=""><option value="">Not chosen</option>{ISSUING_ORGS.map((o) => <option key={o}>{o}</option>)}</KeyedSelect></Field>
             <Field label="Kind"><KeyedSelect name="kind" defaultValue="Control framework">{PROFILE_KINDS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></Field>
             <Field label="Content"><KeyedSelect name="content" defaultValue="Customer-provided">{CONTENT_ORIGINS.map((k) => <option key={k}>{k}</option>)}</KeyedSelect></Field>
             <Field label="Effective from"><input type="date" name="effective_from" /></Field>

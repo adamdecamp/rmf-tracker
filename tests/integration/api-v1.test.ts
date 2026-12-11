@@ -33,6 +33,11 @@ test("read API: profiles, assessments, library and identities, with scopes and t
   assert.equal((await call(profilesRoute, "/api/v1/profiles", null)).status, 401);
   const list = await call(profilesRoute, "/api/v1/profiles?family=test-api", tA);
   assert.equal(list.status, 200); assert.equal(list.body.profiles[0].requirements, 2); assert.match(list.body.profiles[0].mapping_coverage.note, /not an assessment result/);
+  assert.equal(list.body.profiles[0].issuer, null, "no issuer chosen and not a known family");
+  const army = importProfile(admin, { family: "test-api-army", title: "TEST Army profile", publisher: "TEST", issuer: "Army", edition: "1", kind: "Agency policy", content: "Customer-provided", source: "", license_note: "", effective_from: "", effective_to: "" },
+    { name: "a.csv", data: Buffer.from("ID,Title,Text\nR1,TEST one,TEST text\n") });
+  const byIssuer = await call(profilesRoute, "/api/v1/profiles?issuer=Army", tA);
+  assert.deepEqual(byIssuer.body.profiles.map((x: any) => [x.id, x.issuer]), [[army.id, "Army"]]);
   const one = await call(profileRoute, `/api/v1/profiles/${p.id}`, tA, { id: String(p.id) });
   assert.deepEqual(one.body.requirements.map((r: any) => r.ref), ["R1", "R2"]);
   assert.equal((await call(profileRoute, "/api/v1/profiles/99999", tA, { id: "99999" })).status, 404);

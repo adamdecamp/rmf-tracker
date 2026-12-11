@@ -36,7 +36,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   return (
     <>
       <div className="head"><div><h1>{p.title} <span className="mut" style={{ fontWeight: 400 }}>{p.edition}</span></h1>
-        <div className="sub">{p.kind} · {p.publisher || "Publisher not recorded"} · {p.content} · <Link href="/frameworks/profiles">All profiles</Link></div>{p.bench_product && <div className="sub">Benchmark for <b>{p.bench_product}</b>, version <b>{p.bench_version}</b>, profile <b>{p.bench_profile}</b></div>}</div></div>
+        <div className="sub">{p.kind} · {p.publisher || "Publisher not recorded"}{p.issuer && <> ({p.issuer})</>} · {p.content} · <Link href="/frameworks/profiles">All profiles</Link></div>{p.bench_product && <div className="sub">Benchmark for <b>{p.bench_product}</b>, version <b>{p.bench_version}</b>, profile <b>{p.bench_profile}</b></div>}</div></div>
       <Flash sp={sp} />
       <div className="card">
         <p className="small" style={{ margin: 0 }}>{cov.explain}</p>

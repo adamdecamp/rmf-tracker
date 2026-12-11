@@ -3,6 +3,7 @@ import { DatabaseSync, type StatementSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import { hashEntry, GENESIS, type AuditRow } from "./audit-chain-core";
+import { KNOWN_FAMILIES } from "./profiles-core";
 
 export const APP_ROOT = path.resolve(process.env.RMF_APP_ROOT ?? process.cwd());
 export const DATA_DIR = path.resolve(process.env.RMF_DATA_DIR ?? path.join(APP_ROOT, "data", "runtime"));
@@ -2186,6 +2187,14 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("136", 136);
   // v137: CMMC Assessment Process milestones (fw_cap, created with the schema above)
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("137", 137);
+  // v138: who issued a loaded profile edition (a code from ISSUING_ORGS; null when not recorded). When the column is
+  // first added, editions of families the app knows take that family's issuer; nothing else changes.
+  if (!cols("profiles").has("issuer")) {
+    add("profiles", { issuer: "TEXT" });
+    const fill = db.prepare("UPDATE profiles SET issuer = ? WHERE family = ? AND issuer IS NULL");
+    for (const k of KNOWN_FAMILIES) fill.run(k.issuer, k.family);
+  }
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("138", 138);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */
