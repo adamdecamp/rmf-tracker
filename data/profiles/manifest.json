@@ -1198,6 +1198,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on June 9, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "53451bd36217d50d3fffaf9be15068a09801164ecdcb434352ee8c8144e2032b"
+    },
+    {
+      "file": "usda-dr-3575-003.csv",
+      "family": "usda-dr-3575-003",
+      "title": "USDA DR 3575-003: Information Systems Log Retention Requirements",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Jul 2022",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2022-07-07",
+      "requirements": 74,
+      "source": "USDA Departmental Regulation DR 3575-003, Information Systems Log Retention Requirements, dated July 7, 2022, expiration date July 7, 2027, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 74990927ffa44a803eac63a3a11a7c3970578d2a00b94a30c73aa07fd3649448) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on July 7, 2027. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "b036816bc8c642df59d051900d8c4dabafc023d255be9f4b4f76ec919a619e2b"
     }
   ],
   "references": [
