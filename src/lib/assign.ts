@@ -72,8 +72,8 @@ export function myWork(u: User) {
     .filter((f) => vis(f.system_id)).map((f) => ({ ...f, state: findingState(f, day) }))
     .sort((a, b) => ORDER[a.state] - ORDER[b.state] || (b.risk ?? 0) - (a.risk ?? 0));
   const directives = myDirectiveWork(u, day).filter((x) => vis(x.r.system_id));
-  const certs = myCertificates(u);
-  const facs = myFacilities(u);
+  const certs = myCertificates(u).filter((x) => vis(x.c.system_id));
+  const facs = myFacilities(u).filter((x) => vis(x.f.system_id));
   return {
     certs,
     facs,

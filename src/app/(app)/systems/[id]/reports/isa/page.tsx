@@ -23,7 +23,7 @@ export default async function Isa({ params, searchParams }: { params: Promise<{ 
   if (!c) return <div className="card empty">No interconnections recorded. Add one on the Interconnections tab.</div>;
   const k = check.get(c.id)!;
   const impact = highWater(sys.conf, sys.integ, sys.avail);
-  const owners = all<{ role: string; who: string }>("SELECT r.role, u.display_name AS who FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role IN ('AO','SO','ISSM') ORDER BY CASE r.role WHEN 'AO' THEN 0 WHEN 'SO' THEN 1 ELSE 2 END, u.display_name", sys.id);
+  const owners = all<{ role: string; who: string }>("SELECT DISTINCT r.role, u.display_name AS who FROM effective_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 1 AND r.role IN ('AO','SO','ISSM') ORDER BY CASE r.role WHEN 'AO' THEN 0 WHEN 'SO' THEN 1 ELSE 2 END, u.display_name", sys.id);
   const issues = [...k.issues, k.partnerIssue].filter((x): x is string => !!x);
   const row = (label: string, v: React.ReactNode) => <tr><th scope="row" style={{ width: 230 }}>{label}</th><td>{v}</td></tr>;
   return (

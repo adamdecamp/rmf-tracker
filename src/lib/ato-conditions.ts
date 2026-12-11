@@ -2,7 +2,7 @@ import "server-only";
 import { isDate } from "./accred-core";
 import { all, get, run, tx } from "./db";
 import { systemRows } from "./org-batch";
-import { audit, hasRole, type User } from "./auth";
+import { audit, hasRole, visibleSystemIds, type User } from "./auth";
 import { splitConditions, type Condition } from "./ato-conditions-core";
 import { notifyUsers } from "./notify";
 import { getSystem } from "./systems";
@@ -37,9 +37,13 @@ export function addCondition(u: User, systemId: number, x: { text: string; due_d
 }
 
 /** Open conditions a person owns, on systems they can still see. */
-export const ownedConditions = (userId: number) => all<ConditionRow & { system: string; acronym: string | null }>(
-  `SELECT c.*, s.name AS system, s.acronym, NULL AS owner, NULL AS closer FROM ato_conditions c JOIN systems s ON s.id = c.system_id
-   WHERE c.owner_id = ? AND c.status = 'Open' AND s.disposed_at IS NULL ORDER BY COALESCE(c.due_date, '9999'), c.id`, userId);
+export function ownedConditions(u: User) {
+  const ids = visibleSystemIds(u);
+  return all<ConditionRow & { system: string; acronym: string | null }>(
+    `SELECT c.*, s.name AS system, s.acronym, NULL AS owner, NULL AS closer FROM ato_conditions c JOIN systems s ON s.id = c.system_id
+     WHERE c.owner_id = ? AND c.status = 'Open' AND s.disposed_at IS NULL ORDER BY COALESCE(c.due_date, '9999'), c.id`, u.id)
+    .filter((c) => ids === "all" || ids.includes(c.system_id));
+}
 
 /** The conditions written into a decision, one per line, as conditions to track. */
 export function conditionsFromDecision(u: User, systemId: number, authorizationId: number, text: string) {

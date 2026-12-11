@@ -193,6 +193,36 @@
       "source": "DoD CMMC Assessment Guide – Level 1, Version 2.13 (September 2024, DoD-CIO-00002), PDF uploaded to the project 2026-12-10, SHA-256 88116fa807b3685703f08c1992580ad0cfbc22ad2bcf76f99378fadf964f7368; converted by scripts/convert-cmmc-assessment-guide.mjs. Each requirement's Further Discussion, examples, Potential Assessment Considerations and Key References; statements checked against the bundled CMMC catalog.",
       "license_note": "U.S. Government work (DoD), DISTRIBUTION STATEMENT A: approved for public release, distribution unlimited. Converted to RAMP's import format (layout only; footnotes removed; text unchanged).",
       "caveat": "DoD's guidance for Level 1 self-assessments; it does not have the force of law. The assessment objectives are on the CMMC pages from the bundled catalog and are not repeated."
+    },
+    {
+      "file": "doe-c2m2-2.1.csv",
+      "sha256": "295f312e49f38c08f3ad0d596a0b3f6a380069f1dc424faa0cf51bf4a4cc1c1b",
+      "family": "doe-c2m2",
+      "title": "C2M2: Cybersecurity Capability Maturity Model",
+      "publisher": "U.S. Department of Energy",
+      "edition": "2.1",
+      "kind": "Control framework",
+      "content": "Openly licensed",
+      "effective_from": "2022-06-24",
+      "requirements": 356,
+      "source": "C2M2 Version 2.1 (June 2022), DOE's PDF uploaded to the project 2026-12-11, SHA-256 3593e35448b917ec21f855b78fc6b3182e0d35658684c172200c8d3445f19515; converted by scripts/convert-doe-c2m2.mjs. Section 6: domains, objectives and practices with their MILs.",
+      "license_note": "© 2022 Carnegie Mellon University, released and maintained by DOE. The U.S. Government has unlimited rights to use, modify, reproduce and disclose this version and authorizes others to do the same (C2M2 v2.1 Notice). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Practices are titled with their maturity indicator level; a domain reaches MIL2 or MIL3 only when every practice at and below that level is performed."
+    },
+    {
+      "file": "doe-o205-1d.csv",
+      "sha256": "fddddb024703959edc906354379ce2af66893bda1b6cbfe1531652ff1c52e606",
+      "family": "doe-o205-1",
+      "title": "DOE O 205.1D: Department of Energy Cybersecurity Program",
+      "publisher": "U.S. Department of Energy",
+      "edition": "205.1D",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2024-04-30",
+      "requirements": 158,
+      "source": "DOE O 205.1D (approved 4-30-2024), DOE's PDF uploaded to the project 2026-12-11, SHA-256 0e47faa681f9d70f04fdad099ae759702e37bee5c11008f2a28039d3ebe25d93; converted by scripts/convert-doe-o205-1d.mjs. Section 4 and Attachments 1 to 4, numbered as in the Order.",
+      "license_note": "A DOE directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published in the DOE Directives library. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Section 4 binds DOE elements; Attachment 1 (CRD) is what contracts flow down to contractors. Check the Directives library for a later change."
     }
   ],
   "references": [
