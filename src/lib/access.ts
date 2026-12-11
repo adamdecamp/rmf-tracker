@@ -14,11 +14,12 @@ export function rob() {
 
 export function saveRob(u: User, text: string, gate: boolean) {
   if (!u.is_admin) throw new Error("Only an administrator can change the rules of behavior.");
-  const gateChanged = robGateOn() !== gate;
-  if (gateChanged) { setSetting("rob_gate", gate ? "1" : "0"); audit(u, gate ? "Required rules of behavior at sign-in" : "Stopped requiring rules of behavior at sign-in"); }
+  // Check the text before changing anything: a refused save must not turn the sign-in gate on or off by itself.
   const t = text.trim();
   if (t.length < 50) throw new Error("The rules of behavior need at least 50 characters.");
   if (t.length > 20000) throw new Error("The rules of behavior are limited to 20,000 characters.");
+  const gateChanged = robGateOn() !== gate;
+  if (gateChanged) { setSetting("rob_gate", gate ? "1" : "0"); audit(u, gate ? "Required rules of behavior at sign-in" : "Stopped requiring rules of behavior at sign-in"); }
   const before = rob().version;
   setSetting("rob_text", t === DEFAULT_ROB ? "" : t);
   const after = rob().version;
