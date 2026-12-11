@@ -77,13 +77,17 @@ test("a waiting review keeps the two-person rule it was submitted under; waiting
   const admin = user({ admin: true }), issm = user(), sca = user();
   const sys = system("TEST rule switch");
   role(issm, sys, "ISSM"); role(sca, sys, "SCA");
+  // An SCA appointed for the system's organization unit may approve it too, so is reminded as well.
+  const unitSca = user(), un = unit("TEST rule switch unit");
+  run("UPDATE systems SET org_unit_id = ? WHERE id = ?", un, sys);
+  unitRole(unitSca, un, "SCA");
   const p = importProfile(admin, { family: "test-switch", title: "TEST switch", publisher: "TEST", edition: "1", kind: "Control framework", content: "Customer-provided", source: "", license_note: "", effective_from: "", effective_to: "" },
     { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST,TEST\n") });
   const a = createAssessment(issm, { profile_id: p.id, system_id: sys, name: "TEST switch", type: "Internal readiness", as_of: "", period_start: "", period_end: "", assessor: "", formal_ref: "", carry_from: null });
   assert.equal(submitAssessment(issm, a.id, ""), "In review");
   run("UPDATE profile_assessments SET submitted_at = datetime('now', '-9 days') WHERE id = ?", a.id);
   const rem = reviewReminderRows().find((r) => r.id === a.id)!;
-  assert.equal(rem.urgency, "Due soon"); assert.ok(rem.users.includes(sca.id) && rem.users.includes(admin.id)); assert.ok(!rem.users.includes(issm.id), "never the submitter");
+  assert.equal(rem.urgency, "Due soon"); assert.ok(rem.users.includes(sca.id) && rem.users.includes(admin.id) && rem.users.includes(unitSca.id)); assert.ok(!rem.users.includes(issm.id), "never the submitter");
   assert.throws(() => completeAssessment(issm, a.id), /Someone other than the person who submitted it/);
   // Switching the rule doesn't let the submitter approve what they submitted under two-person review.
   setReviewRule(issm, sys, "single");
