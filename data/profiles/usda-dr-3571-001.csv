@@ -1,0 +1,240 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,This Departmental Regulation (DR) sets the minimum requirements for an information system contingency plan (ISCP) and disaster recovery plan (DRP) for the United States Department of Agriculture (USDA).,Requirement
+1.b,1,,"USDA complies with Federal requirements to establish, implement, and enforce contingency and disaster recovery planning through this policy and related procedures.",Requirement
+2,,Scope,,Domain
+2.a,2,This policy applies to all,,Domain
+2.a(1),2.a,,"Mission Areas, agencies, staff offices, and USDA personnel. In particular, it applies to those involved with ISCPs, DRPs, or any aspect of emergency planning and response preparation. The term “USDA personnel” encompasses USDA employees, appointees, contractors, partners, interns, fellows, affiliates, and volunteers who work for, or on behalf of, the USDA, and whose work USDA employees oversee;",Requirement
+2.a(2),2.a,,"Federal data in any medium or form the USDA, or those on behalf of the USDA, generate, collect, provide, transmit, store, maintain, or access;",Requirement
+2.a(3),2.a,,"Systems or services, including cloud-based, the USDA uses or operates, and those used for or on behalf of the USDA. These include connections between or among information systems or services; and",Requirement
+2.a(4),2.a,,"Facilities from which these systems or services operate, whether the USDA, or a partner on behalf of USDA, own or operate them.",Requirement
+2.b,2,,Nothing in this policy alters the need to protect national security systems or data.,Requirement
+2.c,2,This policy does not implement,,Domain
+2.c(1),2.c,,"Organizational mission continuity plans defined in Presidential Policy Directive (PPD)-40, National Continuity Policy (not available online). Exception: where PPD-40 requires systems restoration; or",Requirement
+2.c(2),2.c,,"Other plans mentioned in National Institute of Standards and Technology (NIST) Special Publication (SP) 800-34, Revision 1, Contingency Planning Guide for Federal Information Systems. For example, this DR does not implement a business continuity plan (BCP), continuity of operations plan (COOP), occupant emergency plan (OEP), or crisis communications plan.",Requirement
+2.d,2,,"ISCPs and DRPs encompass the potentiality of a major cyber incident rendering large portions, or the entirety, of the network inoperable. This policy does not address cybersecurity incidents of a smaller impact. DR 3505-005, Cybersecurity Incident Management and other USDA documents already address incident management and response.",Requirement
+2.e,2,,This DR only addresses ISCPs and DRPs. All emergency planners must collaborate to ensure mission resilience across USDA. ISCPs and DRPs by design must function together to sustain or recover services in the event of an emergency.,Requirement
+3,,Special Instructions and Cancellations,,Domain
+3.a,3,,This policy is effective immediately. It remains in effect until superseded or expired.,Requirement
+3.b,3,,"This policy supersedes DR 3571-001, Information System Contingency Planning and Disaster Recovery Planning, dated June 1, 2016, in its entirety.",Requirement
+3.c,3,,"All Mission Areas, agencies, and staff offices will align with this DR within 6 months of the publication date.",Requirement
+3.d,3,This policy addresses and meets the requirements of,,Domain
+3.d(1),3.d,,"Committee on National Security Systems policies, directives, and instructions;",Requirement
+3.d(2),3.d,,The Federal Information Security Modernization Act of 2014 (FISMA);,Requirement
+3.d(3),3.d,,"Intelligence community policies, directives, and instructions;",Requirement
+3.d(4),3.d,,"NIST, Federal Information Processing Standards Publication (FIPS PUB) 199, Standards for Security Categorization of Federal Information and Information Systems;",Requirement
+3.d(5),3.d,,"NIST, FIPS PUB 200, Minimum Security Requirements for Federal Information and Information Systems;",Requirement
+3.d(6),3.d,,"NIST, SP 800-34, Revision 1. This SP identifies various types of contingency plans. Of those, this DR applies to only ISCPs and DRPs, and where they may intersect with other plans. Intersections may occur, for example, during a real-world event or plan testing;",Requirement
+3.d(7),3.d,,"NIST, SP 800-37, Revision 2, Risk Management Framework for Information Systems and Organizations: A System Life Cycle Approach for Security and Privacy; and",Requirement
+3.d(8),3.d,,"NIST, SP 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations.",Requirement
+3.d(9),3.d,,"Office of Management and Budget (OMB), A-130, Managing Information as a Strategic Resource;",Requirement
+4,,Background,"Contingency planning helps an organization ensure resilience of mission essential functions (MEF). An ISCP is a specific type of contingency plan. It is meant for every data system and directs activities to protect, sustain, or restore data systems and operations when prolonged disruptions occur. This may include restoring operations at alternate sites. This DR fits into the USDA contingency plan by guiding USDA personnel to create an ISCP and DRP before an emergency occurs.",Requirement
+5,,Emergency Operations in Context,,Domain
+5.a,5,,"An ISCP documents procedures to assess the nature and scope of the event, and to recover system operations. Effective ISCPs presume a detailed inventory already happens. They also presume validation testing occurs. Successful system recovery and reconstitution require these two activities.",Requirement
+5.b,5,,A DRP is a data system-centric plan that addresses the transfer of a system’s functions and operations to an alternate site when a disruption renders systems or facilities inoperable. This can include physical events making a facility inaccessible or uninhabitable. It can also include cyber incidents that impede or cease enterprise operations.,Requirement
+5.c,5,,"A COOP relates to, but is distinct from, an ISCP. A COOP conducts business process and impact analyses of each identified MEF. The output statistics of the business impact analysis (BIA) include the maximum tolerable downtime (MTD), the recovery time objective (RTO), and the recovery point objective (RPO) for each process. Contingency planning uses those outputs for its development. A BCP addresses sustaining priority mission or business processes during a time of emergency or disaster.",Requirement
+5.d,5,,"A BIA is a critical tool linking COOPs and ISCPs. A BIA establishes the criticality of a system or service. It associates a system, the provided service, and the mission or business process. Through that association, a BIA quantifies the impact on core operations if the system or service becomes unavailable. BIA helps the enterprise set recovery priorities, putting resources toward the most critical functions first. The MTD, RTO, and RPO serve as metrics from actual disruptions or contingency plan tests.",Requirement
+5.e,5,,"There are two methods to test contingency plan effectiveness: tabletop and functional exercises. Tabletop exercises are discussion-based, and do not involve deploying equipment or other resources. Functional exercises test recovery and reconstitution. Exercises also allow personnel to exercise their roles and responsibilities. The complexity and scope of functional exercises may vary. Either of these exercises may focus on parts of the plan, specific procedures, or teams. They may also be full-scale, in which case participants exercise all elements of the plan.",Requirement
+6,,Policy,,Domain
+6.a,6,,"Each Mission Area, agency, and staff office will include the following minimum components in their tailored ISCPs and DRPs:",Domain
+6.a(1),6.a,,"Security categorization
+Determine impact levels for each system using NIST FIPS PUB 199, Standards for Security Categorization of Federal Information and Information Systems.",Requirement
+6.a(2),6.a,,"High value asset (HVA) ratings
+Factor HVA ratings into their ISCPs and DRPs.",Requirement
+6.a(3),6.a,,"Protection mechanisms
+Specify ways they will protect the confidentiality, integrity, and availability for data backups at storage locations.",Requirement
+6.a(4),6.a,,"Template guidance
+Instruct personnel on using the USDA Contingency Plan Template for all systems in their purview.",Requirement
+6.a(5),6.a,,"Incorporation of all information technology (IT) assets within the system boundary
+Describe the system boundary in the system security plan (SSP), including those at contractor or other facilities.",Requirement
+6.a(6),6.a,,"Description of disruption types
+Broadly describe types of disruption able to render a system or its supporting infrastructure inoperable.",Requirement
+6.a(7),6.a,,"Continuity plan
+Plan out details to continue MEF with minimal or no loss of operational continuity. Tailor proactive MEF continuity plans to include current and emergent Artificial Intelligence disruption risks to systems and services.",Requirement
+6.a(8),6.a,Sustainment Plan,Plan out details to sustain MEF until the primary processing and storage sites achieve full system restoration.,Requirement
+6.a(9),6.a,,"ISCP and DRP duties
+Designate pertinent duties to their personnel.",Requirement
+6.a(10),6.a,,"Annual testing requirements
+Require annual testing for designated personnel.",Requirement
+6.a(11),6.a,,"ISCP coordinator role
+Designate one or more ISCP coordinator(s), with their complete and current contact information, and any alternate coordinators.",Requirement
+6.a(12),6.a,,"DRP coordinator role
+Designate one or more DRP coordinator(s), with their complete and current contact information, and any alternate coordinators.",Requirement
+6.a(13),6.a,,"Additional DRP requirements
+DRPs must include:
+(a) An alternate site where USDA personnel can recover and restore full or partial MEF and systems to a known state within the RTO and RPO. Keep in mind the MTD is 12 hours per Federal Continuity Directive 1. Confirm each alternate site has the requisite capabilities including emergency or backup power, and stable voice and fixed satellite communications.
+(b) Defined safe mode operations for critical systems;
+(c) Identification of conditions necessitating a system’s safe mode operation;
+(d) Instructions to System Owners to:
+1 Automate or manually introduce safe mode operation when those conditions exist; and
+2 Notify end users of their system’s safe mode operation, as needed.",Requirement
+6.a(14),6.a,,"Mission Area Assistant Chief Information Security Officer (CISO) directed testing
+Provide guidance for the Mission Area Assistant CISOs on conducting annual automated testing of their ISCPs and DRPs. They will base the type of DRP test (tabletop or functional) on the system’s contingency plan.",Requirement
+6.a(15),6.a,,"Testing guidance
+Guidance will include:
+(a) A specific testing schedule, so each system in their purview meets the required annual test minimum;
+(b) Following NIST SP 800-34, Revision 1, and NIST SP 800-84, Guide to Test, Training, and Exercise Programs for IT Plans and Capabilities, to conduct tests;
+(c) Permission for Mission Area Assistant CISOs to perform tabletop ISCP tests for new systems, regardless of system categorization, during the first year of operation;
+(d) Annual functional ISCP and DRP testing for moderate- and high-impact systems, after the first year;
+(e) Annual ISCP and DRP tabletop or functional exercise for low-impact systems, after the first year;
+(f) Allowance for an unscheduled disruption to serve as a functional test for all impact level systems, if the scope of the disruption and the response taken equals or exceeds the scope of a functional test;
+(g) Use of automated mechanisms to disrupt systems or their components;
+(h) Minimum criteria for test results data: date, system name, test result details, and suggested mitigations or improvements;
+(i) Allowing for annual tests to cover multiple systems, provided:
+1 The test type meets or exceeds the test requirements for the highest impact system in the test; and
+2 The test participants individually document test results for each system in the test.
+(j) Developing an after action report (AAR) for each ISCP or DRP test. The AAR will:
+1 Adhere to classification standards as required; and
+2 Identify all plan deficiencies and suggest corrective actions.",Requirement
+6.a(16),6.a,Backups,"(a) Backups will occur in line with the RTO and RPO unless there is an approved waiver; and
+(b) Require:
+1 Daily, incremental, user-level data backups for system components;
+2 Monthly, system-level data backups;
+3 Monthly or upon changes, system-level documentation (including privacy and security related) backups
+4 Monthly, full data backups consisting of daily incremental and monthly backups;
+5 Cryptographic mechanisms to prevent unauthorized backup data disclosure and modifications; and
+6 Protections for backup CIA.",Requirement
+6.a(17),6.a,,"Backup data testing
+Require backup data testing annually to verify media reliability, and data integrity.",Requirement
+6.a(18),6.a,Reporting,Report backup test results in the same manner as primary test results.,Requirement
+6.a(19),6.a,,"Information System Security Officer (ISSO) tasks
+The ISSO will review and approve the post-test AAR. They will create and submit a plan of action and milestones (POA&M) as needed based on test results.",Requirement
+6.a(20),6.a,,"Preserving plans
+Upload and maintain current ISCPs, DRPs, test plans, test results, and AARs into the FISMA data management and reporting tool.",Requirement
+6.b,6,"Mission Areas, agencies, and staff offices will configure high-impact systems to",,Domain
+6.b(1),6.b,,"Implement transaction recovery for transaction-based information systems (i.e., database management and processing systems);",Requirement
+6.b(2),6.b,,"Include the ability to restore system components from configuration-controlled, integrity-protected, known-good disk images. This ability must occur in line with RTO and RPO. This will hasten the return of a secure, operational state for the components (i.e., within the RTO);",Requirement
+6.b(3),6.b,,"Store operating systems, critical software, and other security-related data backups in either a separate facility, or a fire-rated container not co-located with the operating software;",Requirement
+6.b(4),6.b,,"Transfer backup data to an alternate storage site in line with the RTO and RPO, per the ISCP;",Requirement
+6.b(5),6.b,,Selectively use backup data in the restoration of system functions as part of contingency plan testing; and,Requirement
+6.b(6),6.b,,Make certain that any disruption meets the requirement to test the alternate site and can support operational needs. Any unscheduled disruption must satisfy this test requirement.,Requirement
+6.c,6,,"Mission Areas, agencies, and staff offices will configure HVA systems to include the ability to restore system components from configuration-controlled and integrity-protected disk images. This will hasten the return of a secure, operational state for the components (i.e., within the RTO).",Requirement
+6.d,6,The Mission Area Assistant CISO may direct updates to the ISCP and DRP training content. Updates will,,Domain
+6.d(1),6.d,,"Reflect changes to the system, organization, personnel, operating site, or supported MEFs;",Requirement
+6.d(2),6.d,,"Reflect changes to Federal laws, executive orders, or USDA directives;",Requirement
+6.d(3),6.d,,"Address issues found during plan implementation, execution, testing, actual contingency, security incidents, breaches, or auditing;",Requirement
+6.d(4),6.d,,Resolve issues noted in AARs; and,Requirement
+6.d(5),6.d,,Report test findings to the USDA CISO quarterly.,Requirement
+6.e,6,"Mission Areas, agencies, and staff offices will work to improve their ISCP and DRP efficacy as follows",,Domain
+6.e(1),6.e,,"As business and mission needs evolve, new technologies emerge, and threat landscapes change, update the ISCP and DRP accordingly;",Requirement
+6.e(2),6.e,,"Document and analyze lessons learned from actual events, tests, and audits; and",Requirement
+6.e(3),6.e,,Use AARs to inspire improvements.,Requirement
+6.f,6,,Any corrective actions unremedied 30 days after publishing an AAR will have a POA&M item in the FISMA data management and reporting tool. Those creating AARs will update and maintain those documents in the same location.,Requirement
+6.g,6,"All Mission Area, Agency, and Staff Office System Owners will",,Domain
+6.g(1),6.g,,Complete a BIA for each system in their purview; and,Requirement
+6.g(2),6.g,,"Update each BIA after testing, AAR input, or other required changes.",Requirement
+6.h,6,All owners of moderate- and high-impact systems will,,Domain
+6.h(1),6.h,,"Review and adhere to DR 3300-001-A, Procuring and Managing Telecommunications Devices and Services, and DR 3300-001-J, Emergency Communications Programs. This will ensure reliable communication systems during emergencies;",Requirement
+6.h(2),6.h,,Confirm that primary and alternate telecommunications service (TCS) agreements include existing priority-of-service provisions for availability requirements. Confirm the service agreement’s design supports resuming full or partial MEF operation within RTO;,Requirement
+6.h(3),6.h,,"Request a TCS priority for all circuits used for national security emergency preparedness (in the event a common carrier provides the primary and alternate TCS). Comply with DR 3300-001-J, the Office of Homeland Security, and the Office of the Chief Information Officer (OCIO); and",Requirement
+6.h(4),6.h,,Obtain an alternate TCS that does not share a single point of failure with the primary TCS.,Requirement
+6.i,6,All owners of high-impact systems will,,Domain
+6.i(1),6.i,,"Evaluate primary and alternate facility capabilities to support contingency operations by:
+(a) Incorporating simulated events into contingency training. This facilitates effective responses by USDA personnel in crisis situations. The training will use automated mechanisms to provide a more robust and realistic training; and
+(b) Confirming whether a disruption meets the requirement to test the alternate site, and can support operational needs. An unscheduled disruption must satisfy this test requirement.",Requirement
+6.i(2),6.i,,Test the ISCPs and DRPs at alternate sites so contingency personnel become familiar with the facility and its resources;,Requirement
+6.i(3),6.i,,"Confirm that primary and alternate TCS providers have adequate contingency plans, test the plans at least annually, and train their personnel in contingency plan duties;",Requirement
+6.i(4),6.i,,Review provider contingency plans to make sure they meet USDA contingency requirements; and,Requirement
+6.i(5),6.i,,Obtain evidence of a provider’s annual contingency testing or training.,Requirement
+6.j,6,,"All Mission Area, agency, and staff office facilities, whether the primary or alternate site will have an up-to-date DRP. These plans will:",Domain
+6.j(1),6.j,,Identify all facility systems reliant on the DRP;,Requirement
+6.j(2),6.j,,"Refer to or include the site emergency or security plan, incident response plan (IRP), OEP, and COOP; and",Requirement
+6.j(3),6.j,,Identify the ISCP and DRP coordinators and other personnel with significant disaster recovery roles.,Requirement
+6.k,6,"Mission Areas, agencies, and staff offices with moderate- and high-impact systems will",,Domain
+6.k(1),6.k,,"Verify that systems have the ability to implement transaction recovery for transaction-based data systems (i.e., database management and processing systems);",Requirement
+6.k(2),6.k,,"Scrutinize the availability of data processing, telecommunications, and environmental support during crises;",Requirement
+6.k(3),6.k,,"Identify an alternate storage site geographically separated from the primary one, and not susceptible to the same hazards. Make ISCP copies available there;",Requirement
+6.k(4),6.k,,Identify potential alternate storage site accessibility issues in the event of a disruption or disaster. Outline explicit mitigations;,Requirement
+6.k(5),6.k,,Establish and maintain an alternate storage site. Initiate necessary agreements to permit the storage and retrieval of system backup data;,Requirement
+6.k(6),6.k,,Confirm that alternate site agreements contain priority-of-service provisions;,Requirement
+6.k(7),6.k,,Configure the alternate site to facilitate fast and effective data recovery; and,Requirement
+6.k(8),6.k,,"Configure the alternate site for use as the operational site, supporting the minimum required operational capability and personnel.",Requirement
+6.l,6,"Mission Areas, agencies, and staff offices with HVAs will",,Domain
+6.l(1),6.l,,"Identify HVAs and critical systems. These may include IT services, products, manually executed operations, or technical controls;",Requirement
+6.l(2),6.l,,"Verify that HVA backup iterations and backup transfer rates to the alternate storage site, match RTO and RPO for the systems; and",Requirement
+6.l(3),6.l,,"Test HVA backups annually to verify the efficacy and reliability of data retrieval. Reliability pertains to storage media, data retrieval operations, and stored data integrity.",Requirement
+6.m,6,,"Mission Areas, agencies, and staff offices will document and analyze lessons learned. They will use this data to evaluate and improve the effectiveness of their programs, practices, control activities, procedures, and tasks, as well as business and mission needs.",Requirement
+7,,Roles and Responsibilities,,Domain
+7.a,7,The USDA Chief Information Officer (CIO) will,,Domain
+7.a(1),7.a,,Provide guidance for a standardized USDA process for contingency planning; and,Requirement
+7.a(2),7.a,,Direct agencies to reduce risk when correcting problems found during ISCP or DRP activations or tests.,Requirement
+7.b,7,The USDA CISO will,,Domain
+7.b(1),7.b,,Oversee the development and maintenance of Departmental contingency planning policies and guidance;,Requirement
+7.b(2),7.b,,"Disseminate Federal and Departmental contingency planning requirements and guidance to Mission Area, Agency, and Staff Office Assistant CIOs, Assistant CISOs, and Information System Security Managers;",Requirement
+7.b(3),7.b,,Comply with FISMA required testing of all ISCPs and DRPs;,Requirement
+7.b(4),7.b,,Develop and maintain an evaluation and reporting framework for contingency planning policy compliance; and,Requirement
+7.b(5),7.b,,"Evaluate contingency planning compliance levels, and report them annually to the USDA CIO.",Requirement
+7.c,7,Mission Area Assistant CIOs will,,Domain
+7.c(1),7.c,,Verify that contingency planning activities in their purview comply with USDA policy and Federal guidance. Confirm the NIST contingency planning process integrates into system life cycle activities;,Requirement
+7.c(2),7.c,,Budget sufficiently for all contingency planning activities in their purview;,Requirement
+7.c(3),7.c,,Designate ISCP and DRP Coordinators;,Requirement
+7.c(4),7.c,,Confirm that annual ISCP and DRP training occurs; and,Requirement
+7.c(5),7.c,,Coordinate with System Owners to identify and align each data system’s RTO and RPO with the business’ functions and services MTD.,Requirement
+7.d,7,System Owners will,,Domain
+7.d(1),7.d,,"Make certain that Program Managers:
+(a) Receive a copy of this policy;
+(b) Take annual contingency planning training; and
+(c) Request adequate funding for contingency planning activities for all systems in their inventory.",Requirement
+7.d(2),7.d,,Coordinate with their Assistant CIO to identify and align each information system’s RTO and RPO with the business’ functions and services MTD;,Requirement
+7.d(3),7.d,,Conduct a BIA for all systems;,Requirement
+7.d(4),7.d,,"Review and update the BIA at least annually, incorporating changes as needed;",Requirement
+7.d(5),7.d,,Designate an ISCP and DRP Coordinator for each system;,Requirement
+7.d(6),7.d,,"For all systems in their inventory:
+(a) Develop and maintain an ISCP. Use the current Contingency Plan Template. Update the plan at least annually;
+(b) Verify that interconnection security agreements, memoranda of agreement, or memoranda of understanding do not conflict with ISCP requirements;
+(c) Verify that information security and privacy IRPs do not conflict with ISCP requirements;
+(d) Document the ISCP and DRP Coordinator’s duties, and those of their alternate;
+(e) Disseminate ISCPs to all USDA personnel with related duties. Confirm each primary and alternate facility has updated copies of the ISCPs for the systems there;
+(f) Annually, or as FISMA requires, test ISCPs at the system categorization level;
+(g) Develop an AAR for every test;
+(h) Create and submit POA&Ms for every uncorrected weakness per Section 6 of this DR; and
+(i) Upload approved ISCPs, test plans, test results, and AARs to the FISMA data management and reporting tool.",Requirement
+7.d(7),7.d,,"Review and approve ISCPs for all systems in their purview. Affirm that plans are complete, up to date, and compliant with this policy;",Requirement
+7.d(8),7.d,,Review and approve AARs for ISCP activations and tests;,Requirement
+7.d(9),7.d,,"Provide contractors, subcontractors, or other facilities (e.g., data centers operated by another Federal Department) the applicable ISCP and DRP documents and templates; and",Requirement
+7.d(10),7.d,,Corroborate that USDA personnel at primary and alternate facilities know the minimum operational security and privacy requirements for an ISCP and DRP activation or test.,Requirement
+7.e,7,Mission Area Assistant CISOs and Information System Security Managers will,,Domain
+7.e(1),7.e,,Communicate ISCP or DRP duties to all personnel involved;,Requirement
+7.e(2),7.e,,Make ISCP and DRP activities compliant with all Federal and USDA requirements;,Requirement
+7.e(3),7.e,,"Provide security and privacy input on contingency planning process, development, and implementation;",Requirement
+7.e(4),7.e,,Provide security and privacy input on annual ISCP and DRP testing;,Requirement
+7.e(5),7.e,,Provide security and privacy input on annual ISCP and DRP training;,Requirement
+7.e(6),7.e,,"Assist ISCP and DRP Coordinators, System Owners, and Program Managers with:
+(a) Developing contingency planning strategies that support the mission or business functions;
+(b) Identifying necessary resources and interdependencies to implement and sustain contingency planning activities;
+(c) Identifying and resolving ISCP and DRP competing priorities and resource requirements; and
+(d) Mitigating any ISCP and DRP issues.",Requirement
+7.e(7),7.e,,"Review different types of security and privacy documentation and contingency plans for proper cross-references among the documents. Documents include SSPs, privacy impact assessments, ISCPs, DRPs, and COOPs;",Requirement
+7.e(8),7.e,,Review and approve DRPs;,Requirement
+7.e(9),7.e,,Verify that all USDA personnel with DRP responsibilities have access to the DRP;,Requirement
+7.e(10),7.e,,Affirm that each primary and alternate facility has a current DRP copy;,Requirement
+7.e(11),7.e,,"Upload current DRPs, associated test plans, test results, and AARs to the FISMA data management and reporting tool;",Requirement
+7.e(12),7.e,,Create an AAR after each ISCP or DRP activation or test; and,Requirement
+7.e(13),7.e,,Create a POA&M for every uncorrected flaw as required in Section 6 of this DR.,Requirement
+7.f,7,ISCP and DRP Coordinators will,,Domain
+7.f(1),7.f,,Collaborate with System Owners and stakeholders to identify and validate support functions or system dependencies;,Requirement
+7.f(2),7.f,,Employ alternate or supplemental security mechanisms to satisfy predefined security functions when the primary security function becomes unavailable or compromised;,Requirement
+7.f(3),7.f,,"Work with System Owners, Process Owners, and Business Managers to determine each system’s MTD, and its optimum RTO and RPO;",Requirement
+7.f(4),7.f,,"Use BIA results to define ISCP requirements, strategies, and priorities;",Requirement
+7.f(5),7.f,,Understand how infrastructure and systems are interdependent. Know how they affect ISCPs;,Requirement
+7.f(6),7.f,,"Identify and document potential recovery strategies, procedures, and technologies to meet recovery priorities;",Requirement
+7.f(7),7.f,,"Analyze identified processing methods to confirm they comply with management, operational, technical, and privacy controls. These include using alternate equipment, using manual means, or relocating to an alternate site;",Requirement
+7.f(8),7.f,,"Analyze the chosen recovery strategies, measurements, and technologies for:
+(a) Timely implementation with available personnel and resources; and
+(b) Secure state system recovery after a disruption, compromise, or failure.",Requirement
+7.f(9),7.f,,"Document the ISCP and DRP in the current template. Describe personnel duties, site functionality, alternate operating procedures, and other required elements;",Requirement
+7.f(10),7.f,,"Update the ISCP and DRP at least annually. Review:
+(a) Flaws discovered during actual disruptions or tests;
+(b) Corrections to identified flaws, submitting POA&Ms as needed; and
+(c) Data accuracy and validity.",Requirement
+7.f(11),7.f,,Plan annual ISCP and DRP tests. Confirm that they comply with FIPS PUB 199 categorizations;,Requirement
+7.f(12),7.f,,Coordinate recovery tests using data backups. Make sure to use backup data maintained at alternate sites; and,Requirement
+7.f(13),7.f,,Conduct or facilitate ISCP and DRP personnel training. Affirm that training includes awareness of current policies and procedures.,Requirement
+7.g,7,ISSOs will,,Domain
+7.g(1),7.g,,Review and approve the AAR from ISCP and DRP tests; and,Requirement
+7.g(2),7.g,,"Create and submit POA&Ms as needed, based on the ISCP and DRP tests.",Requirement
+8,,Penalties and Disciplinary Actions for Noncompliance,,Domain
+8.a,8,,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16: Computers, sets forth USDA policy, procedures, and standards on employee duties and conduct regarding the use of computers and telecommunications equipment. In addition, Section 21: Disciplinary or Adverse Action states: Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action.",Requirement
+8.b,8,,"Such disciplinary actions will follow applicable laws and regulations. These include those from the Office of Personnel Management, OMB, and 5 CFR § 2635, Standards of Ethical Conduct for Employees of the Executive Branch.",Requirement
+9,,Policy Exceptions,"All Mission Areas, agencies, and staff offices will conform to this policy. If any Mission Area, agency, or staff office cannot meet a specific policy requirement, follow the Risk-Based Decisions process.",Requirement
+10,,Inquiries,"Send any questions or concerns about this DR to OCIO, CPOC via CPOC-CyberPolicy@usda.gov.",Requirement
