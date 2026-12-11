@@ -10,12 +10,12 @@ export async function GET(req: Request) {
   if (off) return off;
   const c = authenticate(req, "read");
   if (c instanceof Response) return c;
-  const family = new URL(req.url).searchParams.get("family");
+  const q = new URL(req.url).searchParams, family = q.get("family"), issuer = q.get("issuer");
   return json({
-    profiles: profiles().filter((p) => !family || p.family === family).map((p) => {
+    profiles: profiles().filter((p) => (!family || p.family === family) && (!issuer || p.issuer === issuer)).map((p) => {
       const cov = profileCoverage(p.id);
       return {
-        id: p.id, family: p.family, title: p.title, publisher: p.publisher || null, edition: p.edition, kind: p.kind, content: p.content, status: p.status,
+        id: p.id, family: p.family, title: p.title, publisher: p.publisher || null, issuer: p.issuer, edition: p.edition, kind: p.kind, content: p.content, status: p.status,
         effective_from: p.effective_from, effective_to: p.effective_to, source: p.source || null, license_note: p.license_note || null, file_sha256: p.file_sha256 || null,
         benchmark: p.bench_product ? { product: p.bench_product, version: p.bench_version, profile: p.bench_profile } : undefined,
         requirements: cov.total, mapping_coverage: { full: cov.full, partial: cov.partial, supporting: cov.supporting, awaiting_review: cov.awaiting, not_mapped: cov.unmapped, note: "Accepted mappings to library controls; not an assessment result." },
