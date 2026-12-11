@@ -51,6 +51,14 @@ protection in the United States (17 U.S.C. 105).
     import format (the clause's paragraphs, numbered as in the clause; text
     unchanged).
 
+  data/profiles/eu-dora.csv
+    Regulation (EU) 2022/2554 (Digital Operational Resilience Act), OJ L
+    333, 27.12.2022, © European Union, https://eur-lex.europa.eu, reused
+    under Commission Decision 2011/833/EU, converted to RAMP's profile
+    import format (the enacting terms without Article 3, numbered as in the
+    Regulation; text unchanged). Only the Official Journal text is
+    authentic.
+
   data/profiles/eu-gdpr.csv
     Regulation (EU) 2016/679 (General Data Protection Regulation), OJ L 119,
     4.5.2016, © European Union, https://eur-lex.europa.eu, reused under
