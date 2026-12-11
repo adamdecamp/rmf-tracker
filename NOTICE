@@ -216,6 +216,13 @@ This product also bundles a third-party work under its own license:
     sections as headings, each requirement titled with its level); the
     requirement text is unchanged. This file remains under CC BY-SA 4.0.
 
+  data/profiles/section-508.csv
+    The Revised Section 508 Standards, 36 CFR Part 1194 Appendices A and C
+    (eCFR, up to date as of 2026-12-09), a U.S. federal regulation of the
+    U.S. Access Board, converted to RAMP's profile import format (508
+    Chapters 1 and 2 and Chapters 3 to 7 without the definitions in E103,
+    numbered as in the Standards; text unchanged).
+
 Inclusion of this data does not imply endorsement by NIST, DISA, NSA,
 the OWASP Foundation, the Department of Homeland Security, CMS or the
 Department of Defense.
