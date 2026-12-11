@@ -55,12 +55,16 @@ export function planBaseline(local: BaselineComponent[], hw: RemoteAsset[], sw: 
     const byId = new Map(remote.map((r) => [remoteId(kind, r), r]));
     const byKey = new Map<string, RemoteAsset>();
     for (const r of remote) if (!byKey.has(remoteKey(kind, r))) byKey.set(remoteKey(kind, r), r);
+    // An asset already linked to a component belongs to it, whatever the order: a same-named component met first must not
+    // claim it by name. Each remote asset goes to one component (the first linked to it).
+    const linkedTo = new Map<string, number>();
+    for (const c of local) if (c.kind === kind && c.emass_asset_id && byId.has(c.emass_asset_id) && !linkedTo.has(c.emass_asset_id)) linkedTo.set(c.emass_asset_id, c.id);
     for (const c of local.filter((x) => x.kind === kind)) {
       if (kind === "Hardware" && !c.name.trim()) { actions.push({ kind, item: c, action: "Blocked", problem: "No asset name." }); continue; }
       if (kind === "Software" && (!c.vendor.trim() || !c.name.trim() || !c.version.trim())) { actions.push({ kind, item: c, action: "Blocked", problem: "eMASS needs vendor, name and version for software." }); continue; }
       const key = kind === "Hardware" ? hwKey(c.name) : swKey(c.vendor, c.name, c.version);
-      let r = c.emass_asset_id ? byId.get(c.emass_asset_id) : undefined;
-      if (!r) { const k = byKey.get(key); if (k && !used.has(remoteId(kind, k))) r = k; }
+      let r = c.emass_asset_id && linkedTo.get(c.emass_asset_id) === c.id ? byId.get(c.emass_asset_id) : undefined;
+      if (!r) { const k = byKey.get(key); if (k && !used.has(remoteId(kind, k)) && !linkedTo.has(remoteId(kind, k))) r = k; }
       const body = kind === "Hardware" ? hwBody(c) : swBody(c);
       const h = hash(body);
       if (!r) { actions.push({ kind, item: c, action: "Create", body, hash: h }); continue; }
