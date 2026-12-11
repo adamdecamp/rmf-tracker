@@ -7,6 +7,7 @@ import { unitTree } from "@/lib/orgs";
 import { CLASSIFICATIONS, NETWORKS, CLOUD_MODELS, CLOUD_LEVELS, OPERATORS } from "@/lib/registration-core";
 import { RegisterSystemWizard } from "@/components/RegisterSystemWizard";
 import { Flash } from "@/components/ui";
+import { agencyOptions, agencyFrameworks, AGENCIES } from "@/lib/agencies-core";
 
 export const metadata = { title: "Register a system" };
 
@@ -23,6 +24,7 @@ export default async function NewSystem({ searchParams }: { searchParams: Promis
         classifications: [...CLASSIFICATIONS], networks: [...NETWORKS], cloudModels: [...CLOUD_MODELS], cloudLevels: [...CLOUD_LEVELS], operators: [...OPERATORS],
         units: u.is_admin ? unitTree().map((x) => ({ v: String(x.id), l: x.path })) : [], users: users.map((x) => ({ v: String(x.id), l: `${x.display_name} (${x.username})` })),
         canAssign: true,
+        agencies: agencyOptions(), agencyFrameworks: Object.fromEntries(AGENCIES.map((a) => [a, agencyFrameworks(a).map((f) => f.title)])),
       }} />
       {!u.is_admin && <p className="small mut" style={{ maxWidth: 820 }}>You become the system&apos;s first role holder, in the role you choose on step 3.</p>}
     </>

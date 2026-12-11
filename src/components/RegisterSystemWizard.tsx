@@ -7,6 +7,8 @@ export type WizardOptions = {
   types: string[]; lifecycles: string[]; roles: Opt[]; revs: { id: string; name: string; note: string }[];
   classifications: string[]; networks: string[]; cloudModels: string[]; cloudLevels: string[]; operators: string[];
   units: Opt[]; users: Opt[]; canAssign: boolean;
+  /** The agency question's choices (N/A first), and the known frameworks each agency or its department issues. */
+  agencies: Opt[]; agencyFrameworks: Record<string, string[]>;
 };
 
 const STEPS = ["The system", "Where it runs", "People", "Controls and FedRAMP", "Review"] as const;
@@ -20,6 +22,8 @@ export function RegisterSystemWizard({ action, o }: { action: (fd: FormData) => 
   const [seen, setSeen] = useState(0);
   const [summary, setSummary] = useState<[string, string][]>([]);
   const [cloud, setCloud] = useState(false);
+  const [agency, setAgency] = useState("");
+  const suggested = o.agencyFrameworks[agency] ?? [];
   const form = useRef<HTMLFormElement>(null);
   const panel = (i: number) => form.current?.querySelector<HTMLElement>(`[data-step="${i}"]`);
 
@@ -40,7 +44,7 @@ export function RegisterSystemWizard({ action, o }: { action: (fd: FormData) => 
     const label = (k: string, list: Opt[]) => list.find((x) => x.v === v(k))?.l ?? "";
     const rows: [string, string][] = [
       ["Name", `${v("name")}${v("acronym") ? ` (${v("acronym")})` : ""}`], ["Type", `${v("system_type")}${fd.get("is_ccp") ? ", common control provider" : ""}`],
-      ["Life cycle phase", v("lifecycle")], ["Description", v("description")], ["Mission", v("mission")],
+      ["Life cycle phase", v("lifecycle")], ["Agency supported", label("supported_agency", o.agencies)], ["Description", v("description")], ["Mission", v("mission")],
       ["Classification", v("classification")], ["Networks", fd.getAll("networks").join(", ")], ["National security system", fd.get("nss") ? "Yes" : "No"],
       ["Cloud", [v("cloud_model"), v("cloud_level"), v("cloud_provider")].filter(Boolean).join(" · ")], ["Operated by", v("operated_by")],
       ["Organization unit", label("org_unit_id", o.units)], ["Your role", label("my_role", o.roles)],
@@ -74,6 +78,16 @@ export function RegisterSystemWizard({ action, o }: { action: (fd: FormData) => 
         </div>
         <label className="f">Description<textarea name="description" rows={3} placeholder="What the system does and who uses it" /></label>
         <label className="f">Mission or business function supported<textarea name="mission" rows={2} /></label>
+        <label className="f">Agency the system supports
+          <KeyedSelect name="supported_agency" defaultValue="" required onChange={(e) => setAgency(e.target.value)}>
+            <option value="" disabled>Choose an agency, or N/A</option>
+            {o.agencies.map((a) => <option key={a.v} value={a.v}>{a.l}</option>)}
+          </KeyedSelect>
+          <span className="hint">Choose N/A for a commercial, state or internal system that supports no particular federal agency.</span>
+        </label>
+        {suggested.length > 0 && (
+          <p className="small mut" style={{ marginTop: -4 }}>Frameworks this agency or its department issues, to consider: {suggested.join("; ")}. After the system is created, its Prepare step links to deciding whether each applies.</p>
+        )}
         <label className="chk"><input type="checkbox" name="is_ccp" /> This is a common control provider (offers controls for other systems to inherit)</label>
       </section>
 
