@@ -1,7 +1,7 @@
 // Posture reports between installations: the file format, its checksum, freshness, combining and comparing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canonical, sealed, checksum, reportProblem, freshness, combine, change, figure, type PostureReport } from "../src/lib/posture-report-core.ts";
+import { canonical, sealed, checksum, reportProblem, freshness, combine, change, figure, safeSystem as readSystem, type PostureReport } from "../src/lib/posture-report-core.ts";
 
 const base = (o: Partial<PostureReport> = {}): Omit<PostureReport, "sha256"> => ({
   format: "ramp-posture-report", version: 1, organization: "TEST Org A", unit: null, fisma_only: false, as_of: "2026-11-30T12:00:00.000Z", produced_by: "Test User",
@@ -496,4 +496,9 @@ test("posture report systems carry the baseline name, optional for older reports
   const [head, line] = systemsCsvRows([{ report_id: 1, organization: "Org", unit: null, as_of: "2026-12-05T00:00:00Z", came_through: null, system: sys, flags: [] } as never]);
   assert.equal(line[head.indexOf("Baseline")], "DHS 4300A High (Attachment CC)");
   assert.equal(head.length, line.length);
+});
+
+test("a received system's impossible ATO expiry is left blank", () => {
+  assert.equal(readSystem({ name: "A", ato_expires: "2027-02-30" })!.ato_expires, null);
+  assert.equal(readSystem({ name: "A", ato_expires: "2027-02-28T00:00:00Z" })!.ato_expires, "2027-02-28");
 });

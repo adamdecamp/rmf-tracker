@@ -50,3 +50,13 @@ test("scheduled KEV download: daily, and at most one try an hour", async () => {
   assert.equal(kevRefreshDue(null, h(-0.5), now), false, "a failed try half an hour ago: wait");
   assert.equal(kevRefreshDue(h(-30), h(-2), now), true);
 });
+
+test("a KEV entry with an impossible due date is skipped", () => {
+  const k = parseKev(JSON.stringify({ catalogVersion: "x", dateReleased: "2026-02-30T00:00:00Z", vulnerabilities: [
+    { cveID: "CVE-2026-0001", dateAdded: "2026-01-02", dueDate: "2026-02-30" },
+    { cveID: "CVE-2026-0002", dateAdded: "2026-01-02", dueDate: "2026-01-23" },
+  ] }));
+  assert.deepEqual(k.entries.map((e) => e.cve), ["CVE-2026-0002"]);
+  assert.equal(k.skipped, 1);
+  assert.equal(k.released, "2026-01-02", "an impossible release date falls back to the latest date added");
+});

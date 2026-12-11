@@ -4,6 +4,7 @@
 // ownership and closure validation are shared. Pure.
 import { controlFrom, type OscalPoamItem, type OscalResult, type OscalFinding } from "./oscal-results-import-core.ts";
 import type { SspControl } from "./oscal-import-core.ts";
+import { isDate } from "./accred-core.ts";
 
 export type GrcKind = "poam" | "ar" | "ctl";
 /** The fields a mapping names, per kind; the first ones are required. */
@@ -85,9 +86,9 @@ const lookup = (map: Map<string, string>, targets: readonly string[], v: string)
 /** A date as YYYY-MM-DD from ISO, M/D/YYYY or an Excel day number; null otherwise. */
 export function dateOf(v: string): string | null {
   const t = v.trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return isDate(t.slice(0, 10)) ? t.slice(0, 10) : null;
   const us = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (us) return `${us[3]}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}`;
+  if (us) { const d = `${us[3]}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}`; return isDate(d) ? d : null; }
   if (/^\d{5}(\.\d+)?$/.test(t)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 86400000); return d.toISOString().slice(0, 10); }
   return null;
 }

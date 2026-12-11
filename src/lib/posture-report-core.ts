@@ -6,6 +6,7 @@
 // produced it. Pure.
 
 import { createHash, createPrivateKey, createPublicKey, sign as cryptoSign, verify as cryptoVerify, type KeyObject } from "node:crypto";
+import { isDate } from "./accred-core.ts";
 
 export const POSTURE_FORMAT = "ramp-posture-report";
 export const POSTURE_VERSION = 1;
@@ -389,6 +390,7 @@ export type SystemShow = (typeof SYSTEM_SHOWS)[number][0];
 const AUTHORIZED = ["ATO", "ATO with Conditions", "IATT"];
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}/.test(str(v)) && isDate(str(v).slice(0, 10)) ? str(v).slice(0, 10) : null);
 
 /** One system from a received report, with anything missing or of the wrong type made safe to show (reports come from elsewhere). */
 export function safeSystem(x: unknown): PostureSystem | null {
@@ -398,7 +400,7 @@ export function safeSystem(x: unknown): PostureSystem | null {
   return {
     name: s.name, acronym: str(s.acronym) || null, impact: str(s.impact) || null, authorization: str(s.authorization) || "Unknown",
     ...(str(s.baseline) ? { baseline: str(s.baseline).slice(0, 200) } : {}),
-    ato_expires: /^\d{4}-\d{2}-\d{2}/.test(str(s.ato_expires)) ? str(s.ato_expires).slice(0, 10) : null,
+    ato_expires: day(s.ato_expires),
     poam_open: num(s.poam_open), poam_late: num(s.poam_late), attention_red: num(s.attention_red), attention_amber: num(s.attention_amber),
     accreditation: Array.isArray(s.accreditation) ? s.accreditation.filter((a) => a && typeof a === "object").map((a) => ({ program: str(a.program), standing: str(a.standing) })) : [],
     ...(c && typeof c === "object" ? { controls: { total: num(c.total), implemented_pct: num(c.implemented_pct), assessed_pct: num(c.assessed_pct), overdue: num(c.overdue) } } : {}),
@@ -454,7 +456,6 @@ export function systemsCsvRows(rows: ReportedSystemRow[]): string[][] {
 
 /* ---------- Security directives across every organization ---------- */
 
-const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}/.test(str(v)) ? str(v).slice(0, 10) : null);
 const count = (v: unknown) => Math.max(0, Math.floor(num(v)));
 
 /** One directive from a received report, made safe to show; null without a number. */

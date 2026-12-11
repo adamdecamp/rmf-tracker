@@ -62,3 +62,10 @@ test("control rows: one implementation per control, status and designation trans
   assert.deepEqual(r.controls.map((c) => [c.id, c.status, c.controlType, c.responsible]), [["ac-2", "Implemented", "System-Specific", "ISSO"], ["pe-3", "Implemented", "Common", ""], ["ia-5.1", null, null, ""]]);
   for (const re of [/1 row\(s\) without a control/, /1 row\(s\) repeat a control/, /status values not in your list.*Weird/i, /Designation values not in your list.*Odd/]) assert.ok(r.warnings.some((w) => re.test(w)), String(re));
 });
+
+test("dateOf refuses impossible dates", () => {
+  assert.equal(dateOf("2027-02-30"), null);
+  assert.equal(dateOf("13/45/2026"), null);
+  assert.equal(dateOf("2/29/2028"), "2028-02-29");
+  assert.equal(dateOf("2026-06-01T10:00:00Z"), "2026-06-01");
+});
