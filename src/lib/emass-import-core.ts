@@ -119,12 +119,15 @@ export function poamDraft(r: RemotePoamFull): PoamDraftIn {
 /** Remote items not yet tracked here are imported; ones carrying this system's External UID are linked to the local item. */
 export function poamImportPlan(local: { id: number; emass_poam_id: number | null }[], remote: RemotePoamFull[], tag: string): PoamImport[] {
   const linked = new Set(local.map((l) => l.emass_poam_id).filter(Boolean));
-  // A local item can take one link: not one it already has to another eMASS item, and not twice in one import.
+  // A local item takes one link: never over one it already has, and not twice in one import. An item naming a local
+  // item that is already linked is a copy of it, so it counts as tracked (not imported as a second item).
+  const ids = new Set(local.map((l) => l.id));
   const free = new Set(local.filter((l) => !l.emass_poam_id).map((l) => l.id));
   return remote.map((r) => {
     if (linked.has(r.poamId)) return { remote: r, action: "Linked" };
     const m = str(r.externalUid).match(new RegExp(`^${tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d+)$`));
     if (m && free.delete(+m[1])) return { remote: r, action: "Link", localId: +m[1] };
+    if (m && ids.has(+m[1])) return { remote: r, action: "Linked", localId: +m[1] };
     return { remote: r, action: "Import", draft: poamDraft(r) };
   });
 }
