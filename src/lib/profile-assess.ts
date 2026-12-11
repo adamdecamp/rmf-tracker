@@ -154,10 +154,10 @@ export function assessmentsToReview(u: User) {
     .filter((a) => a.submitted_by !== u.id && mayAssess(u, a.system_id));
 }
 
-/** Who may approve a submitted assessment: administrators and, for a system, its ISSMs and SCAs; never the submitter. */
+/** Who may approve a submitted assessment: administrators and, for a system, its ISSMs and SCAs (unit roles too, as mayAssess counts them); never the submitter. */
 function reviewersOf(a: { system_id: number | null; submitted_by: number | null }) {
   const ids = new Set(all<{ id: number }>("SELECT id FROM users WHERE is_admin = 1 AND active = 1").map((x) => x.id));
-  if (a.system_id) for (const r of all<{ user_id: number }>("SELECT DISTINCT r.user_id FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role IN ('ISSM','SCA') AND u.active = 1", a.system_id)) ids.add(r.user_id);
+  if (a.system_id) for (const r of all<{ user_id: number }>("SELECT DISTINCT r.user_id FROM effective_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role IN ('ISSM','SCA') AND u.active = 1", a.system_id)) ids.add(r.user_id);
   if (a.submitted_by) ids.delete(a.submitted_by);
   return [...ids];
 }

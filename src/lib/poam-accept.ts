@@ -12,7 +12,7 @@ export type RenewRow = { id: number; system_id: number; system: string; acronym:
 export function acceptancesToRenew(u: User, today = new Date().toISOString().slice(0, 10)): RenewRow[] {
   return all<Omit<RenewRow, "state"> & { status: string }>(
     `SELECT p.id, p.system_id, s.name AS system, s.acronym, p.weakness, p.severity, p.status, p.acceptance_expires FROM poam_items p JOIN systems s ON s.id = p.system_id
-     WHERE p.status = 'Risk Accepted' AND s.disposed_at IS NULL AND p.system_id IN (SELECT system_id FROM system_roles WHERE user_id = ? AND role IN ('AO', 'AODR'))
+     WHERE p.status = 'Risk Accepted' AND s.disposed_at IS NULL AND p.system_id IN (SELECT system_id FROM effective_roles WHERE user_id = ? AND role IN ('AO', 'AODR'))
      ORDER BY p.acceptance_expires IS NULL, p.acceptance_expires, p.id`, u.id)
     .map((r) => ({ ...r, state: poamAcceptance(r, today)! }))
     .filter((r) => acceptanceNeedsAction(r.state))

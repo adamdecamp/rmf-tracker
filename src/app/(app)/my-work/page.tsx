@@ -34,7 +34,7 @@ export default async function MyWork() {
   const today = new Date().toISOString().slice(0, 10);
   const sys = (x: { system: string; acronym: string | null }) => x.acronym || x.system;
   // Accreditation steps due on systems where I hold a role that records them.
-  const accSystems = all<{ id: number; name: string; acronym: string | null }>("SELECT DISTINCT s.id, s.name, s.acronym FROM system_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = ? AND r.role IN ('SO','ISSM','ISSO') AND s.disposed_at IS NULL ORDER BY s.name", u.id);
+  const accSystems = all<{ id: number; name: string; acronym: string | null }>("SELECT DISTINCT s.id, s.name, s.acronym FROM effective_roles r JOIN systems s ON s.id = r.system_id WHERE r.user_id = ? AND r.role IN ('SO','ISSM','ISSO') AND s.disposed_at IS NULL ORDER BY s.name", u.id);
   const accDue = portfolioAccreditation(accSystems, today).flatMap((r) => r.deadlines.map((d) => ({ ...d, r }))).sort((a, b) => a.due.localeCompare(b.due));
   return (
     <>
