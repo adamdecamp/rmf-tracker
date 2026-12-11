@@ -106,6 +106,13 @@ protection in the United States (17 U.S.C. 105).
     (Section 4.0's controls and control enhancements, under the
     publication's own designations; text unchanged).
 
+  data/profiles/nasa-npr2810-1f.csv
+    NASA Procedural Requirements NPR 2810.1F, Security of Information and
+    Information Systems (January 3, 2022, with Change 1 of September 4, 2024),
+    a U.S. Government work published in NASA's NODIS Library, converted to
+    RAMP's profile import format (Chapters 1 to 6, numbered as in the NPR;
+    text unchanged).
+
   data/profiles/nispom-32cfr117.csv
     32 CFR Part 117, National Industrial Security Program Operating Manual
     (eCFR, up to date as of 2026-12-09), a U.S. federal regulation,

@@ -448,6 +448,21 @@
       "license_note": "A U.S. Government work (Department of Veterans Affairs), not subject to copyright in the United States (17 U.S.C. 105), published openly on the VA Enterprise Policy Hub. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "Section A (Purpose), the references and the definitions are left out, as are VA Handbook 6500 and the other 6500-series handbooks that implement the directive. This edition rescinds the February 24, 2021 Directive 6500, Directive 6517 and Notices 24-18 and 25-07. Check the Policy Hub for a later revision.",
       "sha256": "9353134822cd54906b0b25a3a91a5da85d23308de828926b1865bfdcc1851fbf"
+    },
+    {
+      "file": "nasa-npr2810-1f.csv",
+      "family": "nasa-npr-2810",
+      "title": "NASA NPR 2810.1F: Security of Information and Information Systems",
+      "publisher": "NASA",
+      "edition": "Rev. F (Change 1)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2022-01-03",
+      "requirements": 178,
+      "source": "NASA Procedural Requirements NPR 2810.1F, Security of Information and Information Systems (effective January 3, 2022, expires January 3, 2027), with Change 1 of 09/04/2024 (administrative edits), PDF N_PR_2810_001F_.pdf from the NODIS Library (nodis3.gsfc.nasa.gov) downloaded 2026-12-11, SHA-256 d3f02fa177589ec4a80bcb7d1cfa34de5ba09e3fb659342666793f48ffc24929; converted by scripts/convert-nasa-npr2810.mjs. Chapters 1 to 6, numbered as in the NPR.",
+      "license_note": "A U.S. Government work (NASA), not subject to copyright in the United States (17 U.S.C. 105), published openly in the NASA Online Directives Information System. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "The NPR expires January 3, 2027; check NODIS for its replacement. The preface, the appendixes (definitions, acronyms, requirements matrices, references) and the ITS handbooks (ITS-HBK-2810) that implement it are left out.",
+      "sha256": "ee16ac4c6fa9baccc53f02b902a44e3f4ad97cb7efd1c075d6513b15511bf45c"
     }
   ],
   "references": [

@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 30);
+  assert.equal(manifest.profiles.length, 31);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -415,6 +415,16 @@ test("VA Directive 6500: Sections B and C numbered as the directive numbers them
   assert.equal(by.get("B.5.a.i")!.parent_ref, "B.5.a");
   assert.match(by.get("B.5.a.iv")!.text, /to be met:\nA\. Information resources are trustworthy;\nB\. /);
   assert.equal(by.get("C.4.aa")!.parent_ref, "C.4", "lists past z run aa, ab …");
+});
+
+test("NPR 2810.1F: Chapters 1 to 6, numbered paragraphs as requirements", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nasa-npr2810-1f.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Introduction", "Identify Function", "Protect Function", "Detect Function", "Respond Function", "Recover Function"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 178);
+  assert.deepEqual([by.get("2.1")!.parent_ref, by.get("2.1.2.1")!.parent_ref, by.get("2.1.2")!.title], ["Chapter 2", "2.1.2", "Asset Management"]);
+  assert.match(by.get("2.1.2.2")!.text, /^An ISO shall:\na\. Ensure that information system components/);
+  assert.equal(by.get("3.4.9")!.kind, "Requirement");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
