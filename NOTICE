@@ -51,6 +51,13 @@ protection in the United States (17 U.S.C. 105).
     import format (the clause's paragraphs, numbered as in the clause; text
     unchanged).
 
+  data/profiles/dos-12fam600.csv
+    12 FAM 600, Information Security Technology, of the Department of
+    State's Foreign Affairs Manual (fam.state.gov, through transmittal
+    CT:DS-449 of 08-15-2025), a U.S. Government work, converted to RAMP's
+    profile import format (subchapters 610 to 650 and 670, numbered as in
+    the FAM; text unchanged).
+
   data/profiles/eu-dora.csv
     Regulation (EU) 2022/2554 (Digital Operational Resilience Act), OJ L
     333, 27.12.2022, © European Union, https://eur-lex.europa.eu, reused

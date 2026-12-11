@@ -403,6 +403,21 @@
       "license_note": "© European Union, https://eur-lex.europa.eu. EU legislation published in the Official Journal; reuse is authorised provided the source is acknowledged (Commission Decision 2011/833/EU). Only the Official Journal text is authentic. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The recitals, the definitions (Article 3) and footnotes are left out, as are the regulatory and implementing technical standards adopted under DORA. Articles 59 to 63 amend other Regulations; the paragraphs they insert stay in the text of the amending paragraph.",
       "sha256": "542025fb1261d7534dbd43901a09a295bdf19c3fd914a17d394b16f2958bfef5"
+    },
+    {
+      "file": "dos-12fam600.csv",
+      "family": "dos-12-fam-600",
+      "title": "12 FAM 600: Information Security Technology (Department of State)",
+      "publisher": "U.S. Department of State",
+      "edition": "CT:DS-449",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2025-08-15",
+      "requirements": 169,
+      "source": "Foreign Affairs Manual, Volume 12, Chapter 600, Information Security Technology: the subchapter pages 12FAM0610.html to 12FAM0680.html from fam.state.gov/FAM/12FAM/, downloaded 2026-12-11 (SHA-256: 0610 7e51fdaa2f7ac8bc9eab9249b7e9a85c8ebc5e55c46a8533447cebd7a9e0f9a6, 0620 da5c11a34f9e695d0171078ff25511c0d322117c8003c8566ec80611bb2a3728, 0630 6c42f00a8169dc7b67624422a7a5b70853b790f7c9a567100fcc2126050f9a23, 0640 7f71f6e0458724cced25bfe147228e4e3d50073279f4b4b5715a3931be59980d, 0650 8f78329f430599426ee57cec17798daa98c968ce471cebda0c17214740c38dbe, 0660 c021d0f0d5ef10b1f958c1d615c6a81470e2cfe4a407464595dbdc3e5c42904b, 0670 f1e2365aa62cb4a944f1a0161a49b86516fa2f1306d9c8ecda9e45deba0ed094, 0680 a6209f563c19a726a3211c650e552b8ab791f9fe440c79807733c1acae096622); converted by scripts/convert-dos-12fam600.mjs. Subchapters 610 to 650 and 670, numbered as in the FAM. The edition is the latest transmittal on those pages (CT:DS-449, 08-15-2025).",
+      "license_note": "A U.S. Government work (Department of State), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "12 FAM 660 shows as \"Unavailable\" on the public site and 12 FAM 680 is unassigned, so neither is included, nor are the related handbooks (12 FAH-10 and 12 FAH-11) or the placeholders for unassigned section numbers. Each section carries its own transmittal date; check fam.state.gov for later transmittals.",
+      "sha256": "8a59ab212370c5eed88b83582696f95e9d16f56fb4ff915c40a8d0e1466f2ec7"
     }
   ],
   "references": [
