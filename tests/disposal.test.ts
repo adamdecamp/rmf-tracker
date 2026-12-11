@@ -11,7 +11,7 @@ test("a system ready to decommission", () => {
 });
 
 test("what still needs doing before decommissioning (M-7)", () => {
-  const x = by({ activeConnections: ["HR feed", "Payroll", "DNS", "Backup"], sanitizationRecords: 0, openPoam: 1, openDirectives: 2, disnApproval: "ATC", cssp: "DISA Global", inheritors: ["DMA"] });
+  const x = by({ activeConnections: ["HR feed", "Payroll", "DNS", "Backup"], sanitizationRecords: 0, openPoam: 1, openDirectives: 2, disnApproval: "ATC", cssp: "DISA Global", inheritors: ["DMA"], connectors: ["ACAS"] });
   assert.equal(x.connections, "to do | Still connected: HR feed, Payroll, DNS and 1 more.");
   assert.equal(x.inheritors, "to do | Still inheriting: DMA. Move them to another provider first.");
   assert.equal(x.media, "to do | Nothing is recorded in the media sanitization log.");
@@ -19,4 +19,5 @@ test("what still needs doing before decommissioning (M-7)", () => {
   assert.equal(x.directives, "to do | 2 directives still open for this system.");
   assert.match(x.disn, /^to do \| The registration records an ATC; ask DISA to terminate the connection approval/);
   assert.match(x.cssp, /^to do \| Aligned to DISA Global/);
+  assert.match(x.connectors, /^to do \| Still enabled: ACAS\. Turn them off and revoke/);
 });
