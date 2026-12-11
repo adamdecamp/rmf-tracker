@@ -1108,6 +1108,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on May 11, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "68f753e6d917b576b633ce4954eadcd95bbba8858bc02f89f5ba9000fb7a3cbf"
+    },
+    {
+      "file": "usda-dr-3540-004.csv",
+      "family": "usda-dr-3540-004",
+      "title": "USDA DR 3540-004: Information and Communication Technology (ICT) Supply Chain Risk Management (SCRM)",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "May 2023",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2023-05-30",
+      "requirements": 71,
+      "source": "USDA Departmental Regulation DR 3540-004, Information and Communication Technology (ICT) Supply Chain Risk Management (SCRM), dated May 30, 2023, expiration date May 30, 2028, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 3f6d377d96651ee9e82d0eefec990f98e5e8491b2aa00f3047f6626798fd1a3e) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on May 30, 2028. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "7c358fb6a1076cfaef6f43603260860ea66832822a9ca01b3d1d0f7994b7a5fd"
     }
   ],
   "references": [
