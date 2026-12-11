@@ -12,7 +12,7 @@
 // The table columns are read from the words' positions (scripts/pdf-words.mjs: pdftotext -bbox).
 // Footnotes are left out, and so are their marks (raised numbers), which must be the ones listed per document.
 // Checks: the first page names the edition, every digraph's numbers run without a gap (or as listed in skips: numbers
-// the document itself leaves out), the digraphs are the listed ones, and the counts.
+// the document itself leaves out; where a document prints them out of order, order: "number" lists them by number), the digraphs are the listed ones, and the counts.
 // After rebuilding, update the SHA-256 in data/profiles/manifest.json; a test checks it.
 import fs from "node:fs";
 import path from "node:path";
@@ -102,6 +102,24 @@ const DOCS = {
     under: { "WIDS-EU-7": "ED", "WIDS-EU-8": "ED" },
     counts: { rows: 120, requirements: 111 },
   },
+  "eg-annex": {
+    file: "nsa-csfc-eg-annex-1-2.csv",
+    edition: /Enterprise Gray \(EG\) Implementation\s+Requirements Annex 1\.2\.0\s+Version 1\.2\.0\s+27 March 2026/,
+    id: /^EG-([A-Z]+)-(\d+)$/,
+    columns: [["Req #", /^Req #$/], ["Requirement Description", /^Requirement Description$/], ["Threshold/Objective", /^Threshold ?\/ ?Objective$/],
+      ["Alternative", /^Alternative$/], ["Capability Package", /^Capability Packa ?ge$/]],
+    // Table 3, Requirements Digraph.
+    digraphs: { FW: "General Enterprise Gray Requirements", DR: "Scalability Requirements", AR: "Site Survivability Requirements",
+      PS: "Product Selection Requirements", TR: "Testing Requirements" },
+    digraphTable: /Table 3\. Requirements Digraph/,
+    // The digraphs' requirements are spread over Tables 8 to 12, so they're listed by number.
+    order: "number",
+    // Table 8 and Table 11 both print an EG-AR-25 and an EG-AR-26, with different requirements. Adam's choice (Dec 2026):
+    // one ID each, holding both requirements, labeled with their tables.
+    duplicates: ["EG-AR-25", "EG-AR-26"],
+    notMarks: ["cnsa2"],
+    counts: { rows: 78, requirements: 73 },
+  },
   "msc-cp": {
     file: "nsa-csfc-msc-cp-1-3.csv",
     edition: /Multi-Site Connectivity \(MSC\)\s+Capability Package 1\.3\.0\s+Version 1\.3\.0\s+27 March 2026/,
@@ -124,13 +142,13 @@ const DOCS = {
 };
 
 // What the coded columns hold, to catch a word read into the wrong column.
-const CODES = String.raw`(?:[A-Z][A-Z0-9]{0,3}|All|ALL)(?:(?:,? |,)(?:[A-Z][A-Z0-9]{0,3}|All|ALL))*,?`;
+const CODES = String.raw`(?:[A-Z][A-Z0-9]{0,3}|All|ALL)(?:(?:,? |,|\/)(?:[A-Z][A-Z0-9]{0,3}|All|ALL))*,?`;
 const CELL = {
-  "Threshold/Objective": /^(?:T ?= ?O|T|O)$/,
+  "Threshold/Objective": /^(?:T ?= ?O|T|O|-)$/, // "-" for a relocated requirement (EG-AR-12)
   "Solution Designs": new RegExp(`^${CODES}$`),
   "Use Case": new RegExp(`^${CODES}$`),
   "Capability Package": new RegExp(`^${CODES}$`),
-  Alternative: /^(?:Optional|Objective|[A-Z]+(?:-[A-Z0-9]+)+(?:,? (?:or |and )?[A-Z]+(?:-[A-Z0-9]+)+)*)$/,
+  Alternative: /^(?:-|Optional|Objective|[A-Z]+(?:-[A-Z0-9]+)+(?:,? (?:or |and )?[A-Z]+(?:-[A-Z0-9]+)+)*)$/,
 };
 
 const [, , key, pdf, out] = process.argv;
@@ -172,9 +190,11 @@ for (const r of rows) {
   const [, printed, n] = id.exec(r.id);
   const dg = doc.under?.[r.id] ?? printed;
   if (!doc.digraphs[dg]) { problems.push(`${r.id} (page ${r.page}): digraph ${dg} isn't listed.`); continue; }
-  let want = (last.get(dg) ?? 0) + 1;
-  while ((skips[dg] ?? []).includes(want)) want++;
-  if (Number(n) !== want) problems.push(`${r.id} (page ${r.page}): expected number ${want} of ${dg}.`);
+  if (doc.order !== "number") {
+    let want = (last.get(dg) ?? 0) + 1;
+    while ((skips[dg] ?? []).includes(want)) want++;
+    if (Number(n) !== want) problems.push(`${r.id} (page ${r.page}): expected number ${want} of ${dg}.`);
+  }
   last.set(dg, Number(n));
   const desc = cellText(r.cells[doc.columns[1][0]] ?? []);
   if (!desc) problems.push(`${r.id}: no description.`);
@@ -183,7 +203,22 @@ for (const r of rows) {
   for (const t of [desc, ...extra.map(([, v]) => v)]) for (const m of t.matchAll(/\b[A-Za-z]*[a-z]{2}\d{1,2}\b/g)) if (!(doc.notMarks ?? []).includes(m[0])) problems.push(`${r.id}: "${m[0]}" looks like a footnote mark.`);
   for (const [label, v] of extra) if (CELL[label] && !CELL[label].test(v)) problems.push(`${r.id} (page ${r.page}): ${label} "${v}" isn't what that column holds.`);
   if (!extra.some(([l]) => /^Threshold/.test(l)) && !/^\(?(Withdrawn|Moved to|Requirement replaced by|Requirement has been relocated)/.test(desc)) problems.push(`${r.id} (page ${r.page}): no Threshold/Objective (${desc.slice(0, 60)}).`);
-  out_.push({ dg, row: { id: r.id, parent: dg, title: "", text: [desc, ...extra.map(([l, v]) => `${l}: ${v}`)].join("\n"), type: "Requirement" } });
+  const text = [desc, ...extra.map(([l, v]) => `${l}: ${v}`)].join("\n");
+  // An ID the document prints twice (doc.duplicates) holds both requirements, each labeled with its table.
+  const twice = out_.find((x) => x.row.id === r.id);
+  if (twice && (doc.duplicates ?? []).includes(r.id)) twice.row.text = `(Table ${twice.table}) ${twice.row.text}\n\n(Table ${r.table}) ${text}`;
+  else if (twice) problems.push(`${r.id} (page ${r.page}) is printed twice.`);
+  else out_.push({ dg, n: Number(n), table: r.table, row: { id: r.id, parent: dg, title: "", text, type: "Requirement" } });
+}
+for (const d of doc.duplicates ?? []) if (!/^\(Table \d+\) /.test(out_.find((x) => x.row.id === d)?.row.text ?? "")) problems.push(`${d} isn't printed twice.`);
+// Where a document's IDs aren't printed in order (doc.order "number"), each digraph's numbers must still run without a
+// gap, and its requirements are listed by number.
+if (doc.order === "number") {
+  out_.sort((a, b) => a.n - b.n);
+  for (const dg of Object.keys(doc.digraphs)) {
+    const ns = out_.filter((x) => x.dg === dg).map((x) => x.n);
+    if (ns.some((n, k) => n !== ns[0] + k) || ns[0] > 1) problems.push(`${dg}'s numbers don't run without a gap: ${ns.join(", ")}.`);
+  }
 }
 // Footnote marks (raised numbers) in the tables are left out; they must be the ones listed.
 const marks = rows.marks.map((m) => m.t);

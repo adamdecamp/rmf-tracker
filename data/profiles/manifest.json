@@ -718,6 +718,21 @@
       "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective and Alternative cells are kept as lines under their column headings).",
       "caveat": "Only the MSC CP; the annexes its relocated requirements point to (Key Management, Continuous Monitoring, Symmetric Key Management) are separate entries. The prose, the algorithm tables and the appendices are left out.",
       "sha256": "5c805b4150e8cb998308334cc362f69f6edf69d106e93eea6045f7cd56730922"
+    },
+    {
+      "file": "nsa-csfc-eg-annex-1-2.csv",
+      "family": "nsa-csfc-eg-annex",
+      "title": "NSA CSfC Enterprise Gray Implementation Requirements Annex 1.2.0",
+      "publisher": "National Security Agency",
+      "edition": "EG Annex 1.2.0 (Mar 2026)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-03-27",
+      "requirements": 73,
+      "source": "NSA Commercial Solutions for Classified (CSfC) Enterprise Gray (EG) Implementation Requirements Annex, Version 1.2.0 (27 March 2026), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 55d9abb0106daa33e1723a65a0d3d6a106dd0a03b13bbe357d0acf922c5de1f7) by scripts/convert-csfc.mjs (eg-annex). The requirement tables (Tables 8 to 13), grouped by requirement digraph as in Table 3 and listed by number, IDs as printed (EG-FW-1). EG-AR-25 and EG-AR-26 are printed twice, in Tables 8 and 11, with different requirements; each ID holds both, labeled with its table.",
+      "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective, Alternative and Capability Package cells are kept as lines under their column headings).",
+      "caveat": "Only the EG Annex; the capability packages and other annexes it points to are separate entries. The annex prints EG-AR-25 and EG-AR-26 twice (Tables 8 and 11) with different requirements: each ID holds both, labeled (Table 8) and (Table 11), so 75 printed rows make 73 requirements. The prose and the algorithm tables (1 and 4 to 7) are left out.",
+      "sha256": "33cc6ea6f497f16b44409232c1bcd83cdae2f19b6b5356872e677dbd5e90981b"
     }
   ],
   "references": [

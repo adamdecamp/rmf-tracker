@@ -1,0 +1,262 @@
+ID,Parent,Title,Text,Type
+FW,,General Enterprise Gray Requirements,,Domain
+EG-FW-1,FW,,"The Gray Firewall must only accept management traffic on the physical ports connected to the Gray Management Network and/or EG Network.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-2,FW,,"The Gray Firewall must only permit packets whose source and destination IP addresses match the external interfaces of the Encryption Components supporting the Red Network and EG Network of the same classification level and internal interface of the Encryption Components CSfC Solution.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-3,FW,,"The Gray Firewall’s outward interface must block all packets whose source address does not match a list of addresses or address ranges known to be reachable from the interface on which the packet was received.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-4,FW,,"The Gray Firewall must deny all traffic on the outward interface that is not explicitly allowed.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-5,FW,,"The Gray Firewall must block all traffic routed to and between two or more Inner VPN Gateways of different classification levels.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-6,FW,,"Remote administration of the Gray Firewall from the Gray Management Network and EG Networks must only use SSHv2, IPsec, or TLS.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-7,FW,,"The Gray Firewall must permit IKE, IPsec, or TLS traffic between EUDs and Encryption Components.
+Threshold/Objective: T=O
+Capability Package: MA, WLAN",Requirement
+EG-FW-8,FW,,"The Gray Firewall must allow HTTP traffic between the Authentication Server and the Gray CDP or OCSP Responder.
+Threshold/Objective: T
+Alternative: EG-FW-9 and EG-FW-10
+Capability Package: All",Requirement
+EG-FW-9,FW,,"The Gray Firewall/Encryption Component must allow HTTP traffic between the Authentication Server and the Gray CDP or OCSP Responder.
+Threshold/Objective: O
+Alternative: EG-FW-8
+Capability Package: All",Requirement
+EG-FW-10,FW,,"The Gray Firewall must allow HTTP responses from the Gray CDP or OCSP Responder to the Authentication Server that contains a well-formed CRL per IETF RFC 5280 or OCSP Response per RFC 6960 and block all other HTTP responses.
+Threshold/Objective: O
+Alternative: EG-FW-8
+Capability Package: All",Requirement
+EG-FW-11,FW,,"The Gray Firewall’s inward interface must block all packets whose source address does not match a list of addresses or address ranges known to be reachable from the interface on which the packet was received.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-12,FW,,"The Gray Firewall’s inward interface must deny all traffic that is not explicitly allowed.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-13,FW,,"The Gray Firewall must allow control plane traffic between the Outer Encryption Component, Gray Firewall, Gray Management Network, and EG Network (e.g., NTP, Dynamic Host Configuration Protocol, and DNS).
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-14,FW,,"A Gray Firewall, Outer Encryption Component, and Gray Encryption Component must be administered from a workstation designated for managing Gray Components which resides on the local Gray Management or EG Network.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-15,FW,,"Remote administration of all Gray components must be done using SSHv2, IPsec, or TLS with the appropriate CNSA suite for the highest classification of the solution. Encryption provided by the EG Network does not fulfill this requirement.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-16,FW,,"The Gray Firewall must be used as the Inner Encryption Component for the EG Network.
+Threshold/Objective: T
+Alternative: EG-FW-17
+Capability Package: All",Requirement
+EG-FW-17,FW,,"If the AO deems it necessary, a separate Gray Encryption Component must be used to service the EG Network.
+Threshold/Objective: O
+Alternative: EG-FW-16
+Capability Package: All",Requirement
+EG-FW-18,FW,,"The Gray Encryption Component and Outer Encryption Components must either: come from different manufacturers, where neither manufacturer is a subsidiary of the other; or be two different products from the same manufacturer, where NSA has determined that the two products meet the CSfC criteria for implementation independence.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-19,FW,,"The Gray Firewall/Encryption Component at each site provides the inner layer of encryption and the Outer Encryption Component provides the outer layer of encryption to protect Gray Management traffic between sites.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-20,FW,,"The Gray Firewall/Encryption Component must not permit split-tunneling.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-21,FW,,"The Gray Firewall/Encryption Component must use Tunnel mode IPsec or Transport mode IPsec with an associated IP tunneling protocol (i.e. Generic Routing Encapsulation), authorized TLS deployment, or MACsec.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-22,FW,,"The Gray Firewall/Encryption Component must meet all CSfC requirements for an Encryption Component.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-23,FW,,"The Gray Firewall/Encryption Component must form a Gray Management VPN tunnel with other Gray Firewall/Encryption Components that allows routing between their Gray Management Networks forming the EG Network.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-24,FW,,"If the AO deems necessary, then the Gray Firewall/Encryption Component may form a Gray Data VPN tunnel between itself and other Gray Firewall/Encryption Components allowing for routing to happen between Gray Data Networks.
+Threshold/Objective: O
+Alternative: Optional
+Capability Package: All",Requirement
+EG-FW-25,FW,,"The packet size for packets leaving the external interface of the Gray Firewall/Encryption Component must be configured to keep the packets from being fragmented and impacting performance. This requires proper configuration of the Maximum Transmission Unit (MTU) for IPv4 or Path MTU (PMTU) for IPv6 and should consider the Outer VPN Gateway MTU/PMTU values for achievement.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-FW-26,FW,,"The VPN Components must use protocols and algorithms for creating all VPN tunnels selected from an Algorithm Suite in Table 5.
+Threshold/Objective: T
+Alternative: EG-FW-27, EG-FW-28, and EG-FW-29
+Capability Package: All",Requirement
+EG-FW-27,FW,,"All IPsec connections must use IETF standards compliant with IKE implementations as specified in Commercial National Security Algorithm (CNSA) Suite 2.0 Profile for IPsec (draft-guthrie-cnsa2-ipsec-profile) including RFC 9370, RFC 9242 and RFC 7383.
+Threshold/Objective: O
+Alternative: EG-FW-26
+Capability Package: All",Requirement
+EG-FW-28,FW,,"All IPsec connections must use multiple key exchanges with an initial IKEv2 SA key exchange and an intermediate IKEv2 key exchange:
+• IKE_SA_INIT: The IKEv2 SA key exchange performed in IKE_SA_INIT must use a CNSA 1.0 key establishment algorithm (as specified in Table 5)
+• IKE_INTERMEDIATE: The IKEv2 SA key establishment performed in the IKE_INTERMEDIATE exchange must use ML-KEM-1024 (as specified in Table 6)
+Threshold/Objective: O
+Alternative: EG-FW-26
+Capability Package: All",Requirement
+EG-FW-29,FW,,"The VPN Components must use algorithms from the algorithm suite in Table 6 for all IPsec VPN tunnels, with the exception of the IKE_SA_INIT exchange.
+Threshold/Objective: O
+Alternative: EG-FW-26
+Capability Package: All",Requirement
+DR,,Scalability Requirements,,Domain
+EG-DR-1,DR,,"Dynamic routing is only allowed on the Gray Firewall/Encryption Component, no other devices on the network can perform dynamic routing.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-DR-2,DR,,"If dynamic routing protocols are used, then dynamic routing peer authentication must be performed between the Gray Firewalls/Encryption Components running dynamic routing.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-DR-3,DR,,"If dynamic routing protocols are used, dynamic routing peer authentication used by the network devices must use an MD5 hashing algorithm.
+Threshold/Objective: T
+Alternative: EG-DR-4
+Capability Package: All",Requirement
+EG-DR-4,DR,,"If dynamic routing protocols are used, dynamic routing peer authentication used by the network devices must use a SHA-256 hashing algorithm or greater.
+Threshold/Objective: O
+Alternative: EG-DR-3
+Capability Package: All",Requirement
+EG-DR-5,DR,,"If dynamic routing protocols are used, all network devices participating in dynamic routing message authentication must use a strong PSK with at least 256-bits of entropy for the entire network (Group Keys).
+Threshold/Objective: T
+Alternative: EG-DR-6
+Capability Package: All",Requirement
+EG-DR-6,DR,,"If dynamic routing protocols are used, all network devices participating in dynamic routing message authentication must use a strong PSK with at least 256-bits of entropy for every network device (Point-to-point Pre-Shared Keys).
+Threshold/Objective: O
+Alternative: EG-DR-5
+Capability Package: All",Requirement
+EG-DR-7,DR,,"If dynamic routing protocols are used, all network devices participating in dynamic routing must only share necessary routing information about the local Gray Management Network and other Gray Management Networks to devices servicing the Gray Management VPN tunnels.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-DR-8,DR,,"If dynamic routing protocols are used, all network devices participating in dynamic routing must only share necessary routing information about the local Gray Data Network and other Gray Data Networks to devices servicing the Gray Data VPN tunnels.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-DR-9,DR,,"If dynamic routing protocols are used, all network devices performing dynamic routing must use route filtering on both inbound and outbound routes stopping unauthorized routes from being received or shared and by default all routes must be blocked.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-DR-10,DR,,"If dynamic routing protocols are used, the network devices performing dynamic routing must disable dynamic routing on all interfaces except the interfaces serving the Gray Management VPN tunnel and the Gray Data VPN tunnel.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-DR-11,DR,,"If dynamic routing protocols are used, routes must not be shared between the Gray Management and Data Tunnels.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-DR-12,DR,,"If dynamic routing protocols are used, routes being shared and filtered must be the most specific routes possible.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+AR,,Site Survivability Requirements,,Domain
+EG-AR-1,AR,,"All Gray Management Services and Enterprise Gray Services must go through a firewall to access and communicate with the Outer Encryption Component, Gray Firewall, and Gray Encryption Component.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-2,AR,,"The time servers that serve network time to Gray Management and Red Management must use a secure protocol to maintain the authenticity and integrity of the network time to clients.
+Threshold/Objective: O
+Capability Package: All",Requirement
+EG-AR-3,AR,,"The DNS servers used on the Gray Data, Gray Management, and Red Management Networks must use DNSSEC to secure and maintain the authenticity and integrity of the domain record to clients.
+Threshold/Objective: O
+Capability Package: All",Requirement
+EG-AR-4,AR,,"The Outer Encryption Component must be configured to not route between the inner interfaces if there is more than one.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-5,AR,,"The authentication service that authenticates EG and/or Gray Management administrators must be separate from the EUD and Encryption Components.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-6,AR,,"Inherit all security requirements of the CPs that are being integrated together. If the CPs have different requirements accept the one with the higher security posture.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-7,AR,,"An Outer Firewall is required between the Outer Encryption Component and the Black Network.
+Threshold/Objective: T=O
+Capability Package: MA/MSC",Requirement
+EG-AR-8,AR,,"The Outer Firewall must not have a physical or logical connection to the Gray Management Network or EG Management Network.
+Threshold/Objective: T=O
+Capability Package: MA/MSC",Requirement
+EG-AR-9,AR,,"EUDs provisioned for an MA solution must only be used for an MA solution, and not used to access any resources other than the Red Network it communicates with via two layers of encryption.
+Threshold/Objective: T=O
+Capability Package: MA",Requirement
+EG-AR-10,AR,,"EUDs provisioned for a Campus WLAN solution must only be used for a WLAN solution and not used to access any resources other than the Red Network it communicates with via two layers of encryption.
+Threshold/Objective: T=O
+Capability Package: WLAN",Requirement
+EG-AR-11,AR,,"Two independent layers of CSfC approved encryption must be used when extending Gray Services to other site(s) over an untrusted network.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-12,AR,,"Requirement has been relocated to the CSfC Key Management Requirements Annex.
+Threshold/Objective: -
+Alternative: -
+Capability Package: All",Requirement
+EG-AR-13,AR,,"Requirement has been relocated to the CSfC Key Management Requirements Annex.
+Threshold/Objective: -
+Alternative: -
+Capability Package: All",Requirement
+EG-AR-14,AR,,"Requirement has been relocated to the CSfC Symmetric Key Management Requirements Annex.
+Threshold/Objective: -
+Alternative: -
+Capability Package: All",Requirement
+EG-AR-15,AR,,"EUDs provisioned for MA and Campus WLAN solutions must not be used to connect to the Gray Firewall/Encryption Component.
+Threshold/Objective: T=O
+Capability Package: MA, WLAN",Requirement
+EG-AR-16,AR,,"If dynamic routing protocols are used, then two VRFs must be used to separate Data and Management traffic.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-17,AR,,"Two VRFs must be used to separate Data and Management traffic.
+Threshold/Objective: O
+Alternative: Optional
+Capability Package: All",Requirement
+EG-AR-18,AR,,"If VRFs are used, the Management VRFs must only contain routing information about the local Gray Management network and remote Gray Management networks.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-19,AR,,"If VRFs are used, the Data VRFs must only contain routing information about the local Gray Data network and remote Gray Data networks.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-20,AR,,"If VRFs are used, the routes cannot be exported or imported between the data and management routing instances.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-21,AR,,"If VRFs are used, they are allowed to import routes from an outside routing instance as long as they do not allow sharing of non-authorized routes.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-22,AR,,"If dynamic routing protocols are used, implementers must use one of the following: Routing Information Protocol (RIPv2), OSPF, EIGRP, BGP, or IS-IS.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-23,AR,,"Should a loss of connection occur, a local implementer must use an authorized authentication service to authenticate EUDs and Encryption Components.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-24,AR,,"If the implementing organization requires site survivability, implementers must use a Gray Data DNS on the remote site(s) that mirrors the DNS on the main site. This allows for EUDs and site-to-site interfaces to connect to the proper Inner Encryption Component.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-AR-25,AR,,"(Table 8) The Gray Management Network must be used exclusively for all management of the Outer Encryption Component, Gray Firewall, Gray Encryption Component, if present, and Solution Components within the Gray Network.
+Threshold/Objective: T=O
+Capability Package: All
+
+(Table 11) The VPN Components must use protocols and algorithms for creating all VPN tunnels selected from an Algorithm Suite in Table 5 that are approved to protect the highest classification level of the Red Network data.
+Threshold/Objective: T
+Alternative: EG-AR-26, EG-AR-27, and EG-AR-28
+Capability Package: All",Requirement
+EG-AR-26,AR,,"(Table 8) All solution components (Firewalls, WLAN Access Systems, VPN Gateways, Authentication Servers, and EUDs) must use software and firmware signing algorithms in Table 4.
+Threshold/Objective: O
+Alternative: Optional
+Capability Package: All
+
+(Table 11) All IPsec connections must use IETF standards compliant with IKE implementations as specified in Commercial National Security Algorithm (CNSA) Suite 2.0 Profile for IPsec (draft-guthrie-cnsa2-ipsec-profile) including RFC 9370, RFC 9242 and RFC 7383.
+Threshold/Objective: O
+Alternative: EG-AR-25
+Capability Package: All",Requirement
+EG-AR-27,AR,,"All IPsec connections must use multiple key exchanges with an initial IKEv2 SA key exchange and an intermediate IKEv2 key exchange:
+• IKE_SA_INIT: The IKEv2 SA key exchange performed in IKE_SA_INIT must use a CNSA 1.0 key establishment algorithm (as specified in Table 5)
+• IKE_INTERMEDIATE: The IKEv2 SA key establishment performed in the IKE_INTERMEDIATE exchange must use ML-KEM-1024 (as specified in Table 6)
+Threshold/Objective: O
+Alternative: EG-AR-25
+Capability Package: All",Requirement
+EG-AR-28,AR,,"The VPN Components must use algorithms from the algorithm suite in Table 6 for all IPsec VPN tunnels, with the exception of the IKE_SA_INIT exchange.
+Threshold/Objective: O
+Alternative: EG-AR-25
+Capability Package: All",Requirement
+PS,,Product Selection Requirements,,Domain
+EG-PS-1,PS,,"The Gray Firewall must be chosen from the list of Traffic Filtering Firewalls on the CSfC Components List.
+Threshold/Objective: T=O
+Capability Package: All",Requirement
+EG-PS-2,PS,,"The Gray Encryption Component must be chosen from the list of IPsec VPN Gateways on the CSfC Components List.
+Threshold/Objective: T=O
+Alternative: EG-PS-3
+Capability Package: All",Requirement
+EG-PS-3,PS,,"The Gray Encryption Component must be chosen from the list of MACsec Ethernet Encryptions on the CSfC Components List.
+Threshold/Objective: T=O
+Alternative: EG-PS-2
+Capability Package: All",Requirement
+TR,,Testing Requirements,,Domain
+EG-TR-0,TR,,"The organization implementing the annex must perform all tests listed in EG Testing Annex and maintain artifacts of the testing results.
+Threshold/Objective: T=O
+Capability Package: All",Requirement

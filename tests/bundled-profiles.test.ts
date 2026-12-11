@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 48);
+  assert.equal(manifest.profiles.length, 49);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -606,6 +606,17 @@ test("CSfC MSC CP 1.3.0: requirement tables by digraph, with their columns", () 
   assert.equal(by.get("MSC-SR-24")!.text, "All solution components (Firewalls, VPN Gateways, Authentication Servers, etc) must use software and firmware signing algorithms in Table 2.\nThreshold/Objective: O\nAlternative: Optional", "a one-letter cell read apart from the description");
   assert.equal(by.get("MSC-PS-4")!.text, "Requirement has been relocated to the CSfC Key Management Requirements Annex.");
   assert.match(by.get("MSC-SR-14")!.text, /data in transit \.\n/, "footnote mark left out");
+});
+
+test("CSfC EG Annex 1.2.0: requirement tables by digraph, by number, with the twice-printed IDs", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nsa-csfc-eg-annex-1-2.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 73);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 5);
+  assert.deepEqual(r.filter((x) => x.parent_ref === "AR").map((x) => x.ref).slice(0, 3), ["EG-AR-1", "EG-AR-2", "EG-AR-3"]);
+  assert.match(by.get("EG-AR-25")!.text, /^\(Table 8\) The Gray Management Network must be used exclusively[\s\S]*\n\n\(Table 11\) The VPN Components must use protocols/);
+  assert.equal(by.get("EG-AR-7")!.text, "An Outer Firewall is required between the Outer Encryption Component and the Black Network.\nThreshold/Objective: T=O\nCapability Package: MA/MSC");
+  assert.equal(by.get("EG-TR-0")!.parent_ref, "TR");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
