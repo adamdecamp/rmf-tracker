@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 15);
+  assert.equal(manifest.profiles.length, 16);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -236,6 +236,23 @@ test("DOE O 205.1D: Section 4 by CSF function, the CRD and Attachments 2 to 4, n
   assert.match(by.get("CRD 1.a(4)")!.text, /^Management and Operating \(M&O\) must appoint an Information Systems Security Officers \(ISSO\)/);
   assert.equal(by.get("PED 1.a(3)")!.parent_ref, "PED 1.a", "Attachment 4 numbers from (3), as the Order does");
   assert.ok(r.every((x) => !/4-30-2024|Page \d+-\d+/.test(x.text)), "no running headers");
+});
+
+test("NNSA SD 205.1: Section 5, the CRD and Attachments D and E, numbered as in the directive", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nnsa-sd205-1.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["5", "CRD", "ATD", "ATE"]);
+  const req = r.filter((x) => x.kind === "Requirement");
+  assert.equal(req.length, 94);
+  assert.deepEqual(["5.", "CRD ", "ATD ", "ATE "].map((p) => req.filter((x) => x.ref.startsWith(p)).length), [34, 35, 17, 8]);
+  assert.ok(req.every((x) => by.get(x.parent_ref)?.kind === "Domain"));
+  assert.match(by.get("5.a(1)")!.text, /^Applies and implements a multi-tiered cybersecurity RMF/);
+  assert.match(by.get("5.a(1)")!.text, /\n\(f\) Applies federally approved configuration baselines[^\n]*\ni\. Specialized systems will be addressed by the element AO\./, "roman items under a lettered item");
+  assert.equal(by.get("5.h(a)")!.text, "The NNSA Management Council will govern the CSP.", "5.h goes straight to (a)");
+  assert.match(by.get("5.g(3)")!.text, /core documents in support[\s\S]*\nNote: Sites may incorporate/, "the footnote as a note");
+  assert.equal(by.get("CRD 8.a")!.title, "Senior Site Contractor Manager");
+  assert.equal(by.get("ATD 4")!.title, "Cybersecurity Alerts");
+  assert.ok(r.every((x) => !/7-6-17|AT[A-F]-\d/.test(x.text)), "no running headers");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
