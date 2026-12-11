@@ -1,0 +1,127 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,"This Departmental Regulation (DR) provides guidance for the secure use of approved cryptography and public key infrastructure (PKI). These are mandatory for systems and communications protection. They work through signing, user authentication, and encryption. The use of encryption and PKI protects United States Department of Agriculture (USDA) information, communication, and data while in use, at rest, or during transmission. This policy will comply with Federal and Departmental requirements for encryption and PKI.",Requirement
+2,,Scope,,Domain
+2.a,2,This DR applies to all,,Domain
+2.a(1),2.a,,"USDA Mission Areas, agencies, staff offices, and personnel who work for or on behalf of USDA. The term “USDA personnel” includes USDA employees, appointees, contractors, partners, interns, fellows, affiliates, and volunteers;",Requirement
+2.a(2),2.a,,"Federal information, per DR 3080-001, Records Management, in any medium or form generated, collected, provided, transmitted, stored, maintained, or accessed by or on behalf of USDA;",Requirement
+2.a(3),2.a,,"Information systems, devices, or services (including cloud-based services) used or operated by USDA, contractors and subcontractors, or other organizations on behalf of USDA, and interconnections between or among systems or services; and",Requirement
+2.a(4),2.a,,"Facilities from which these systems, devices, services, and interconnections operate. USDA, a contractor, a subcontractor, or another organization may own or operate these facilities.",Requirement
+2.b,2,,"Nothing in this DR alters the requirements for the protecting national security systems or information. This includes those identified in the Federal Information Security Modernization Act of 2014 (FISMA) and the Committee on National Security Systems (CNSS) policies, directives, instructions, and standards, and Intelligence Community policies, directives, and instructions.",Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,This DR supersedes,,Domain
+3.a(1),3.a,,"Departmental Manual (DM) 3530-003, USDA Use of Public Key Infrastructure, July 15, 2004; and",Requirement
+3.a(2),3.a,,"DM 3530-005, Encryption Security Standards, February 17, 2005.",Requirement
+3.b,3,,This DR is effective immediately when published and will remain in effect until it is superseded or it expires.,Requirement
+3.c,3,,"All Mission Areas, agencies, and staff offices will align their procedures with this DR within 6 months of the publication date.",Requirement
+4,,Background,,Domain
+4.a,4,,"Executive Order (E.O.) 14028, Improving the Nation’s Cybersecurity, requires the encryption of data at rest and in transit. USDA requires systems, information, communications, and data to use cryptography to ensure confidentiality and integrity of information.",Requirement
+4.b,4,,"The National Institute of Standards and Technology (NIST) Special Publication (SP) 800-175B, Revision 1, Guideline for Using Cryptographic Standards in the Federal Government: Cryptographic Mechanisms, guides Federal agencies on the use of cryptography, encryption, and PKI.",Requirement
+4.c,4,,"Cryptography relies upon two basic components: an algorithm and a key. The algorithm and key are used together to protect data (e.g., to encrypt the data or generate a digital signature). They are also used together to remove or check the protection (e.g., to decrypt the encrypted data or verify the digital signature).",Requirement
+4.d,4,,"The security of the cryptographic protection relies on the secrecy of the PKI (e.g., the public key and private key). The users’ private key is safeguarded. Their public key links to a digitally signed public key certificate. This certificate proves their ownership of both public and private keys. In systems and applications, the certificate and keys represent the user or individual identified by the certificate. A user must have one current key pair for encryption and decryption and a second key pair for digital signature and signature verification.",Requirement
+5,,Policy,"Mission Areas, agencies, and staff offices will encrypt all data at rest and in transit through cryptography and PKI:",Domain
+5.a,5,,"USDA conforms to NIST encryption standards and criteria for USDA networks, endpoints, and user credentials.",Requirement
+5.b,5,,"Mission Areas, agencies, and staff offices will discontinue the use of encryption standards unapproved by NIST within 6 months of the publication of this document.",Requirement
+5.c,5,,"This policy will apply to hardware modules, firmware modules, software modules, hybrid-software modules, and hybrid-firmware modules.",Requirement
+5.d,5,,"Mission Areas, agencies, and staff offices will adopt and transition to algorithms approved in Federal Information Processing Standards Publication (FIPS PUB) 140-3, Security Requirements For Cryptographic Modules. This requirement is in accordance with NIST SP 800-131A, Revision 2, Transitioning the Use of Cryptographic Algorithms and Key Lengths.",Requirement
+5.e,5,"When procuring a private certificate authority (CA) platform, Mission Areas, agencies, and staff offices will",,Domain
+5.e(1),5.e,,Determine its applicability to business strategies within USDA;,Requirement
+5.e(2),5.e,,"Outline and justify the total cost of developing a PKI, including any associated information technology development costs;",Requirement
+5.e(3),5.e,,Determine the appropriate level of security; and,Requirement
+5.e(4),5.e,,"Identify risks, benefits, legal and regulatory compliance constraints, and alternatives.",Requirement
+5.f,5,,"Mission Areas, agencies, and staff offices will ensure interoperability of USDA-approved cryptographic, encryption, and PKI standards when procuring new hardware, software, or contracted services.",Requirement
+5.g,5,,"To protect devices and information used to conduct USDA business and mission functions, Mission Areas, agencies, and staff offices will:",Domain
+5.g(1),5.g,,Implement full-disk encryption on all portable devices using compliant algorithms;,Requirement
+5.g(2),5.g,,"Encrypt connection traffic for offsite users. This includes portable devices such as smart phones, tablets, and storage devices.",Requirement
+5.h,5,"Mission Areas, agencies, and staff offices will only use PKI certificates issued with a Department-approved CA",,Domain
+5.h(1),5.h,,"PKI certificates requiring external or public trust (e.g., transport layer security (TLS) certificate for public-facing websites) must use an approved commercial CA with trust configured by major platform providers (e.g., Microsoft, Google, Apple, Adobe); and",Requirement
+5.h(2),5.h,,PKI certificates not requiring external trust must be issued from the USDA.,Requirement
+5.i,5,,"Mission Areas, agencies, and staff offices will use Federal Information Processing Standards (FIPS)-validated, National Security Agency-approved cryptography.",Requirement
+5.j,5,,"Commercial products that USDA uses, and USDA-developed applications that enable the use of PKI, will support the following cryptographic algorithms and associated key size, at a minimum:",Domain
+5.j(1),5.j,,"Secure Hash Algorithm (SHA)-2 family (SHA-224, SHA-256, SHA-384, SHA-512, SHA-512/224 and SHA-512/256) or SHA-3 family (SHA3-224, SHA3-256, SHA3-384, and SHA3-512);",Requirement
+5.j(2),5.j,,Rivest-Shamir-Adleman (RSA) 2048 or greater;,Requirement
+5.j(3),5.j,,"Advanced Encryption Standard (AES) 128, 192, and 256;",Requirement
+5.j(4),5.j,,"Elliptic Curve 224, 256, and 384; and",Requirement
+5.j(5),5.j,,Elliptic Curve Digital Signature Algorithm (ECDSA) 224 and 256.,Requirement
+5.k,5,,Only use SHA-1 and RSA 1024 if required to validate digital signatures executed in the past and to decrypt objects encrypted in the past using the older algorithms and key sizes.,Requirement
+5.l,5,"Mission Areas, agencies, and staff offices will exercise control over cryptographic keys. They will ensure",,Domain
+5.l(1),5.l,,"Protection of all keys against modification, substitution, and destruction;",Requirement
+5.l(2),5.l,,Protection of secret or private keys against unauthorized disclosure;,Requirement
+5.l(3),5.l,,Replacement or retirement of cryptographic keys when they reach their expirations or have weak or compromised integrity;,Requirement
+5.l(4),5.l,,"Physical protection of equipment used to synchronize, store, and archive keys; and",Requirement
+5.l(5),5.l,,"Documentation of key escrow procedures, including an electronic key management and recovery system.",Requirement
+5.m,5,,"For high-impact systems, Mission Areas, agencies, and staff offices will take measures, including escrowing of cryptographic keys, to make information available in case of a lost or corrupted key.",Requirement
+5.n,5,"Mission Areas, agencies, and staff offices will apply encryption key management services to ensure",,Domain
+5.n(1),5.n,,Fully automated key management;,Requirement
+5.n(2),5.n,,Private key confidentiality; and,Requirement
+5.n(3),5.n,,Encryption of both stored keys and keys in transit.,Requirement
+5.o,5,,"Mission Areas, agencies, and staff offices will select an appropriate cryptographic key size from Federal standards. They will base the selection on:",Domain
+5.o(1),5.o,,The strength of security required;,Requirement
+5.o(2),5.o,,The amount of data processed with the key; and,Requirement
+5.o(3),5.o,,The cryptographic period of the key.,Requirement
+5.p,5,,"During remote login sessions, Mission Areas, agencies, and staff offices will use approved encryption protocols to transmit data.",Requirement
+5.q,5,,"Mission Areas, agencies, and staff offices will update their local encryption procedures to align with this directive. They will address the following requirements:",Domain
+5.q(1),5.q,,Encrypt all USDA data to protect its confidentiality and integrity; and,Requirement
+5.q(2),5.q,,Control and protect cryptographic keys used for encrypted transmission.,Requirement
+5.r,5,"Mission Areas, agencies, and staff offices will write encryption key management plans with instructions to",,Domain
+5.r(1),5.r,,Generate the key for different cryptographic systems and applications;,Requirement
+5.r(2),5.r,,Obtain and issue public key certificates;,Requirement
+5.r(3),5.r,,"Distribute keys to approved users, including a description of how users should activate keys when received;",Requirement
+5.r(4),5.r,,Store keys and access stored keys;,Requirement
+5.r(5),5.r,,"Change or update keys, including issuing guidance on when, how, and why to do so;",Requirement
+5.r(6),5.r,,Manage compromised keys;,Requirement
+5.r(7),5.r,,"Revoke keys, including deactivating compromised keys or keys of an approved user who leaves or changes responsibilities;",Requirement
+5.r(8),5.r,,"Archive changed or unnecessary keys, noting the use of archived keys only for decryption or data verification;",Requirement
+5.r(9),5.r,,Recover lost or corrupted keys;,Requirement
+5.r(10),5.r,,Back up keys;,Requirement
+5.r(11),5.r,,Destroy keys; and,Requirement
+5.r(12),5.r,,Track and review key management activities.,Requirement
+5.s,5,,"Mission Areas, agencies, and staff offices will use assurance levels defined by General Services Administration (GSA), Federal Public Key Infrastructure Policy Authority (FPKIPA), Federal Bridge Certification Authority (FBCA) X.509, Version 3.3, Certificate Policy for the Federal Bridge Certification Authority, based on the processed data sensitivity for the corresponding certificates:",Domain
+5.s(1),5.s,,Rudimentary Assurance Digital Certificate (will not support non-repudiation);,Requirement
+5.s(2),5.s,,Basic Assurance Digital Certificate (will not support non-repudiation);,Requirement
+5.s(3),5.s,,Medium Assurance Digital Certificate;,Requirement
+5.s(4),5.s,,Personal Identity Verification Interoperable Card Authentication; and,Requirement
+5.s(5),5.s,,Medium Hardware.,Requirement
+5.t,5,,Only individuals who have an ongoing business need will have access to PKI technology.,Requirement
+5.u,5,,"Mission Areas, agencies, and staff offices will require all personnel with access to the CA to obtain the required level of security clearance.",Requirement
+5.v,5,,"Mission Areas, agencies, and staff offices will remediate weak cryptographic protocols and ciphers identified by the Department of Homeland Security.",Requirement
+5.w,5,,"Mission Areas, agencies, and staff offices will document and analyze lessons learned on their programs, control activities, procedures, and tasks. They will use this qualitative and quantitative data to assess effectiveness and guide process improvement.",Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,The Chief Information Officer (CIO) will,,Domain
+6.a(1),6.a,,"Serve as the final approving authority Departmentwide for IT requirements, to include cryptographic, encryption, and PKI Federal standards adoption;",Requirement
+6.a(2),6.a,,"Serve as the Senior Agency Official for Privacy (SAOP) per DR 3515-002, Privacy Policy and Compliance for Personally Identifiable Information (PII); and",Requirement
+6.a(3),6.a,,"Serve as the final approving authority for Mission Areas, agencies, or staff offices requesting policy waivers.",Requirement
+6.b,6,The Chief Information Security Officer (CISO) will,,Domain
+6.b(1),6.b,,Ensure development of a USDA PKI strategy and implementation plan;,Requirement
+6.b(2),6.b,,Provide technical policies and standards for encryption employed by the USDA;,Requirement
+6.b(3),6.b,,Ensure periodic reviews of the technical policies and standards;,Requirement
+6.b(4),6.b,,Ensure development of a USDA encryption strategy and encryption plan for all systems and networks;,Requirement
+6.b(5),6.b,,"Ensure compliance with cryptographic, encryption, and PKI Federal standards;",Requirement
+6.b(6),6.b,,"Make risk-based decisions (RBD) when reviewing requests for policy exceptions by Mission Areas, agencies, and staff offices. Make waiver request recommendations to the USDA CIO; and",Requirement
+6.b(7),6.b,,"Ensure the periodic review of Mission Areas, agencies, and staff offices for compliance with encryption requirements.",Requirement
+6.c,6,,The Director of the Office of Contracting and Procurement will ensure that contract language meets the requirements of this DR.,Requirement
+6.d,6,Mission Area Assistant CIOs will,,Domain
+6.d(1),6.d,,Oversee the management of Mission Area principal certification and registration authorities;,Requirement
+6.d(2),6.d,,Develop a key management plan for all PKI instances under their purview;,Requirement
+6.d(3),6.d,,Consult with the SAOP as appropriate when assessing exceptions to policy requests;,Requirement
+6.d(4),6.d,,Ensure that personnel maintain awareness of the provisions in this DR.,Requirement
+6.d(5),6.d,,Ensure that all system security plans and procedures include encryption among the technical controls; and,Requirement
+6.d(6),6.d,,Create and update procedures for the secure use of approved encryption protocols.,Requirement
+6.e,6,Mission Area Assistant CISOs will,,Domain
+6.e(1),6.e,,Ensure authentication and encryption on all connections; and,Requirement
+6.e(2),6.e,,Conduct periodic oversight reviews to determine compliance with encryption requirements detailed in this DR. Receive reports on any noncompliant encryption algorithms and methods.,Requirement
+6.f,6,,"The Director of the Cybersecurity & Privacy Operations Center (CPOC), Identity Credential & Access Management Division (ICMD), will:",Domain
+6.f(1),6.f,,Manage the list of all approved CAs for the USDA environment;,Requirement
+6.f(2),6.f,,Ensure that the PKI solution goes through a formal security assessment and authorization (A&A) process before its deployment. The PKI solution will also undergo annual risk assessments; and,Requirement
+6.f(3),6.f,,Approve PKI authorizations.,Requirement
+6.g,6,,Information Systems Security Managers (ISSM) will remediate noncompliance or submit a waiver request to the Mission Area Assistant CISO for approval. The request will demonstrate the use of the RBD process.,Requirement
+6.h,6,The System Administrators and Network Administrators will,,Domain
+6.h(1),6.h,,Ensure that encryption complies with this DR and approved Federal standards;,Requirement
+6.h(2),6.h,,"Ensure that encryption of systems that process, store, or transmit operational information, data, and communication on the use of cryptography meet Federal standards; and",Requirement
+6.h(3),6.h,,Participate in the central management of all Department virtual private network (VPN) connections. Ensure validation of VPN users.,Requirement
+7,,Penalties and Disciplinary Actions for Noncompliance,,Domain
+7.a,7,,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16, Computers, sets forth USDA policy, procedures, and standards on employee responsibilities and conduct regarding the use of computers and telecommunications equipment. In addition, DR 4070-735-001, Section 21, Disciplinary or Adverse Action, states:",Domain
+7.a(1),7.a,,Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action; and,Requirement
+7.a(2),7.a,,Any disciplinary or adverse action taken will be consistent with the applicable laws and regulations.,Requirement
+7.b,7,,"Such disciplinary or adverse action will be consistent with applicable laws and regulations such as Office of Personnel Management regulations, OMB regulations, and the Office of Government Ethics, Standards of Ethical Conduct for Employees of the Executive Branch.",Requirement
+8,,Policy Exceptions,"All Mission Areas, agencies, and staff offices will conform to this policy. If any Mission Area, agency, or staff office cannot meet a specific policy requirement, contact the OCIO CPOC Security Management Division, Risk Management Branch via email at POAMProgram@usda.gov to request a policy exception. An approved policy exception is an acceptance of risk but does not constitute compliance.",Requirement
+9,,Inquiries,"Address any inquiries concerning this DR to the OCIO, CPOC via email to SMD-PCB-Policy@usda.gov.",Requirement

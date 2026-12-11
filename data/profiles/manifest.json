@@ -1078,6 +1078,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on July 6, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "27a046d0486eea5c6411ced826d50ab61fd2fe0ef487a99d7b578e648d716ec3"
+    },
+    {
+      "file": "usda-dr-3530-007.csv",
+      "family": "usda-dr-3530-007",
+      "title": "USDA DR 3530-007: Encryption Security and Public Key Infrastructure",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Aug 2024",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2024-08-05",
+      "requirements": 101,
+      "source": "USDA Departmental Regulation DR 3530-007, Encryption Security and Public Key Infrastructure, dated August 5, 2024, expiration date August 5, 2029, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 8910089c5df3df1763a7e3da11a9cb22d1a9bb1214a5fe6b2c7b7a1b8561396e) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on August 5, 2029. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "5de70e8b14386fc9f9688730fd1414187ac48000199c9f064015e638229700b4"
     }
   ],
   "references": [
