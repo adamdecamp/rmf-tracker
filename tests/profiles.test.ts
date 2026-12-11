@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProfileRows, parseOscalCatalog, coverage, reviewProblem, KNOWN_FAMILIES, PROFILE_KINDS } from "../src/lib/profiles-core.ts";
+import { parseProfileRows, parseOscalCatalog, coverage, reviewProblem, KNOWN_FAMILIES, PROFILE_KINDS, ISSUING_ORGS, familiesByIssuer } from "../src/lib/profiles-core.ts";
 
 test("a profile spreadsheet: ID required, parents must exist, types from the list, all rows or none", () => {
   const ok = parseProfileRows([["ID", "Parent", "Title", "Requirement text", "Type"], ["A.5", "", "Organizational controls", "", "Domain"], ["A.5.1", "A.5", "Policies", "Policies shall be defined.", ""], ["", "", "", "", ""]]);
@@ -49,6 +49,45 @@ test("the known profile list covers the spec's priority and optional profiles wi
   for (const f of ["iso-27001", "soc2-tsc", "cis-controls", "cis-benchmarks", "pci-dss", "owasp-asvs", "nist-csf"]) assert.equal(KNOWN_FAMILIES.find((k) => k.family === f)?.priority, "Priority", f);
   for (const f of ["csa-ccm", "hitrust-csf", "isa-62443", "iso-27701", "iso-27017", "iso-27018", "iso-22301", "iso-42001"]) assert.equal(KNOWN_FAMILIES.find((k) => k.family === f)?.priority, "Optional", f);
   for (const k of KNOWN_FAMILIES) { assert.ok((PROFILE_KINDS as readonly string[]).includes(k.kind), k.family); assert.ok(k.license.length > 10, k.family); }
+});
+
+test("catalog entries for the federal, DoD, agency, industry, privacy and AI frameworks: one per family, each with an issuer", () => {
+  const fams = KNOWN_FAMILIES.map((k) => k.family);
+  assert.equal(new Set(fams).size, fams.length, "no family listed twice");
+  for (const k of KNOWN_FAMILIES) assert.ok((ISSUING_ORGS as readonly string[]).includes(k.issuer), k.family);
+  const expect: [string, string, string][] = [
+    ["dfars-252.204-7012", "DoD", "Law or regulation"], ["fisma", "U.S. Congress", "Law or regulation"], ["dcsa-daapm", "DCSA", "Agency policy"],
+    ["nispom-32cfr117", "DoD", "Law or regulation"], ["fbi-cjis", "FBI", "Agency policy"], ["omb-a-130", "OMB", "Agency policy"],
+    ["omb-m-22-09", "OMB", "Agency policy"], ["omb-m-21-31", "OMB", "Agency policy"], ["omb-m-22-18", "OMB", "Agency policy"],
+    ["eo-14028", "White House", "Law or regulation"], ["fips-201", "NIST", "Control framework"], ["cui-32cfr2002", "NARA", "Law or regulation"],
+    ["cisa-tic-3", "CISA", "Guidance"], ["section-508", "Access Board", "Law or regulation"], ["dodi-8500.01", "DoD", "Agency policy"],
+    ["dod-cc-srg", "DISA", "Agency policy"], ["dodi-5200.48", "DoD", "Agency policy"], ["dodm-5200.01", "DoD", "Agency policy"],
+    ["dodi-8582.01", "DoD", "Agency policy"], ["dod-8140", "DoD", "Agency policy"], ["army-ar-25-2", "Army", "Agency policy"],
+    ["secnav-5239", "DON", "Agency policy"], ["mco-5239.2", "USMC", "Agency policy"], ["dafi-17-101", "DAF", "Agency policy"],
+    ["nsa-csfc", "NSA", "Agency policy"], ["va-6500", "VA", "Agency policy"], ["irs-pub-1075", "IRS", "Agency policy"],
+    ["treasury-tdp-85-01", "Treasury", "Agency policy"], ["cms-is2p2", "CMS", "Agency policy"], ["cms-mars-e", "CMS", "Agency policy"],
+    ["dos-12-fam-600", "DOS", "Agency policy"], ["nasa-npr-2810", "NASA", "Agency policy"], ["iso-27002", "ISO/IEC", "Control framework"],
+    ["isaca-cobit", "ISACA", "Control framework"], ["itil", "PeopleCert", "Other"], ["hipaa-security-rule", "HHS", "Law or regulation"],
+    ["sox-itgc", "U.S. Congress", "Law or regulation"], ["glba-safeguards", "U.S. Congress", "Law or regulation"], ["nerc-cip", "NERC", "Industry security standard"],
+    ["eu-gdpr", "EU", "Law or regulation"], ["ccpa-cpra", "California", "Law or regulation"], ["nist-ai-rmf", "NIST", "Control framework"],
+    ["eu-nis2", "EU", "Law or regulation"], ["eu-dora", "EU", "Law or regulation"],
+  ];
+  for (const [f, issuer, kind] of expect) {
+    const k = KNOWN_FAMILIES.find((x) => x.family === f);
+    assert.ok(k, f);
+    assert.deepEqual([k.issuer, k.kind, k.priority, k.bundled], [issuer, kind, "Optional", undefined], f);
+  }
+  // Catalog entries only: none claims bundled content, and none overlaps a framework built in elsewhere.
+  for (const f of ["nist-sp800-53", "nist-sp800-171", "cmmc", "fedramp", "cnssi-1253", "dhs-4300a-cc", "cms-ars", "doe-o-205.1"]) assert.equal(fams.includes(f), false, f);
+});
+
+test("filtering the known profiles by issuer", () => {
+  assert.equal(familiesByIssuer("").length, KNOWN_FAMILIES.length);
+  assert.deepEqual(familiesByIssuer("CMS").map((k) => k.family), ["cms-is2p2", "cms-mars-e"]);
+  assert.deepEqual(familiesByIssuer("USMC").map((k) => k.family), ["mco-5239.2"]);
+  assert.ok(familiesByIssuer("DoD").some((k) => k.family === "dod-cmmc-l2-guide"));
+  assert.ok(familiesByIssuer("NIST").every((k) => k.issuer === "NIST"));
+  assert.deepEqual(familiesByIssuer("Nobody"), []);
 });
 
 import { parseControlSheet, parseMappingSheet, MAPPING_CSV_HEAD } from "../src/lib/profiles-core.ts";

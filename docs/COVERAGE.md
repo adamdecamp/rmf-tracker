@@ -253,6 +253,50 @@ Loaded as profiles from licensed or official content. 16 are bundled because the
 | ISO/IEC 27018 | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
 | ISO 22301 | Management system standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
 | ISO/IEC 42001 | Management system standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
+| DFARS 252.204-7012: Safeguarding Covered Defense Information and Cyber Incident Reporting | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| FISMA: Federal Information Security Modernization Act | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. statute, not subject to copyright. |
+| DCSA Assessment and Authorization Process Manual (DAAPM) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
+| NISPOM: National Industrial Security Program Operating Manual (32 CFR Part 117) | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. regulation (eCFR), not subject to copyright. |
+| FBI CJIS Security Policy | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| OMB Circular A-130: Managing Information as a Strategic Resource | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| OMB M-22-09: Moving the U.S. Government Toward Zero Trust Cybersecurity Principles | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| OMB M-21-31: Improving the Federal Government's Investigative and Remediation Capabilities | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| OMB M-22-18: Enhancing the Security of the Software Supply Chain through Secure Software Development Practices | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| Executive Order 14028: Improving the Nation's Cybersecurity | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. Government work, not subject to copyright. |
+| FIPS 201: Personal Identity Verification (PIV) of Federal Employees and Contractors (HSPD-12) | Control framework | Optional | Awaiting licensed or official framework content | A U.S. Government work published by NIST. |
+| CUI Program (32 CFR Part 2002) | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. regulation (eCFR), not subject to copyright. |
+| CISA Trusted Internet Connections (TIC) 3.0 | Guidance | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| Section 508: ICT Accessibility Standards | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. Government work, not subject to copyright. |
+| DoDI 8500.01: Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DoD Cloud Computing Security Requirements Guide | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DoDI 5200.48: Controlled Unclassified Information (CUI) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DoDM 5200.01: DoD Information Security Program | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DoDI 8582.01: Security of Non-DoD Information Systems Processing Unclassified Nonpublic DoD Information | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DoD 8140 series: Cyber Workforce Qualification | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| Army Regulation 25-2: Army Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| SECNAVINST 5239.3 / SECNAV M-5239.3: Department of the Navy Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
+| MCO 5239.2: Marine Corps Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DAFI 17-101: Risk Management Framework for Department of the Air Force Information Technology | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| NSA Commercial Solutions for Classified (CSfC) Capability Packages | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| VA Directive and Handbook 6500: VA Cybersecurity Program | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| IRS Publication 1075: Tax Information Security Guidelines | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| Treasury TD P 85-01: Treasury Information Technology Security Program | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
+| CMS Information Systems Security and Privacy Policy (IS2P2) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| CMS MARS-E: Minimum Acceptable Risk Standards for Exchanges | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| 12 FAM 600: Information Security Technology (Department of State) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| NASA NPR 2810.1: Security of Information and Information Systems | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| ISO/IEC 27002 | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
+| COBIT | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISACA; import your licensed copy. |
+| ITIL | Other | Optional | Awaiting licensed or official framework content | Copyrighted by its publisher; import your licensed copy. |
+| HIPAA Security Rule and HITECH (45 CFR Part 164) | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. regulation (eCFR), not subject to copyright. |
+| Sarbanes-Oxley (SOX) IT general controls | Law or regulation | Optional | Awaiting licensed or official framework content | The Act is a U.S. statute; ITGC sets come from your auditor or framework (often COSO), so import your own. |
+| GLBA Safeguards (Gramm-Leach-Bliley Act) | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. statute and regulations, not subject to copyright. |
+| NERC Critical Infrastructure Protection (CIP) Standards | Industry security standard | Optional | Awaiting licensed or official framework content | Published by NERC under its own terms; download from NERC and import. |
+| EU General Data Protection Regulation (GDPR) | Law or regulation | Optional | Awaiting licensed or official framework content | EU legislation; reuse of the official text is generally permitted. Check EUR-Lex terms. |
+| California Consumer Privacy Act, as amended by the CPRA | Law or regulation | Optional | Awaiting licensed or official framework content | A state statute and regulations; import the official text. |
+| NIST AI Risk Management Framework (AI RMF) | Control framework | Optional | Awaiting licensed or official framework content | A U.S. Government work published by NIST. |
+| EU NIS2 Directive | Law or regulation | Optional | Awaiting licensed or official framework content | EU legislation; reuse of the official text is generally permitted. Check EUR-Lex terms. |
+| EU Digital Operational Resilience Act (DORA) | Law or regulation | Optional | Awaiting licensed or official framework content | EU legislation; reuse of the official text is generally permitted. Check EUR-Lex terms. |
 
 ## Requiring manual assessment
 
