@@ -583,6 +583,21 @@
       "license_note": "A DOI Departmental Manual chapter, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on doi.gov. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The 2012 chapter cites FISMA 2002 and NIST SP 800-53 by current version; check the Departmental Manual library for a later release. Appendix A (authorities) and Appendix B (the SP 800-53 family table) are left out, as are the OCIO standards and bureau guidelines it calls for.",
       "sha256": "1de0ca6446b0cdbd76484a1751611339ccb761457a88dd50f48a4050c36998ca"
+    },
+    {
+      "file": "nrc-md-12-5.csv",
+      "family": "nrc-md-12.5",
+      "title": "NRC Management Directive 12.5: NRC Cybersecurity Program, with Directive Handbook 12.5",
+      "publisher": "U.S. Nuclear Regulatory Commission",
+      "edition": "Oct 2020 (DT-20-11)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2020-10-01",
+      "requirements": 658,
+      "source": "NRC Management Directive 12.5 and Directive Handbook 12.5, NRC Cybersecurity Program (DT-20-11, approved October 1, 2020), PDF ADAMS accession ML25034A245 as listed in the NRC MD catalog (Volume 12), supplied by the user on 2026-12-11 because nrc.gov refuses downloads from the build environment, SHA-256 e320de7efe1bfe2b7222913ea8f2b3ba76f203210f2e43f9cd935637e51ed65b; converted by scripts/convert-nrc-md-12-5.mjs. Directive Sections I to IX and handbook Sections I to XI (prefixed DH), numbered as in the PDF (III.A.1, DH I.A.1(c)(i)).",
+      "license_note": "An NRC management directive and handbook, U.S. Government works not subject to copyright in the United States (17 U.S.C. 105), published in the NRC MD catalog. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Leaves out the directive's Section X (References) and the handbook's Exhibit 1 (abbreviations). Check the NRC MD catalog and the Yellow Announcement index for changes since 2020. In DH IX.B.1, the paragraph on lost, damaged or stolen computing resources has no letter in the PDF; it stays in the text of (a).",
+      "sha256": "8ad0e4907e34db8a21c4745f766f5d4b794ccd2445ce46760bc111d5bc4c7e6d"
     }
   ],
   "references": [

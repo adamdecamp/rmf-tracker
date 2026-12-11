@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 39);
+  assert.equal(manifest.profiles.length, 40);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -503,6 +503,17 @@ test("DOI 375 DM 19: paragraphs 19.1 to 19.8 in the manual's numbering", () => {
   assert.equal(by.get("19.5 A(2)(a)")!.parent_ref, "19.5 A(2)");
   assert.equal(by.get("19.5 A")!.title, "Chief Information Officer (CIO)");
   assert.equal(by.get("19.8 B")!.title, "");
+});
+
+test("NRC MD 12.5: the directive's Sections I to IX and the handbook's Sections I to XI", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nrc-md-12-5.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 658);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 20);
+  assert.equal(by.get("III.A")!.title, "Executive Director for Operations (EDO)");
+  assert.equal(by.get("DH I.A.1(c)(i)")!.parent_ref, "DH I.A.1(c)");
+  assert.equal(by.get("DH II.B.1(i)")!.parent_ref, "DH II.B.1", "(i) after (h) is a letter");
+  assert.equal(by.get("X"), undefined, "References are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

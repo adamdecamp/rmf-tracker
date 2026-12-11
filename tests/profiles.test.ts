@@ -73,7 +73,7 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
     ["eu-nis2", "EU", "Law or regulation"], ["eu-dora", "EU", "Law or regulation"],
   ];
   // Entries that have since been bundled, with the edition bundled.
-  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020", "cui-32cfr2002": "Dec 2016", "nispom-32cfr117": "Aug 2021", "dfars-252.204-7012": "May 2024", "glba-safeguards": "FTC May 2024", "section-508": "Mar 2018", "irs-pub-1075": "Rev. 11-2021", "eu-gdpr": "2016/679", "eu-nis2": "2022/2555", "eu-dora": "2022/2554", "dos-12-fam-600": "CT:DS-449", "army-ar-25-2": "Apr 2019 (rev. Feb 2023)", "va-6500": "Sep 2026", "nasa-npr-2810": "Rev. F (Change 1)", "cms-is2p2": "Reviewed Jul 2026", "eo-14028": "May 2021 (as issued)", "omb-m-22-09": "Jan 2022", "omb-a-130": "Jul 2016", "hud-2400.25": "Rev. 5.0", "gsa-cio-2100.1": "2100.1R (Jun 2026)", "epa-cio-2150.6": "Feb 2024", "doi-375-dm-19": "Mar 2012 (#3941)" };
+  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020", "cui-32cfr2002": "Dec 2016", "nispom-32cfr117": "Aug 2021", "dfars-252.204-7012": "May 2024", "glba-safeguards": "FTC May 2024", "section-508": "Mar 2018", "irs-pub-1075": "Rev. 11-2021", "eu-gdpr": "2016/679", "eu-nis2": "2022/2555", "eu-dora": "2022/2554", "dos-12-fam-600": "CT:DS-449", "army-ar-25-2": "Apr 2019 (rev. Feb 2023)", "va-6500": "Sep 2026", "nasa-npr-2810": "Rev. F (Change 1)", "cms-is2p2": "Reviewed Jul 2026", "eo-14028": "May 2021 (as issued)", "omb-m-22-09": "Jan 2022", "omb-a-130": "Jul 2016", "hud-2400.25": "Rev. 5.0", "gsa-cio-2100.1": "2100.1R (Jun 2026)", "epa-cio-2150.6": "Feb 2024", "doi-375-dm-19": "Mar 2012 (#3941)", "nrc-md-12.5": "Oct 2020 (DT-20-11)" };
   for (const [f, issuer, kind] of expect) {
     const k = KNOWN_FAMILIES.find((x) => x.family === f);
     assert.ok(k, f);
@@ -86,7 +86,7 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
 test("agency-specific catalog entries: VA 6500 split under its old key, new agencies, revisions and items to verify", () => {
   const k = (f: string) => KNOWN_FAMILIES.find((x) => x.family === f)!;
   // Entries since bundled, with the edition bundled; the rest are catalog entries only.
-  const AGENCY_BUNDLED: Record<string, string> = { "hud-2400.25": "Rev. 5.0", "gsa-cio-2100.1": "2100.1R (Jun 2026)", "epa-cio-2150.6": "Feb 2024", "doi-375-dm-19": "Mar 2012 (#3941)" };
+  const AGENCY_BUNDLED: Record<string, string> = { "hud-2400.25": "Rev. 5.0", "gsa-cio-2100.1": "2100.1R (Jun 2026)", "epa-cio-2150.6": "Feb 2024", "doi-375-dm-19": "Mar 2012 (#3941)", "nrc-md-12.5": "Oct 2020 (DT-20-11)" };
   assert.equal(k("va-6500").title, "VA Enterprise Directive 6500: VA Cybersecurity Program", "the directive keeps the old key, so decisions on it still resolve");
   assert.equal(k("va-handbook-6500").title, "VA Handbook 6500: Risk Management Framework for VA Information Systems");
   assert.equal(k("doe-o205-1").title, "DOE O 205.1D: Department of Energy Cybersecurity Program", "already current: not changed");

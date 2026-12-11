@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 39 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 40 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -309,7 +309,7 @@ Loaded as profiles from licensed or official content. 39 are bundled because the
 | GSA CIO-IT Security procedural guides | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | EPA CIO 2150.6 | Agency policy | Optional | Implemented and verified (edition Feb 2024 bundled) | A U.S. Government work; import the issuer's official text. |
 | EPA CIO 2150-P procedures | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
-| NRC Management Directive 12.5 | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| NRC Management Directive 12.5 | Agency policy | Optional | Implemented and verified (edition Oct 2020 (DT-20-11) bundled) | A U.S. Government work; import the issuer's official text. |
 | SSA cybersecurity policy (to be identified) | Agency policy | Optional | Awaiting licensed or official framework content | Check the agency's terms before importing. Verify: Placeholder: the governing document isn't identified yet. Find it, then correct the title and family key. |
 | OPM cybersecurity policy (to be identified) | Agency policy | Optional | Awaiting licensed or official framework content | Check the agency's terms before importing. Verify: Placeholder: the governing document isn't identified yet. Find it, then correct the title and family key. |
 | SBA cybersecurity policy (to be identified) | Agency policy | Optional | Awaiting licensed or official framework content | Check the agency's terms before importing. Verify: Placeholder: the governing document isn't identified yet. Find it, then correct the title and family key. |
