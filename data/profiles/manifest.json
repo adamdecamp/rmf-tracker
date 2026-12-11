@@ -1018,6 +1018,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expired on October 30, 2025 by its own date; USDA had not published a replacement in the copy supplied. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "fff9be8f766240926e3d25af8a2d72ac77482ff9e4b93892dcffd5f4870a4fa2"
+    },
+    {
+      "file": "usda-dr-3515-003.csv",
+      "family": "usda-dr-3515-003",
+      "title": "USDA DR 3515-003: Social Security Number Collection, Use, and Display Reduction",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Jul 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-07-08",
+      "requirements": 64,
+      "source": "USDA Departmental Regulation DR 3515-003, Social Security Number Collection, Use, and Display Reduction, dated July 8, 2026, expiration date July 8, 2031, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 4e4139d03ce82bf6eb2ccd175feab6e2ee1e72e5d8daa0f0c5c47ad2730616ca) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on July 8, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "76d728eea340664dc1b3e2e557f91be9e1aa5563caa945bbba4f8b91fdd18ac2"
     }
   ],
   "references": [
