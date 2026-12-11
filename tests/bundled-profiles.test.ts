@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 22);
+  assert.equal(manifest.profiles.length, 23);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -326,6 +326,17 @@ test("FTC Safeguards Rule: 16 CFR 314.1 and 314.3 to 314.6, with the program ele
   assert.deepEqual(r.filter((x) => x.parent_ref === "314.4").map((x) => x.ref), [..."abcdefghij"].map((c) => `314.4(${c})`));
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 52);
   assert.match(r.find((x) => x.ref === "314.4(a)")!.text, /^Designate a qualified individual/);
+});
+
+test("Section 508: 508 Chapters 1 and 2 and Chapters 3 to 7 under the Standards' own numbers", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("section-508.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["508 Chapter 1", "508 Chapter 2", "Chapter 3", "Chapter 4", "Chapter 5", "Chapter 6", "Chapter 7"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 143);
+  assert.deepEqual([by.get("502.3.1")!.title, by.get("502.3.1")!.parent_ref, by.get("502.3")!.kind], ["Object Information", "502.3", "Domain"]);
+  assert.match(by.get("E205.4")!.text, /^Electronic content shall conform to Level A and Level AA Success Criteria/);
+  assert.ok(!by.has("E103"), "definitions are left out");
+  assert.ok(r.every((x) => !/^C\d{3}/.test(x.ref)), "the Section 255 guidelines are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
