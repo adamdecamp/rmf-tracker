@@ -2255,6 +2255,14 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
 
 /* ---------- schedule ---------- */
 
+/**
+ * Enabled connectors whose schedule is due. A connector tied to a decommissioned system is left alone: the system no
+ * longer runs, so pulling its scans and logs would only keep calling the tool with stored credentials.
+ */
+export const dueConnectors = () => all<Connector>(`SELECT c.* FROM integ_connectors c LEFT JOIN systems s ON s.id = c.system_id
+  WHERE c.enabled = 1 AND c.schedule_minutes > 0 AND (c.system_id IS NULL OR s.disposed_at IS NULL)
+    AND (c.last_attempt_at IS NULL OR c.last_attempt_at <= datetime('now', '-' || c.schedule_minutes || ' minutes'))`);
+
 type G = typeof globalThis & { __rmfIntegTimer?: NodeJS.Timeout; __rmfIntegBusy?: boolean };
 /** Every minute, run enabled API and internal connectors whose schedule is due. One at a time; failures are recorded on the run. */
 export function ensureIntegScheduler() {
@@ -2266,8 +2274,7 @@ export function ensureIntegScheduler() {
     try {
       // Once a day (claimed in the database): lapse expired exceptions and re-score overdue findings.
       try { dailyMaintenance(null); } catch (e) { console.error("[integrations] daily maintenance", e instanceof Error ? e.message : e); }
-      const due = all<Connector>("SELECT * FROM integ_connectors WHERE enabled = 1 AND schedule_minutes > 0 AND (last_attempt_at IS NULL OR last_attempt_at <= datetime('now', '-' || schedule_minutes || ' minutes'))");
-      for (const c of due) {
+      for (const c of dueConnectors()) {
         const kind = impl(c.impl)?.kind;
         try {
           if (kind === "file") { if (configOf(c).watchDir) syncWatched(null, c); }
