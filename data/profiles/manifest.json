@@ -433,6 +433,21 @@
       "license_note": "A U.S. Government work (Department of the Army), not subject to copyright in the United States (17 U.S.C. 105); the regulation's distribution is unrestricted (electronic media only). Converted to RAMP's import format (layout only; text unchanged, words split at line ends rejoined).",
       "caveat": "The appendixes (references and the internal control evaluation), the glossary and the figures are left out, as are the DA pamphlets in the 25-2 series that implement the regulation. Check armypubs.army.mil for a later revision.",
       "sha256": "403b236b497d07d8d4761b9ce854b5156ceba4d910160f21acf266d9cfccf7f8"
+    },
+    {
+      "file": "va-6500.csv",
+      "family": "va-6500",
+      "title": "VA Enterprise Directive 6500: VA Cybersecurity Program",
+      "publisher": "U.S. Department of Veterans Affairs",
+      "edition": "Sep 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-09-22",
+      "requirements": 340,
+      "source": "VA Enterprise Directive 6500, VA Cybersecurity Program (effective September 22, 2026; recertification date September 22, 2031), as published on the VA Enterprise Policy Hub at https://department.va.gov/policies/policy/6500-va-enterprise-directive-va-cybersecurity-program-2/ (page last modified 2026-11-06), saved 2026-12-11, SHA-256 eef34bc34e515a601aee3216364a9a08f617166b87fe68e933c85206059e6c0f; converted by scripts/convert-va-6500.mjs. Sections B (Policy) and C (Responsibilities), numbered as on the page.",
+      "license_note": "A U.S. Government work (Department of Veterans Affairs), not subject to copyright in the United States (17 U.S.C. 105), published openly on the VA Enterprise Policy Hub. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Section A (Purpose), the references and the definitions are left out, as are VA Handbook 6500 and the other 6500-series handbooks that implement the directive. This edition rescinds the February 24, 2021 Directive 6500, Directive 6517 and Notices 24-18 and 25-07. Check the Policy Hub for a later revision.",
+      "sha256": "9353134822cd54906b0b25a3a91a5da85d23308de828926b1865bfdcc1851fbf"
     }
   ],
   "references": [

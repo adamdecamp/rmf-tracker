@@ -266,6 +266,12 @@ This product also bundles a third-party work under its own license:
     Chapters 1 and 2 and Chapters 3 to 7 without the definitions in E103,
     numbered as in the Standards; text unchanged).
 
+  data/profiles/va-6500.csv
+    VA Enterprise Directive 6500, VA Cybersecurity Program (September 22,
+    2026), a U.S. Government work published by the Department of Veterans
+    Affairs on its Enterprise Policy Hub, converted to RAMP's profile import
+    format (Sections B and C, numbered as in the directive; text unchanged).
+
 Inclusion of this data does not imply endorsement by NIST, DISA, NSA,
 the OWASP Foundation, the Department of Homeland Security, CMS or the
 Department of Defense.
