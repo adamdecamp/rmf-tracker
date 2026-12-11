@@ -38,6 +38,12 @@ protection in the United States (17 U.S.C. 105).
     scripts/convert-cmmc-scoping-guide.mjs (its sections, Table 2 and its
     footnote, text unchanged; Table 1 left out).
 
+  data/profiles/army-ar25-2.csv
+    Army Regulation 25-2, Army Cybersecurity (4 April 2019, administrative
+    revision of 16 February 2023), a U.S. Government work published by the
+    Army Publishing Directorate, converted to RAMP's profile import format
+    (Chapters 1 to 6, numbered as in the regulation; text unchanged).
+
   data/profiles/cui-32cfr2002.csv
     32 CFR Part 2002, Controlled Unclassified Information (eCFR, up to date
     as of 2026-12-09), a U.S. federal regulation, converted to RAMP's
