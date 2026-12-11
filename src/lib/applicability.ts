@@ -20,12 +20,26 @@ export function families() {
 /** Decisions the user may see: the organization's and business units', and those of systems they can see. */
 export function applicability(u: User): Applicability[] {
   const titles = new Map(families().map((f) => [f.family, f.title]));
-  return all<Omit<Applicability, "title">>(`SELECT a.id, a.family, a.system_id, s.name system, a.unit_id, ou.name unit, a.decision, a.rationale, a.source, a.review_by, a.reassess_months, a.decided_at, d.display_name decided_by,
-      CASE WHEN a.unit_id IS NOT NULL THEN (SELECT COUNT(*) FROM profile_assessments pa JOIN profiles p ON p.id = pa.profile_id JOIN systems su ON su.id = pa.system_id WHERE p.family = a.family AND su.org_unit_id = a.unit_id)
+  const rows: Applicability[] = all<Omit<Applicability, "title">>(`SELECT a.id, a.family, a.system_id, s.name system, a.unit_id, ou.name unit, a.decision, a.rationale, a.source, a.review_by, a.reassess_months, a.decided_at, d.display_name decided_by,
+      CASE WHEN a.unit_id IS NOT NULL THEN 0
         ELSE (SELECT COUNT(*) FROM profile_assessments pa JOIN profiles p ON p.id = pa.profile_id WHERE p.family = a.family AND pa.system_id IS a.system_id) END assessments
     FROM profile_applicability a LEFT JOIN systems s ON s.id = a.system_id LEFT JOIN org_units ou ON ou.id = a.unit_id LEFT JOIN users d ON d.id = a.decided_by
     ORDER BY a.family, a.unit_id IS NOT NULL, a.system_id IS NOT NULL, ou.name, s.name`)
     .filter((r) => !r.system_id || canView(u, r.system_id)).map((r) => ({ ...r, title: titles.get(r.family) ?? r.family }));
+  // A business unit's count covers the systems in it and in the units below it, and only those the user can see: a count
+  // must not tell what is on systems across an organization boundary.
+  const unitRows = rows.filter((r) => r.unit_id);
+  if (unitRows.length) {
+    const byFamily = all<{ family: string; system_id: number }>("SELECT p.family, pa.system_id FROM profile_assessments pa JOIN profiles p ON p.id = pa.profile_id WHERE pa.system_id IS NOT NULL");
+    const visible = new Map<number, boolean>(), seen = (id: number) => { if (!visible.has(id)) visible.set(id, canView(u, id)); return visible.get(id)!; };
+    const sys = all<{ id: number; org_unit_id: number | null }>("SELECT id, org_unit_id FROM systems"), us = units();
+    for (const r of unitRows) {
+      const under = new Set(us.filter((x) => unitChain(x.id, us).some((c) => c.id === r.unit_id)).map((x) => x.id));
+      const ids = new Set(sys.filter((x) => x.org_unit_id != null && under.has(x.org_unit_id)).map((x) => x.id));
+      r.assessments = byFamily.filter((a) => a.family === r.family && ids.has(a.system_id) && seen(a.system_id)).length;
+    }
+  }
+  return rows;
 }
 
 const decisionsOf = (family: string) => all<ScopedDecision>("SELECT system_id, unit_id, decision, rationale, reassess_months FROM profile_applicability WHERE family = ?", family);
