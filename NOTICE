@@ -485,6 +485,11 @@ This product also bundles a third-party work under its own license:
     converted to RAMP's profile import format from the PDF (sections 1 to 9;
     text unchanged).
 
+  data/profiles/usda-dr-3515-001.csv
+    USDA Departmental Regulation DR 3515-001, Use of Web Measurement and Customization Technologies (October 21, 2011), a U.S. Government work,
+    converted to RAMP's profile import format from the PDF (sections 1 to 8;
+    text unchanged).
+
   data/profiles/usda-dr-3575-004.csv
     USDA Departmental Regulation DR 3575-004, Information Technology Security Baselines and Security Control Tailoring (November 21, 2023), a U.S. Government work,
     converted to RAMP's profile import format from the PDF (sections 1 to 9;
