@@ -928,6 +928,21 @@
       "license_note": "A Department of Education directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "Sections I to IV are one requirement each; Section V's responsibilities are the requirements, under their roles. Text is as printed, typos included (IV: \"citizenship is requited\"; V.A.2 refers to \"item a. above\"). Figure 1 (an image) is kept by its caption only. The footnotes and Appendix A (authorities) are left out. ED's CIO Cybersecurity Instructions and Standards that implement the policy are not included.",
       "sha256": "a262bca3e95d8dd65e6fe5482cae062a1fa146c5602e2ce7c86c2a2f924324e3"
+    },
+    {
+      "file": "usda-dr-3575-004.csv",
+      "family": "usda-dr-3575-004",
+      "title": "USDA DR 3575-004: Information Technology Security Baselines and Security Control Tailoring",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Nov 2023",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2023-11-21",
+      "requirements": 193,
+      "source": "USDA Departmental Regulation DR 3575-004, Information Technology Security Baselines and Security Control Tailoring, dated November 21, 2023, expiration date November 21, 2028, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 bf0bc4cef9fd0d69b94a07e7883320692969da4e1c18953e0e28317cc2bd4f0d) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on November 21, 2028. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "8e5821bb49a047d369b325b71481d713ad703da8c876877b272cc56b672edce0"
     }
   ],
   "references": [
