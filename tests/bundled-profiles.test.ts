@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 60);
+  assert.equal(manifest.profiles.length, 61);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -760,6 +760,18 @@ test("SECNAVINST 5239.3C and SECNAV M-5239.3", () => {
   assert.equal(by.get("M-5239.3 2.3")!.title, "Department of the Navy Chief Information Officer (DON CIO)");
   assert.match(by.get("M-5239.3 2.1")!.text, /^The DON CIO executes significant legal authorities/);
   assert.equal(by.get("M-5239.3 2.3.f.(1)")!.parent_ref, "M-5239.3 2.3.f");
+});
+
+test("DOC Enterprise Cybersecurity Policy 1.1 (2022): sections and lettered lists", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("doc-ecp-v1.1.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 132);
+  assert.equal(by.get("1.4")!.text, "Reference Appendix A.");
+  assert.equal(by.get("4.1.13")!.title, "Program Management");
+  assert.match(by.get("3.1.iv")!.text, /destruction of:\na\. information collected or maintained by or on behalf of DOC; and\nb\. information systems used/);
+  assert.match(by.get("2.3")!.text, /This framework publishes:\n• Policy as the primary mechanism/);
+  assert.equal(by.get("4.2.iv")!.text, "Inspect computers, smartphones, and any other device or media that have been transported outside the U.S. for compromise prior to any physical or logical connection to any DOC information system.");
+  assert.equal(by.get("3.1")!.kind, "Domain", "3.1 holds a list, so it is a heading");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
