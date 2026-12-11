@@ -74,7 +74,7 @@ export function l3Prereq(systemId: number, today = new Date().toISOString().slic
   const ok = rows.find((a) => a.score === 110 && lifecycle(t, a, [], today).state === "Final");
   if (!ok) return { ok: false, note: "No current Final Level 2 (C3PAO) with a score of 110 is recorded for this system. It is a prerequisite for a Level 3 certification assessment (32 CFR 170.18(a)(1), 170.24(c)(3))." };
   // Any Level 2 POA&M items must be closed before the Level 3 assessment starts (32 CFR 170.19(e)).
-  const open = get<{ n: number }>(`SELECT COUNT(*) AS n FROM fw_results r JOIN fw_assessments a ON a.id = r.assessment_id JOIN poam_items p ON p.id = r.poam_id
+  const open = get<{ n: number }>(`SELECT COUNT(DISTINCT p.id) AS n FROM fw_results r JOIN fw_assessments a ON a.id = r.assessment_id JOIN poam_items p ON p.id = r.poam_id
     WHERE a.system_id = ? AND a.target IN ('cmmc-l2-self', 'cmmc-l2-c3pao') AND p.status IN ('Open', 'Ongoing', 'Risk Accepted')`, systemId)!.n;
   if (open) return { ok: false, note: `${open} POA&M item${open === 1 ? "" : "s"} raised from Level 2 assessments ${open === 1 ? "is" : "are"} still open. Any Level 2 POA&M items must be closed before a Level 3 certification assessment starts (32 CFR 170.19(e)).` };
   return { ok: true, note: `Prerequisite met: Final Level 2 (C3PAO), score 110, status date ${ok.status_date} ("${ok.name}"), with no Level 2 POA&M items open.` };
@@ -123,8 +123,10 @@ export function createFwAssessment(u: User, systemId: number, targetId: string, 
     const id = Number(run(`INSERT INTO fw_assessments(system_id, target, name, scope, cage_codes, assessor, assessment_uid, ssp_ref, carried_from, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)`,
       systemId, t.id, x.name, x.scope, x.cage_codes, x.assessor, x.assessment_uid, x.ssp_ref, from?.id ?? null, u.id).lastInsertRowid);
     let carried = 0;
-    if (from) carried = Number(run(`INSERT INTO fw_results(assessment_id, req_id, result, partial, objectives, note, artifact_ids, carried, updated_by, updated_at)
-      SELECT ?, req_id, result, partial, objectives, note, artifact_ids, 1, ?, datetime('now') FROM fw_results WHERE assessment_id = ? AND result IS NOT NULL`, id, u.id, from.id).changes);
+    // A POA&M item still open for a carried NOT MET stays linked, so the new assessment doesn't raise a second one.
+    if (from) carried = Number(run(`INSERT INTO fw_results(assessment_id, req_id, result, partial, objectives, note, artifact_ids, poam_id, carried, updated_by, updated_at)
+      SELECT ?, r.req_id, r.result, r.partial, r.objectives, r.note, r.artifact_ids, CASE WHEN p.status IN (${LIVE_POAM.map(() => "?").join(",")}) THEN p.id END, 1, ?, datetime('now')
+      FROM fw_results r LEFT JOIN poam_items p ON p.id = r.poam_id AND p.system_id = ? WHERE r.assessment_id = ? AND r.result IS NOT NULL`, id, ...LIVE_POAM, u.id, systemId, from.id).changes);
     audit(u, "Started a framework assessment", { system: systemId, entity: "fw_assessment", id, details: { target: t.label, name: x.name, ...(from ? { carried_from: from.id, carried } : {}) } });
     return id;
   });
@@ -404,9 +406,14 @@ export function raiseFwPoams(u: User, a: FwAssessment) {
   const sys = getSystem(a.system_id);
   if (!sys) throw new Error("System not found.");
   const v = fwView(a);
-  let made = 0;
+  let made = 0, linked = 0;
   tx(() => {
     for (const r of v.notMetNoPoam) {
+      // The same requirement NOT MET in another assessment of this system may already have an item still open: link it
+      // rather than raise a duplicate.
+      const open = get<{ id: number }>(`SELECT p.id FROM fw_results x JOIN fw_assessments o ON o.id = x.assessment_id JOIN poam_items p ON p.id = x.poam_id
+        WHERE o.system_id = ? AND o.id <> ? AND x.req_id = ? AND p.system_id = ? AND p.status IN (${LIVE_POAM.map(() => "?").join(",")}) ORDER BY p.id DESC LIMIT 1`, a.system_id, a.id, r.id, a.system_id, ...LIVE_POAM);
+      if (open) { run("UPDATE fw_results SET poam_id = ? WHERE assessment_id = ? AND req_id = ?", open.id, a.id, r.id); linked++; continue; }
       const e = v.res.get(r.id)!;
       const p = poamFields(v.t, r, { result: "NOT MET", partial: !!e.partial, note: e.note }, a, today());
       // Rev 3 names its 800-53 source controls; they apply only to a system on Rev 5.
@@ -417,7 +424,7 @@ export function raiseFwPoams(u: User, a: FwAssessment) {
       made++;
     }
   });
-  audit(u, "Raised POA&M items for NOT MET requirements", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { created: made } });
+  audit(u, "Raised POA&M items for NOT MET requirements", { system: a.system_id, entity: "fw_assessment", id: a.id, details: { created: made, ...(linked ? { linked } : {}) } });
   return made;
 }
 
@@ -613,7 +620,7 @@ export function removeRequired(u: User, systemId: number, targetId: string) {
  * (32 CFR 170.21(a)) and when the closeout is due.
  */
 export function fwPoamOrigin(poamId: number) {
-  const r = get<{ assessment_id: number; req_id: string; result: string | null; partial: number }>("SELECT assessment_id, req_id, result, partial FROM fw_results WHERE poam_id = ?", poamId);
+  const r = get<{ assessment_id: number; req_id: string; result: string | null; partial: number }>("SELECT assessment_id, req_id, result, partial FROM fw_results WHERE poam_id = ? ORDER BY assessment_id DESC LIMIT 1", poamId);
   if (!r) return null;
   const a = fwAssessment(r.assessment_id);
   const t = a ? target(a.target) : undefined;
