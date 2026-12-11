@@ -73,7 +73,7 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
     ["eu-nis2", "EU", "Law or regulation"], ["eu-dora", "EU", "Law or regulation"],
   ];
   // Entries that have since been bundled, with the edition bundled.
-  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020", "cui-32cfr2002": "Dec 2016", "nispom-32cfr117": "Aug 2021", "dfars-252.204-7012": "May 2024", "glba-safeguards": "FTC May 2024", "section-508": "Mar 2018", "irs-pub-1075": "Rev. 11-2021", "eu-gdpr": "2016/679", "eu-nis2": "2022/2555", "eu-dora": "2022/2554", "dos-12-fam-600": "CT:DS-449", "army-ar-25-2": "Apr 2019 (rev. Feb 2023)", "va-6500": "Sep 2026", "nasa-npr-2810": "Rev. F (Change 1)", "cms-is2p2": "Reviewed Jul 2026", "eo-14028": "May 2021 (as issued)", "omb-m-22-09": "Jan 2022", "omb-a-130": "Jul 2016", "hud-2400.25": "Rev. 5.0", "gsa-cio-2100.1": "2100.1R (Jun 2026)", "epa-cio-2150.6": "Feb 2024", "doi-375-dm-19": "Mar 2012 (#3941)", "nrc-md-12.5": "Oct 2020 (DT-20-11)", "doj-order-0904": "Nov 2023" };
+  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020", "cui-32cfr2002": "Dec 2016", "nispom-32cfr117": "Aug 2021", "dfars-252.204-7012": "May 2024", "glba-safeguards": "FTC May 2024", "section-508": "Mar 2018", "irs-pub-1075": "Rev. 11-2021", "eu-gdpr": "2016/679", "eu-nis2": "2022/2555", "eu-dora": "2022/2554", "dos-12-fam-600": "CT:DS-449", "army-ar-25-2": "Apr 2019 (rev. Feb 2023)", "va-6500": "Sep 2026", "nasa-npr-2810": "Rev. F (Change 1)", "cms-is2p2": "Reviewed Jul 2026", "eo-14028": "May 2021 (as issued)", "omb-m-22-09": "Jan 2022", "omb-a-130": "Jul 2016", "hud-2400.25": "Rev. 5.0", "gsa-cio-2100.1": "2100.1R (Jun 2026)", "epa-cio-2150.6": "Feb 2024", "doi-375-dm-19": "Mar 2012 (#3941)", "nrc-md-12.5": "Oct 2020 (DT-20-11)", "doj-order-0904": "Nov 2023", "nsa-csfc-dar-cp": "DAR CP 5.1.0 (Mar 2026)" };
   for (const [f, issuer, kind] of expect) {
     const k = KNOWN_FAMILIES.find((x) => x.family === f);
     assert.ok(k, f);
@@ -140,7 +140,7 @@ test("mapping sheet: relationship from the list, rationale always, limitations u
 test("NSA CSfC: one catalog entry per capability package or annex, beside the umbrella entry", () => {
   const k = (f: string) => KNOWN_FAMILIES.find((x) => x.family === f)!;
   // Each bundled package or annex, with the edition bundled.
-  const CSFC_BUNDLED: Record<string, string> = { "nsa-csfc-ma-cp": "MA CP 2.8.0 (Mar 2026)" };
+  const CSFC_BUNDLED: Record<string, string> = { "nsa-csfc-ma-cp": "MA CP 2.8.0 (Mar 2026)", "nsa-csfc-dar-cp": "DAR CP 5.1.0 (Mar 2026)" };
   assert.equal(k("nsa-csfc").bundled, undefined, "the umbrella entry keeps its key and holds no content");
   const csfc = KNOWN_FAMILIES.filter((x) => x.family.startsWith("nsa-csfc-"));
   assert.deepEqual(csfc.map((x) => x.family).sort(), Object.keys(CSFC_BUNDLED).sort());

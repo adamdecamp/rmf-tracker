@@ -1,0 +1,786 @@
+ID,Parent,Title,Text,Type
+PS,,Product Selection Requirements,,Domain
+DAR-PS-1,PS,,"The products used for the FE layer must be chosen from the list of FE products on the CSfC Components List.
+Solution Designs: HF, SF, PF
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-PS-2,PS,,"The products used for the SWFDE layer must be chosen from the list of SWFDEs on the CSfC Components List.
+Solution Designs: HS, SF, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-PS-3,PS,,"The Inner and Outer DAR layers must either:
+• Come from different manufacturers, where neither manufacturer is a subsidiary of the other; or
+• Be different products from the same manufacturer, where NSA has determined that the products meet the CSfC Program’s criteria for implementation independence.
+Solution Designs: HF, HS, SF, PF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-PS-4,PS,,(Moved to DAR-SC-2),Requirement
+DAR-PS-5,PS,,"The cryptographic libraries used by the Inner and Outer DAR layers must be independently developed and implemented.
+Solution Designs: HF, HS, SF, PF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O Optional",Requirement
+DAR-PS-6,PS,,"The products used for the PE layer must be chosen from the list of PE products on the CSfC Components List under the Mobile Platform section.
+Solution Designs: PF
+Use Case: GA, LF
+Threshold/Objective: T=O",Requirement
+DAR-PS-7,PS,,"The products used for the HWFDE layer must be chosen from the list of HWFDEs on the CSfC Components List.
+Solution Designs: HF, HS, HH
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-PS-8,PS,,"The Operating System used must be approved by the General Purpose OS Protection Profile (OS PP).
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: EM, GA, LF, UO
+Threshold/Objective: O Optional",Requirement
+DAR-PS-9,PS,,"The products used for the Enterprise Management Server must be chosen from the list of DAR Enterprise Management Servers on the CSfC Components List.
+Solution Designs: HF, HS, HH, SF, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+SR,,Overall Solution Requirements,,Domain
+DAR-SR-1,SR,,"Default accounts, passwords, community strings, and other default access control mechanisms for all components must be changed or removed.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-SR-2,SR,,"The DAR solution must be properly configured according to local policy and U.S. Government guidance (e.g., NSA guidelines). In the event of conflict between the requirements in this CP and local policy, the CSfC PMO must be contacted.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-SR-3,SR,,"Each DAR component must have a unique account for each user.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-SR-4,SR,,"All EUDs must remain in continuous physical control at all times, as defined by the AO.
+Solution Designs: HF, HS, SF, PF, HH, S2
+Use Case: EM, GA, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-SR-5,SR,,"The AO must provide guidance when CE should be implemented.
+Solution Designs: HF, HS, PF, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-SR-6,SR,,"The AO must provide procedures for performing CE.
+Solution Designs: HF, HS, PF, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-SR-7,SR,,"At least one layer must use a trusted platform module for cryptographic key storage.
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: EM, GA, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-SR-8,SR,,(Withdrawn),Requirement
+DAR-SR-9,SR,,"At least one layer must use a trusted platform module for cryptographic key storage.
+Solution Designs: HF, HS, HH
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-SR-10,SR,,"All DAR Components must implement software and firmware signing using one of the algorithms as specified in Table 8
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Objective",Requirement
+DAR-SR-11,SR,,"The DAR solution must implement TEMPEST mitigations or comply with local TEMPEST policy
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Objective",Requirement
+CR,,Configuration Requirements for All DAR Components,,Domain
+DAR-CR-1,CR,,"Default encryption keys must be changed.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-2,CR,,"Primary user authentication credential values for each DAR layer mechanism type must be unique (e.g., the st password for the 1 layer will not be nd the same as the password for the 2 layer).
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-3,CR,,"DAR components must use algorithms for encryption selected from Table 1.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-4,CR,,"Each DAR component must prevent further authentication attempts after a number of failed attempts defined by the AO.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CR-5,CR,,"Each DAR layer must perform a CE after a number of consecutive failed logon attempts as defined by the AO.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CR-6,CR,,"Each DAR component must generate its own symmetric encryption keys on the EUD, receive keys generated by the Enterprise Management server, or ingest key.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-7,CR,,"Each DAR component must permit only an administrator to disable or alter its security functions.
+Solution Designs: SF, HF, HS, PF, HH, S2
+Use Case: GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CR-8,CR,,"All EUDs must have DAR protections enabled at all times after provisioning.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-9,CR,,"All EUDs must encrypt all classified data. (Refer to Section 5.2 for additional information on FE.)
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-10,CR,,"Products selected from the CSfC Components List must be configured to use the NIAP-certified evaluated configuration.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-11,CR,,"Users must be restricted to designated user folders.
+Solution Designs: SF, HF
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-12,CR,,"For use in high threat environments (as defined by the AO) the two layers of DAR must use different primary authentication factors (i.e., Both layers cannot use passwords. One layer may use a password but the second layer would then need to use a token or other factor).
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: EM, GA, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-13,CR,,"For use in routine threat environments (as defined by the AO) the two layers of DAR must use different primary authentication factors (i.e., Both layers cannot use passwords. One layer may use a password but the second layer would then need to use a token or other factor).
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: EM, GA, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CR-14,CR,,"At least one DAR layer must use multi-factor authentication.
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CR-15,CR,,"The removable media must not be bootable.
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: RM
+Threshold/Objective: T=O",Requirement
+DAR-CR-16,CR,,"The DAR Enterprise Server, must only manage one component/layer, and must not manage the other component/layer of the DAR solution.
+Solution Designs: HF, HS, HH, SF, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+DAR-CR-17,CR,,"All administrators must use unique identifiable accounts.
+Solution Designs: HF, HS, HH, SF, PF, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-18,CR,,"A baseline configuration that complies with this CP must be enforced on all registered endpoints.
+Solution Designs: HF, HS, HH, SF, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+DAR-CR-19,CR,,"Enterprise management servers that leverage a SQL platform account management, must be configured according to the guidance of the platform and any additional configuration guidance provided by the component vendor.
+Solution Designs: HF, HS, HH, SF, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+DAR-CR-20,CR,,"The two layers of DAR must use different primary authentication factors (i.e., Both layers cannot use passwords. One layer may use a password but the second layer would then need to use a token or other factor).
+Solution Designs: HF, HS, HH, S2
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-CR-21,CR,,"Each DAR component must permit only an administrator to disable or alter its security functions.
+Solution Designs: HF, HS, HH, SF, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+DAR-CR-22,CR,,"The administrator must configure remediation options (account lockout, key revocation, etc.) for failed authentication attempts by the user, as determined by the AO.
+Solution Designs: HF, HH, HS, SF, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+DAR-CR-23,CR,,"The administrator must configure remediation options (account lockout, key revocation, etc.) for failed authentication attempts by the user, as determined by the AO.
+Solution Designs: HF, HH, HS, PF, SF, S2
+Use Case: GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CR-24,CR,,"EUDs must require network access to complete the authentication process for decryption.
+Solution Designs: HF, HH, HS, SF, S2
+Use Case: EM
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CR-25,CR,,"EUDs that are lost or compromised must be revoked and issue zeroize commands.
+Solution Designs: HF, HH, HS, SF, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+DAR-CR-26,CR,,"If leveraging virtualization, the EUD must configure VM suspension according to Section 4.13.
+Solution Designs: HF, HH, HS, SF, S2
+Use Case: EM, GA, LF, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-27,CR,,"EUDs must be configured with a heartbeat function. Upon loss of the heartbeat, it will initiate an appropriate remediation action such as a shutdown, lock, or wipe.
+Solution Designs: HF, HH, HS, PF, SF, S2
+Use Case: GA
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CR-28,CR,,"EUDs must be configured so that if the EUD is seen at the exit point, or any area defined as a location boundary for the device, it will initiate an appropriate remediation action such as a shutdown, locking, or wiping.
+Solution Designs: HF, HH, HS, PF, SF, S2
+Use Case: GA
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CR-29,CR,,"An FDE that ingests an externally generated key must protect that key according to the requirements of a USB or Smartcard authentication factor.
+Solution Designs: HF, HH, HS, SF, S2
+Use Case: EM, GA, LF, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-30,CR,,"An FDE that ingests an externally generated key must generate that key via the NSA provided key generation tool or via a type 1 product.
+Solution Designs: HF, HH, HS, SF, S2
+Use Case: EM, GA, LF, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-31,CR,,"An FDE that ingests an externally generated key must have included “accept a DEK that is generated by the RBG provided by the host platform” or “accept a DEK that is wrapped as specified in FCS_COP.1(d)” in its Security Target for the Full Drive Encryption collaborative Protection Profile.
+Solution Designs: HF, HH, HS, SF, S2
+Use Case: EM, GA, LF, UO
+Threshold/Objective: T=O",Requirement
+DAR-CR-32,CR,,"Any component using AES-GCM must configure a 128 authentication tag.
+Solution Designs: HF, HH, HS, SF, S2, PF
+Use Case: GA
+Threshold/Objective: O
+Alternative: Optional",Requirement
+SW,,SWFDE Component Requirements,,Domain
+DAR-SW-1,SW,,"The SWFDE must use Cipher Block Chaining (CBC) for data encryption.
+Solution Designs: SF, HS, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T
+Alternative: DAR-SW-2",Requirement
+DAR-SW-2,SW,,"The SWFDE must use XEX-based tweaked-codebook mode with cipher text stealing (XTS) or Galois/Counter Mode (GCM) for data encryption.
+Solution Designs: SF, HS, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: DAR-SW-1",Requirement
+DAR-SW-3,SW,,"The SWFDE must be configured to use one of the following primary authentication options:
+• A randomly generated passphrase or password that meets the minimum strength set in Appendix D, or
+• A randomly-generated bit string equivalent to the cryptographic strength of the DEK contained on an external USB token, or
+• An external smartcard or software capability containing a software certificate with RSA or Elliptic Curve Cryptography (ECC) key pairs per Table 1, or
+• Any combination of the above.
+Solution Designs: SF, HS, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T
+Alternative: DAR-SW-4",Requirement
+DAR-SW-4,SW,,"The SWFDE must be configured to use one of the following primary authentication options:
+• A randomly generated passphrase or password that meets the minimum strength set in Appendix D, or
+• A randomly-generated bit string equivalent to the cryptographic strength of the DEK contained on an external USB token, or
+• An external smartcard or software capability containing a software certificate with ML-DSA key pairs per Table 1, or
+• Any combination of the above.
+Solution Designs: SF, HS, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: DAR-SW-3",Requirement
+FE,,FE Component Requirements,,Domain
+DAR-FE-1,FE,,"The FE product must use CBC for data encryption.
+Solution Designs: SF, PF, HF
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T
+Alternative: DAR-FE-2",Requirement
+DAR-FE-2,FE,,"The FE product must use XTS or GCM for data encryption.
+Solution Designs: SF, PF, HF
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: DAR-FE-1",Requirement
+DAR-FE-3,FE,,"The FE product must use one of the following primary authentication options:
+• A randomly generated passphrase or password that meets the minimum strength set in Appendix D, or
+• A randomly-generated bit string equivalent to the cryptographic strength of the DEK contained on an external USB token, or
+• An external smartcard or software capability containing a software certificate with RSA or Elliptic Curve Cryptography (ECC) key pairs per Table 1, or
+• Any combination of the above.
+Solution Designs: SF, PF, HF
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T
+Alternative: DAR-FE-4",Requirement
+DAR-FE-4,FE,,"The FE product must be configured to use one of the following primary authentication options:
+• A randomly generated passphrase or password that meets the minimum strength set in Appendix D, or
+• A randomly-generated bit string equivalent to the cryptographic strength of the DEK contained on an external USB token, or
+• An external smartcard or software capability containing a software certificate with ML-DSA key pairs per Table 1, or
+• Any combination of the above.
+Solution Designs: SF, PF, HF
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: DAR-FE-3",Requirement
+PE,,PE Component Requirements,,Domain
+DAR-PE-1,PE,,"The PE must enable the “wipe sensitive PF data” management function for imported or self-generated keys/secrets and/or other classified data.
+Use Case: GA, LF
+Threshold/Objective: T=O",Requirement
+DAR-PE-2,PE,,"The PE must use CBC for data PF encryption.
+Use Case: GA, LF
+Threshold/Objective: T
+Alternative: DAR-PE-3",Requirement
+DAR-PE-3,PE,,"The PE must use XTS or GCM for data PF encryption.
+Use Case: GA, LF
+Threshold/Objective: O
+Alternative: DAR-PE-2",Requirement
+DAR-PE-4,PE,,"The AO must provide policy to the user PF determining when data or keys must be wiped.
+Use Case: GA, LF
+Threshold/Objective: T=O",Requirement
+DAR-PE-5,PE,,"The PE product must use one of the PF following primary authentication options: A minimum of a randomly generated six-character, case-sensitive alphanumeric password with the length defined by the AO, or a randomly generated passphrase with the length defined by the AO.
+Use Case: GA, LF
+Threshold/Objective: T=O",Requirement
+HW,,HWFDE Component Requirements,,Domain
+DAR-HW-1,HW,,"The HWFDE must use CBC for data encryption.
+Solution Designs: HF, HS, HH
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T
+Alternative: DAR-HW-2",Requirement
+DAR-HW-2,HW,,"The HWFDE must use GCM or XTS for data encryption.
+Solution Designs: HF, HS, HH
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: DAR-HW-1",Requirement
+DAR-HW-3,HW,,"The HWFDE must be configured to use one of the following primary authentication options:
+• A randomly generated passphrase or password that meets the minimum strength set in Appendix D, or
+• A randomly-generated bit string equivalent to the cryptographic strength of the DEK contained on an external USB token, or
+• An external smartcard or software capability containing a software certificate with RSA or ECC key pairs per Table 1, or
+• Any combination of the above.
+Solution Designs: HF, HS, HH
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T
+Alternative: DAR-HW-4",Requirement
+DAR-HW-4,HW,,"The HWFDE must be configured to use one of the following primary authentication options:
+• A randomly generated passphrase or password that meets the minimum strength set in Appendix D, or
+• A randomly-generated bit string equivalent to the cryptographic strength of the DEK contained on an external USB token, or
+• An external smartcard or software capability containing a software certificate with ML-DSA key pairs per Table 1, or
+• Any combination of the above.
+Solution Designs: HF, HS, HH
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: DAR-HW-3",Requirement
+EU,,EUD Requirements,,Domain
+DAR-EU-1,EU,,"All EUD provisioning must be performed through direct physical access or through an enterprise management server.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-2,EU,,"If found after being lost, the EUD’s non-volatile storage media must be destroyed per NSA/CSS Storage Device Sanitization (NSA/CSS Policy Manual 9-12). (This does not preclude having the device forensically analyzed by the appropriate authority.)
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-3,EU,,"EUDs must implement the Basic Input/Output System (BIOS) security guidelines specified in NIST SP 800-147.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-EU-4,EU,,"All users must sign an organization-defined user agreement before being authorized to use an EUD.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-5,EU,,"All users must receive an organization-developed training course for operating an EUD prior to use.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-6,EU,,"At a minimum, the organization-defined user agreement must include each of the following:
+• Consent to monitoring
+• Operational Security (OPSEC) guidance
+• Required physical protections to employ when operating and storing the EUD
+• Restrictions for when, where, and under what conditions the EUD may be used
+• Responsibility for reporting security incidents
+• Verification of IA training
+• Verification of appropriate clearance
+• Justification for Access
+• Requester information and organization
+• Account Expiration Date
+• User Responsibilities
+• An overview of what constitutes continuous physical control and the risks associated with using the EUD after it is lost
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-7,EU,,"External USB tokens and smartcards, when used for authentication, must be removed from the EUD upon or before shut down in accordance with AO policy.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, UO, RM
+Threshold/Objective: T=O",Requirement
+DAR-EU-8,EU,,"AO must provide guidance on storing and/or securing authentication factors.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-9,EU,,"The SA must disable system power saving states on EUDs (i.e., sleep and hibernate).
+Solution Designs: SF, HF, HS, HH, S2
+Use Case: EM, GA, LF, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-10,EU,,"The EUD must power off after a period of inactivity defined by the AO, unless this is not supported by the device.
+Solution Designs: SF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-11,EU,,"The EUDs must be provisioned within a physical environment certified to protect the highest classification level of the data stored on the device.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-12,EU,,"The EUD must only be re-provisioned to the same or higher classification level of the classified data per an AO approved process.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-13,EU,,"The EUD must be reported as “lost” when out of continuous physical control as specified by the AO.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-14,EU,,"System folders must have user write permissions disabled unless authorized by an administrator.
+Solution Designs: SF, HF
+Use Case: EM, GA, LF, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-15,EU,,"The EUD must be protected with anti-tamper or detection capabilities.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-EU-16,EU,,"The device must be powered down before being handled by an unauthorized party (e.g., customs) and inspected afterwards. If the unauthorized party required the device to be powered on again for inspection, the device must be rebooted again before use.
+Solution Designs: HF, HS, PF, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-17,EU,,"The absence of any expected authentication prompt(s) must be reported as possible tampering to the AO.
+Solution Designs: HF, HS, PF, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-18,EU,,"When data is no longer needed, it must be overwritten or erased by secure erase tool per AO guidance. (See Section 4.10)
+Solution Designs: HF, HS, PF, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-EU-19,EU,,"The EUD, when not in use outside of a secured facility, must be kept in an AO-approved locked container.
+Solution Designs: HF, HS, PF, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-EU-20,EU,,"The BIOS/Unified Extensible Firmware Interface (UEFI) must be configured to require a password before continuing the boot process.
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: EM, GA, LF, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-EU-21,EU,,"All DAR FDE components must be cryptographically erased before being provisioned again.
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-22,EU,,"All DAR components must be cryptographically erased before being provisioned again.
+Solution Designs: PF
+Use Case: GA, LF
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-EU-23,EU,,"System folders must have user write permissions disabled, unless authorized by an administrator.
+Solution Designs: PF
+Use Case: GA, LF
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-EU-24,EU,,"If supported, the EUD must have the BIOS/UEFI password enabled.
+Solution Designs: HF, HS, SF, HH, PF, S2
+Use Case: EM, GA, UO, LF
+Threshold/Objective: T=O",Requirement
+DAR-EU-25,EU,,"If the user suspects the EUD has been compromised, the EUD user must obtain authorization from their AO prior to use.
+Solution Designs: HF, HS, PF, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-26,EU,,"Each EUD must be personalized by the end user. (This should not violate any other security features.)
+Solution Designs: HF, HS, PF, SF, HH, S2
+Use Case: EM, GA, RM
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-EU-27,EU,,"The EUD must not be used as a smart card/USB Authentication Token, if it is also storing encrypted user data.
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: RM
+Threshold/Objective: T=O",Requirement
+DAR-EU-28,EU,,"The EUD must be removed from a host system before being handled by an unauthorized party (e.g., customs).
+Solution Designs: HF, HS, SF, HH, S2
+Use Case: RM
+Threshold/Objective: T=O",Requirement
+DAR-EU-29,EU,,"Administrators and endpoint users must be restricted from making configuration changes based on what the product supports, using a model of least privilege.
+Solution Designs: HF, HS, HH, PF, SF, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-EU-30,EU,,"The EUD must be reported as “compromised” when tampering is suspected, as defined by AO policy.
+Solution Designs: HH, HF, HS, PF, S2
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-EU-31,EU,,"The EUD and/or non-volatile storage media, if compromised, must be destroyed per NSA/CSS Storage Device Sanitization (NSA/CSS Policy Manual 9-12). (This does not preclude having the device forensically analyzed by the appropriate authority.)
+Solution Designs: HH, HF, HS, PF, S2
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-EU-32,EU,,"Prior to reuse, the EUD must undergo tamper detection inspection as established by the AO to determine if the device has been tampered with or substituted.
+Solution Designs: HH, HF, HS, PF, S2
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-EU-33,EU,,"The EUD, when outside of a secured facility and not in use, must be kept concealed from potential adversaries.
+Solution Designs: HH, HF, HS, PF, S2
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-EU-34,EU,,"If an unauthorized party takes the EUD out of sight or performs unknown operations, the device must be considered compromised.
+Solution Designs: HH, HF, HS, PF, S2
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-EU-35,EU,,"When using commercial modes of travel (e.g., non-secure), the EUD must stay with the traveler and not be placed in checked baggage.
+Solution Designs: HH, HF, HS, PF, S2
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-EU-36,EU,,"Each EUD must be personalized by the end user. (This should not violate any other security features.)
+Solution Designs: HH, HF, HS, PF, S2
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-EU-37,EU,,"EUDs must use boot integrity verification. (see Appendix A)
+Solution Designs: SF, HH, HF, HS, S2
+Use Case: EM, GA, UO, LF
+Threshold/Objective: T=O",Requirement
+DAR-EU-38,EU,,"EUDS must implement “DAR Location based Services” features and restrict decryption of data to only approved locations.
+Solution Designs: SF, HF, HS, PF, HH, S2
+Use Case: EM, GA, LF, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-EU-39,EU,,"The EUD must be protected with anti-tamper or detection capabilities.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: UO
+Threshold/Objective: T=O",Requirement
+CM,,Configuration Change Detection Requirements,,Domain
+DAR-CM-1,CM,,"A history of baseline configuration for all components must be maintained by the SA.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CM-2,CM,,"An automated process must ensure configuration changes are logged.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CM-3,CM,,"Log messages generated for configuration changes must include the specific changes made to the configuration.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-CM-4,CM,,"A history of baseline configuration for all components must be available to the auditor.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-CM-5,CM,,"Configuration change logs must be kept for an AO defined period of time.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DM,,Device Management Requirements,,Domain
+DAR-DM-1,DM,,"EUDs must be physically administered.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T
+Alternative: DAR-DM-2",Requirement
+DAR-DM-2,DM,,"EUDs must be remotely administered using an NSA-approved Data-In-Transit (DIT) protection solution (e.g., NSA Certified Product or CSfC approved solution).
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: DAR-DM-1",Requirement
+DAR-DM-3,DM,,"Administration workstations must be dedicated for the purposes given in the CP.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-DM-4,DM,,"Administration workstations must physically reside within a protected facility where CSfC solution(s) are managed.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-DM-5,DM,,"Administration workstations must be physically separated from workstations used to manage non-CSfC solutions.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-DM-6,DM,,"Only authorized SAs (See Section 12) must be allowed to administer the DAR Components.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-DM-7,DM,,"EUDs must be remotely administered, but local administration may still be performed.
+Solution Designs: SF, HF, HS, HH, S2
+Use Case: EM, UO
+Threshold/Objective: T=O",Requirement
+AU,,Auditing Requirements,,Domain
+DAR-AU-1,AU,,"EUDs must be inspected for malicious physical changes in accordance with AO defined policy.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-AU-2,AU,,"The EUDs must be configured to generate an audit record of the following events:
+• Start-up and shutdown of any platform audit functions
+• All administrative actions affecting the DAR encryption components
+• User authentication attempts and success/failure of the attempts
+• Software updates to the DAR encryption components
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-AU-3,AU,,"Auditors must review audit logs for a time period as defined by the AO.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-AU-4,AU,,"Auditors must physically account for the EUDs after an AO-defined time period.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-AU-5,AU,,"Administrators must periodically compare solution component configurations to a trusted baseline configuration after an AO-defined time period.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-AU-6,AU,,"For DAR EM products that support auditing functions, audit records must be generated and recorded for:
+• Encryption status of endpoints
+• Recovery attempts and success/failure of the attempts
+• Out of date endpoint versions
+• Platform changes
+• Registration of new endpoints
+• Revocations of endpoints
+• Key escrow from endpoints
+• Cryptographic erase of endpoints
+• Changes to administrator account
+• Changes to policies pushed to endpoints
+Solution Designs: HF, HS, HH, SF, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+KM,,Key Management Requirements for All DAR Components,,Domain
+DAR-KM-1,KM,,"The key sizes used for each layer must be as specified in Table 1.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-KM-2,KM,,"DAR solution products must be initially keyed within a physical environment certified to protect the highest classification level of the DAR solution.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-KM-3,KM,,"The DAR solution must disable all key recovery mechanisms.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-KM-4,KM,,"The algorithms used for each layer must be as specified in Table 1.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-KM-5,KM,,"If a physical recovery output is used, it must be secured as classified information, equivalent to the level of data it is protecting.
+Solution Designs: SF, HF, HS, HH, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+DAR-KM-6,KM,,"If recovery information is distributed over a non-CSfC channel (i.e., physically, voice channel, etc.), it must be secured as classified information, equivalent to the level of data it is protecting.
+Solution Designs: SF, HF, HS, HH, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+DAR-KM-7,KM,,"The AO must determine a methodology for verification of end users requesting recover material, whether recovery information is distributed over a channel not provided by the CSfC solution (i.e., physically, voice channel, etc.) or distribution by a CSfC solution component which is expected to provide verification itself.
+Solution Designs: SF, HF, HS, HH, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+SC,,Supply Chain Risk Management Requirements,,Domain
+DAR-SC-1,SC,,"CSfC Trusted Integrators must be employed to architect, design, procure, integrate, test, document, field, and support the solution.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-SC-2,SC,,"Each component selected from the CSfC Components List must go through a Product Supply Chain Risk Management (SCRM) Assessment to determine the appropriate mitigations for the intended application of the component per the organization’s AO-approved Product SCRM process. (See Committee on National Security System Directive (CNSSD) 505 SCRM for additional guidance.)
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-SC-3,SC,,"Each layer that contains a TPM must provide a Platform Certificate and a corresponding CA certificate chain. The Platform Certificate must be compliant with the latest version of the TCG Platform Certificate Profile specification and the TCG PC Client Firmware Integrity Measurement (FIM) specification.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: SF, PF, HF, HS, HH
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-SC-4,SC,,"Each layer that contains UEFI firmware must provide a Reference Integrity Manifest (RIM) Bundle and a corresponding CA certificate chain. For products that are compliant with the UEFI specification, the platform certificate must be stored on the device in compliance with the TCG specifications. The RIM bundle should be compliant with the latest version of the TCG PC Client RIM specification and the PC Client Firmware Integrity Measurement (FIM) specification. The RIM must be stored on the device in compliance with the TCG specifications.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: SF, PF, HF, HS, HH
+Threshold/Objective: O
+Alternative: Optional",Requirement
+GD,,Use and Handling of Solution Requirements,,Domain
+DAR-GD-1,GD,,"Acquisition and procurement documentation must not include information about how the equipment will be used, including that it will be used to protect classified information.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-2,GD,,"The solution owner must allow, and fully cooperate with, NSA or its authorized agent to perform an IA compliance audit (including, but not limited to, inspection, testing, observation, interviewing) of the solution implementation to ensure that it meets the latest version of the CP.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-3,GD,,"The AO must ensure that a compliance audit is conducted every year against the latest version of the DAR CP.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-4,GD,,"Results of the compliance audit must be provided to and reviewed by the AO.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-5,GD,,"When a new, approved version of the DAR CP is published, the AO must ensure compliance against this new CP within 6 months.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-6,GD,,"Solution implementation information, which was provided to NSA during solution registration, must be updated every 12 (or fewer) months (see Section 13.3).
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-7,GD,,"The SA, auditor, user, and all Integrators must be cleared to the highest level of data protected by the DAR solution.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-8,GD,,"The SA and auditor roles must be performed by different people.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-9,GD,,"All SAs, users, and auditors must meet local information assurance training requirements.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-10,GD,,"Users must report lost or stolen EUDs to their ISSO or chain of command as defined by the AO.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-11,GD,,"Only SAs or CSfC Trusted Integrators must perform the installation and policy configuration.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-12,GD,,"Security critical patches (such as Information Assurance Vulnerability Alerts (IAVAs)) must be tested and subsequently applied to all components in the solution in accordance with local policy and this CP.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-13,GD,,"Local policy must dictate how the SA installs patches to solution components.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-14,GD,,"All DAR components must be updated using digitally signed updates provided by the vendor.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-15,GD,,"All authorized users must have the ability to CE keys for both layers.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DAR-GD-16,GD,,"When using an FE Product, the user must ensure that no classified data must be put into the file’s metadata (e.g., filename).
+Solution Designs: SF, PF, HF
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-17,GD,,Withdrawn,Requirement
+DAR-GD-18,GD,,Withdrawn,Requirement
+DAR-GD-19,GD,,"AO must define loss of continuous physical control for each use case. This definition must cover the following topics:
+• User handling
+• EUD Transportation
+• EUD Storage
+• Anti-tamper mechanisms and related policies, if any are used.
+• Device integrity measures and related policies, if any are used.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-GD-20,GD,,"Organizational-developed training must include guidance on tamper awareness and detection.
+Solution Designs: HH, HF, HS, PF, S2
+Use Case: LF
+Threshold/Objective: T=O",Requirement
+DAR-GD-21,GD,,"Organizational-developed training must include the following topics if they are included in the solution for both administrators and users:
+• Checking the encryption status of endpoints
+• Using the recovery mechanisms supported in the NIAP evaluated configuration
+• Checking for out of date endpoint versions
+• Detecting platform changes
+• The registration process for endpoints
+• The revocation process for endpoints
+• The key escrow process for endpoints
+• The cryptographic erase process for endpoints
+• The process for pushing policy changes to endpoints
+Solution Designs: SF, HF, HS, HH, S2
+Use Case: EM
+Threshold/Objective: T=O",Requirement
+RP,,Incident Reporting Requirements,,Domain
+DAR-RP-1,RP,,"Report a security failure in any of the CSfC DAR solution components.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-RP-2,RP,,"Report any malicious configuration changes to the DAR components.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, UO, RM
+Threshold/Objective: T=O",Requirement
+DAR-RP-3,RP,,"Report any evidence of a compromise of classified data caused by a failure of the CSfC DAR solution. Compromise, in this context, includes reporting real or perceived access to classified data (e.g., user or administrator access that occurs without proper authentication or through the use of incorrect credentials).
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-RP-4,RP,,"Report any evidence of malicious physical tampering (i.e., missing or misinstalled parts) with solution components.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-RP-5,RP,,"Confirmed incidents meeting the criteria in DAR-RP-1 through DAR-RP-4 must be reported within 24 hours of detection via Joint Incident Management System (JIMS) or contacting NSA as specified in the CSfC Registration Letter.
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement
+DAR-RP-6,RP,,"At a minimum, the organization must provide the following information when reporting security incidents:
+• CSfC Registration Number
+• Point of Contact (POC) name, phone, email
+• Alternate POC name, phone, email
+• Classification level of affected solution
+• Affected component(s) manufacturer/vendor
+• Affected component(s) model number
+• Affected component(s) version number
+• Date and time of incident
+• Description of incident
+• Description of remediation activities
+Is Technical Support from NSA requested? (Yes/No)
+Solution Designs: SF, PF, HF, HS, HH, S2
+Use Case: GA, EM, LF, UO, RM
+Threshold/Objective: T=O",Requirement
+TR,,Testing Requirements,,Domain
+DAR-TR-1,TR,,"The organization implementing the CP must perform all tests listed in the DAR CP Testing Annex.
+Solution Designs: HF, HS, PF, SF, HH, S2
+Use Case: EM, GA, LF, RM, UO
+Threshold/Objective: T=O",Requirement

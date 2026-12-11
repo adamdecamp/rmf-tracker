@@ -308,6 +308,12 @@ This product also bundles a third-party work under its own license:
     (directive Sections I to IX and handbook Sections I to XI, numbered as in
     the PDF; text unchanged).
 
+  data/profiles/nsa-csfc-dar-cp-5-1.csv
+    NSA Commercial Solutions for Classified (CSfC) Data-at-Rest Capability
+    Package 5.1.0 (March 25, 2026), a U.S. Government work published by the
+    National Security Agency, converted to RAMP's profile import format from
+    the PDF (requirement tables, IDs as printed; text unchanged).
+
   data/profiles/nsa-csfc-ma-cp-2-8.csv
     NSA Commercial Solutions for Classified (CSfC) Mobile Access Capability
     Package 2.8.0 (March 27, 2026), a U.S. Government work published by the
