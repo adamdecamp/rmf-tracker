@@ -298,6 +298,21 @@
       "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The eCFR is an editorial compilation, not the official legal edition of the CFR. The acronyms and definitions (117.3) are left out; tables are kept as text, one line per row. CSA guidance (such as DCSA's) and the DAAPM are separate. Check the eCFR for a later amendment.",
       "sha256": "b2da30e36bbf1fc2b16e760d25fd54f25077bdea0cafe2690be65c9afb0b3211"
+    },
+    {
+      "file": "dfars-252.204-7012.csv",
+      "family": "dfars-252.204-7012",
+      "title": "DFARS 252.204-7012: Safeguarding Covered Defense Information and Cyber Incident Reporting",
+      "publisher": "U.S. Department of Defense",
+      "edition": "May 2024",
+      "kind": "Law or regulation",
+      "content": "Openly licensed",
+      "effective_from": "2024-05-30",
+      "requirements": 30,
+      "source": "48 CFR 252.204-7012, Safeguarding Covered Defense Information and Cyber Incident Reporting (clause dated MAY 2024), eCFR XML (up to date as of 2026-12-09) from the eCFR versioner API (www.ecfr.gov/api/versioner/v1/full/2026-12-09/title-48.xml?section=252.204-7012) downloaded 2026-12-11, SHA-256 4801cdb4381ed1a10352a3213abf95aacf9a1a96e461081efbb8599a29a428c5; converted by scripts/convert-ecfr.mjs. The clause's paragraphs (a) to (m), numbered as the clause numbers them. The effective date is the latest amendment date the eCFR records for the section (2024-05-30).",
+      "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "The eCFR is an editorial compilation, not the official legal edition of the CFR. Which clause date applies is set by the contract, not by this profile. The requirements of NIST SP 800-171 that paragraph (b) incorporates are built into RAMP separately, and the related clauses (252.204-7019, -7020, -7021) are not included. Check the eCFR for a later amendment.",
+      "sha256": "bd352bc914395ba4342c03ee71c9e443f9214f640e4aa1ab7bb1a7b5d95c6fd6"
     }
   ],
   "references": [

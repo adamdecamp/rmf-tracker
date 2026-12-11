@@ -44,6 +44,13 @@ protection in the United States (17 U.S.C. 105).
     profile import format (Subparts A to C without the definitions in
     2002.4, numbered as in the CFR; text unchanged).
 
+  data/profiles/dfars-252.204-7012.csv
+    DFARS 252.204-7012 (48 CFR 252.204-7012), Safeguarding Covered Defense
+    Information and Cyber Incident Reporting (MAY 2024; eCFR, up to date as
+    of 2026-12-09), a U.S. federal regulation, converted to RAMP's profile
+    import format (the clause's paragraphs, numbered as in the clause; text
+    unchanged).
+
   data/profiles/hipaa-security-rule.csv
     45 CFR Part 164, Subpart C, the HIPAA Security Rule (eCFR, up to date
     as of 2026-12-09), a U.S. federal regulation, converted to RAMP's

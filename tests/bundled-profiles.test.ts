@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 20);
+  assert.equal(manifest.profiles.length, 21);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -308,6 +308,16 @@ test("NISPOM: 32 CFR 117.1 to 117.24 under CFR citations, without the definition
   // (h) has sub-paragraphs (i) and (ii) with no (1); the (i) after them is the next lettered paragraph.
   assert.deepEqual([by.get("117.9(h)(ii)")!.parent_ref, by.get("117.9(i)")!.title], ["117.9(h)", "Multiple facility organizations"]);
   assert.match(by.get("117.9(g)(4)")!.text, /\nTable 1 to Paragraph \(g\)\(4\) Temporary Exclusion Resolutions\nType of affirmation \| /);
+});
+
+test("DFARS 252.204-7012: the clause's paragraphs (a) to (m) under their citations", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dfars-252.204-7012.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual([r[0].ref, r[0].title], ["252.204-7012", "Safeguarding Covered Defense Information and Cyber Incident Reporting"]);
+  assert.deepEqual(r.filter((x) => x.parent_ref === "252.204-7012").map((x) => x.ref.slice(12)), [..."abcdefghijklm"].map((c) => `(${c})`));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 30);
+  assert.equal(by.get("252.204-7012(c)(1)(ii)")!.text, "Rapidly report cyber incidents to DoD at https://dibnet.dod.mil.");
+  assert.ok(r.every((x) => !/End of clause/.test(x.text)));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
