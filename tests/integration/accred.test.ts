@@ -156,3 +156,18 @@ test("program role checks count only active accounts: a disabled AO, SCA or SO i
   run("UPDATE users SET active = 0 WHERE id IN (?, ?, ?)", ao.id, sca.id, so.id);
   assert.deepEqual(counts(), [0, 0, 0, 0, 0]);
 });
+
+test("an AO, SCA or system owner appointed for the system's organization unit counts as holding the role", async () => {
+  const { facts } = await import("../../src/lib/accred.ts");
+  const { unit, unitRole } = await import("./fixtures.ts");
+  const top = unit("TEST accred command"), below = unit("TEST accred enclave", top);
+  const sid = system("TEST accred unit roles", below);
+  const ao = user(), sca = user(), so = user();
+  unitRole(ao, top, "AO"); unitRole(sca, below, "SCA"); role(so, sid, "SO"); unitRole(so, top, "SO");
+  run("INSERT INTO role_appointments(system_id, user_id, role, signed_on) VALUES (?, ?, 'AO', '2026-01-01')", sid, ao.id);
+  const f = facts(sid);
+  assert.deepEqual(f.aoUsers, [ao.display_name]);
+  assert.deepEqual(f.scaUsers, [sca.display_name]);
+  assert.deepEqual(f.soUsers, [so.display_name], "held directly and through the unit: listed once");
+  assert.deepEqual(f.aoAppointed, [ao.display_name], "a written appointment for a unit-level AO counts");
+});

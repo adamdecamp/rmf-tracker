@@ -42,12 +42,12 @@ export function facts(systemId: number): Facts {
   // Each role's holders and current written appointments, read once for all systems inside orgBatch (the reminders).
   // A disabled account can't sign or assess, so only active role holders count.
   type Held = { role: string; id: number; name: string };
-  const heldSql = (where: string, by: string) => `SELECT ${by ? "sr.system_id, " : ""}sr.role, sr.user_id AS id, u.display_name AS name FROM system_roles sr JOIN users u ON u.id = sr.user_id
+  // Roles granted on the system's organization unit count, as they do for every permission (effective_roles).
+  const heldSql = (where: string, by: string) => `SELECT DISTINCT ${by ? "sr.system_id, " : ""}sr.role, sr.user_id AS id, u.display_name AS name FROM effective_roles sr JOIN users u ON u.id = sr.user_id
     WHERE ${where} AND sr.role IN ('AO', 'SCA', 'SO') AND u.active = 1 ORDER BY ${by}u.display_name`;
   const held = systemRows<Held>("accredHolders", systemId, "sr.system_id", heldSql, true);
   const apptSql = (where: string, by: string) => `SELECT ${by ? "ra.system_id, " : ""}ra.role, u.display_name AS name FROM role_appointments ra JOIN users u ON u.id = ra.user_id
-    JOIN system_roles sr ON sr.system_id = ra.system_id AND sr.user_id = ra.user_id AND sr.role = ra.role
-    WHERE ${where} AND ra.role IN ('AO', 'SCA') AND u.active = 1 AND (ra.expires_on IS NULL OR ra.expires_on >= date('now')) ORDER BY ${by}u.display_name`;
+    WHERE EXISTS (SELECT 1 FROM effective_roles sr WHERE sr.system_id = ra.system_id AND sr.user_id = ra.user_id AND sr.role = ra.role) AND ${where} AND ra.role IN ('AO', 'SCA') AND u.active = 1 AND (ra.expires_on IS NULL OR ra.expires_on >= date('now')) ORDER BY ${by}u.display_name`;
   const appts = systemRows<{ role: string; name: string }>("accredAppointed", systemId, "ra.system_id", apptSql, true);
   const holders = (role: string) => held.filter((x) => x.role === role).map((x) => x.name);
   f.aoUsers = holders("AO");
