@@ -269,6 +269,13 @@ protection in the United States (17 U.S.C. 105).
 
 This product also bundles a third-party work under its own license:
 
+  data/profiles/omb-m-22-09.csv
+    OMB Memorandum M-22-09, Moving the U.S. Government Toward Zero Trust
+    Cybersecurity Principles (January 26, 2022), a U.S. Government work
+    published by the Office of Management and Budget, converted to RAMP's
+    profile import format (Section III, numbered as in the memorandum; text
+    unchanged, footnotes left out).
+
   data/profiles/owasp-asvs-5.0.0.csv
     OWASP Application Security Verification Standard 5.0.0, Copyright the
     OWASP Foundation, https://github.com/OWASP/ASVS, licensed under the

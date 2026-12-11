@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 33);
+  assert.equal(manifest.profiles.length, 34);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -445,6 +445,16 @@ test("EO 14028: sections and paragraphs numbered as in the order", () => {
   assert.equal(by.get("Sec. 1")!.kind, "Requirement");
   assert.deepEqual([by.get("Sec. 5(i)(ii)")!.parent_ref, by.get("Sec. 5(j)")!.parent_ref], ["Sec. 5(i)", "Sec. 5"], "(i) the letter and (i) the numeral are told apart");
   assert.equal(by.get("Sec. 4(e)(i)(A)")!.parent_ref, "Sec. 4(e)(i)");
+});
+
+test("OMB M-22-09: Section III's pillars, Actions and discussion", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("omb-m-22-09.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => x.parent_ref === "III").map((x) => x.title), ["Identity", "Devices", "Networks", "Applications and Workloads", "Data", "OMB Policy Alignment"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 43);
+  assert.match(by.get("III.A Action 2")!.text, /^Agencies must use strong MFA throughout their enterprise\.\n• MFA must be enforced at the application layer/);
+  assert.deepEqual([by.get("III.B.1")!.title, by.get("III.B.1")!.parent_ref], ["Inventorying assets", "III.B"]);
+  assert.ok(r.every((x) => !/[a-z][.,]\d/.test(x.text)), "footnote marks are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
