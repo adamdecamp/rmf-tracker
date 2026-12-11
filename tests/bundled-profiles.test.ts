@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 13);
+  assert.equal(manifest.profiles.length, 14);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -200,6 +200,23 @@ test("NIST SP 800-161 Rev. 1: Appendix A.2 by 800-53 family, 800-53 IDs and name
   assert.equal(rows.length, ref.references);
   assert.ok(rows.every((x) => x[0] === x[2] && x[1] === "SP 800-53 Rev 5.2.0" && by.get(x[0])?.kind === "Requirement"));
   assert.ok(!rows.some((x) => ["MA-8", "SR-13", "AT-3(6)", "CM-8(10)", "IR-1(1)"].includes(x[0])), "NIST's own controls aren't 800-53's");
+});
+
+test("DOE C2M2 2.1: 10 domains, their objectives, and 356 practices titled by MIL", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("doe-c2m2-2.1.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => x.kind === "Domain" && !x.parent_ref).map((x) => x.ref), ["ASSET", "THREAT", "RISK", "ACCESS", "SITUATION", "RESPONSE", "THIRD-PARTIES", "WORKFORCE", "ARCHITECTURE", "PROGRAM"]);
+  assert.equal(by.get("ASSET")!.title, "Asset, Change, and Configuration Management");
+  assert.match(by.get("ASSET")!.text, /^Manage the organization’s IT and OT assets, including both hardware and software/);
+  assert.equal(r.filter((x) => x.kind === "Domain" && x.parent_ref).length, 43);
+  const p = r.filter((x) => x.kind === "Requirement");
+  assert.equal(p.length, 356);
+  assert.deepEqual(["MIL1", "MIL2", "MIL3"].map((m) => p.filter((x) => x.title === m).length), [56, 179, 121]);
+  assert.ok(p.every((x) => x.ref.startsWith(x.parent_ref) && by.get(x.parent_ref)?.kind === "Domain"));
+  assert.equal(by.get("ASSET-1a")!.text, "IT and OT assets that are important to the delivery of the function are inventoried, at least in an ad hoc manner");
+  assert.equal(by.get("THREAT-3")!.title, "Management Activities for the THREAT domain", "an objective heading with no full stop");
+  assert.equal(by.get("THREAT-3a")!.title, "MIL2");
+  assert.equal(by.get("RESPONSE-1b")!.title, "MIL2", "a level printed as MIL 2");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
