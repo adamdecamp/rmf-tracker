@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 29 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 30 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -278,7 +278,7 @@ Loaded as profiles from licensed or official content. 29 are bundled because the
 | MCO 5239.2: Marine Corps Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | DAFI 17-101: Risk Management Framework for Department of the Air Force Information Technology | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | NSA Commercial Solutions for Classified (CSfC) Capability Packages | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
-| VA Directive and Handbook 6500: VA Cybersecurity Program | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| VA Enterprise Directive 6500: VA Cybersecurity Program | Agency policy | Optional | Implemented and verified (edition Sep 2026 bundled) | A U.S. Government work; import the issuer's official text. |
 | IRS Publication 1075: Tax Information Security Guidelines | Agency policy | Optional | Implemented and verified (edition Rev. 11-2021 bundled) | A U.S. Government work; import the issuer's official text. |
 | Treasury TD P 85-01: Treasury Information Technology Security Program | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
 | CMS Information Systems Security and Privacy Policy (IS2P2) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |

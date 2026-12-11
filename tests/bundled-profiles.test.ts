@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 29);
+  assert.equal(manifest.profiles.length, 30);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -404,6 +404,17 @@ test("AR 25-2: Chapters 1 to 6, paragraphs and lettered subparagraphs as the reg
   assert.match(by.get("2–1c")!.text, /^Ensure that all personnel—\n\(1\) Are appropriately cleared/);
   assert.match(by.get("2–2")!.text, /In addition to the responsibilities in paragraph 2 – 1, the ASA \(ALT\) will/, "a link rejoins its paragraph");
   assert.ok(r.every((x) => !/\b(accord-ance|sys-tem)\b/.test(x.text)), "words split at line ends are rejoined");
+});
+
+test("VA Directive 6500: Sections B and C numbered as the directive numbers them", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("va-6500.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["B", "C"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 340);
+  assert.deepEqual(["B.5", "B.6", "B.7", "B.8", "B.9", "B.10"].map((id) => by.get(id)!.title), ["Govern Function", "Identify Function", "Protect Function", "Detect Function", "Respond Function", "Recover Function"]);
+  assert.equal(by.get("B.5.a.i")!.parent_ref, "B.5.a");
+  assert.match(by.get("B.5.a.iv")!.text, /to be met:\nA\. Information resources are trustworthy;\nB\. /);
+  assert.equal(by.get("C.4.aa")!.parent_ref, "C.4", "lists past z run aa, ab …");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

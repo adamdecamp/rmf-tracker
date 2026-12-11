@@ -1,0 +1,414 @@
+ID,Parent,Title,Text,Type
+B,,Policy,,Domain
+B.1,B,,"VA must use this enterprise directive as well as the RMF as defined in NIST SP 800-37, NIST SP 800-39, Managing Information Security Risk, NIST SP 800-53 and as implemented by VA Handbook 6500, Risk Management Framework for VA Information Systems VA Information Security Program to manage risks to VA’s information technology (IT) systems, operational technology (OT), and medical devices. VA must use security and privacy controls as defined in NIST SP 800-53 and must follow the security and privacy control baselines in CNSSI No. 1253. This information must be located on the VA OIS Knowledge Service.",Requirement
+B.2,B,,"VA personnel must comply with all VA processes, procedures, plans, and OIT-aligned memoranda established under the authority of this enterprise directive.",Requirement
+B.3,B,,"All cloud computing products and services seeking or with an existing VA Authorization to Operate (ATO) are to comply with Federal Risk and Authorization Management (FedRAMP) requirements and guidance, as defined by the FedRAMP Board. In the case where VA and FedRAMP policy requirements differ, VA must abide by the more stringent requirement. Cloud computing, as defined by NIST SP 800-145, The NIST Definition of Cloud Computing, is considered within the scope of FedRAMP if:",Domain
+B.3.a,B.3,,"Cloud computing products and services (such as Infrastructure-as-a-Service (IaaS), Platform-as-a-Service (PaaS), and Software-as-a-Service (SaaS)) that create, collect, process, store, or maintain federal information on behalf of a federal agency;",Requirement
+B.3.b,B.3,,They process only unclassified information and are not designated as National Security Systems as defined in 44 U.S.C. § 3552; and,Requirement
+B.3.c,B.3,,"Not otherwise specified as out of scope by FedRAMP as defined in OMB M-24-15, Modernizing the Federal Risk and Authorization Management Program.",Requirement
+B.4,B,,"The six core cybersecurity functions that define the VA cybersecurity program are based on the NIST CSF 2.0 and the Executive Order 13800, Strengthening the Cybersecurity of Federal Networks and Critical Infrastructure, issued on May 11, 2017. The core functions are: Govern, Identify, Protect, Detect, Respond, and Recover. Collectively, these six core functions enable VA to: provide mission and operational resilience under any cyber situation or condition; act collectively, consistently, and effectively in its own defense; allow VA IT to perform as designed and adequately meet operational requirements; and work securely and seamlessly among mission partners.",Requirement
+B.5,B,Govern Function,"The Govern Function enables VA to establish, communicate, and monitor compliance with its cybersecurity risk management strategy, expectations, policies, procedures, and plans. Outcome categories within the Govern Function are described below:",Domain
+B.5.a,B.5,Organizational Context,,Domain
+B.5.a.i,B.5.a,,VA must implement a comprehensive security governance structure to provide assurance that information security strategies align with and support VA mission objectives. The governance structure must be consistent with applicable laws and regulations through adherence to policies and internal controls.,Requirement
+B.5.a.ii,B.5.a,,"VA’s cybersecurity and RMF-related privacy responsibilities and risk management decisions must consider VA’s three major mission environments (health, benefits, and memorial affairs).",Requirement
+B.5.a.iii,B.5.a,,"VA must perform a criticality analysis when an architecture or design is developed, including the use of authoritative sources to identify critical system components and functions. VA must assess component and function criticality in terms of the impact of a component or function failure on the organizational missions supported by the system containing those components and functions.",Requirement
+B.5.a.iv,B.5.a,,"VA must implement operational resilience by requiring three conditions to be met:
+A. Information resources are trustworthy;
+B. Missions are ready for information resources degradation or loss; and
+C. Network operations have the means to prevail in the face of adverse events.",Requirement
+B.5.a.v,B.5.a,,"VA must define resiliency requirements based on the criticality of the system to enable the Department to complete its mission to support the delivery of critical services during all operating states (e.g., under duress, under attack, during recovery, and normal operations).",Requirement
+B.5.b,B.5,Risk Management Strategy,,Domain
+B.5.b.i,B.5.b,,"VA must define mission processes, the resulting IT processing needs, and inherent risks associated with processing electronic sensitive VA data, especially Personally Identifiable Information (PII) and Protected Health Information (PHI). Security and privacy control requirements and implementations must comply with FISMA, the Privacy Act, HIPAA, and the HITECH Act.",Requirement
+B.5.b.ii,B.5.b,,"VA must consistently manage cybersecurity and privacy risks across the Department in a way that reflects organizational risk tolerance. VA must consider cybersecurity and privacy risks along with other organizational risks and the governance of enterprise risk by VA Enterprise Directive 0054, Enterprise Risk Management (ERM) to ensure mission success.",Requirement
+B.5.b.iii,B.5.b,,"VA risk management continues during operations and sustainment, which may include the application of new or revised security or privacy controls prior to the integration of new IT services or products into an existing operational system, to maintain the security of the operational system.",Requirement
+B.5.b.iv,B.5.b,,"VA must designate information systems as national security systems (NSS) or non-NSS systems according to NIST SP 800-59, Guideline for Identifying an Information System as a National Security System, as implemented in VA through criteria published on the OIS Knowledge Service. NSS systems require additional security measures. VA must incorporate risk management tasks throughout the system development life cycle.",Requirement
+B.5.b.v,B.5.b,,"VA must publish a comprehensive risk management strategy that defines how VA must manage security, privacy, and supply chain risk, including the determination of risk tolerance and the development and execution of organization-wide investment strategies for information resources and information security.",Requirement
+B.5.b.vi,B.5.b,,"VA must manage risk by identifying assumptions and constraints affecting:
+A. Risk assessments, risk response, and risk monitoring;
+B. Departmental risk tolerance;
+C. And priorities and trade-offs considered by the Department for managing risk.",Requirement
+B.5.b.vii,B.5.b,,"VA must establish and use priorities, constraints, risk tolerances, and assumptions to support operational risk decisions.",Requirement
+B.5.b.viii,B.5.b,,"When technically feasible, VA must use automation in support of cybersecurity and privacy objectives, including, but not limited to, secure configuration management, continuous monitoring, active cyber defense, incident reporting, and situational awareness.",Requirement
+B.5.b.ix,B.5.b,,"VA must implement a multi-tiered cybersecurity and privacy risk management process described in NIST SP 800-39, Managing Information Security Risk and CNSS Policy (CNSSP No. 22) to protect U.S. interests, VA operational capabilities, VA individuals, organizations, and assets.",Requirement
+B.5.b.x,B.5.b,,"VA must manage the security and privacy state of VA Information Systems, OT, and medical devices and the environments (e.g. cloud environments) in which those systems operate throughout the authorization process. The authorization process is integrated with continuous monitoring processes to facilitate ongoing understanding and acceptance of security and privacy risks.",Requirement
+B.5.c,B.5,"Roles, Responsibilities, and Authorities",,Domain
+B.5.c.i,B.5.c,,VA must establish roles and responsibilities to manage cybersecurity and privacy risk as defined in Section C. Responsibilities of this enterprise directive.,Requirement
+B.5.c.ii,B.5.c,,VA must allocate resources to manage cybersecurity and privacy risk in accordance with its risk management strategy.,Requirement
+B.5.d,B.5,Policy,,Domain
+B.5.d.i,B.5.d,,"VA must define and disseminate governance practices that include the policies, procedures, processes and guidance to manage and monitor VA’s regulatory, legal, risk, environmental, and operational requirements to inform management of cybersecurity and privacy risks.",Requirement
+B.5.d.ii,B.5.d,,"VA must use and maintain security policies that address purpose, scope, roles, responsibilities, management commitment, and coordination among VA organizational entities to manage protection of information systems and assets.",Requirement
+B.5.d.iii,B.5.d,,"VA must document, review, and update as needed Departmental cybersecurity and privacy policies, procedures, processes, and guidance to maintain alignment with federal requirements and meet operation and mission needs.",Requirement
+B.5.d.iv,B.5.d,,VA must define and implement remediation actions for violations of cybersecurity and privacy policies.,Requirement
+B.5.d.v,B.5.d,,"VA must update policies and procedures to address system and organizational changes or problems encountered during implementation, execution, or testing of the VA information security program.",Requirement
+B.5.d.vi,B.5.d,,"VA cybersecurity and privacy policies and capabilities must align with, and be mutually supportive of personnel, physical, and industrial information as well as operations security policies and capabilities.",Requirement
+B.5.d.vii,B.5.d,,A VA-wide information security program plan that provides an overview of the requirements for the security program and a description of the security program management controls and common controls in place or planned for meeting those requirements must be developed and disseminated. This document must include the coordination among organizational entities responsible for information security.,Requirement
+B.5.d.viii,B.5.d,,"The OIS Knowledge Service is the approved source for VA cybersecurity and RMF-related privacy policies, procedures, processes, and guidance. The OIS Knowledge Service supports RMF practitioners by providing approved access to VA security and privacy control baselines, descriptions, overlays, implementation guidance, and assessment procedures.",Requirement
+B.5.d.ix,B.5.d,,"VA must satisfy information protection requirements by the selection and implementation of appropriate security and privacy controls in NIST SP 800-53, following the baselines defined in CNSSI No. 1253.
+A. Common control providers, Information System Owners (ISOs), or program managers implement controls.
+B. Authorizing Officials (AOs) grant decisions based on risk to the Department.
+C. VA Handbook 6500 and the OIS Knowledge Service provide detailed guidance on system categorization and security and privacy control selection.",Requirement
+B.5.d.x,B.5.d,,"VA must implement a process to ensure that organizational plans for conducting security and privacy testing, training, and monitoring activities associated with organizational systems are developed, maintained, and continue to be executed in a timely manner.",Requirement
+B.5.d.xi,B.5.d,,"Policies and procedures must be established to ensure that requirements for the protection of Controlled Unclassified Information (CUI) processed, stored, or transmitted on external systems are implemented in accordance with NIST SP 800-171 and VA Enterprise Directive 6332, Controlled Unclassified Information (CUI.",Requirement
+B.5.d.xii,B.5.d,,VA must develop cybersecurity and privacy workforce management policies and capabilities to support identification and qualifications for a professional cybersecurity and privacy workforce.,Requirement
+B.5.d.xiii,B.5.d,,VA must implement cybersecurity and privacy solutions consistent with enterprise architecture principles and guidelines within the VA Architecture Framework and VA cybersecurity and privacy architectures developed or approved by the VA CIO.,Requirement
+B.5.d.xiv,B.5.d,,"VA must develop, document, and regularly update a critical infrastructure and key resources protection plan to address information security and privacy issues.",Requirement
+B.5.e,B.5,Oversight,,Domain
+B.5.e.i,B.5.e,,"VA’s cybersecurity risk management performance is measured, assessed for effectiveness, and managed relative to contributions to mission outcomes and strategic goals and objectives in accordance with 40 U.S.C. § 11313 Performance and results-based management.",Requirement
+B.5.f,B.5,Cybersecurity Supply Chain Risk Management (C-SCRM),,Domain
+B.5.f.i,B.5.f,,"VA must establish a C-SCRM program and policies that govern C-SCRM strategy, objectives, roles, responsibilities, management, plans, and practices through all phases of the service/product lifecycle as defined in VA Enterprise Directive 6519, VA Cybersecurity Supply Chain Risk Management.",Requirement
+B.5.f.ii,B.5.f,,VA must integrate C-SCRM into its risk assessments.,Requirement
+B.5.f.iii,B.5.f,,"VA must define policy for integrating security requirements into acquisition documents in VA Handbook 6500.6, Acquisition Cybersecurity.",Requirement
+B.6,B,Identify Function,"The Identify Function policies support VA’s prioritization of its efforts consistent with its risk management strategy and mission needs through enabling an understanding of the organization’s assets (e.g., data, hardware, software, systems, facilities, services, people), suppliers, and related cybersecurity risks. Outcome categories within the Identify Function are described below:",Domain
+B.6.a,B.6,Asset Management,,Domain
+B.6.a.i,B.6.a,,"VA must identify and manage all Department assets (e.g., data, metadata, software, hardware, internal and external services, personnel, devices, systems, and facilities) consistent with their relative importance to VA mission objectives and risk strategy.",Requirement
+B.6.a.ii,B.6.a,,VA must identify critical system assets supporting essential VA mission functions to ensure additional safeguards and countermeasures can be employed and to facilitate the prioritization of organizational resources.,Requirement
+B.6.a.iii,B.6.a,,"VA must register all Department Information Systems, to include Internet of Things (IoT) devices, in the VA System Inventory (VASI) in accordance with VA policy and as part of a security authorization in VA’s Governance, Risk and Compliance tool at the Department level.",Requirement
+B.6.a.iv,B.6.a,,"VA must register and maintain an accurate inventory of all non-IT systems (e.g., physical plant systems, medical device systems, and operational technology systems) at the Department level to support cybersecurity and operational resilience.",Requirement
+B.6.a.v,B.6.a,,VA must establish baseline configurations for communications and connectivity-related aspects of systems and system components.,Requirement
+B.6.a.vi,B.6.a,,VA must develop information flow control policies and enforce approved authorization for controlling the flow of information within the system and between interconnected systems.,Requirement
+B.6.a.vii,B.6.a,,VA must meet regulatory requirements for the management of information in electronic format including HIPAA compliance for electronic health information.,Requirement
+B.6.a.viii,B.6.a,,"VA must fully integrate cybersecurity and privacy into system life cycles so that it will be a visible element of VA architectures, capability identification and development processes, integrated testing, IT portfolios, acquisition, operational readiness assessments, supply chain risk management, systems security engineering (SSE), and operations and maintenance activities.",Requirement
+B.6.a.ix,B.6.a,,"Security and privacy control implementation, assessment, and sustainment must be planned and budgeted throughout the system life cycle, including timely and effective configuration and vulnerability management.",Requirement
+B.6.b,B.6,Risk Assessment,,Domain
+B.6.b.i,B.6.b,,"VA must use risk assessments and risk reviews to identify the unique risks affecting an environment’s mission, functions, image, reputation, organizational assets, and stakeholders to tailor assessment objectives and protections implemented within the environment.",Requirement
+B.6.b.ii,B.6.b,,"VA must perform risk assessments and risk reviews in accordance with NIST SP 800-30, Guide for Conducting Risk Assessments and inform risk response prioritization.",Requirement
+B.6.b.iii,B.6.b,,"VA must document risk assessments and risk reviews within OIS’s Governance, Risk, and Compliance (GRC) tool.",Requirement
+B.6.b.iv,B.6.b,,VA must review and update risk assessments in accordance with the frequency defined within the OIS Knowledge Service.,Requirement
+B.6.b.v,B.6.b,,VA must scan for vulnerabilities on systems and hosted applications as specified in the OIS Knowledge Service and when new vulnerabilities potentially affecting the system are identified and reported.,Requirement
+B.6.b.vi,B.6.b,,"VA must manage risk and mitigate security or privacy incidents by strengthening existing controls or implementing new controls, accepting the risk with appropriate justification or rationale, sharing or transferring the risk, or rejecting the risk.",Requirement
+B.6.b.vii,B.6.b,,"VA must implement a Plan of Action and Milestones (POA&M) process. A POA&M documents the remedial information security and privacy actions necessary to adequately manage risk and the approach to implement these remediations.
+A. VA must respond to findings from security and privacy assessments, monitoring, vulnerability reports from vendors and trusted third parties, and audits in a POA&M.
+B. VA must accept the risk of newly identified security or privacy incidents. If the risk response is to mitigate the risk and the mitigation cannot be completed immediately, VA must generate a POA&M in the authorization boundary where the risk is identified.",Requirement
+B.6.b.viii,B.6.b,,VA must review and approve or disapprove proposed configuration-controlled changes to systems with explicit consideration for security impact analyses. VA must document the decision.,Requirement
+B.6.b.ix,B.6.b,,"VA must implement a threat and vulnerability awareness program that includes a cross- organizational information sharing capability. Threat and vulnerability information sharing may be bilateral (e.g., government/commercial cooperatives) or multilateral (e.g., organizations taking part in threat-sharing consortia). Threat and vulnerability information may be highly sensitive, requiring special agreements and protection, or less sensitive and freely shared.",Requirement
+B.6.b.x,B.6.b,,"VA must select and establish contact groups and associations within the security and privacy communities to share current security and privacy related information, including threats, vulnerabilities, and incidents; maintain currency with recommended security and privacy practices, techniques, and technologies; and facilitate ongoing security and privacy education and training for organizational personnel.",Requirement
+B.6.b.xi,B.6.b,,VA must implement insider threat controls to detect and prevent malicious insider activity through the centralized integration and analysis of both technical and non-technical information to identify potential insider threat concerns in accordance with the VA Insider Threat Program.,Requirement
+B.6.b.xii,B.6.b,,"VA must identify, report, and correct system flaws. VA must incorporate flaw remediation into Departmental configuration management processes.",Requirement
+B.6.b.xiii,B.6.b,,"VA must assess risk from suppliers and vendor products and services throughout all acquisition and product lifecycle phases in accordance with VA Enterprise Directive 6519, VA Cybersecurity Supply Chain Risk Management.",Requirement
+B.6.c,B.6,Improvement,,Domain
+B.6.c.i,B.6.c,,"VA must develop and implement an incident response plan that provides the organization with a roadmap for implementing its incident response capability.
+A. For incidents involving PII/PHI and Payment Card Industry Data Security Standard (PCI-DSS) data, VA must include a process to determine whether notice to oversight organizations or affected individuals is appropriate and provide that notice accordingly.
+B. VA must explicitly designate responsibility for incident response in the Incident Response Plan.",Requirement
+B.6.c.ii,B.6.c,,"VA must use qualitative and quantitative data from incident response testing and actual events to:
+A. Determine the effectiveness of incident response processes;
+B. Continuously improve incident response processes incorporating advanced information security practices; and
+C. Provide incident response measures and metrics that are accurate, consistent, and in a reproducible format.",Requirement
+B.6.c.iii,B.6.c,,"VA must develop contingency plans using NIST SP 800-34, Contingency Planning Guide for Federal Information Systems.
+A. This documentation must identify essential mission functions and associated contingency requirements and provide recovery objectives, restoration priorities, and metrics.
+B. The contingency plans must also address maintaining essential mission functions despite a system disruption, compromise, or failure and the eventual full system restoration without deterioration of the security and privacy controls originally planned and implemented.",Requirement
+B.6.c.iv,B.6.c,,VA must define and manage incident and disaster recovery plans in accordance with Federal guidelines.,Requirement
+B.6.c.v,B.6.c,,"At a minimum, VA must test incident response, mission continuity, contingency, incident recovery, and disaster recovery plans, in accordance with Federal guidance, on a yearly basis to determine effectiveness or when a significant change occurs and document the results. VA must update plans to address problems encountered during testing.",Requirement
+B.6.c.vi,B.6.c,,"VA must incorporate lessons learned from ongoing incident handling, incident recovery, disaster recovery, and contingency activities into respective plans, procedures, training, operations, and testing.",Requirement
+B.6.c.vii,B.6.c,,"VA must update Departmental incident response, recovery, and contingency plans to address system and organizational changes.",Requirement
+B.7,B,Protect Function,The Protect Function policies support VA’s usage of safeguards to secure VA assets to prevent or lower the likelihood and impact of adverse cybersecurity events. Outcome categories within the Protect Function are described below:,Domain
+B.7.a,B.7,"Identity Management, Authentication, and Access Control",,Domain
+B.7.a.i,B.7.a,,"VA must limit access to physical and logical assets and associated facilities to authorized users, processes, services, hardware, and devices, and manage access commensurate with the assessed risk as defined in VA Enterprise Directive 6510, VA Identity, Credential and Access Management and VA Enterprise Directive 0735, Homeland Security Presidential Directive 12.",Requirement
+B.7.a.ii,B.7.a,,Only VA-approved identity credentials will be used to authenticate entities requesting access. This requirement extends to all mission partners using VA IT.,Requirement
+B.7.a.iii,B.7.a,,VA must enable and implement Public Key Infrastructure (PKI) solution on Department Information Systems in accordance with current Federal requirements.,Requirement
+B.7.a.iv,B.7.a,,"VA must develop, approve, and maintain a list of individuals with authorized access to VA facilities.",Requirement
+B.7.a.v,B.7.a,,VA must issue authorization credentials for facility access.,Requirement
+B.7.a.vi,B.7.a,,"VA must document usage restrictions, configuration/connection requirements, and implementation guidance for each type of remote access allowed and authorized on Department Information Systems prior to allowing such connections.",Requirement
+B.7.a.vii,B.7.a,,VA must define system access authorization to support separation of duties.,Requirement
+B.7.a.viii,B.7.a,,"VA must employ the principle of least privilege, allowing only authorized accesses for users (or processes acting on behalf of users) which are necessary to accomplish assigned tasks in accordance with organizational mission functions.",Requirement
+B.7.a.ix,B.7.a,,VA must isolate or segregate system components performing different mission functions when necessary to limit unauthorized information flows among components and provide the opportunity to deploy greater levels of protection for selected system components.,Requirement
+B.7.a.x,B.7.a,,"VA must proof identities and bind them to credentials and use this for assertion in interactions when appropriate, in accordance with current Federal requirements",Requirement
+B.7.a.xi,B.7.a,,"VA must establish and maintain a physical security program as defined in VA Enterprise Directive 0730, Security and Law Enforcement.",Requirement
+B.7.b,B.7,Awareness and Training,,Domain
+B.7.b.i,B.7.b,,"All authorized users of VA Information Systems must receive an initial Privacy and Information Security Awareness and Rules of Behavior orientation as a condition of access and, thereafter, participate annually in both VA and the Administration’s enterprise cybersecurity and privacy awareness program.",Requirement
+B.7.b.ii,B.7.b,,VA must provide cybersecurity and privacy awareness education and training for organizational and non-organizational users to perform their information security-related duties and responsibilities. This training must be consistent with VA policies and procedures.,Requirement
+B.7.b.iii,B.7.b,,"VA must implement processes to ensure that organizational plans for conducting security and privacy testing, training, and monitoring activities associated with VA Information Systems are developed, maintained, and executed in a timely manner.",Requirement
+B.7.b.iv,B.7.b,,"VA must provide specialized training and awareness for privileged users, third-party stakeholders, and senior executives.",Requirement
+B.7.b.v,B.7.b,,"VA must identify appropriate content for security and privacy training based on the assigned roles and responsibilities of individuals, specific VA security and privacy requirements, and the systems to which personnel have authorized access.",Requirement
+B.7.b.vi,B.7.b,,VA must provide training to Information System Security Officers (ISSOs) on VA data sanitization in alignment with the Media Sanitization procedures published on OIS Knowledge Service.,Requirement
+B.7.c,B.7,Data Security,,Domain
+B.7.c.i,B.7.c,,"VA must manage information, records, and data throughout the information life cycle consistent with VA’s risk strategy to protect the confidentiality, integrity, and availability of information.",Requirement
+B.7.c.ii,B.7.c,,"In accordance with CNSSI classifications, VA must protect data at rest, in use, and during transmission on low, moderate, and high impact systems.
+A. VA must encrypt this information except when it is technically infeasible or would demonstrably affect the ability of VA to carry out its missions, functions, or operations.
+B. The AO must accept and the CIO must approve, in consultation with the Senior Agency Official for Privacy (SAOP) (as appropriate) the risk of not encrypting data.",Requirement
+B.7.c.iii,B.7.c,,"VA must establish a VA Data Governance Council (DGC) and develop and implement guidelines supporting data modeling, quality, integrity, and de-identification needs of PII/PHI across the information life cycle.",Requirement
+B.7.c.iv,B.7.c,,"VA IT that processes or stores PII or PHI, PCI-DSS data, and VA sensitive information must comply with appropriate VA policies.",Requirement
+B.7.c.v,B.7.c,,VA must encrypt Department data using FIPS-validated cryptographic modules in accordance with the OIS Knowledge Service.,Requirement
+B.7.c.vi,B.7.c,,"VA must protect against data breaches in accordance with NIST SP 800-37, NIST SP 800-39 and NIST SP 800-53.",Requirement
+B.7.c.vii,B.7.c,,"VA must approve and employ integrity verification tools to detect unauthorized changes to selected software, firmware, hardware, and information.",Requirement
+B.7.c.viii,B.7.c,,"VA must employ technical and non-technical safeguards to limit the use of portable media, including digital (e.g., external or removable hard disk drives and flash drives) and non-digital media (e.g., paper and microfilm), and protect the portable media when not in use.",Requirement
+B.7.c.ix,B.7.c,,VA must protect against covert exfiltration of information.,Requirement
+B.7.c.x,B.7.c,,VA must conduct backups of user-level information and system-level information contained in VA Information Systems. System documentation must include security-related documentation.,Requirement
+B.7.c.xi,B.7.c,,"VA must protect the confidentiality, integrity, and availability of backup information at storage locations in accordance with all VA policy.",Requirement
+B.7.d,B.7,Media Sanitization,,Domain
+B.7.d.i,B.7.d,,"Media sanitization on all electronic storage media must comply with NIST SP 800-88, Guidelines for Media Sanitization.",Requirement
+B.7.d.ii,B.7.d,,VA must maintain a program to sanitize and properly dispose of media containing VA sensitive information.,Requirement
+B.7.d.iii,B.7.d,,"VA must use approved techniques and methods to retain VA information consistent with VA retention guidelines and National Archives and Records Administration (NARA) approved records control schedules. This applies to originals as well as copies and archived records, including system logs that may contain PII/PHI PCI-DSS data and VA sensitive information.",Requirement
+B.7.d.iv,B.7.d,,"VA offices and facilities notified by the Office of General Counsel (OGC) that their IT equipment, electronic storage media, or information residing on either, is subject to retention for possible litigation purposes, must immediately cease the repair, reuse, disposal, destruction, or sanitization of the involved equipment, storage media, or data. These restrictions also apply to non-VA IT equipment (including research equipment and/or grant-owned equipment), electronic storage media, and VA information residing on either.",Requirement
+B.7.d.v,B.7.d,,The Office of Information and Technology (OIT) must also provide current copies of any VA policies and documents describing or depicting sanitization methods and procedures to appropriate staff members.,Requirement
+B.7.d.vi,B.7.d,,"Contracts involving media sanitization, electronic storage media, and IT equipment (e.g., sharing agreements and Memoranda of Understanding (MOU)), maintenance contracts, service contracts, and vendor repair agreements (including third party vendor repair and lease agreements) must comply with VA and Federal policy. These contracts must include the appropriate security language including HIPAA Security Rule requirements for ePHI concerning the protection of VA assets, including appropriate media sanitization for electronic storage media, IT systems and equipment.",Requirement
+B.7.d.vii,B.7.d,,"VA requires users of non-VA leased or owned IT equipment including, but not limited to, personally-owned equipment (which requires an approved waiver from the VA AO), vendor-owned equipment, or research equipment obtained through a grant used to store, process, or access VA sensitive information to protect all VA sensitive information from subsequent disclosure to unauthorized persons during use and when the equipment is no longer used to access VA sensitive information.",Requirement
+B.7.d.viii,B.7.d,,"VA must ensure leased equipment is returned and sanitized in accordance with NIST SP 800-88 and VA Handbook 6500.6, Acquisition Cybersecurity.",Requirement
+B.7.d.ix,B.7.d,,"VA must sanitize all Department equipment, including leased equipment, prior to disposition or return in accordance with VA processes established to implement this enterprise directive.",Requirement
+B.7.d.x,B.7.d,,"VA must remove copyright-protected software from equipment prior to repair, disposal, or reuse unless:
+A. The software will be reused by an agency component included as a part of the same group license under which the program was initially installed, or
+B. The software is required to ensure the repair was successful.",Requirement
+B.7.d.xi,B.7.d,,"OIT and the Contracting Officer / Contract Officer Representative / Program Manager must pre-approve the installation of Commercial Off-the-Shelf (COTS) software. If the COTS software requires a user license limited to that individual, the individual must remove that software from the machine before releasing the machine for another individual’s use.",Requirement
+B.7.d.xii,B.7.d,,"When non-VA owned IT equipment is no longer used to access or store VA sensitive information, VA must sanitize all equipment hard drives and internal memory in accordance with VA policy. VA must sanitize all other electronic storage media used to store, process, or access VA sensitive information in accordance with VA policy when the media are no longer used to access VA sensitive information before being disposed of or removed from VA control.",Requirement
+B.7.d.xiii,B.7.d,,"OIT and facility property managers must report usable excess IT equipment within VA and redistribute that equipment for use, if appropriate. If the excess IT equipment cannot be used within the agency, then donations of equipment to schools (grades K-12) are encouraged under the auspices of Executive Order 12999 (Computers for Learning Program), signed on April 16, 1996.",Requirement
+B.7.d.xiv,B.7.d,,VA encourages OIT and facility property managers to use the Department’s MOU established with UNICOR for processing scrap IT equipment and for the recycling of scrap electronic equipment in general. VA must remove electronic storage media/components prior to transfer to UNICOR and disposed of per NIST SP 800-88 for the purposes of media sanitization.,Requirement
+B.7.e,B.7,Platform Security,,Domain
+B.7.e.i,B.7.e,,"VA must use SSE principles and concepts to design, develop, implement, modify, test, and evaluate VA information systems and system architectures as described in NIST SP 800-160, Engineering Trustworthy Secure Systems.",Requirement
+B.7.e.ii,B.7.e,,"VA must establish baseline configurations for systems, system components, and devices that reflect the current enterprise architecture.",Requirement
+B.7.e.iii,B.7.e,,"VA must configure systems and devices to provide only essential capabilities and prohibit or restrict the use of selected functions, ports, protocols, and/or services.",Requirement
+B.7.e.iv,B.7.e,,"All VA IT, OT, and medical devices must comply with applicable VA policy, NIST standards, and security configuration guides, with any exceptions documented and approved by ISO and authorized by the responsible AO.",Requirement
+B.7.e.v,B.7.e,,VA must perform maintenance of and repairs on VA IT Information Systems and system components consistent with VA policies and procedures.,Requirement
+B.7.e.vi,B.7.e,,"VA must schedule, document, manage, and review records of maintenance, repair, or replacements of system components in accordance with manufacturer or vendor specifications and Departmental requirements. System maintenance also includes those components not directly associated with information processing and/or data or information retention, such as mobile devices, scanners, copiers, and printers.",Requirement
+B.7.e.vii,B.7.e,,"To ensure that VA sensitive information and PII is maintained under VA control, VA must approve and monitor maintenance activities, whether performed on site or remotely and whether the system or system components are serviced on site or moved to another location.",Requirement
+B.7.e.viii,B.7.e,,"VA must collect and retain system audit data to support technical analysis relating to misuse, penetration, or other incidents involving IT under their purview.",Requirement
+B.7.e.ix,B.7.e,,VA must provide system audit data to appropriate law enforcement or other investigating agencies as necessary.,Requirement
+B.7.e.x,B.7.e,,"VA must develop, maintain, and dispose of Departmentally produced software according to NIST SP 800-218, Secure Software Development Framework (SSDF) Version 1.1: Recommendations for Mitigating the Risk of Software Vulnerabilities.",Requirement
+B.7.e.xi,B.7.e,,"Through VA’s Technical Reference Model (TRM), VA must identify software programs authorized to execute on the system and employ an appropriate permission policy to maintain the capability for approved software.",Requirement
+B.7.e.xii,B.7.e,,Information Systems must utilize VA approved software that complies with applicable copyright laws and software license agreements.,Requirement
+B.7.e.xiii,B.7.e,,VA must define acceptable and unacceptable mobile code and mobile code technologies.,Requirement
+B.7.e.xiv,B.7.e,,VA must maintain usage restrictions and implementation guidance for acceptable mobile code and mobile code technologies.,Requirement
+B.7.e.xv,B.7.e,,"VA must authorize, monitor, and control the use of mobile code within its systems.",Requirement
+B.7.f,B.7,Technology Infrastructure Resilience,,Domain
+B.7.f.i,B.7.f,,VA must monitor and control communications and networks at external boundaries and at key internal boundaries and connect to external networks or systems only through managed interfaces.,Requirement
+B.7.f.ii,B.7.f,,VA must manage all Departmental IT interconnections to minimize shared risk by ensuring that the security posture of one system is not undermined by vulnerabilities of interconnected systems.,Requirement
+B.7.f.iii,B.7.f,,"VA must use SSE principles and concepts to design, develop, implement, modify, test, and evaluate technological infrastructure and associated architectures as described in NIST SP 800-160.",Requirement
+B.7.f.iv,B.7.f,,"VA must pre-define functional states to achieve and maintain the resources for availability (e.g., under duress, under attack, during recovery, and normal operations) based on the criticality of the system to enable VA to complete its mission.",Requirement
+B.7.f.v,B.7.f,,"VA must manage technical security solutions to ensure the security and resilience of systems and assets are consistent with related policies, procedures, and agreements.",Requirement
+B.7.f.vi,B.7.f,,VA must manage risk posed by environmental threats to technology and information assets in order to ensure continuity of mission delivery and agency operations.,Requirement
+B.8,B,Detect Function,The Detect Function policies support VA’s timely discovery of cybersecurity and privacy events by implementing the appropriate activities to identify the occurrence of a cybersecurity and privacy event. Outcome categories within the Detect Function are described below:,Domain
+B.8.a,B.8,Continuous Monitoring,,Domain
+B.8.a.i,B.8.a,,VA must maintain and test detection processes and procedures to ensure timely and adequate awareness of anomalous events.,Requirement
+B.8.a.ii,B.8.a,,"VA must monitor Department information, assets, and user activity to detect cybersecurity and privacy events and verify the effectiveness of protective measures.
+A. VA’s organizational event logging capability must meet all federal requirements, including alignment with OMB M-26-14, Ensuring Effective and Efficient Agency Logging and Network Visibility to Defend Against Evolving Cyber Threats
+B. Internal and external systems, services, and devices must maintain an event logging capability that complies with all federal and VA requirements.
+C. All internal and external systems, services, and devices must provide event logs to the Cybersecurity Operations Center (CSOC) for centralized storage, aggregation, and analysis. These logs must be provided in formats, at frequencies, and containing all information VA determines necessary to meet Departmental and federal Continuous Event Monitoring and Threat Hunting, Investigation, Response, and Forensics objectives and requirements.",Requirement
+B.8.a.iii,B.8.a,,"VA must monitor systems to detect adverse events, indicators of potential adverse events, and unauthorized local, network, and remote connections.",Requirement
+B.8.a.iv,B.8.a,,VA must notify mission owners and network operators of the security posture of individual devices and software objects for aggregation at the systems level.,Requirement
+B.8.a.v,B.8.a,,"Continuous evaluation and monitoring must be implemented for all authorized systems, with ongoing risk management and prompt remediation of identified deficiencies.",Requirement
+B.8.a.vi,B.8.a,,"VA must detect anomalous activities in a timely manner, in accordance with implementation guidance to determine the potential impact of the events on VA Information Systems and networks.",Requirement
+B.8.a.vii,B.8.a,,VA must maintain a security and privacy continuous monitoring strategy.,Requirement
+B.8.a.viii,B.8.a,,"VA must implement a security and privacy continuous monitoring program, in accordance with FISMA and FedRAMP, that assesses security and privacy controls and associated risks at a frequency sufficient to support risk management decisions.",Requirement
+B.8.a.ix,B.8.a,,"VA must maintain a continuous data monitoring capability, as specified in NIST SP 800-137, Information Security Continuous Monitoring (ISCM) for Federal Information Systems and Organizations, that actively collects, transmits, stores, aggregates, and shares data and presents information that conveys current operational status to affected VA stakeholders and VA’s Federal and industry partners. This capability must prioritize automation to ensure timely and comprehensive data collection and analysis.",Requirement
+B.8.a.x,B.8.a,,VA must monitor physical access to the facility where the system resides to detect and respond to physical security incidents.,Requirement
+B.8.a.xi,B.8.a,,VA must monitor personnel activity and technology usage to detect potential cybersecurity and privacy events.,Requirement
+B.8.a.xii,B.8.a,,VA must implement malicious code protection mechanisms at system entry and exit points to detect and eradicate malicious code. Code protection mechanisms must be updated whenever new releases are available.,Requirement
+B.8.a.xiii,B.8.a,,VA requires providers of external system services to comply with organizational security and privacy requirements. VA must monitor external provider activities and services to detect potentially adverse cybersecurity and privacy events and ensure security and privacy control compliance on an ongoing basis as is specified in VA OIS Knowledge Service.,Requirement
+B.8.a.xiv,B.8.a,,VA must detect network services that have not been authorized or approved.,Requirement
+B.8.a.xv,B.8.a,,"When technically feasible, VA must employ automated mechanisms to detect the presence of unauthorized hardware, software, and firmware components within the system. When unauthorized components are detected, the automated mechanisms must take action.",Requirement
+B.8.a.xvi,B.8.a,,"Personnel must report suspected security, privacy, and supply chain incidents to the VA’s incident response capability.",Requirement
+B.8.b,B.8,Adverse Event Analysis,,Domain
+B.8.b.i,B.8.b,,"VA must analyze anomalies, indicators of compromise, and other potentially adverse cybersecurity events by reviewing relevant data from cybersecurity tools, contextual information, and cyber threat intelligence.",Requirement
+B.8.b.ii,B.8.b,,VA must continuously aggregate data from cybersecurity tools.,Requirement
+B.8.b.iii,B.8.b,,VA must correlate events through analysis of cybersecurity threat intelligence and aggregated cybersecurity data.,Requirement
+B.8.b.iv,B.8.b,,VA must determine impact and scope of adverse cybersecurity events with the assistance of cybersecurity tools.,Requirement
+B.8.b.v,B.8.b,,"VA’s adverse cybersecurity event detection capability must issue an alert when system-generated indications of compromise or potential compromise occur. Alerts may be generated from a variety of sources, including, for example, audit records or inputs from malicious code protection mechanisms, intrusion detection or prevention mechanisms, or boundary protection devices such as firewalls, gateways, and routers.",Requirement
+B.8.b.vi,B.8.b,,"VA must provide personnel with incident response execution and oversight responsibilities and tools that support incident response functions with all necessary and relevant information on adverse cybersecurity and privacy events. Dissemination methods may include alerting, ticketing, and system and cybersecurity data access.",Requirement
+B.8.b.vii,B.8.b,,"VA must receive system security alerts, advisories, and directives from external organizations (e.g., US Computer Emergency Readiness Team (US-CERT)) on an ongoing basis and generate internal security alerts, advisories, and directives as deemed necessary.",Requirement
+B.8.b.viii,B.8.b,,"When technically feasible, VA must employ automated tools and mechanisms to support near real-time analysis of alerts and notifications generated by VA Information Systems.",Requirement
+B.8.b.ix,B.8.b,,VA must declare an incident when an adverse cybersecurity event meets the definition of a cybersecurity incident established in FISMA.,Requirement
+B.9,B,Respond Function,The Respond Function policies support VA’s ability to contain the effects of cybersecurity incidents. Outcome categories within the Respond Function are described below:,Domain
+B.9.a,B.9,Incident Management,,Domain
+B.9.a.i,B.9.a,,"VA must provide an incident response support resource, integral to the organizational incident response capability, which offers advice and assistance to users for the handling and reporting of security and privacy incidents.",Requirement
+B.9.a.ii,B.9.a,,"VA must implement an incident handling capability for security and privacy incidents to include preparation, detection and analysis, impact determination, containment, eradication, and recovery.",Requirement
+B.9.a.iii,B.9.a,,"VA must maintain incident response processes and procedures to enable execution, including triage, validation, categorization, prioritization, escalation, engagement with relevant third parties and initiation of recovery activities, to occur in a timely manner upon confirmation of an incident.",Requirement
+B.9.a.iv,B.9.a,,VA must classify incidents and take action based on classes of incidents to ensure continuation of organizational mission functions.,Requirement
+B.9.a.v,B.9.a,,"Internal stakeholders, e.g., mission owners, ISOs, AOs, human resources offices, physical and personnel security offices, legal departments, operations personnel, procurement offices, and the Risk Executive Function, must coordinate to effectively handle incidents.",Requirement
+B.9.a.vi,B.9.a,,"The rigor, intensity, scope, and results of incident handling activities must ensure comparable and predictable results across the VA Administrations and Staff Offices.",Requirement
+B.9.b,B.9,Incident Analysis,,Domain
+B.9.b.i,B.9.b,,VA must perform analysis to determine what has taken place during an incident and the root cause of the incident as defined in the VA Cybersecurity Incident Response Plan.,Requirement
+B.9.b.ii,B.9.b,,"VA must track and document cybersecurity and privacy incidents in accordance with VA policy, including collecting and preserving incident data and metadata and recording incident response actions.",Requirement
+B.9.b.iii,B.9.b,,VA must conduct analysis to ensure adequate response and support recovery activities.,Requirement
+B.9.b.iv,B.9.b,,VA must determine and validate the impact of an incident on VA’s mission practices.,Requirement
+B.9.b.v,B.9.b,,"VA must maintain an integrated team of forensic and malicious code analysts, tool developers, and real-time operations personnel to handle incidents and facilitate information sharing.",Requirement
+B.9.b.vi,B.9.b,,VA must correlate incident information and individual incident responses to achieve an organization-wide perspective on incident awareness and response.,Requirement
+B.9.b.vii,B.9.b,,VA conducts forensic activities as defined in the VA Cybersecurity Incident Response Plan.,Requirement
+B.9.c,B.9,Incident Response and Reporting Communication,,Domain
+B.9.c.i,B.9.c,,"VA must contact personnel on the alert notification list when an alert or notification is issued. Personnel on the alert notification list can include, for example, system administrators, mission owners, ISOs, ISSOs, or Privacy Officers.",Requirement
+B.9.c.ii,B.9.c,,VA must coordinate with external organizations as defined in the Incident Response Plan to correlate and share incident information to achieve a cross- organizational perspective on incident awareness and more effective incident responses.,Requirement
+B.9.c.iii,B.9.c,,"VA must coordinate response activities with internal and external stakeholders as appropriate, to include external support from law enforcement agencies.",Requirement
+B.9.d,B.9,Incident Mitigation,,Domain
+B.9.d.i,B.9.d,,"VA must perform activities to prevent expansion of an adverse cybersecurity or privacy event, mitigate its effects, and eradicate the incident.",Requirement
+B.10,B,Recover Function,The Recover Function policies support VA’s timely recovery to normal operations to reduce the impact from a cybersecurity and privacy event. Outcome categories within the Recover Function are described below:,Domain
+B.10.a,B.10,Incident Recovery Plan Execution,,Domain
+B.10.a.i,B.10.a,,"VA must maintain recovery processes and procedures. Execution, including scoping, prioritizing, performing recovery actions, and verifying integrity of backups and other restoration assets, must occur in a timely manner upon initiation of the recovery plan.",Requirement
+B.10.a.ii,B.10.a,,VA must prioritize restoration of critical mission functions and validate results with stakeholders.,Requirement
+B.10.a.iii,B.10.a,,VA must review restored assets for indicators of compromise and adequacy of restoration before return to normal operations.,Requirement
+B.10.a.iv,B.10.a,,VA Incident recovery activities must end based on fulfillment of criteria in recovery plans.,Requirement
+B.10.a.v,B.10.a,,"Following the conclusion of incident recovery, VA must generate after-action reports and any other relevant post-incident documentation.",Requirement
+B.10.b,B.10,Incident Recovery Communication,,Domain
+B.10.b.i,B.10.b,,"VA must coordinate restoration activities with internal and external parties, such as coordinating centers, Internet Service Providers, owners of attacked systems, victims, other computer security incident response teams, and vendors.",Requirement
+B.10.b.ii,B.10.b,,VA must manage Department communication with the public regarding cybersecurity and privacy incidents through the Office of Public and Intergovernmental Affairs (OPIA).,Requirement
+B.10.b.iii,B.10.b,,VA must manage the Department’s reputation after an incident has been resolved through OPIA.,Requirement
+B.10.b.iv,B.10.b,,"VA must share information internally on recovery activities among organizational stakeholders, including, for example, executive and management teams, mission owners, ISOs, AOs, human resources offices, physical and personnel security offices, legal departments, operations personnel, procurement offices, and the Risk Executive Function.",Requirement
+C,,Responsibilities,,Domain
+C.1,C,"Assistant Secretary for Information and Technology, and Chief Information Officer (A/S OIT / CIO) must:",,Domain
+C.1.a,C.1,,Carry out the responsibilities under 38 U.S.C. § 5723 and 44 U.S.C. § 3554.,Requirement
+C.1.b,C.1,,Charter and co-chair the RMF TAG governing body.,Requirement
+C.1.c,C.1,,"Monitor, evaluate, and provide advice to the Secretary of VA regarding all VA cybersecurity and privacy activities, and oversee implementation of this enterprise directive.",Requirement
+C.1.d,C.1,,Appoint a VA Chief Information Security Officer (CISO) in accordance with 44 U.S.C. § 3554.,Requirement
+C.1.e,C.1,,"Direct and work with the OIT Deputy Chief Information Officer (DCIO) for Compliance, Risk, and Remediation (CRR) to ensure that risk management strategies and policies are aligned with overarching VA cybersecurity and privacy strategy and VA mission environments.",Requirement
+C.1.f,C.1,,Direct and work with the OIT DCIO for Office of People Science (OPS) to develop cybersecurity and privacy workforce management policies and capabilities to support identification and qualifications for a professional cybersecurity and privacy workforce.,Requirement
+C.1.g,C.1,,"Direct and work with the Office of Human Resources and Administration (HRA) and the Office of Operations, Security, and Preparedness (OSP) to ensure that cybersecurity and privacy policies and capabilities are aligned with and mutually supportive of personnel, physical, industrial, information, and operations security policies and capabilities.",Requirement
+C.1.h,C.1,,"Coordinate with the Office of Acquisition, Logistics, and Construction’s (OALC) Executive Director to ensure that cybersecurity and privacy responsibilities are integrated into processes for VA acquisition programs, including research and development.",Requirement
+C.1.i,C.1,,Direct and coordinate with the DCIO for End User Services and DCIO for Product Delivery Service (PDS) to ensure that cybersecurity and privacy responsibilities are integrated into the operational testing and evaluation for VA programs.,Requirement
+C.1.j,C.1,,"Direct, coordinate, and advocate resources for VA-wide cybersecurity and privacy solutions, including overseeing appropriations allocated to the VA cybersecurity and privacy program.",Requirement
+C.1.k,C.1,,Direct and coordinate with VA Administrations and Staff Offices to ensure that cybersecurity and privacy responsibilities are addressed for all VA IT.,Requirement
+C.1.l,C.1,,"Integrate cybersecurity and privacy threat information sharing activities, internal and external, to VA to enhance VA cyber situational awareness.",Requirement
+C.1.m,C.1,,"Develop policy for negotiating, performing, and concluding agreements with partners to engage in cooperative cybersecurity and privacy activities.",Requirement
+C.1.n,C.1,,Develop and implement policy regarding continuous monitoring of VA IT.,Requirement
+C.1.o,C.1,,"Appoint in writing a trained and qualified AO for all VA IT systems operating within or on behalf of the CIO who is responsible for ensuring such systems are authorized in accordance with this Enterprise Directive. For VA Information Systems not under their purview (e.g., medical device systems), ensure that an AO is appointed by an equivalent departmental executive.",Requirement
+C.1.p,C.1,,Direct and coordinate with AO to ensure VA Information Systems within their purview are designated as NSS or non-NSS systems appropriately.,Requirement
+C.1.q,C.1,,Ensure all VA Information Systems are authorized to operate.,Requirement
+C.1.r,C.1,,Ensure an annual assessment of the VA cybersecurity and privacy program is conducted.,Requirement
+C.1.s,C.1,,Ensure a balance between risk to VA information and information systems with cost-saving services to meet VA mission requirements and support continuity of operations.,Requirement
+C.2,C,Authorizing Official (AO) must:,,Domain
+C.2.a,C.2,,"Make authorization decisions for VA Information Systems under their purview by formally assuming responsibility for operating VA Information Systems at an acceptable level of risk to organizational operations (including mission, functions, image, or reputation), organizational assets, individuals, other organizations, and the Nation. In accordance with NIST SP 800-37, balancing security and privacy considerations with mission needs is paramount to achieving an acceptable risk-based authorization decision.",Requirement
+C.2.b,C.2,,Determine and designate VA Information Systems within their purview as NSS or non-NSS.,Requirement
+C.3,C,Deputy Chief Information Officer (DCIO) for Information Security (OIS),"Under the authority and direction of the VA CIO, the DCIO for Information Security must:",Domain
+C.3.a,C.3,,Carry out the responsibilities under 38 U.S.C. § 5723 and 44 U.S.C. § 3554.,Requirement
+C.3.b,C.3,,Co-Chair the cybersecurity governing body.,Requirement
+C.3.c,C.3,,"Develop a VA cybersecurity strategy that defines goals and objectives that, when implemented, guides and supports operational risk decisions.",Requirement
+C.3.d,C.3,,Develop and maintain cybersecurity policy in support of the cybersecurity program.,Requirement
+C.3.e,C.3,,"Develop, implement, and manage cybersecurity for the VA enterprise network consistent with this enterprise directive and its supporting guidance.",Requirement
+C.3.f,C.3,,Develop or acquire solutions that support cybersecurity objectives for use throughout VA via the cybersecurity governing body process.,Requirement
+C.3.g,C.3,,Publish and maintain the VA Information Security Risk Management Strategy.,Requirement
+C.3.h,C.3,,Establish and maintain the VA OIS Knowledge Service.,Requirement
+C.3.i,C.3,,"Oversee and maintain the connection approval process in coordination with the Governance, Risk and Compliance tool committee and VA cybersecurity and privacy governing body, when appropriate.",Requirement
+C.3.j,C.3,,Facilitate information sharing efforts between VA and its Federal and industry partners in support of approved cybersecurity and privacy agreements.,Requirement
+C.3.k,C.3,,"Ensure the continued development and maintenance of guidance and standard procedures to catalog, regulate, and control the use and management of Internet Protocols, data services, and associated ports on VA networks.",Requirement
+C.3.l,C.3,,Develop and establish a cybersecurity awareness program and role-based training for cybersecurity professionals.,Requirement
+C.3.m,C.3,,Support development of cybersecurity and privacy training and awareness products and a distributive training capability to support VA.,Requirement
+C.3.n,C.3,,"Support training exercises, workforce development, network evaluation, and other efforts to build cybersecurity and privacy capacity.",Requirement
+C.3.o,C.3,,"Coordinate with OSP to ensure cyber readiness inspection guidance and metrics provide a unity of effort among the security disciplines (i.e., personnel, physical, industrial, information, operations, and cybersecurity and privacy).",Requirement
+C.3.p,C.3,,Implement a process to ensure that POA&Ms and risks for the security and privacy programs and associated organizational systems are developed and maintained.,Requirement
+C.3.q,C.3,,"Advise the CIO, AOs, ISOs, ISSOs, and the Risk Executive Function on a range of security – related issues, including, for example, establishing information system boundaries and assessing the severity of weaknesses and deficiencies in the system, POA&Ms, risk mitigation approaches, security alerts, and potential adverse effects of identified vulnerabilities.",Requirement
+C.3.r,C.3,,"Integrate policies established in this enterprise directive and its supporting guidance into acquisition policy, regulations, and guidance.",Requirement
+C.3.s,C.3,,Monitor and oversee all VA IT investments.,Requirement
+C.3.t,C.3,,"Develop and implement a plan for managing supply chain risks associated with the development, acquisition, maintenance, and disposal of systems, system components, and system services.",Requirement
+C.4,C,Chief Information Security Officer (CISO),"On behalf of the VA CIO, VA CISO must:",Domain
+C.4.a,C.4,,"Direct and coordinate the VA cybersecurity program and, as delegated, carry out the VA CIO’s responsibilities pursuant to 44 U.S.C. § 3554 and 38 U.S.C. § 5723.",Requirement
+C.4.b,C.4,,Oversee and ensure the implementation of federal guidance and directives on information security.,Requirement
+C.4.c,C.4,,"Provide guidance and oversight in the development, submission, and execution of the VA cybersecurity program budget, and advocate for VA-wide cybersecurity solutions throughout the planning, programming, budget, and execution process.",Requirement
+C.4.d,C.4,,Ensure that VA IT is assigned to and governed by a VA cybersecurity program.,Requirement
+C.4.e,C.4,,Develop enterprise requirements for operating within VA IT environment.,Requirement
+C.4.f,C.4,,"Establish standards, guidance, and oversight for VA authorization activities.",Requirement
+C.4.g,C.4,,Provide cybersecurity and privacy support to VA to assess threats to and vulnerabilities of IT.,Requirement
+C.4.h,C.4,,"Develop guidance regarding how cybersecurity metrics are determined, established, defined, collected, and reported.",Requirement
+C.4.i,C.4,,Develop cybersecurity workforce management policies and capabilities.,Requirement
+C.4.j,C.4,,Oversee cybersecurity supply chain risk management and program effectiveness.,Requirement
+C.4.k,C.4,,Provide enterprise security architecture and mechanisms to support mission functions.,Requirement
+C.4.l,C.4,,"Support the VA CIO by providing cybersecurity and privacy, in coordination with the Chief Privacy Officer (CPO), architecture and mechanisms to support mission functions, including, but not limited to, cryptography, PKI, and system security engineering (SSE) services.",Requirement
+C.4.m,C.4,,"Provide SSE services, including describing information protection needs, properly selecting and implementing appropriate security and privacy controls, and assessing the effectiveness of system security.",Requirement
+C.4.n,C.4,,Develop SSE guidance at a design and architectural level and oversee continuing education requirements for all trained SSEs and cybersecurity architects throughout VA.,Requirement
+C.4.o,C.4,,Coordinate and liaise with NIST to ensure coordination and collaboration on NIST cybersecurity related issuances.,Requirement
+C.4.p,C.4,,"Coordinate with Deputy Chief Information Officer for the Office of Strategic Sourcing to integrate cybersecurity and privacy concepts into the VA acquisition process and address cybersecurity and privacy planning, implementation, and testing.",Requirement
+C.4.q,C.4,,Coordinate with DCIO CRR to ensure cybersecurity policies related to disclosure of sensitive information to international organizations is in accordance with VA policies and procedures.,Requirement
+C.4.r,C.4,,Establish the RMF TAG established by this enterprise directive.,Requirement
+C.4.s,C.4,,Establish the VA Cloud Program to provide FedRAMP-aligned oversight and requirements to VA cloud system stakeholders.,Requirement
+C.4.t,C.4,,"Establish the Security Assessment & Validation Directorate (SAVD), responsible for conducting independent security and privacy controls assessments of VA information systems.",Requirement
+C.4.u,C.4,,Delegate responsibilities for functioning as the VA FedRAMP Agency Liaison.,Requirement
+C.4.v,C.4,,"Advise the CIO, AOs, ISOs, ISSOs, and the Risk Executive Function on a range of security- related issues, including, for example, establishing information system boundaries and assessing the severity of weaknesses and deficiencies in the system, POA&Ms, risk mitigation approaches, security alerts, and potential adverse effects of identified vulnerabilities.",Requirement
+C.4.w,C.4,,"Serve as the VA CIO’s primary liaison to VA AOs, ISOs, and ISSOs.",Requirement
+C.4.x,C.4,,"Develop VA-specific assignment values, implementation guidance, and validation procedures for security and privacy controls, in coordination with the VA CPO, and publish them in the OIS Knowledge Service.",Requirement
+C.4.y,C.4,,"Coordinate with information system owners, common control providers, and ISSOs on the allocation of security and privacy controls as system-specific, hybrid, or common controls.",Requirement
+C.4.z,C.4,,Provide a summary of security and privacy risks to the Authorizing Official.,Requirement
+C.4.aa,C.4,,"Develop and provide policy for cybersecurity and RMF-related privacy testing and evaluation during operational evaluations within VA, including describing the cybersecurity and RMF-related privacy testing process.",Requirement
+C.4.ab,C.4,,Conduct independent cybersecurity and privacy assessments during operational testing and evaluation of systems in accordance with federal regulations and NIST guidance and report findings.,Requirement
+C.4.ac,C.4,,"Review and approve, when appropriate, the cybersecurity operational test and evaluation documentation for all IT, IS, and special interest programs as required.",Requirement
+C.4.ad,C.4,,Ensure VA IS contingency plans are developed and exercises are conducted to recover IS services following an emergency or IS disruption.,Requirement
+C.4.ae,C.4,,"Ensure all Memoranda of Understanding (MOU) and Interconnection Security Agreements (ISA) clearly define the architecture boundaries and security and privacy controls implemented between interconnected VA information systems outside of the VA boundary and are routed to the appropriate VA security stakeholders through A&A activities for approval, prior to being signed by system stakeholders.",Requirement
+C.4.af,C.4,,"Engage the cybersecurity and privacy industry and VA user community to foster development, evaluation, and deployment of cybersecurity and privacy solutions.",Requirement
+C.4.ag,C.4,,Support the development of NIST publications and provide engineering support and other technical assistance for their implementation within VA.,Requirement
+C.5,C,Deputy Chief Information Officer (DCIO) for Product Delivery Service (PDS),"Under the authority and direction of the VA CIO, the DCIO PDS must:",Domain
+C.5.a,C.5,,Exercise oversight responsibility for developmental test planning in support of interoperability and cybersecurity for programs acquiring VA IS.,Requirement
+C.5.b,C.5,,"Establish procedures to ensure adequate development test and evaluation to support cybersecurity and privacy is planned, resourced, documented, and can be executed in a timely manner prior to approval of program documents.",Requirement
+C.5.c,C.5,,"Ensure that IS requirements necessary to protect the organization’s core mission processes are adequately addressed in all aspects of enterprise architecture, including reference models, segment and solution architectures, and the resulting information systems supporting those mission processes.",Requirement
+C.5.d,C.5,,"Follow VA cybersecurity and RMF-related privacy policies, procedures, processes, and guidance published on the OIS Knowledge Service and validate that any PDS-specific guidance is consistent with guidance on the OIS Knowledge Service.",Requirement
+C.5.e,C.5,,"Review and approve, when appropriate, all applications of cryptographic algorithms for the protection of sensitive information.",Requirement
+C.6,C,Deputy Chief Information Officer (DCIO) for End User Services (EUS),"Under the authority and direction of the VA CIO, the DCIO EUS must:",Domain
+C.6.a,C.6,,"Ensure that all VA IT under their purview complies with applicable security configuration guides, with any exceptions documented and approved by the responsible AO.",Requirement
+C.6.b,C.6,,Ensure identified critical system assets supporting essential mission functions are safeguarded and countermeasures can be employed.,Requirement
+C.6.c,C.6,,"Ensure that cybersecurity requirements are addressed and visible in all capability portfolios, IT life cycle management processes, and investment programs incorporating IT.",Requirement
+C.6.d,C.6,,"Plan, design, manage, and execute the development and implementation of PKI within VA, in coordination with OIS.",Requirement
+C.6.e,C.6,,Approve all applications of cryptographic algorithms for the protection of sensitive information.,Requirement
+C.6.f,C.6,,Conduct criticality analysis when an architecture or design is being developed to identify critical system components and functions.,Requirement
+C.7,C,Cybersecurity Operations Center (CSOC),"Under the direction of the DCIO OIS for Information Security, the VA CSOC must:",Domain
+C.7.a,C.7,,Coordinate the cybersecurity incident response when an event transitions to a cyber incident.,Requirement
+C.7.b,C.7,,Serve as the authoritative source for addressing and managing a cybersecurity breach or attack (also known as a cyber incident) to contain and limit the damage and reduce recovery time and cost.,Requirement
+C.7.c,C.7,,Issue an alert when system-generated indications of compromise or potential compromise occur.,Requirement
+C.7.d,C.7,,Contact personnel on the alert notification list when an alert or notification is issued.,Requirement
+C.7.e,C.7,,Implement a threat program that includes a cross-organization and cross-discipline incident handling team and information sharing capability.,Requirement
+C.7.f,C.7,,Conduct digital media analysis for forensic activities as defined in the VA Cybersecurity Incident Response Plan.,Requirement
+C.7.g,C.7,,"Establish an integrated team of forensic and malicious code analysts, tool developers, and real-time operations personnel to handle incidents and facilitate information sharing.",Requirement
+C.7.h,C.7,,Identify classes of incidents and the actions to take in response to those classes of incidents to ensure continuation of organizational mission functions.,Requirement
+C.7.i,C.7,,Work with Department of Homeland Security (DHS) to periodically test VA’s external and internal security posture.,Requirement
+C.7.j,C.7,,"Share relevant, actionable, and valuable cyber threat intelligence with stakeholders.",Requirement
+C.7.k,C.7,,Provide enterprise-level vulnerability and compliance scanning.,Requirement
+C.7.l,C.7,,"Detect cyber threat activity on the VA network and conduct cyber insider threat, forensic, and malware analysis.",Requirement
+C.7.m,C.7,,"Track and report critical findings, Federal mandates and security metrics.",Requirement
+C.7.n,C.7,,"Report security incidents, including containment; eradication recommendations; lessons learned and after-actions to DHS and the Office of Inspector General.",Requirement
+C.8,C,"Deputy Chief Information Officer (DCIO) for Compliance, Risk, and Remediation (CRR) must:",,Domain
+C.8.a,C.8,,"Ensure VA’s compliance with federal regulations and standards for information systems including risk strategy, assessment, auditing, reporting, and remediation.",Requirement
+C.8.b,C.8,,"Align cybersecurity and privacy strategies, policies, and capabilities with policies and capabilities relating to the disclosure of sensitive information.",Requirement
+C.8.c,C.8,,"Negotiate, perform, and conclude agreements with stakeholders to engage in cooperative cybersecurity and privacy activities.",Requirement
+C.8.d,C.8,,Develop and maintain VA’s Risk Management Strategy.,Requirement
+C.8.e,C.8,,Oversee and manage all data sharing agreements internal and external to VA.,Requirement
+C.9,C,,"Chief Data Officer must establish and co-chair a DGC that coordinates across VA, facilitates or oversees data quality and management activities, and develops and implements guidelines for data modeling, quality, integrity, designates authoritative data sources and appoints common information data stewards to monitor the linkages, de-identification, and access needs across the information life cycle.",Requirement
+C.10,C,,"Deputy Chief Information Officer (DCIO) for Business Integration and Outcomes Service must establish and co-chair a DGC that coordinates across VA, facilitates or oversees data quality and management activities, and develops and implements guidelines for data modeling, quality, integrity, designates authoritative data sources and appoints common information data stewards to monitor the linkages, de-identification, and access needs across the information life cycle.",Requirement
+C.11,C,"Under Secretaries, Assistant Secretaries, and Other Key Officials must:",,Domain
+C.11.a,C.11,,Carry out their responsibilities under 38 U.S.C. § 5723 and 44 U.S.C. § 3554.,Requirement
+C.11.b,C.11,,"Ensure that IT under their purview complies with this enterprise directive, including designation of AOs for systems under their purview.",Requirement
+C.11.c,C.11,,Direct and coordinate with AO to ensure VA Information Systems within their purview are designated as NSS or non-NSS systems appropriately.,Requirement
+C.11.d,C.11,,"Ensure that cybersecurity and privacy requirements are addressed and visible in all capability portfolios, IT life cycle management processes, and investment programs incorporating IT.",Requirement
+C.11.e,C.11,,"Ensure VA mission processes are defined with consideration for information security and privacy, the resulting risk, and determine information protection and PII/PHI processing needs arising from the defined mission processes.",Requirement
+C.11.f,C.11,,Participate in the cybersecurity and privacy governing body and ensure solutions that support the cybersecurity and privacy objectives are implemented.,Requirement
+C.11.g,C.11,,Ensure that contracts and other agreements include specific requirements to provide cybersecurity and privacy for VA information and the IT used to process that information in accordance with this enterprise directive.,Requirement
+C.11.h,C.11,,"Ensure that all personnel with access to VA IT are appropriately cleared and qualified under the provisions of VA policy and that access to all VA IT processing specified types of information (e.g., PII and PHI) under their purview is authorized.",Requirement
+C.11.i,C.11,,"Ensure that personnel occupying cybersecurity and privacy positions are assigned in writing, trained and qualified, assigned a position sensitivity designation, and meet the associated suitability and fitness requirements in accordance with VA policy.",Requirement
+C.11.j,C.11,,"Use VA cybersecurity and privacy training in addition to awareness products, and ensure all staff take security awareness training annually, at a minimum, to meet the baseline user awareness training required in VA cybersecurity and privacy policy.",Requirement
+C.11.k,C.11,,"Ensure that cybersecurity and privacy solutions do not unnecessarily restrict the use of assistive technology by individuals with disabilities, or access to/use of information and data by individuals with disabilities, in accordance with 29 U.S.C §§ 791, 794, and 794d.",Requirement
+C.11.l,C.11,,Be responsible and accountable for the implementation of VA security requirements in accordance with this enterprise directive and supplemental VA guidance.,Requirement
+C.11.m,C.11,,"Ensure that personnel are considered for administrative or judicial sanctions if they knowingly, willfully, or negligently compromise, damage, or place at risk VA information.",Requirement
+C.11.n,C.11,,Implement cybersecurity and privacy capabilities responsive to VA requirements.,Requirement
+C.11.o,C.11,,Ensure that maintenance and disposal of information on VA IT complies with the provisions of VA policies and procedures.,Requirement
+C.12,C,"Principal Deputy Assistant Secretary for Operations, Security, and Preparedness (OSP) must:",,Domain
+C.12.a,C.12,,"Coordinate with the VA CIO on development and implementation of cybersecurity and privacy policy, guidance, procedures, and controls related to operations, security, and preparedness.",Requirement
+C.12.b,C.12,,Implement an insider threat program that includes a cross-discipline insider threat incident handling team.,Requirement
+C.12.c,C.12,,"Establish a physical security policy to protect VA IT from damage, loss, theft, or unauthorized physical access.",Requirement
+C.12.d,C.12,,"Coordinate with OIS to ensure cyber readiness inspection guidance and metrics provide a unity of effort among the security disciplines (i.e., personnel, physical, industrial, information, operations, and cybersecurity).",Requirement
+C.13,C,,"Assistant Secretary for Management and Chief Financial Officer must coordinate with OIT to ensure that the enterprise level cybersecurity and privacy risks are appropriately represented in the VA Enterprise Risk Management (ERM) Risk Profile and/or Risk Register as required by OMB Circular A-123, Management’s Responsibility for Enterprise Risk Management and Internal Control.",Requirement
+C.14,C,Senior Agency Official for Privacy (SAOP) must:,,Domain
+C.14.a,C.14,,"Carry out responsibilities under OMB Memorandum M-16-24, Role and Designation of Senior Agency Officials for Privacy and OMB Circulars No. A-130 and No. A-108, Federal Agency Responsibilities for Review, Reporting, and Publication under the Privacy Act.",Requirement
+C.14.b,C.14,,"Oversee, coordinate, and facilitate the VA’s privacy compliance efforts.",Requirement
+C.14.c,C.14,,Manage VA privacy risks associated with any VA activity that involves the processing of PII/PHI by programs and information systems.,Requirement
+C.14.d,C.14,,Review privacy risks beginning at the earliest planning and development stages and continue throughout the life cycle of programs and information systems.,Requirement
+C.14.e,C.14,,"Review and approve as appropriate: (i) the categorization of information systems that process PII, (ii) privacy plans for agency information systems prior to authorization, reauthorization, or ongoing authorization, and (iii) authorization packages for information systems that handle PII; prior to AOs making risk determinations and acceptance decisions.",Requirement
+C.15,C,,Privacy Officers must collaborate with the ISO to assess and support information system compliance with applicable privacy policies and procedures.,Requirement
+C.16,C,Information System Owners (ISOs) and/or Technical Data Stewards must:,,Domain
+C.16.a,C.16,,Carry out their responsibilities under 38 U.S.C. § 5723.,Requirement
+C.16.b,C.16,,"Plan and budget for security and privacy control implementation, assessment, and sustainment throughout the system life cycle, including timely and effective configuration and vulnerability management.",Requirement
+C.16.c,C.16,,"Ensure that SSEs are consulted in the design, development, implementation, modification, test, and evaluation of the system architecture in compliance with the cybersecurity and privacy component of the VA Enterprise Architecture and to make maximum use of enterprise cybersecurity and privacy.",Requirement
+C.16.d,C.16,,Coordinate with VA Administrations and Staff Offices as well as VA procurement practices and policies prior to the acquisition of IT or the integration of IT into information systems when required.,Requirement
+C.16.e,C.16,,"Ensure systems are identified, designated as such, and centrally registered in the VASI.",Requirement
+C.16.f,C.16,,"Ensure that users are compliant with VA policies and procedures governing the generation, collection, processing, dissemination, and disposal of specified information.",Requirement
+C.16.g,C.16,,"Comply with the rules for appropriate use and protection of information that is shared, processed, stored, or transmitted within VA.",Requirement
+C.17,C,Information System Security Officers (ISSOs) must:,,Domain
+C.17.a,C.17,,Ensure that all VA Information Systems are compliant with the cybersecurity and RMF-related privacy policies and procedures and provide guidance to the ISO.,Requirement
+C.17.b,C.17,,Ensure that all users have completed the VA Privacy and Information Security Awareness and Rules of Behavior training before access is granted for VA Information Systems under their purview.,Requirement
+C.17.c,C.17,,Verify that all VA IS security documentation is current and accessible to properly authorized individuals.,Requirement
+C.17.d,C.17,,Verify that authorized users and support personnel receive appropriate cybersecurity and privacy training.,Requirement
+C.17.e,C.17,,Be the points of contact for the Media Sanitization program and audit all phases of the program for each Administration and Staff Office.,Requirement
+C.18,C,Privileged Users,"Privileged Users (e.g., System Administrators) must:",Domain
+C.18.a,C.18,,Utilize Privileged Users permissions only when needed to perform a required task.,Requirement
+C.18.b,C.18,,Ensure that assigned IT systems are configured and operated in accordance with VA cybersecurity and privacy policies and procedures.,Requirement
+C.18.c,C.18,,Notify the responsible ISSO of any changes that might affect security posture and the designated Privacy Officer of any changes that might affect the system’s privacy posture.,Requirement
+C.18.d,C.18,,Comply with the responsibilities of Privileged Authorized Users.,Requirement
+C.19,C,Authorized Users,"Authorized Users (e.g., general users), in accordance with 38 U.S.C. § 5723, must:",Domain
+C.19.a,C.19,,"Comply with all Department IS program policies, procedures, and practices.",Requirement
+C.19.b,C.19,,Complete the annual VA Privacy and Information Security Awareness and Rules of Behavior training and sign the VA Rules of Behavior on an annual basis.,Requirement
+C.19.c,C.19,,Report all security incidents immediately to the Information Security Officer of the system or facility and to their immediate supervisor.,Requirement
+C.19.d,C.19,,Comply with orders from the Assistant Secretary for Information and Technology directing specific activities when a security incident occurs.,Requirement
+C.20,C,Inspector General of Veterans Affairs,The Inspector General must:,Domain
+C.20.a,C.20,,Carry out the responsibilities under 38 U.S.C. § 5723 and 44 U.S.C. § 3554.,Requirement
+C.20.b,C.20,,"Ensure that organizations adhere to OMB, NIST and Federal regulations.",Requirement
+C.20.c,C.20,,"Direct auditors, investigators, inspectors, and support personnel.",Requirement
+C.20.d,C.20,,"Investigate, audit, inspect and evaluate all VA Information Systems.",Requirement
