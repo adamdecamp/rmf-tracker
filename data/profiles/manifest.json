@@ -283,6 +283,21 @@
       "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The eCFR is an editorial compilation, not the official legal edition of the CFR. The definitions (2002.4) are left out. The CUI Registry, which the part relies on for categories, markings and dissemination controls, is separate and not included. Check the eCFR for a later amendment.",
       "sha256": "94adfa3dc86ce954b28b14b25d2722e568d3d01ce5a069e9bbc5961b2b84e548"
+    },
+    {
+      "file": "nispom-32cfr117.csv",
+      "family": "nispom-32cfr117",
+      "title": "National Industrial Security Program Operating Manual (32 CFR Part 117)",
+      "publisher": "U.S. Department of Defense",
+      "edition": "Aug 2021",
+      "kind": "Law or regulation",
+      "content": "Openly licensed",
+      "effective_from": "2021-08-19",
+      "requirements": 1101,
+      "source": "32 CFR Part 117, National Industrial Security Program Operating Manual (NISPOM), eCFR XML (up to date as of 2026-12-09) from the eCFR versioner API (www.ecfr.gov/api/versioner/v1/full/2026-12-09/title-32.xml?part=117) downloaded 2026-12-11, SHA-256 94b7bbe1c4b15f66c686d65998abe0c9bbe6ed0f0966dbbd5af8395e263eddde; converted by scripts/convert-ecfr.mjs. Sections 117.1, 117.2 and 117.4 to 117.24, numbered as the CFR numbers them. The edition is the latest amendment date the eCFR records for the part (2021-08-19).",
+      "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "The eCFR is an editorial compilation, not the official legal edition of the CFR. The acronyms and definitions (117.3) are left out; tables are kept as text, one line per row. CSA guidance (such as DCSA's) and the DAAPM are separate. Check the eCFR for a later amendment.",
+      "sha256": "b2da30e36bbf1fc2b16e760d25fd54f25077bdea0cafe2690be65c9afb0b3211"
     }
   ],
   "references": [

@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 19);
+  assert.equal(manifest.profiles.length, 20);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -295,6 +295,19 @@ test("CUI Program: 32 CFR Part 2002 by subpart, under CFR citations, without the
   // "(i) Packages and parcels containing CUI. (1) …" follows "(h)(4)": a lettered paragraph, not (h)(4)(i).
   assert.deepEqual([by.get("2002.20(i)")!.title, by.get("2002.20(i)(1)")!.parent_ref], ["Packages and parcels containing CUI", "2002.20(i)"]);
   assert.ok(!by.has("2002.4") && !by.has("2002.4(a)"), "definitions are left out");
+});
+
+test("NISPOM: 32 CFR 117.1 to 117.24 under CFR citations, without the definitions, tables kept as text", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nispom-32cfr117.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 23);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 1101);
+  assert.ok(!by.has("117.3"), "definitions are left out");
+  assert.equal(by.get("117.18")!.title, "Information system security");
+  assert.equal(by.get("117.8(c)(1)")!.title, "Adverse information");
+  // (h) has sub-paragraphs (i) and (ii) with no (1); the (i) after them is the next lettered paragraph.
+  assert.deepEqual([by.get("117.9(h)(ii)")!.parent_ref, by.get("117.9(i)")!.title], ["117.9(h)", "Multiple facility organizations"]);
+  assert.match(by.get("117.9(g)(4)")!.text, /\nTable 1 to Paragraph \(g\)\(4\) Temporary Exclusion Resolutions\nType of affirmation \| /);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

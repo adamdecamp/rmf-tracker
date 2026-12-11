@@ -3,7 +3,8 @@
 //
 // eCFR numbers paragraphs (a), (1), (i), (A), (1 in italics), (i in italics); a <P> can open with several at once,
 // as in "(1)(i) Standard: …". Each designator is placed where it continues the numbering: a sibling of an open
-// paragraph or the first child of the deepest one. Where both read the same ("(i)" after "(h)(3)"), the child wins.
+// paragraph or the first child of the deepest one. Where both fit ("(i)" after "(h)(3)"), the reading that also places
+// the rest of the <P> and the next paragraph wins, the child first.
 // A paragraph with no designator continues the one before it, as do a table (one line per row, cells joined
 // with " | ") and a footnote ("Note: …"). A leading italic heading ("Standard: Security
 // management process.") becomes the paragraph's title. Text is otherwise kept as eCFR has it, tags removed.
