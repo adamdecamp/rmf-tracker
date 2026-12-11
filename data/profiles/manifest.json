@@ -523,6 +523,21 @@
       "license_note": "An OMB circular, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged, footnotes left out).",
       "caveat": "The 2016 revision is the current one as far as OMB's published list shows, but the current whitehouse.gov circulars page no longer hosts it; check with OMB for a later revision. Section 10 (Definitions), Appendix I's References and the footnotes are left out (some footnotes carry requirements, such as inventorying devices when obtained).",
       "sha256": "c8aa0033098e6563d5bd14893cb0cbb2c0a5d03b1a7d46f61f21183d7a0bb8c9"
+    },
+    {
+      "file": "hud-2400-25-rev5.csv",
+      "family": "hud-2400.25",
+      "title": "HUD Handbook 2400.25 Rev. 5.0: HUD IT Security Policy",
+      "publisher": "U.S. Department of Housing and Urban Development",
+      "edition": "Rev. 5.0",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2020-08-05",
+      "requirements": 100,
+      "source": "HUD Handbook 2400.25 Rev. 5.0, HUD IT Security Policy (8/5/2020; transmittal issued August 5, 2020), PDF 240025CIOH.pdf from hud.gov (HUDCLIPS CIO handbooks) downloaded 2026-12-11, SHA-256 5b8267358bb93463b457095e21c7b5a3771c03fc34f9eb77e88799a065d5abca; converted by scripts/convert-hud-2400-25.mjs. Section 6 (Policy): the policy statements of each control family, numbered as in the handbook.",
+      "license_note": "A HUD handbook, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published in HUDCLIPS. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Rev. 5.0 is written against NIST SP 800-53 Rev. 4; check HUDCLIPS for a later revision. The detailed policy statements are in the HUD Security and Privacy Control Catalog, which isn't included, nor are Sections 1 to 5 and 7 to 10. The handbook prints 4) twice under System and Services Acquisition; the second stays in the text of the first.",
+      "sha256": "49a2bd33c04b08e3363519feda29ec02db5cbfa3e466829c41133bc36d9c8e6e"
     }
   ],
   "references": [

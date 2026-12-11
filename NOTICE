@@ -111,6 +111,12 @@ protection in the United States (17 U.S.C. 105).
     profile import format (sections 164.302 and 164.306 to 164.316,
     numbered as in the CFR; text unchanged).
 
+  data/profiles/hud-2400-25-rev5.csv
+    HUD Handbook 2400.25 Rev. 5.0, HUD IT Security Policy (August 5, 2020),
+    a U.S. Government work published by the Department of Housing and Urban
+    Development, converted to RAMP's profile import format (Section 6, numbered
+    as in the handbook; text unchanged).
+
   data/profiles/irs-pub1075.csv
     IRS Publication 1075 (Rev. 11-2021), Tax Information Security
     Guidelines for Federal, State and Local Agencies, a U.S. Government
