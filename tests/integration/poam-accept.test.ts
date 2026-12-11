@@ -45,6 +45,17 @@ test("the acceptance expiry in the OSCAL POA&M and CSV, and on the AO's My work 
   assert.deepEqual(acceptancesToRenew(other).filter((r) => r.system_id === sid), [], "only for the AO or AODR");
 });
 
+test("an AO appointed for a whole organization unit sees the unit's acceptances to renew", async () => {
+  const { acceptancesToRenew } = await import("../../src/lib/poam-accept.ts");
+  const { unitRole } = await import("./fixtures.ts");
+  const parent = unit("TEST renew command"), child = unit("TEST renew enclave", parent);
+  const sid = system("TEST renew unit system", child);
+  const unitAo = user({ name: "TEST unit AO renew" });
+  unitRole(unitAo, parent, "AO");
+  const id = Number(run("INSERT INTO poam_items(system_id, weakness, severity, status, risk_acceptance, acceptance_expires) VALUES (?, 'TEST unit renew', 'Moderate', 'Risk Accepted', 'Compensating controls', NULL)", sid).lastInsertRowid);
+  assert.deepEqual(acceptancesToRenew(unitAo).map((r) => r.id), [id]);
+});
+
 test("one system's picture: acceptances by state and items beyond the timeline, in the posture and readiness", async () => {
   const { poamAcceptPicture } = await import("../../src/lib/poam-accept.ts");
   const { posture } = await import("../../src/lib/conmon.ts");
