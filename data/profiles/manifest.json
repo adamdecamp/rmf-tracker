@@ -418,6 +418,21 @@
       "license_note": "A U.S. Government work (Department of State), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "12 FAM 660 shows as \"Unavailable\" on the public site and 12 FAM 680 is unassigned, so neither is included, nor are the related handbooks (12 FAH-10 and 12 FAH-11) or the placeholders for unassigned section numbers. Each section carries its own transmittal date; check fam.state.gov for later transmittals.",
       "sha256": "8a59ab212370c5eed88b83582696f95e9d16f56fb4ff915c40a8d0e1466f2ec7"
+    },
+    {
+      "file": "army-ar25-2.csv",
+      "family": "army-ar-25-2",
+      "title": "Army Regulation 25-2: Army Cybersecurity",
+      "publisher": "Department of the Army",
+      "edition": "Apr 2019 (rev. Feb 2023)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2019-05-04",
+      "requirements": 345,
+      "source": "Army Regulation 25-2, Information Management: Army Cybersecurity, 4 April 2019 (effective 4 May 2019), administrative revision of 16 February 2023, PDF ARN37506-AR_25-2-003-WEB-4.pdf from armypubs.army.mil downloaded 2026-12-11, SHA-256 9d2d727e0da11b8414d937a9e9b17db6e40423eb28e44c9556b9dad768c02856; converted by scripts/convert-army-ar25-2.mjs. Chapters 1 to 6: 81 paragraphs and their lettered subparagraphs, numbered as in the regulation.",
+      "license_note": "A U.S. Government work (Department of the Army), not subject to copyright in the United States (17 U.S.C. 105); the regulation's distribution is unrestricted (electronic media only). Converted to RAMP's import format (layout only; text unchanged, words split at line ends rejoined).",
+      "caveat": "The appendixes (references and the internal control evaluation), the glossary and the figures are left out, as are the DA pamphlets in the 25-2 series that implement the regulation. Check armypubs.army.mil for a later revision.",
+      "sha256": "403b236b497d07d8d4761b9ce854b5156ceba4d910160f21acf266d9cfccf7f8"
     }
   ],
   "references": [

@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 28);
+  assert.equal(manifest.profiles.length, 29);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -393,6 +393,17 @@ test("12 FAM 600: subchapters 610 to 650 and 670 under FAM citations", () => {
   assert.match(by.get("12 FAM 632.1-4(B)")!.text, /^a\. System managers must initially assign each new user a unique user ID/);
   assert.equal(by.get("12 FAM 613.6")!.title, "Regional and Post Security Officers", "a number split across tags is joined");
   assert.ok(!by.has("12 FAM 615") && r.every((x) => !/^\(CT:/.test(x.text) && !/UNCLASSIFIED \(U\)/.test(x.text)));
+});
+
+test("AR 25-2: Chapters 1 to 6, paragraphs and lettered subparagraphs as the regulation numbers them", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("army-ar25-2.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), [1, 2, 3, 4, 5, 6].map((n) => `Chapter ${n}`));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 345);
+  assert.deepEqual([by.get("2–1c")!.parent_ref, by.get("2–1")!.kind], ["2–1", "Domain"]);
+  assert.match(by.get("2–1c")!.text, /^Ensure that all personnel—\n\(1\) Are appropriately cleared/);
+  assert.match(by.get("2–2")!.text, /In addition to the responsibilities in paragraph 2 – 1, the ASA \(ALT\) will/, "a link rejoins its paragraph");
+  assert.ok(r.every((x) => !/\b(accord-ance|sys-tem)\b/.test(x.text)), "words split at line ends are rejoined");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
