@@ -104,7 +104,7 @@ For the detailed minimum-security requirements for DOC information systems, refe
 4.1.8,4.1,Incident Response,"The ESOC is the central authority for the Department’s incident handling, response, reporting, and management for security and privacy. In support of these functions, Bureaus are responsible for providing security monitoring, auditing data, and security incident-related data to the ESOC. Bureaus must:",Domain
 4.1.8.i,4.1.8,,"Establish an operational incident handling capability that includes adequate preparation, detection and analysis, containment, eradication and recovery, post-incident activities, and user response activities in coordination with the ESOC;",Requirement
 4.1.8.ii,4.1.8,,"Track, document, and report security incidents to the ESOC;",Requirement
-4.1.8.iii,4.1.8,,Follow the CISA&apos;s Cybersecurity Incident Response playbook for cybersecurity incidents in cooperation with DOC ESOC for incident handling;,Requirement
+4.1.8.iii,4.1.8,,Follow the CISA's Cybersecurity Incident Response playbook for cybersecurity incidents in cooperation with DOC ESOC for incident handling;,Requirement
 4.1.8.iv,4.1.8,,Support the ESOC by providing digital forensic and other information necessary to support security incident investigation upon request; and,Requirement
 4.1.8.v,4.1.8,,Provide training to employees and contractors on incident reporting and response activities.,Requirement
 4.1.9,4.1,Maintenance,"In conjunction with the Bureaus configuration management procedures, information system maintenance must be controlled, authorized, and monitored accordingly. Bureaus must:",Domain

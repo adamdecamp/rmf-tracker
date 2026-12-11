@@ -2550,7 +2550,7 @@ b. Applicants with a record of misdemeanor offense(s) may be granted access if t
 denial c. If of a criminal access determination. history record of any kind is found on a contractor, the CA shall be formally notified of continuing fitness determination and system access shall be delayed pending review of the criminal history record information. The CA shall in turn notify the contractor’s security officer.
 4. If the person appears to be a fugitive or has an arrest history without conviction, the CSO/designee, Authorized Recipient Official/designee, or IA Official shall review the matter to determine if access to CJI is appropriate.
 5. If the person already has access to CJI and is subsequently arrested and or convicted, continued access to CJI shall be determined by the CSO/designee, Authorized Recipient Official/designee, or IA Official. This does not implicitly grant hiring/firing authority with the CSA, Authorized Recipient, or IA Official only the authority to grant access to CJI. For offenses other than felonies, the CSO/designee, Authorized Recipient Official/designee, or IA Official has the latitude to delegate continued access determinations.
-6. If the CSO/designee, Authorized Recipient Official/designee, or IA Official determines that access to CJI by the person would not be in the public interest, access shall be denied and the person&apos;s appointing authority shall be notified in writing of the access denial.
+6. If the CSO/designee, Authorized Recipient Official/designee, or IA Official determines that access to CJI by the person would not be in the public interest, access shall be denied and the person's appointing authority shall be notified in writing of the access denial.
 7. The criminal and non-criminal justice agency shall maintain a list of personnel who have been authorized unescorted access to unencrypted CJI and shall, upon request, provide a current copy of the access list to the CSO/designee, Authorized Recipient Official/designee, or IA Official.
 b. Recommend rescreening individuals in accordance with PS-3(a)(1) above. The authority authorized for the national fingerprint-based background check must also authorize the rescreening.
 Audit / Sanction Date: Existing
@@ -3341,7 +3341,7 @@ IaaS: Agency
 PaaS: Agency
 SaaS: Agency",Requirement
 5.20.1.1,5-20,802.11 Wireless Protocols,"Wired Equivalent Privacy (WEP) and Wi-Fi Protected Access (WPA) cryptographic algorithms, used by all pre-80.11i protocols, do not meet the requirements for FIPS 140-2 and shall not be used.
-Agencies shall implement the following controls for all agency-managed wireless access points with access to an agency&apos;s network that processes unencrypted CJI:
+Agencies shall implement the following controls for all agency-managed wireless access points with access to an agency's network that processes unencrypted CJI:
 1. Perform validation testing to ensure rogue APs (Access Points) do not exist in the 802.11 Wireless Local Area Network (WLAN) and to fully understand the wireless network security posture.
 2. Maintain a complete inventory of all Access Points (APs) and 802.11 wireless devices.
 3. Place APs in secured areas to prevent unauthorized physical access and user manipulation.
@@ -3368,13 +3368,13 @@ Priority: Existing
 IaaS: Agency
 PaaS: Agency
 SaaS: Agency",Requirement
-5.20.1.2.1,5-20,Cellular Service Abroad,"When devices are authorized to access CJI outside the U.S., agencies shall perform an inspection to ensure that all controls are in place and functioning properly in accordance with the agency&apos;s policies prior to and after deployment outside of the U.S.
+5.20.1.2.1,5-20,Cellular Service Abroad,"When devices are authorized to access CJI outside the U.S., agencies shall perform an inspection to ensure that all controls are in place and functioning properly in accordance with the agency's policies prior to and after deployment outside of the U.S.
 Audit / Sanction Date: Existing
 Priority: Existing
 IaaS: Agency
 PaaS: Agency
 SaaS: Agency",Requirement
-5.20.1.3,5-20,Bluetooth,"Organizational security policy shall be used to dictate the use of Bluetooth and its associated devices based on the agency&apos;s operational and business processes.
+5.20.1.3,5-20,Bluetooth,"Organizational security policy shall be used to dictate the use of Bluetooth and its associated devices based on the agency's operational and business processes.
 Audit / Sanction Date: Existing
 Priority: Existing
 IaaS: Agency
@@ -3384,7 +3384,7 @@ SaaS: Agency",Requirement
 Audit / Sanction Date: Existing
 Priority: Existing
 1. Enable encryption on the hotspot
-2. Change the hotspot&apos;s default SSID
+2. Change the hotspot's default SSID
 a. Ensure the hotspot SSID does not identify the device make/model or agency ownership
 3. Create a wireless network password (Pre-shared key)
 4. Enable the hotspot’s port filtering/blocking features if present

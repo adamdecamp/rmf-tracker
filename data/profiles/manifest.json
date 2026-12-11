@@ -657,7 +657,7 @@
       "source": "NSA Commercial Solutions for Classified (CSfC) Key Management Requirements Annex, Version 3.0.0 (27 March 2026), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 9d7a3abef8e1daf9adf9dab9078210558e05df855d54f94d8402e1d4402be07a) by scripts/convert-csfc.mjs (km-annex). The requirement tables (Tables 2, 3 and 6 to 14), one heading per table, IDs as printed (KM-PS-1, KM-1, MA-KM-1).",
       "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective, Alternative and CA Type cells are kept as lines under their column headings).",
       "caveat": "Only the KM Annex; the capability packages and other annexes it points to are separate entries. The prose, the CNSA algorithm tables (4 and 5) and the deployment options table (1) are left out.",
-      "sha256": "01b5f4167336c10527fe98d46ceab25f431a16420d20b0def6d23565a4805c71"
+      "sha256": "35a10926190fc5f4aea30c80d3d2e494737f8d433454b57ef4b319884604c295"
     },
     {
       "file": "nsa-csfc-skm-annex-3-0.csv",
@@ -687,7 +687,7 @@
       "source": "NSA Commercial Solutions for Classified (CSfC) Continuous Monitoring Annex, Version 2.0.0 (22 September 2026), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 e728985e9c7f6da091b59cabb00387500b715f711f998845f2ea1b7a988bd0d3) by scripts/convert-csfc.mjs (cm-annex). The requirement tables (Tables 5 to 22), grouped by requirement digraph as in Table 3, IDs as printed (CM-MP1-1).",
       "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Capability Package, Threshold/Objective and Alternative cells are kept as lines under their column headings).",
       "caveat": "Only the CM Annex; the capability packages and other annexes it points to are separate entries. The prose, Table 4 (required monitoring point deployments) and Appendix A's Table 23 (Tactical Implementation Continuous Monitoring Overlay, which restates requirements with other values) are left out.",
-      "sha256": "7bb84bec0148d210a4246ab728c98619089549de486e8ab09e4553a22d3eae64"
+      "sha256": "a45690a7306ba5f4d29feee335095a346d16307e9b5d7ab547ddceb1c2a0c1fc"
     },
     {
       "file": "nsa-csfc-wids-annex-2-0.csv",
@@ -702,7 +702,7 @@
       "source": "NSA Commercial Solutions for Classified (CSfC) Wireless Intrusion Detection System/Wireless Intrusion Prevention System (WIDS/WIPS) Annex, Version 2.0.0 (5 March 2024), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 98bf5720561623f8976a95d8d804821ac059344e081769dc67c0f8a7f229fef6) by scripts/convert-csfc.mjs (wids-annex). The requirement tables (Tables 5 to 13), grouped by requirement digraph as in Table 4, IDs as printed (WIDS-GR-1).",
       "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective and Alternative cells are kept as lines under their column headings).",
       "caveat": "Only the WIDS/WIPS Annex; the capability packages and other annexes it points to are separate entries. Table 4 lists the cellular digraph as GP, but Table 8 and its IDs use CL, which is used here. Table 7 prints two withdrawn rows as WIDS-EU-7 and WIDS-EU-8; they are kept as printed under ED. The prose, Tables 1 to 3 and Appendix A (guidance for WIDS/WIPS outside CSfC solutions) are left out.",
-      "sha256": "9d24a01d7b592852078ef2fe25a282b6ebedb5cd3431efb7370fadab612b449e"
+      "sha256": "00b136d62dadee4b3d4a42ec1b7465279884bd3e231e335f46413372940e9515"
     },
     {
       "file": "nsa-csfc-msc-cp-1-3.csv",
@@ -717,7 +717,7 @@
       "source": "NSA Commercial Solutions for Classified (CSfC) Multi-Site Connectivity (MSC) Capability Package, Version 1.3.0 (27 March 2026), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 4e40e3d83708f33a033808d8362f78127973f53239dc03b72163fa6cfa5925c4) by scripts/convert-csfc.mjs (msc-cp). The requirement tables (Tables 4 to 21), grouped by requirement digraph as in Table 3, IDs as printed (MSC-PS-1).",
       "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective and Alternative cells are kept as lines under their column headings).",
       "caveat": "Only the MSC CP; the annexes its relocated requirements point to (Key Management, Continuous Monitoring, Symmetric Key Management) are separate entries. The prose, the algorithm tables and the appendices are left out.",
-      "sha256": "5c805b4150e8cb998308334cc362f69f6edf69d106e93eea6045f7cd56730922"
+      "sha256": "c73d4c6f4ddd1cf4109c9a47b62d9bb7e12ff875cb7883078fab3e10de4ccd95"
     },
     {
       "file": "nsa-csfc-eg-annex-1-2.csv",
@@ -762,7 +762,7 @@
       "source": "Requirements Companion Document to the FBI CJIS Security Policy Version 6.1 (06/25/2026), prepared by the FBI CJIS Information Security Officer and published on le.fbi.gov; le.fbi.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 09e05733e591a7e6a6ad7ac05cd26a4b5989913eb371697e50872102afb762aa) by scripts/convert-cjis.mjs. Every shall statement of CJISSECPOL 6.1, one requirement per Ver 6.1 Location (3.2.2(1), AC-2, 5.20.7.2.1), IDs as printed, under the document's section bands.",
       "license_note": "An FBI CJIS Division document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; each row's Audit / Sanction Date, Priority and cloud matrix cells are kept as lines under their column headings).",
       "caveat": "The Requirements Companion Document, not the Security Policy itself: it lists the policy's shall statements, so the policy's other text (definitions, discussion, appendices) isn't included. IDs are as printed, spaces included (AU-3 (1), IA-5 (1)). On page 4 the document prints part of 3.2.2(3) item 3 over items a. and b.; the overprinted words are given back to item 3 by their baselines, so item 3 reads \"… which process, CJI;\" and item a. ends \"access to\", as printed. Version 5.9.1 is not bundled.",
-      "sha256": "b157dfb544dcb09b7d0fe261c576ff661963220b186b92bd05a256ff3e009675"
+      "sha256": "a27b99f8ee7416d11862c61a13c887c5af2cce810c89746a8c97239e5ed0051c"
     },
     {
       "file": "cisa-tic-3-scc-3-3.csv",
@@ -912,7 +912,7 @@
       "source": "\"Department of Commerce Enterprise Cybersecurity Policy (ECP),\" Version 1.1, September 2022, Office of Cybersecurity and IT Risk Management, Office of the Chief Information Officer (published at https://www.commerce.gov/sites/default/files/2025-03/DOC-Enterprise-Cybersecurity-Policy-1-1.pdf). commerce.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 8fa16058b084dbe73e341f63d08587939886d30515750863faa7e5ee30efefc6) by scripts/convert-doc-ecp.mjs. Sections 1 to 4 as numbered, with each section's lettered list (i., ii., ...) as its requirements.",
       "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "The document prints only the month (September 2022), so the effective date is the 1st; it says it is effective on final approval and issuance. Section 1.6: it replaces the DOC IT Security Baseline Policy (ITSBP) 1.0 but leaves the ITSBP's C and D annexes in effect until Standards and Handbooks supersede them. Footnotes, the table of contents and Appendixes A to C (authorities, acronyms, glossary) are left out.",
-      "sha256": "984b96366eec2f22e91d530750f8e5f7cffc860161721b0e410ecb949f1f8354"
+      "sha256": "87a03414ec4ff4d26cfa20a53e1f4edef0e032f8895dd6175f658c6322690fe9"
     }
   ],
   "references": [

@@ -12,7 +12,7 @@ Threshold/Objective: O
 Alternative: Optional",Requirement
 MSC-PS-6,PS,,"The Inner Encryption Component and the Outer Encryption Component must either; come from different manufacturers, where neither manufacturer is a subsidiary of the other; or be different products from the same manufacturer, where NSA has determined that the products meet the CSfC criteria for implementation independence.
 Threshold/Objective: T=O",Requirement
-MSC-PS-7,PS,,"The Inner Encryption Component and the Outer Encryption Component must not use the same Operating System. Differences between Service Packs and version numbers for a particular vendor&apos;s OS do not provide adequate diversity.
+MSC-PS-7,PS,,"The Inner Encryption Component and the Outer Encryption Component must not use the same Operating System. Differences between Service Packs and version numbers for a particular vendor's OS do not provide adequate diversity.
 Threshold/Objective: T=O",Requirement
 MSC-PS-8,PS,,"The cryptographic libraries used by the Inner Encryption Component and Outer Encryption Component must either; come from different manufacturers, where neither manufacturer is a subsidiary of the other; or be different libraries from the same manufacturer, where NSA has determined that the libraries meet the CSfC criteria for implementation independence.
 Threshold/Objective: T=O",Requirement
@@ -159,7 +159,7 @@ MSC-MD-9,MD,,"MACsec Devices must have the replay window set to 2 or as low as p
 Threshold/Objective: T=O",Requirement
 MSC-MD-10,MD,,"MACsec Devices must require all data traffic on an external facing port to be encrypted (e.g., must-secure).
 Threshold/Objective: T=O",Requirement
-MSC-MD-11,MD,,"MACsec Device configuration files, whether printed or electronically copied, must be physically protected to the highest classification of the MACsec Device&apos;s CAK.
+MSC-MD-11,MD,,"MACsec Device configuration files, whether printed or electronically copied, must be physically protected to the highest classification of the MACsec Device's CAK.
 Threshold/Objective: T=O",Requirement
 MSC-MD-12,MD,,"MACsec Devices must have the Confidentiality Offset set to 0 (zero).
 Threshold/Objective: T=O",Requirement
