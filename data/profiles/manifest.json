@@ -868,6 +868,21 @@
       "license_note": "A Department of Labor publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "The edition date is the PDF's creation date (the document prints none). Guidance, not regulation: EBSA's best practices for ERISA plan service providers and fiduciaries. The introduction (with its one-line summary of each practice) and the Additional Resources list are left out.",
       "sha256": "d53f3e18bb9f35f282518cad87c9591fa7903987dcfd0b8cec3a9731b41747c4"
+    },
+    {
+      "file": "mco-5239-2b.csv",
+      "family": "mco-5239.2",
+      "title": "MCO 5239.2B: Marine Corps Cybersecurity",
+      "publisher": "U.S. Marine Corps",
+      "edition": "5239.2B (Nov 2015)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2015-11-05",
+      "requirements": 216,
+      "source": "Marine Corps Order 5239.2B, \"Marine Corps Cybersecurity\" (05 NOV 2015; HQMC C4), DISTRIBUTION STATEMENT A: approved for public release, from the Marine Corps Publications Electronic Library (MCPEL). marines.mil refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 91ae9ca154510e09652fd7f78235c5175a5cb0209bbda932350ca026f65c73b2) by scripts/convert-mco-5239-2b.mjs. Paragraphs 1 to 6 and Enclosure (3), Appendix A (CCRI), by their printed numbers.",
+      "license_note": "A Marine Corps order, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), DISTRIBUTION STATEMENT A (approved for public release). Converted to RAMP's import format (layout only).",
+      "caveat": "A 2015 order: several of its references (DIACAP, DoD 8570.01-M, SECNAVINST 5239.3B) have since been replaced; it is bundled as issued. The references list, Enclosures (1) Definitions and (2) Acronyms are left out. Item IDs join the printed markers with dots (4.a.(3).(a).1).",
+      "sha256": "c52d7096b754871e814c664308572930cd4af34608583cf79127274a6e5e64fb"
     }
   ],
   "references": [

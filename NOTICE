@@ -199,6 +199,12 @@ protection in the United States (17 U.S.C. 105).
     (Section 4.0's controls and control enhancements, under the
     publication's own designations; text unchanged).
 
+  data/profiles/mco-5239-2b.csv
+    Marine Corps Order 5239.2B, "Marine Corps Cybersecurity" (05 NOV 2015), a U.S.
+    Government work approved for public release (Distribution Statement A),
+    converted to RAMP's profile import format from the PDF (paragraphs 1 to 6 and
+    Appendix A; text unchanged).
+
   data/profiles/nasa-npr2810-1f.csv
     NASA Procedural Requirements NPR 2810.1F, Security of Information and
     Information Systems (January 3, 2022, with Change 1 of September 4, 2024),
