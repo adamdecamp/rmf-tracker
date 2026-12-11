@@ -1,0 +1,382 @@
+ID,Parent,Title,Text,Type
+KM-PS,,Product Selection Requirements,,Domain
+KM-PS-1,KM-PS,,"The products used for the Inner Issuing CA(s) must be chosen from the list of CAs on the CSfC Components List.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-PS-2,KM-PS,,"The Inner and the Outer Issuing CAs must follow one of the following guidelines:
+• The CAs come from different manufacturers, where neither manufacturer is a subsidiary of the other.
+• The CAs are different products from the same manufacturer, where NSA has determined that the products meet the CSfC criteria for implementation independence.
+Threshold/Objective: O
+Alternative: Optional
+CA Type: All",Requirement
+KM-PS-3,KM-PS,,"Black Network Enterprise PKI is prohibited from being used as the Outer or Inner tunnel CA.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-PS-4,KM-PS,,"The products used for the Outer Issuing CA(s) must be chosen from the list of CAs on the CSfC Components List.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-PS-5,KM-PS,,"The Inner Root CA (if not also the Issuing CA) must be at least one of the following:
+• Chosen from the list of CAs on the CSfC Components List.
+• A pre-existing Enterprise PKI Root CA (i.e., NSS PKI, NSA KMI, IC PKI) of the applicable network.
+• If a SECRET level solution, in addition to the above options, one of the following: o A pre-existing Non-Person Entity (NPE) Only Locally Trusted (OLT) PKI Root CA of the applicable network that has been approved by the NSS PKI Member Governing Body (MGB) as defined in CNSSD 506. o A pre-existing locally-run Root CA of the applicable network that has been approved by the NSS PKI Policy Management Authority (PMA) as defined in CNSSD 506.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-PS-6,KM-PS,,"The Outer Root CA (if not also the Issuing CA) must be at least one of the following:
+• Chosen from the list of CAs on the CSfC Components List.
+• A pre-existing Enterprise PKI Root CA (i.e., NSS PKI, NSA KMI, IC PKI) of the applicable network.
+• If a SECRET level Solution, in addition to the above options, one of the following: o A pre-existing Non-Person Entity (NPE) Only Locally Trusted (OLT) PKI Root CA of the applicable network that has been approved by the NSS PKI Member Governing Body (MGB) as defined in CNSSD 506. o A pre-existing locally-run Root CA of the applicable network that has been approved by the NSS PKI Policy Management Authority (PMA) as defined in CNSSD 506.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-PS-7,KM-PS,,"If using Inner Intermediate/Subordinate CA(s), the Inner Intermediate/Subordinate CA(s) (if not also the Issuing CA) must be at least one of the following:
+• Chosen from the list of CAs on the CSfC Components List.
+• An Intermediate/Subordinate CA of a pre-existing Enterprise PKI Root CA (i.e., NSS PKI, NSA KMI, IC PKI) of the applicable network.
+• If a SECRET level Solution, in addition to the above options, one of the following: o An Intermediate/Subordinate CA of a pre-existing NPE OLT PKI Root CA of the applicable network that has been approved by the NSS PKI MGB as defined in CNSSD 506. o An Intermediate/Subordinate CA of a pre-existing locally-run Root CA of the applicable network that has been approved by the NSS PKI PMA as defined in CNSSD 506.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-PS-8,KM-PS,,"If using Outer Intermediate/Subordinate CA(s), the Inner Intermediate/Subordinate CA(s) (if not also the Issuing CA) must be at least one of the following:
+• Chosen from the list of CAs on the CSfC Components List.
+• An Intermediate/Subordinate CA of a pre-existing Enterprise PKI Root CA (i.e., NSS PKI, NSA KMI, IC PKI) of the applicable network.
+• If a SECRET level Solution, in addition to the above options, one of the following: o An Intermediate/Subordinate CA of a pre-existing NPE OLT PKI Root CA of the applicable network that has been approved by the NSS PKI MGB as defined in CNSSD 506. o An Intermediate/Subordinate CA of a pre-existing locally-run Root CA of the applicable network that has been approved by the NSS PKI PMA as defined in CNSSD 506.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM,,PKI General Requirements,,Domain
+KM-1,KM,,"All public keys and certificates must be treated (e.g., classification level) as determined by the AO.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-2,KM,,"Outer CAs must provide services through either the Gray or Red Network.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-3,KM,,"Inner CAs must provide services through the Red Network.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-4,KM,,"Locally-run Inner CAs must be physically separate from locally-run Outer CAs.
+Threshold/Objective: T=O
+CA Type: Locally-run, NPE OLT",Requirement
+KM-5,KM,,"All certificates issued by the Outer and Inner CAs for the Outer and Inner Encryption Tunnels in the Solution must be Non-Person Entity (NPE) certificates, except in the case when a TLS EUD requires a user certificate for the Inner TLS tunnel.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-6,KM,,"All certificates issued by the Outer and Inner CAs for the solution must be used for authentication only.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-7,KM,,"Trusted personnel must be used for administrative access to the CAs (i.e., Roots, Intermediates, Issuing CAs).
+Threshold/Objective: T
+Alternative: KM-15
+CA Type: All",Requirement
+KM-8,KM,,"All certificate profiles for the Outer and Inner CAs for the solution must comply with IETF RFC 5280 and IETF RFC 8603.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-9,KM,,"All private keys must be classified as determined by the AO and compliant with CNSSI 4005 (see paragraph 107.e, and section XIII.A.).
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-10,KM,,"The key sizes and algorithms for CA certificates (i.e., Roots, Intermediates, Issuing CAs) and authentication certificates issued to Outer Encryption Components, Inner Encryption Components, and Administrative Device Components must be as specified in Table 4.
+Threshold/Objective: T
+Alternative: KM-26
+CA Type: All",Requirement
+KM-11,KM,,"Outer and Inner CAs must not have access to private keys used in the Solution Components.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-12,KM,,"Private keys associated with on-line (i.e., CA is network-accessible), Outer and Inner CAs must be protected using Hardware Security Modules (HSMs) validated to Federal Information Processing Standards (FIPS) 140-2/3 Level 2 or greater.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-13,KM,,"Outer and Inner CAs (i.e., Roots, Intermediates, Issuing CAs) must have and operate in compliance with a Certificate Policy and Certification Practice Statement that are:
+• Formatted in accordance with IETF RFC 3647 and NIST IR 7924.
+• Approved by the AO.
+• Compliant with CNSSP 25 and the other requirements of this Annex.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-14,KM,,"CAs (i.e., Roots, Intermediates, Issuing CAs) must run AO-approved anti-virus software.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-15,KM,,"Trusted personnel under two-person integrity (TPI) procedures must be used for administrative access to the CAs (i.e., Roots, Intermediates, Issuing CAs).
+Threshold/Objective: O
+Alternative: KM-7
+CA Type: All",Requirement
+KM-16,KM,,"If multiple Red enclaves exist in the Solution and the Outer CA resides in the Red Network, the Outer CA must reside in the Red Network with the highest classification level.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-17,KM,,"Certificate Management Services for the inner tunnel must be provided through the Red Network.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-18,KM,,"Certificate Management Services for the outer tunnel must be provided through either the Gray Network or Red Network.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-19,KM,,Withdrawn,Requirement
+KM-20,KM,,"If the Certificate Management Services operate at the same security level as a Red Network, a Controlled Interface must be used to control information flow between the Certificate Management Services and the Red Network.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-21,KM,,"If the Certificate Management Services operate at a different security level than a Red Network or Gray Network, a CDS Controlled Interface must be used to control information flow between the Certificate Management Services and the Red Network or Gray Network.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-22,KM,,"Copies of CA’s own private keys must only be made using AO-approved procedures to support CA continuity of operations and disaster recovery (i.e., backups of private keys or HSMs).
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-23,KM,,"When multiple classified enclaves are used, each enclave must have its own separate Inner CA, as Inner CAs cannot be shared between multiple classification levels.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-24,KM,,"Inner and Outer CAs must not be signed by the same Root CA.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-25,KM,,"The AO and Information Owner must determine 2 whether long-life classified information exists on the network(s) being accessed and/or is processed/transmitted within the CSfC Solution. If the information is determined to be long-life, then the guidance and requirements in the CSfC Symmetric Key Management Requirements Annex must be implemented, or the CSfC Solution must use FIPS-validated ML-KEM-1024 for key establishment as specified in Table 5.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-26,KM,,"The key sizes and algorithms for CA certificates (i.e., Roots, Intermediates, Issuing CAs) and authentication certificates issued to Outer Encryption Components, Inner Encryption Components, and Administrative Device Components must be as specified in Table 5.
+Threshold/Objective: O
+Alternative: KM-10
+CA Type: All",Requirement
+KM-CI,,Certificate Issuance Requirements,,Domain
+KM-CI-1,KM-CI,,"EUDs, Outer Components, Inner Components, and Gray and Red Management Services Components must be initially keyed and loaded with certificates using an out-of-band process (i.e., physical process or separate communications channel, outside of primary network) within a physical environment certified to protect the highest classification level of the solution network.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-2,KM-CI,,"Private keys for EUDs, Outer Components, Inner Components and Gray and Red Management Services Components must never be escrowed.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-3,KM-CI,,"Outer and Inner CAs must use Public Key Cryptographic Standard (PKCS) #10 and PKCS#7 to receive certificate signing requests and issue authentication certificates, respectively, to EUDs, Outer Components, Inner Components, and Gray and Red Management Services Components, or the dedicated offline workstation as detailed in KM-CI-4.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-4,KM-CI,,"If devices cannot generate their own key pairs, a dedicated offline management workstation must be used to generate the key pairs and PKCS#12 must be used for installing certificates and their corresponding private keys to devices.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-5,KM-CI,,"PKCS#12 files for Inner and Outer encryption tunnel authentication certificates must be securely distributed and use random passwords with a minimum length as defined in Appendix A.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-6,KM-CI,,"If devices are capable of generating their own key pairs, Red and Gray Management Services must use PKCS#7 for installing certificates to devices.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-7,KM-CI,,Withdrawn,Requirement
+KM-CI-8,KM-CI,,"Certificate signing requests must be submitted to the CA by an authorized entity and in accordance with the CA&apos;s Certificate Policy and CPS. The Solution Owner must identify the authorized entity (e.g., person or software).
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-9,KM-CI,,"Outer and Inner CAs must issue certificates in accordance with their Certificate Policies and CPSs.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-10,KM-CI,,"Certificate Policies and CPSs for non-Enterprise, locally-run CAs must ensure the CAs issue certificates within a defined and limited name space and assert:
+• Unique Distinguished Names (DNs)
+• Appropriate key usages
+• A registered certificate policy OID
+• A registered certificate policy OID is not required if all of the following are true:
+• The certificates are limited to the specific customer’s solution. That is, they are not part of an enterprise solution with multiple customers.
+• The certificates only apply to a single security domain (e.g., Secret).
+• There is only one certificate type (e.g., device, not user).
+• There is only one issuance process described in the CP/CPS.
+• There in only one assurance level.
+Threshold/Objective: T=O
+CA Type: Locally-run",Requirement
+KM-CI-11,KM-CI,,"If using CDPs, Inner and Outer CAs must assert at least one CRL CDP Uniform Resource Locater (URL) in certificates issued to EUDs, Outer components, Inner Components, and Gray and Red Management Services Components. The CDP URL specifies the location of the CAs&apos; CRL Distribution Point.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-12,KM-CI,,"The key validity period for certificates issued by non-Enterprise, locally run CAs to End User Devices must not exceed 14 months.
+Threshold/Objective: T=O
+CA Type: Locally-run, NPE OLT",Requirement
+KM-CI-13,KM-CI,,"The key validity period for certificates issued by non-Enterprise, locally run CAs to Solution Infrastructure Components must not exceed 24 months.
+Threshold/Objective: T=O
+CA Type: Locally-run, NPE OLT",Requirement
+KM-CI-14,KM-CI,,"Inner CAs must only issue certificates to Inner Components and Red Network Components of the Solution.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-15,KM-CI,,"Outer CAs must only issue certificates to Outer Encryption Components and Gray Network Components of Solutions.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-16,KM-CI,,Withdrawn,Requirement
+KM-CI-17,KM-CI,,"Certificates issued to Outer VPN Gateways must assert the IP address of the Outer VPN gateway in either the Common Name field of the Distinguished Name, or the Subject Alternative Name certificate extension.
+Threshold/Objective: O
+Alternative: Optional
+CA Type: All",Requirement
+KM-CI-18,KM-CI,,"The Inner Encryption Component must only establish Inner Encryption Tunnels using certificates issued by the Inner CA.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-19,KM-CI,,"Outer Encryption Components must only establish Outer Encryption Tunnels using certificates issued by the Outer CA.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-20,KM-CI,,Withdrawn/Replaced by KM-RK-5.,Requirement
+KM-CI-21,KM-CI,,"Certificate signing requests submitted to the CA must be approved by an authorized Registration Authority (RA). The CSfC solution owner must identify authorized RAs to approve certificate requests.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CI-22,KM-CI,,"RAs must use multi-factor authentication to approve certificate requests.
+Threshold/Objective: O
+CA Type: All",Requirement
+KM-CI-23,KM-CI,,Requirement replaced by EG-KM-1.,Requirement
+KM-CI-24,KM-CI,,Requirement replaced by KM-23.,Requirement
+KM-CI-25,KM-CI,,"The CA used for issuing certificates to Red Management Components must be a different CA used for issuing certificates to Grey Management Components.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-RK,,Certificate Rekey Requirements,,Domain
+KM-RK-1,KM-RK,,"Certificate rekey should occur prior to a certificate expiring. If rekey occurs after a certificate expires, then the initial certificate issuance process must be used to rekey the certificate.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-RK-2,KM-RK,,"Certificate rekey must be performed in accordance with the CA&apos;s Certificate Policy and CPS.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-RK-3,KM-RK,,"Inner and Outer CAs must receive certificate signing requests and issue rekeyed authentication certificates to Solution Components using PKCS#10 and PKCS#7, respectively, through an out-of-band process (i.e., physical process or separate communications channel, outside of primary network).
+Threshold/Objective: T
+Alternative: KM-RK-4 KM-RK-5
+CA Type: All",Requirement
+KM-RK-4,KM-RK,,"Inner and Outer CAs must use over-the-network rekey of authentication certificates to Solution Components using EST (IETF RFC 7030 using CNSA TLS 1.3 certificate-based authentication as stated in RFC 9151).
+Threshold/Objective: O
+Alternative: KM-RK-3 KM-RK-5
+CA Type: All",Requirement
+KM-RK-5,KM-RK,,"If over-the-network rekey of certificates to devices occurs over an untrusted network, it must be done using two valid CSfC solution encryption layers to the device in cases where EST is not supported.
+Threshold/Objective: O
+Alternative: KM-RK-3 KM-RK-4
+CA Type: All",Requirement
+KM-CR,,Certificate Revocation and CDP Requirements,,Domain
+KM-CR-1,KM-CR,,"Inner and Outer CAs must revoke a certificate issued to Solution Components when the binding between the subject information and public key within the certificate issued is no longer considered valid.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-2,KM-CR,,"Inner and Outer CAs must make certificate revocation information available in the form of CRLs signed by the CAs.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-3,KM-CR,,"CRLs must be X.509 v2 CRLs as defined in ITU-T Recommendation X.509.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-4,KM-CR,,"CRL profiles must comply with IETF RFC 5280 and IETF RFC 8603.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-5,KM-CR,,"Procedures for requesting certificate revocation must comply with the CA&apos;s Certificate Policy and Certification Practices Statement.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-6,KM-CR,,"Certificate Policies and CPSs for non-Enterprise, locally run CAs must ensure revocation procedures address the following:
+• Response for a lost, stolen or compromised device
+• Removal of a revoked infrastructure device (e.g., VPN Gateway) from the network
+• Re-establishment of a Solution Component whose certificate was revoked
+• Revocation of certificates due to compromise of a device
+• Revocation of an authentication certificate if simultaneous use of the certificate is detected from different IP Addresses
+Threshold/Objective: T=O
+CA Type: Locally-run",Requirement
+KM-CR-7,KM-CR,,"Inner and Outer CAs must make CRLs available to authorized CRL Distribution Points (CDPs) or to Solution Encryption Components to be locally-stored or cached, so that the CRLs can be accessed by Solution Encryption Components.
+Threshold/Objective: T
+Alternative: KM-CR-13
+CA Type: All",Requirement
+KM-CR-8,KM-CR,,"Enterprise CAs and NPE OLT CAs must create and publish CRLs in accordance with the Enterprise and NPE OLT CAs&apos; Certificate Policies and CPSs.
+Threshold/Objective: T=O
+CA Type: Enterprise, NPE OLT",Requirement
+KM-CR-9,KM-CR,,"Non-enterprise, locally-run CAs must publish new CRLs at least once every 31 days.
+Threshold/Objective: T=O
+CA Type: Locally-run",Requirement
+KM-CR-10,KM-CR,,"Non-enterprise, locally-run CAs must publish a new CRL within one hour of a certificate being revoked.
+Threshold/Objective: T=O
+CA Type: Locally-run",Requirement
+KM-CR-11,KM-CR,,"Solution Infrastructure Components must have access to new certificate revocation information within 24 hours of the CA publishing a new CRL.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-12,KM-CR,,"Non-enterprise, locally run CAs must ensure that new CRLs are published at least 7 days prior to the next update date of the current CRLs.
+Threshold/Objective: T=O
+CA Type: Locally-run",Requirement
+KM-CR-13,KM-CR,,"The Solution must provide certificate revocation status information via an Online Certificate Status Protocol (OCSP) Server on the Red and Gray Networks that is compliant with IETF RFC 6960.
+Threshold/Objective: O
+Alternative: KM-CR-7
+CA Type: All",Requirement
+KM-CR-14,KM-CR,,"Certificate revocation status messages delivered by an OCSP server must be digitally signed and compliant with IETF RFC 6960.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-15,KM-CR,,Withdrawn,Requirement
+KM-CR-16,KM-CR,,"If OCSP Responders are used, Inner CAs must assert the Authority Information Access certificate extension and include the list of URLs identifying the Inner OCSP Responders from which Inner VPN Gateways can request and receive OCSP revocation status responses.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-17,KM-CR,,"If OCSP Responders are used, Outer CAs must assert the Authority Information Access certificate extension and include the list of URLs identifying the Outer OCSP Responders from which Outer VPN Gateways can request and receive OCSP revocation status responses.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-18,KM-CR,,"If using CDPs, CRLs hosted by CDPs must be compliant with IETF RFC 5280 and RFC 8603.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-19,KM-CR,,"If using CDPs, CRLs hosted on Inner CDPs must be signed by the associated Inner CA.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-20,KM-CR,,"If using CDPs, CRLs hosted on Outer CDPs must be signed by the associated Outer CA.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-21,KM-CR,,"If using a CDP/OCSP Responder, CDPs and OCSP Responders must only issue CRLs and OCSP responses, respectively, to relying parties over port 80 (HTTP).
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-22,KM-CR,,"CRLs must be transferred via an AO approved method from Inner CAs to associated Inner CDP servers and/or Inner OCSP Responders or to Solution Encryption Components if using locally-stored/cached CRLs.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-23,KM-CR,,"CRLs must be transferred via an AO approved method from Outer CAs to associated Outer CDP servers and/or Outer OCSP Responders or to Solution Encryption Components if using locally-stored/cached CRLs.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-24,KM-CR,,"Newly issued CRLs must be transferred to CDP servers and/or OCSP Responders, or to Solution Encryption Components if using locally-stored/cached CRLs, at least 4 days prior to the next update date of the current CRLs.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-25,KM-CR,,"If using a CDP/OCSP Responder, Solution Encryption Components must attempt to download the latest CRL from a CDP or an OCSP response from an OCSP Responder at least once every 24 hours.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-26,KM-CR,,Withdrawn,Requirement
+KM-CR-27,KM-CR,,"If using a CDP/OCSP Responder, CDPs and OCSP Responders must only accept management traffic over TLS 1.2 = (T) / TLS 1.3 = (O) or Secure Shell (SSH)v2.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-28,KM-CR,,"If using a CDP/OCSP Responder, CDPs and OCSP Responders must only accept connections from authorized Solution Components or Administration Workstation addresses or address ranges.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-29,KM-CR,,"If using a CDP/OCSP Responder and an integrity check of a CRL or OCSP response received from a CDP or OCSP response fails, then Solution Components must use the current cached CRL or OCSP response.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-30,KM-CR,,"If a using a CDP and the CDP is offline or contains an invalid CRL, then Inner and Outer Solution Component CRLs must be manually updated prior to the expiration of the current cached CRLs.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-CR-31,KM-CR,,"If using CDPs/OCSP Responders, CDPs and OCSP Responders must not provide any other services other than the distribution of CRLs.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+MA-KM,,Wireless Password Requirements,,Domain
+MA-KM-1,MA-KM,,"Wireless Passwords used must be 256 bits.
+Threshold/Objective: T=O",Requirement
+MA-KM-2,MA-KM,,"Wireless Passwords must be generated by NSA-approved solutions.
+Threshold/Objective: T=O",Requirement
+MA-KM-3,MA-KM,,"Wireless Passwords must be distributed to and installed on CSfC devices in a manner that minimizes the exposure of the Wireless Password to the greatest extent possible.
+Threshold/Objective: T=O",Requirement
+MA-KM-4,MA-KM,,"Wireless Passwords must be periodically updated based on the threat environment. At a minimum, Wireless Passwords must be updated once per year.
+Threshold/Objective: T=O",Requirement
+MA-KM-5,MA-KM,,"A Wireless Password must be updated on all CSfC devices that use the Wireless Password as soon as practically possible if the Wireless Password is considered or suspected to be compromised.
+Threshold/Objective: T=O",Requirement
+MA-KM-6,MA-KM,,"If a Wireless Password is considered or suspected to be compromised, the solution components must not accept traffic from devices using that Wireless Password until a new Wireless Password is provisioned.
+Threshold/Objective: T=O",Requirement
+WLAN-KM,,Campus WLAN CP Key Management Requirements,,Domain
+WLAN-KM-1,WLAN-KM,,"The Outer CA must issue certificates to the WLAN Authentication Server that contains the TLS Web Server Authentication OID (1.3.6.1.5.5.7.3.1) in the ExtendedKeyUsage certificate extension.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+WLAN-KM-2,WLAN-KM,,"The Outer CA must issue certificates to the WLAN Client that contains the TLS Web Client Authentication (OID 1.3.6.1.5.5.7.3.2) ExtendedKeyUsage certificate extension.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+MSC-KM,,MACsec Key Management Requirement,,Domain
+MSC-KM-1,MSC-KM,,"If the MACsec protocol is used with pre-shared Connectivity Association Keys (CAKs), all threshold requirements in the CSfC Symmetric Key Management Requirements Annex must be met.
+Threshold/Objective: T=O",Requirement
+EG-KM,,Enterprise Gray Annex Key Management Requirements,,Domain
+EG-KM-1,EG-KM,,"For CSfC solutions that deploy central management in accordance with the CSfC Enterprise Gray Implementation Requirements Annex, the Gray Firewall (used as the Inner VPN Gateway for the management plane) must use a certificate issued by a different Issuing CA that has a different Root CA than the Inner CA for authentication.
+Threshold/Objective: T=O",Requirement
+EG-KM-2,EG-KM,,"For CSfC solutions that deploy central management in accordance with the CSfC Enterprise Gray Implementation Requirements Annex, the Gray Firewall (used as the Inner VPN Gateway for the management plane) and the Outer Encryption Component must use certificates issued by the same Outer CA for authentication.
+Threshold/Objective: T
+Alternative: EG-KM-3 EG-KM-4",Requirement
+EG-KM-3,EG-KM,,"For CSfC solutions that deploy central management in accordance with the CSfC Enterprise Gray Implementation Requirements Annex, the Gray Firewall (used as the Inner VPN Gateway for the management plane) must use a certificate issued by a different CA than the Outer Encryption Component for authentication.
+Threshold/Objective: O
+Alternative: EG-KM-2 EG-KM-4",Requirement
+EG-KM-4,EG-KM,,"For CSfC solutions that deploy central management in accordance with the CSfC Enterprise Gray Implementation Requirements Annex, the Gray Firewall (used as the Inner VPN Gateway for the management plane) must use a 256-bit PSK for authentication. See the CSfC Symmetric Key Management Requirements Annex for additional requirements related to the use of PSKs.
+Threshold/Objective: O
+Alternative: EG-KM-2 EG-KM-3",Requirement
+KM-RB,,Role-Based Personnel Requirements,,Domain
+KM-RB-1,KM-RB,,"CAAs, RAs, and Auditors must be cleared to the highest level of data protected by the CSfC solution. When an Enterprise CA is used in the solution, the CAA, RA, and Auditor already in place may also support this CSfC solution and use their current practices, provided they meet this requirement.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-RB-2,KM-RB,,"The Auditor role and Security Administrator role must not be combined with any other trusted roles defined in this Annex.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-RB-3,KM-RB,,"All personnel holding trusted roles must meet local Information Assurance (IA) training requirements.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-RB-4,KM-RB,,"The CAA(s)/RA(s) for the Inner Tunnel CA must be different individuals from the CAA(s)/RA(s) for the Outer Tunnel CA.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-RB-5,KM-RB,,"Upon notification of a lost or stolen device, the RA must revoke that device’s certificates.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-RB-6,KM-RB,,"Auditing of the Outer and Inner Tunnel CA operations must be performed by individuals who were not involved in the development of the Certificate Policy and Certification Practice Statement (CPS), or integration of the CSfC solution.
+Threshold/Objective: T=O
+CA Type: All",Requirement
+KM-RB-7,KM-RB,,"Mandatory Access Control policy must specify roles for CAAs, RAs, and Auditors using role-based access controls.
+Threshold/Objective: O
+Alternative: Optional
+CA Type: All",Requirement
+KM-RB-8,KM-RB,,"Separate RA workstations must be used for the Inner and Outer CAs.
+Threshold/Objective: O
+Alternative: Optional
+CA Type: All",Requirement
+KM-TR,,Test Requirement,,Domain
+KM-TR-1,KM-TR,,"The organization implementing the Annex must perform all tests listed in the KM Annex Test Annex and maintain artifacts of the testing results.
+Threshold/Objective: T=O",Requirement

@@ -35,7 +35,20 @@ const DOCS = {
     digraphTable: /Table 5: Requirement Digraphs/,
     counts: { rows: 181, requirements: 165 },
   },
-
+  "km-annex": {
+    file: "nsa-csfc-km-annex-3-0.csv",
+    edition: /Key Management Requirements\s+Annex 3\.0\.0\s+Version 3\.0\.0\s+27 March 2026/,
+    // KM-1 (Table 3) has no digraph; Tables 9 to 12 hold the packages' own key management requirements (MA-KM-1).
+    id: /^((?:KM|MA|WLAN|MSC|EG)(?:-[A-Z]+)?)-(\d+)$/,
+    columns: [["Req #", /^Req #$/], ["Requirement Description", /^Requirement Description$/], ["Threshold/Objective", /^Threshold ?\/ ?Objective$/],
+      ["Alternative", /^Alternative$/], ["CA Type", /^CA Type$/]],
+    // As the tables' captions (the annex has no list of digraphs).
+    digraphs: { "KM-PS": "Product Selection Requirements", KM: "PKI General Requirements", "KM-CI": "Certificate Issuance Requirements",
+      "KM-RK": "Certificate Rekey Requirements", "KM-CR": "Certificate Revocation and CDP Requirements", "MA-KM": "Wireless Password Requirements",
+      "WLAN-KM": "Campus WLAN CP Key Management Requirements", "MSC-KM": "MACsec Key Management Requirement",
+      "EG-KM": "Enterprise Gray Annex Key Management Requirements", "KM-RB": "Role-Based Personnel Requirements", "KM-TR": "Test Requirement" },
+    counts: { rows: 128, requirements: 117 },
+  },
 };
 
 // What the coded columns hold, to catch a word read into the wrong column.
