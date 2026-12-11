@@ -278,7 +278,8 @@ Loaded as profiles from licensed or official content. 42 are bundled because the
 | SECNAVINST 5239.3 / SECNAV M-5239.3: Department of the Navy Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
 | MCO 5239.2: Marine Corps Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | DAFI 17-101: Risk Management Framework for Department of the Air Force Information Technology | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
-| NSA Commercial Solutions for Classified (CSfC) Capability Packages | Agency policy | Optional | Implemented and verified (edition MA CP 2.8.0 (Mar 2026) bundled) | A U.S. Government work; import the issuer's official text. |
+| NSA Commercial Solutions for Classified (CSfC) Capability Packages | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| NSA CSfC Mobile Access Capability Package | Agency policy | Optional | Implemented and verified (edition MA CP 2.8.0 (Mar 2026) bundled) | A U.S. Government work; import the issuer's official text. |
 | VA Enterprise Directive 6500: VA Cybersecurity Program | Agency policy | Optional | Implemented and verified (edition Sep 2026 bundled) | A U.S. Government work; import the issuer's official text. |
 | VA Handbook 6500: Risk Management Framework for VA Information Systems | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | VA Handbook 6500.6: Contract Security | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |

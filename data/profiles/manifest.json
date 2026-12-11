@@ -616,7 +616,7 @@
     },
     {
       "file": "nsa-csfc-ma-cp-2-8.csv",
-      "family": "nsa-csfc",
+      "family": "nsa-csfc-ma-cp",
       "title": "NSA CSfC Mobile Access Capability Package 2.8.0",
       "publisher": "National Security Agency",
       "edition": "MA CP 2.8.0 (Mar 2026)",
