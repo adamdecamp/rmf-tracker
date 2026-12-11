@@ -1166,6 +1166,8 @@ export async function deleteArtifact(fd: FormData) {
 export async function recordDecision(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["AO"], "render an authorization decision");
+    // A decision would overwrite the Decommissioned status and move the system back to Monitor.
+    if (getSystem(id)!.disposed_at) throw new Error("This system is decommissioned, so it can't be authorized.");
     const decision = s(fd, "decision");
     if (!DECISIONS.includes(decision as never)) throw new Error("Choose a decision.");
     const w = activeWorkflow(id, "authorization");
