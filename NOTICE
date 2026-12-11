@@ -470,6 +470,11 @@ This product also bundles a third-party work under its own license:
     Chapters 1 and 2 and Chapters 3 to 7 without the definitions in E103,
     numbered as in the Standards; text unchanged).
 
+  data/profiles/usda-dm-3505-005.csv
+    USDA Departmental Manual DM 3505-005, Cybersecurity Incident Management Procedures (November 30, 2018), a U.S. Government work,
+    converted to RAMP's profile import format from the PDF (sections 1 to 12;
+    text unchanged).
+
   data/profiles/usda-dr-3505-003.csv
     USDA Departmental Regulation DR 3505-003, Access Control for Information and Information Systems (August 20, 2026), a U.S. Government work,
     converted to RAMP's profile import format from the PDF (sections 1 to 26;
