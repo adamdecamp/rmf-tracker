@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 84);
+  assert.equal(manifest.profiles.length, 85);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -966,6 +966,16 @@ test("DOT Order 1351.37 (2011): sections, numbered paragraphs and the missing pa
   assert.match(by.get("37.5.30.8")!.text, /his or her “root” or “administrative” access rights/);
   assert.match(by.get("37.5")!.text, /\nComponent Level\n• Component Administrators\n/);
   assert.ok(by.get("37.10.2.4")!.text.endsWith("the DOT CISO deems more"));
+});
+
+test("DOC Software License Management Policy (2018): numbered as printed", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("doc-software-license-mgmt-2018.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 40);
+  assert.equal(by.get("5.1.3")!.text, "Issue software license management policy and guidance.");
+  assert.match(by.get("4.2.2")!.text, /inventory tools to:\na\. Ensure only approved, owned/);
+  assert.match(by.get("3.0")!.text, /^• Public Law: 113-291/);
+  assert.equal(by.get("5.2")!.title, "DOC Software Manager (DOCSM)");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

@@ -76,6 +76,11 @@ protection in the United States (17 U.S.C. 105).
     format from the PDF (sections 1 to 4; text unchanged apart from one listed
     spacing fix).
 
+  data/profiles/doc-software-license-mgmt-2018.csv
+    "Software License Management Policy", OCIO-SPBM-OPG-18-0001 (Mar 2018), a U.S. Government work,
+    converted to RAMP's profile import format from the PDF (sections 1.0 to 7.0;
+    text unchanged).
+
   data/profiles/dod-8140.csv
     DoD Directive 8140.01, "Cyberspace Workforce Management" (October 5, 2020), and
     DoD Manual 8140.03, "Cyberspace Workforce Qualification and Management Program"
