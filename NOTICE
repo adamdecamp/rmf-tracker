@@ -38,6 +38,12 @@ protection in the United States (17 U.S.C. 105).
     scripts/convert-cmmc-scoping-guide.mjs (its sections, Table 2 and its
     footnote, text unchanged; Table 1 left out).
 
+  data/profiles/cui-32cfr2002.csv
+    32 CFR Part 2002, Controlled Unclassified Information (eCFR, up to date
+    as of 2026-12-09), a U.S. federal regulation, converted to RAMP's
+    profile import format (Subparts A to C without the definitions in
+    2002.4, numbered as in the CFR; text unchanged).
+
   data/profiles/hipaa-security-rule.csv
     45 CFR Part 164, Subpart C, the HIPAA Security Rule (eCFR, up to date
     as of 2026-12-09), a U.S. federal regulation, converted to RAMP's

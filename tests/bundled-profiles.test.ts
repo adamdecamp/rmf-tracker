@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 18);
+  assert.equal(manifest.profiles.length, 19);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -283,6 +283,18 @@ test("HIPAA Security Rule: 45 CFR 164.302 to 164.316 under their CFR citations, 
   assert.equal(by.get("164.314(a)(2)(i)")!.title, "Business associate contracts");
   assert.equal(by.get("164.314(a)(2)(i)(C)")!.kind, "Requirement");
   assert.ok(!by.has("164.304") && !by.has("164.318"), "definitions and compliance dates are left out");
+});
+
+test("CUI Program: 32 CFR Part 2002 by subpart, under CFR citations, without the definitions", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("cui-32cfr2002.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => [x.ref, x.title]), [["Subpart A", "General Information"], ["Subpart B", "Key Elements of the CUI Program"], ["Subpart C", "CUI Program Management"]]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 244);
+  assert.equal(by.get("2002.14")!.parent_ref, "Subpart B");
+  assert.equal(by.get("2002.16(a)(6)")!.title, "Agreement content");
+  // "(i) Packages and parcels containing CUI. (1) …" follows "(h)(4)": a lettered paragraph, not (h)(4)(i).
+  assert.deepEqual([by.get("2002.20(i)")!.title, by.get("2002.20(i)(1)")!.parent_ref], ["Packages and parcels containing CUI", "2002.20(i)"]);
+  assert.ok(!by.has("2002.4") && !by.has("2002.4(a)"), "definitions are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

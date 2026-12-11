@@ -4,7 +4,8 @@
 // eCFR numbers paragraphs (a), (1), (i), (A), (1 in italics), (i in italics); a <P> can open with several at once,
 // as in "(1)(i) Standard: …". Each designator is placed where it continues the numbering: a sibling of an open
 // paragraph or the first child of the deepest one. Where both read the same ("(i)" after "(h)(3)"), the child wins.
-// A paragraph with no designator continues the one before it. A leading italic heading ("Standard: Security
+// A paragraph with no designator continues the one before it, as do a table (one line per row, cells joined
+// with " | ") and a footnote ("Note: …"). A leading italic heading ("Standard: Security
 // management process.") becomes the paragraph's title. Text is otherwise kept as eCFR has it, tags removed.
 import fs from "node:fs";
 
@@ -41,15 +42,50 @@ export function designators(xml) {
 const fits = (type, d) => type.italic === d.italic && type.seq.includes(d.v);
 const after = (type, v) => type.seq[type.seq.indexOf(v) + 1];
 
-/** Where designator d goes, given the open paragraphs (stack of { type, v }): the new depth and type, or null. */
-export function place(stack, d) {
+/** Where designator d can go, given the open paragraphs (stack of { type, v }): each { depth, type }, deepest first. */
+export function places(stack, d) {
   const cands = [];
   stack.forEach((s, i) => { if (fits(TYPES[s.type], d) && after(TYPES[s.type], s.v) === d.v) cands.push({ depth: i, type: s.type }); });
   const childType = stack.length ? stack[stack.length - 1].type + 1 : null;
   if (stack.length === 0) TYPES.forEach((t, k) => { if (fits(t, d) && t.seq[0] === d.v) cands.push({ depth: 0, type: k }); });
-  else if (childType < TYPES.length && fits(TYPES[childType], d) && TYPES[childType].seq[0] === d.v) cands.push({ depth: stack.length, type: childType });
-  if (!cands.length) return null;
-  return cands.reduce((a, b) => (b.depth > a.depth ? b : a));
+  // A first child is normally one level down ((a) then (1)), but a level is sometimes skipped ((h) then (i)).
+  else for (let k = childType; k < TYPES.length; k++) if (fits(TYPES[k], d) && TYPES[k].seq[0] === d.v) { cands.push({ depth: stack.length, type: k }); break; }
+  return cands.sort((x, y) => y.depth - x.depth);
+}
+
+/** A paragraph's markup as designator runs and headings: "(b)(1) <I>Standard: Documentation.</I> (i) Maintain …". */
+export function parseEl(el) {
+  if (typeof el !== "string") return { parts: [], text: el.table ? el.table.join("\n") : `Note: ${el.note}` };
+  const parts = [];
+  let { des, rest: body } = designators(el);
+  while (des.length) {
+    parts.push({ des });
+    des = [];
+    // A leading italic heading is the title: "<I>Standard: Security management process.</I> Implement …".
+    // Or a heading run into its first sub-paragraph with a dash: "<I>Implementation specifications (Required)</I>—(i) …".
+    const h = /^\s*<I>([\s\S]*?)<\/I>\s*(&#x2014;|\u2014)?\s*/i.exec(body);
+    if (h && (/[.:]\s*$/.test(strip(h[1])) || (h[2] && LEAD.test(body.slice(h[0].length)))) && strip(h[1]).length <= 160) {
+      parts[parts.length - 1].title = strip(h[1]).replace(/[.:]\s*$/, "");
+      body = body.slice(h[0].length);
+      ({ des, rest: body } = designators(body));
+    }
+  }
+  return { parts, text: strip(body) };
+}
+
+// Places a run of designators on the open paragraphs: where each goes ({ depth, type }), or null if one doesn't fit.
+// The first may be read more than one way ("(i)" after "(h)(4)" is (i) or (4)(i)); the reading that also places the
+// rest of the run and the next paragraph's first designator wins, the deeper one first.
+function simulate(stack, ds, next) {
+  const go = (st, k) => {
+    if (k === ds.length) return !next || places(st, next).length ? [] : null;
+    for (const w of places(st, ds[k])) {
+      const r = go([...st.slice(0, w.depth), { type: w.type, v: ds[k].v }], k + 1);
+      if (r) return [w, ...r];
+    }
+    return null;
+  };
+  return go(stack.map((x) => ({ type: x.type, v: x.v })), 0);
 }
 
 // ---- Sections ----
@@ -67,11 +103,17 @@ export function sections(xml) {
     const sub = subs.filter((s) => s.at < m.index).pop() ?? null;
     const body = m[2];
     const head = strip((/<HEAD>([\s\S]*?)<\/HEAD>/.exec(body) ?? ["", ""])[1]);
+    // Paragraphs in order; a table becomes one line per row, cells joined with " | "; a footnote is kept as text.
     const els = [], other = new Set();
     const elRe = /<([A-Z0-9]+)(\s[^>]*)?>([\s\S]*?)<\/\1>/g;
     let e;
     while ((e = elRe.exec(body))) {
       if (e[1] === "P" || e[1] === "FP") els.push(e[3]);
+      else if (e[1] === "DIV" && /<TABLE/.test(e[3])) {
+        const cap = /<CAPTION>([\s\S]*?)<\/CAPTION>/.exec(e[3]);
+        const lines = [cap ? strip(cap[1]) : "", ...[...e[3].matchAll(/<TR[^>]*>([\s\S]*?)<\/TR>/g)].map((r) => [...r[1].matchAll(/<T[HD][^>]*>([\s\S]*?)<\/T[HD]>/g)].map((c) => strip(c[1])).join(" | "))].filter((l) => l.replace(/[\s|]/g, ""));
+        els.push({ table: lines });
+      } else if (e[1] === "FTNT") els.push({ note: [...e[3].matchAll(/<P[^>]*>([\s\S]*?)<\/P>/g)].map((x) => strip(x[1])).join(" ") });
       else if (!SKIP.has(e[1])) other.add(e[1]);
     }
     out.push({ n: m[1], head, subpart: sub, els, other: [...other] });
@@ -82,51 +124,41 @@ export function sections(xml) {
 /** The section's heading without its "§ 164.308" number: "Administrative safeguards". */
 export const sectionTitle = (s) => s.head.replace(/^§+\s*[\d.]+[-\d.]*\s*/, "").replace(/\.$/, "").trim();
 
-/** The section's paragraph tree: { intro, nodes: [{ id, des, title, text, children }] }. */
+/** The section's paragraph tree: { intro, nodes: [{ id, title, text, children }] }. */
 export function tree(sec, problems) {
   const root = { children: [] }, stack = [];
-  let intro = [], cur = null;
-  const path = [];
-  for (const el of sec.els) {
-    const { des, rest } = designators(el);
-    if (!des.length) {
-      const t = strip(el);
-      if (!t) continue;
-      if (cur) cur.text.push(t); else intro.push(t);
+  const intro = [];
+  let cur = null;
+  const els = sec.els.map(parseEl);
+  const an = (x) => x.replace(/[^\p{L}\p{N}]/gu, "");
+  for (let i = 0; i < els.length; i++) {
+    const { parts, text } = els[i];
+    if (!parts.length) {
+      if (!text) continue;
+      if (cur) cur.text.push(text); else intro.push(text);
       continue;
     }
-    // "(b)(1) <I>Standard: Documentation.</I> (i) Maintain …": designators, then a heading, then more of either.
-    let ds = des, body = rest;
-    const used = [];
-    while (ds.length) {
-      for (const d of ds) {
-        used.push(d.v);
-        const where = place(stack, d);
-        if (!where) { problems.push(`${sec.n}: can't place (${d.v}) after ${path.map((p) => `(${p})`).join("")}`); return { intro, nodes: [] }; }
-        stack.length = where.depth; path.length = where.depth;
-        const parent = where.depth ? stack[where.depth - 1].node : root;
-        path.push(d.v);
-        const node = { id: `${sec.n}${path.map((p) => `(${p})`).join("")}`, title: "", text: [], children: [] };
+    const ds = parts.flatMap((p) => p.des);
+    const nextEl = els.slice(i + 1).find((e) => e.parts.length);
+    const placed = simulate(stack, ds, nextEl?.parts[0].des[0]) ?? simulate(stack, ds, null);
+    if (!placed) { problems.push(`${sec.n}: can't place ${ds.map((d) => `(${d.v})`).join("")} after ${stack.map((x) => `(${x.v})`).join("")}`); return { intro, nodes: [] }; }
+    let k = 0;
+    for (const p of parts) {
+      for (const d of p.des) {
+        const { depth, type } = placed[k++];
+        stack.length = depth;
+        const parent = depth ? stack[depth - 1].node : root;
+        const node = { id: `${sec.n}${[...stack.map((x) => x.v), d.v].map((v) => `(${v})`).join("")}`, title: "", text: [], children: [] };
         parent.children.push(node);
-        stack.push({ type: where.type, v: d.v, node });
+        stack.push({ type, v: d.v, node });
         cur = node;
       }
-      // A leading italic heading is the title: "<I>Standard: Security management process.</I> Implement …".
-      // Or a heading run into its first sub-paragraph with a dash: "<I>Implementation specifications (Required)</I>—(i) …".
-      const h = /^\s*<I>([\s\S]*?)<\/I>\s*(&#x2014;|\u2014)?\s*/i.exec(body);
-      ds = [];
-      if (h && (/[.:]\s*$/.test(strip(h[1])) || (h[2] && LEAD.test(body.slice(h[0].length)))) && strip(h[1]).length <= 160) {
-        cur.title = strip(h[1]).replace(/[.:]\s*$/, "");
-        used.push(cur.title);
-        body = body.slice(h[0].length);
-        ({ des: ds, rest: body } = designators(body));
-      }
+      if (p.title) cur.title = p.title;
     }
-    const t = strip(body);
-    if (t) cur.text.push(t);
+    if (text) cur.text.push(text);
     // Every letter and digit of the paragraph lands in a designator, a title or the text.
-    const an = (x) => x.replace(/[^\p{L}\p{N}]/gu, "");
-    if (an(strip(el)) !== an(used.join("") + t)) problems.push(`${sec.n}: text of ${cur.id} doesn't add up`);
+    const used = parts.map((p) => p.des.map((d) => d.v).join("") + (p.title ?? "")).join("");
+    if (an(strip(sec.els[i])) !== an(used + text)) problems.push(`${sec.n}: text of ${cur.id} doesn't add up`);
   }
   return { intro, nodes: root.children };
 }
