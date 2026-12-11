@@ -85,6 +85,23 @@ const DOCS = {
     until: /^Table 23\. Tactical Implementation/,
     counts: { rows: 271, requirements: 253 },
   },
+  "wids-annex": {
+    file: "nsa-csfc-wids-annex-2-0.csv",
+    edition: /Wireless Intrusion Detection System\/Wireless\s+Intrusion Prevention System \(WIDS\/WIPS\)\s+Annex 2\.0\.0\s+Version 2\.0\.0\s+5 March 2024/,
+    id: /^WIDS-([A-Z]+)-(\d+)$/,
+    columns: [["Req #", /^Req #$/], ["Requirement Description", /^Requirement Description$/], ["Threshold/Objective", /^Threshold ?\/ ?Objective$/],
+      ["Alternative", /^Alternative$/]],
+    // Table 4, Requirement Digraphs, except CL: Table 4 lists the cellular requirements as GP, but Table 8 and its IDs use
+    // CL, so CL is titled as Table 8.
+    digraphs: { GR: "WIDS General Requirements", WL: "WIDS WLAN Detection Requirements", ED: "WIDS Extended Detection Requirements",
+      CL: "WIDS Cellular (CL) Requirements", BT: "WIDS Bluetooth Detection Requirements", WIP: "WIPS WLAN Requirements",
+      AU: "Auditing Requirements", CM: "Continuous Monitoring Requirements", TR: "Testing Requirements" },
+    digraphTable: /Table 4\. Requirement Digraphs/,
+    // Table 7 prints two of its (withdrawn) rows as WIDS-EU-7 and WIDS-EU-8, between WIDS-ED-6 and WIDS-ED-9: kept as
+    // printed, under ED.
+    under: { "WIDS-EU-7": "ED", "WIDS-EU-8": "ED" },
+    counts: { rows: 120, requirements: 111 },
+  },
 };
 
 // What the coded columns hold, to catch a word read into the wrong column.
@@ -133,7 +150,8 @@ function cellText(lines) {
 
 const out_ = [], last = new Map(), skips = doc.skips ?? {};
 for (const r of rows) {
-  const [, dg, n] = id.exec(r.id);
+  const [, printed, n] = id.exec(r.id);
+  const dg = doc.under?.[r.id] ?? printed;
   if (!doc.digraphs[dg]) { problems.push(`${r.id} (page ${r.page}): digraph ${dg} isn't listed.`); continue; }
   let want = (last.get(dg) ?? 0) + 1;
   while ((skips[dg] ?? []).includes(want)) want++;

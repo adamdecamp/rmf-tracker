@@ -339,6 +339,13 @@ This product also bundles a third-party work under its own license:
     by the National Security Agency, converted to RAMP's profile import format
     from the PDF (requirement tables, IDs as printed; text unchanged).
 
+  data/profiles/nsa-csfc-wids-annex-2-0.csv
+    NSA Commercial Solutions for Classified (CSfC) Wireless Intrusion Detection
+    System/Wireless Intrusion Prevention System (WIDS/WIPS) Annex 2.0.0 (March 5,
+    2024), a U.S. Government work published by the National Security Agency,
+    converted to RAMP's profile import format from the PDF (requirement tables,
+    IDs as printed; text unchanged).
+
   data/profiles/omb-a-130.csv
     OMB Circular No. A-130, Managing Information as a Strategic Resource
     (July 28, 2016), with Appendixes I and II, a U.S. Government work

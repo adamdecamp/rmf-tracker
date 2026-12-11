@@ -688,6 +688,21 @@
       "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Capability Package, Threshold/Objective and Alternative cells are kept as lines under their column headings).",
       "caveat": "Only the CM Annex; the capability packages and other annexes it points to are separate entries. The prose, Table 4 (required monitoring point deployments) and Appendix A's Table 23 (Tactical Implementation Continuous Monitoring Overlay, which restates requirements with other values) are left out.",
       "sha256": "7bb84bec0148d210a4246ab728c98619089549de486e8ab09e4553a22d3eae64"
+    },
+    {
+      "file": "nsa-csfc-wids-annex-2-0.csv",
+      "family": "nsa-csfc-wids-annex",
+      "title": "NSA CSfC Wireless Intrusion Detection System/Wireless Intrusion Prevention System (WIDS/WIPS) Annex 2.0.0",
+      "publisher": "National Security Agency",
+      "edition": "WIDS/WIPS Annex 2.0.0 (Mar 2024)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2024-03-05",
+      "requirements": 111,
+      "source": "NSA Commercial Solutions for Classified (CSfC) Wireless Intrusion Detection System/Wireless Intrusion Prevention System (WIDS/WIPS) Annex, Version 2.0.0 (5 March 2024), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 98bf5720561623f8976a95d8d804821ac059344e081769dc67c0f8a7f229fef6) by scripts/convert-csfc.mjs (wids-annex). The requirement tables (Tables 5 to 13), grouped by requirement digraph as in Table 4, IDs as printed (WIDS-GR-1).",
+      "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective and Alternative cells are kept as lines under their column headings).",
+      "caveat": "Only the WIDS/WIPS Annex; the capability packages and other annexes it points to are separate entries. Table 4 lists the cellular digraph as GP, but Table 8 and its IDs use CL, which is used here. Table 7 prints two withdrawn rows as WIDS-EU-7 and WIDS-EU-8; they are kept as printed under ED. The prose, Tables 1 to 3 and Appendix A (guidance for WIDS/WIPS outside CSfC solutions) are left out.",
+      "sha256": "9d24a01d7b592852078ef2fe25a282b6ebedb5cd3431efb7370fadab612b449e"
     }
   ],
   "references": [

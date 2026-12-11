@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 46);
+  assert.equal(manifest.profiles.length, 47);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -585,6 +585,17 @@ test("CSfC CM Annex 2.0.0: requirement tables by digraph, with their columns", (
   assert.equal(by.get("CM-MP1-1")!.text, "The monitoring capability must log all traffic outside expected traffic of the Outer Encryption Component (i.e., non-UDP 4500 or UDP 500 for Internet Key Exchange/IPsec, or MACsec tunnel).\nCapability Package: MA, MSC\nThreshold/Objective: T=O");
   assert.match(by.get("CM-LN-18")!.text, /\nThreshold\/Objective: T\nAlternative: CM-LN-19$/);
   assert.equal(by.get("CM-CD-6")!.parent_ref, "CD", "Table 23's restated requirements are left out");
+});
+
+test("CSfC WIDS/WIPS Annex 2.0.0: requirement tables by digraph, with their columns", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nsa-csfc-wids-annex-2-0.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 111);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 9);
+  assert.equal(by.get("WIDS-GR-1")!.text, "A WIDS must be in place to monitor long-term (over 3 months) static CSfC Solution which uses a WLAN Access System IAW the Campus WLAN CP.\nThreshold/Objective: T=O");
+  assert.deepEqual([by.get("WIDS-EU-7")!.parent_ref, by.get("WIDS-EU-7")!.text], ["ED", "Withdrawn"], "printed EU, under ED");
+  assert.equal(by.get("CL")!.title, "WIDS Cellular (CL) Requirements");
+  assert.match(by.get("WIDS-CL-1")!.text, /\nThreshold\/Objective: O\nAlternative: Optional$/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
