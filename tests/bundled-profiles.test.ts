@@ -548,6 +548,8 @@ test("CSfC DAR CP 5.1.0: requirement tables by digraph, with their columns", () 
   assert.equal(by.get("DAR-CR-11")!.text, "Users must be restricted to designated user folders.\nSolution Designs: SF, HF\nUse Case: EM, GA, LF, RM, UO\nThreshold/Objective: T=O");
   assert.match(by.get("DAR-EU-6")!.text, /following:\n• Consent to monitoring\n• Operational Security \(OPSEC\) guidance\n/);
   assert.match(by.get("DAR-FE-3")!.text, /\nThreshold\/Objective: T\nAlternative: DAR-FE-4$/);
+  assert.equal(by.get("DAR-PE-2")!.text, "The PE must use CBC for data encryption.\nSolution Designs: PF\nUse Case: GA, LF\nThreshold/Objective: T\nAlternative: DAR-PE-3", "a one-code column read apart from the description");
+  assert.match(by.get("DAR-PS-5")!.text, /\nThreshold\/Objective: O\nAlternative: Optional$/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

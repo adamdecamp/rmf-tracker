@@ -11,7 +11,8 @@
 // caption, a numbered section heading or the foot of the page; it goes on on a later page only under a repeated
 // header. A row starts at a line whose first column holds a requirement ID (opts.id) and runs to the next one; the
 // lines before a page's first ID carry on the row before. Returns rows of { id, page, cells }, cells holding each
-// column's lines as { x, t } (x: where the line starts).
+// column's lines as { x, t } (x: where the line starts) under the column's name. opts.columns lists the headings as
+// [name, pattern]: the ID's and the description's first, then any others a table may have, in any order.
 // It stops on a word that crosses a gutter (the table's columns couldn't be told apart) or on first-column text that
 // isn't an ID.
 import { execFileSync } from "node:child_process";
@@ -62,14 +63,19 @@ export function tableRows(pages, opts) {
       while (a > i && lines[hl].y2 - lines[a - 1].y2 < 16 && !id.test(lines[a - 1].words[0].t) && !isStop(lines[a - 1])) a--;
       while (b + 1 < lines.length && lines[b + 1].y2 - lines[hl].y2 < 16 && !id.test(lines[b + 1].words[0].t)) b++;
       const cols = headerColumns(lines.slice(a, b + 1));
-      if (cols.length !== columns.length) throw new Error(`Page ${pg.page}: header has ${cols.length} columns (${cols.map((c) => c.label).join(" | ")}), expected ${columns.length}.`);
-      cols.forEach((c, k) => { if (!columns[k].test(c.label)) throw new Error(`Page ${pg.page}: column ${k + 1} is headed "${c.label}".`); });
+      // Each heading must be one of opts.columns ([name, pattern]); the first two are the ID and the description.
+      for (const [k, c] of cols.entries()) {
+        const m = columns.find(([, re], j) => (k < 2 ? j === k : j >= 2) && re.test(c.label));
+        if (!m) throw new Error(`Page ${pg.page}: column ${k + 1} is headed "${c.label}".`);
+        c.name = m[0];
+      }
       let e = b + 1;
       // Prose after the table starts left of the description column, where only IDs are.
       const prose = (l) => !id.test(l.words[0].t) && l.words[0].x < cols[0].x2;
       while (e < lines.length && !isStop(lines[e]) && !isHeaderLine(lines[e]) && !prose(lines[e])) e++;
       const body = lines.slice(b + 1, e);
-      // Gutters: between each two headings, the blank run (no body word over it) nearest the right heading's start.
+      // Gutters: between each two headings, the last blank run (no body word over it) that starts before the right
+      // heading does (a column's text starts at or left of its heading, which may be centred).
       // The ID column ends after its widest ID (the description's heading is centred, so its text starts well left of it).
       const ids = body.map((l) => l.words[0]).filter((w) => id.test(w.t));
       const edges = [-Infinity, Math.max(cols[0].x2, ...ids.map((w) => w.x2)) + 1];
@@ -81,8 +87,8 @@ export function tableRows(pages, opts) {
         for (let x = 0; x <= hi - lo;) {
           if (covered[x]) { x++; continue; }
           let y = x; while (y + 1 <= hi - lo && !covered[y + 1]) y++;
-          const s = lo + x, t = lo + y, d = cols[k].x < s ? s - cols[k].x : cols[k].x > t ? cols[k].x - t : 0;
-          if (!best || d < best.d) best = { d, at: (s + t) / 2 };
+          const s = lo + x, t = lo + y;
+          if (s < cols[k].x) best = { d: Math.max(0, cols[k].x - t), at: (s + t) / 2 };
           x = y + 1;
         }
         if (!best || best.d > 40) throw new Error(`Page ${pg.page}: no gutter before column "${cols[k].label}".`);
@@ -98,10 +104,10 @@ export function tableRows(pages, opts) {
           cells[k].push(w);
         }
         const first = cells[0].map((w) => w.t).join(" ");
-        if (first && id.test(first)) { cur = { id: first, page: pg.page, cells: cols.map(() => []) }; rows.push(cur); }
+        if (first && id.test(first)) { cur = { id: first, page: pg.page, cells: {} }; rows.push(cur); }
         else if (first) throw new Error(`Page ${pg.page}: "${first}" in the ID column isn't an ID (${text(l)}).`);
         else if (!cur) throw new Error(`Page ${pg.page}: "${text(l)}" comes before the table's first row.`);
-        cells.forEach((c, k) => { if (k && c.length) cur.cells[k].push({ x: c[0].x, t: c.map((w) => w.t).join(" ") }); });
+        cells.forEach((c, k) => { if (k && c.length) (cur.cells[cols[k].name] ??= []).push({ x: c[0].x, t: c.map((w) => w.t).join(" ") }); });
       }
       open = e >= lines.length; // the table may go on on the next page, under a repeated header
       i = e - 1;
@@ -110,7 +116,10 @@ export function tableRows(pages, opts) {
   }
   return rows;
 
-  function isHeaderLine(l) { return l.words.length <= 14 && !id.test(l.words[0].t) && l.words.some((w) => w.t.replace(/[.#]/g, "") === headerWord); }
+  function isHeaderLine(l) {
+    const k = l.words.findIndex((w) => w.t.replace(/\.?#?$/, "") === headerWord);
+    return l.words.length <= 14 && k >= 0 && (/#$/.test(l.words[k].t) || l.words[k + 1]?.t === "#");
+  }
   function isStop(l) {
     const t = text(l);
     return /^Table \d+[.:]/.test(t) || /^\d+(\.\d+)+\.? +[A-Z]/.test(t) || /^\d+\.? +[A-Z]{2,}/.test(t) || /^Appendix [A-Z]/i.test(t) || stop(t);

@@ -642,7 +642,7 @@
       "source": "NSA Commercial Solutions for Classified (CSfC) Data-at-Rest (DAR) Capability Package, Version 5.1.0 (25 March 2026), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 9ac9047ea880a42b5a26dd465dc090d199b8c81f90e26952299c9444e4c15d1a) by scripts/convert-csfc.mjs (dar-cp). The requirement tables (Tables 6 to 22), grouped by requirement digraph as in Table 5, IDs as printed (DAR-PS-1).",
       "license_note": "An NSA capability package, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Solution Designs, Use Case, Threshold/Objective and Alternative cells are kept as lines under their column headings).",
       "caveat": "Only the DAR CP; the CSfC annexes and the DAR CP Testing Annex that requirements point to aren't included. The prose, the algorithm tables and the appendices are left out.",
-      "sha256": "d9744c5d666a681f68a17f4fb137059f4f1666f61f1b0d4f54bfe73ebd494365"
+      "sha256": "62fe4c72e6c8cbaaa461f49ede334e37352ada91d404c548d5222c318a03a59e"
     }
   ],
   "references": [

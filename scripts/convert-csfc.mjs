@@ -3,8 +3,9 @@
 // where <document> is one of the keys of DOCS below. nsa.gov refuses downloads from the cloud environment this was
 // built in, so the user supplied the PDFs (named in each entry's source), published on nsa.gov under Commercial
 // Solutions for Classified Program > Capability Packages / Annexes.
-// The profile has the document's requirement tables: one heading per requirement digraph (titled as the document's
-// own list of digraphs, or as its table where it has none), over its requirements, IDs as printed (DAR-PS-1). Each
+// The profile has the document's requirement tables: one heading per requirement digraph (the ID up to its number,
+// titled as the document's own list of digraphs, or as its table where it has none), over its requirements, IDs as
+// printed (DAR-PS-1). Each
 // requirement's text is its Requirement Description, then its other columns, each on a line of its own under the
 // column's heading; empty cells are left out. A bulleted list in a cell keeps one line per bullet. The prose between
 // tables, the algorithm and other tables without requirement IDs, and the appendices are left out.
@@ -22,7 +23,7 @@ const DOCS = {
   "dar-cp": {
     file: "nsa-csfc-dar-cp-5-1.csv",
     edition: /Data-at-Rest \(DAR\)\s+Capability Package 5\.1\.0\s+Version 5\.1\.0\s+25 March 2026/,
-    prefix: "DAR",
+    id: /^DAR-([A-Z0-9]+)-(\d+)$/,
     columns: [["Req #", /^Req #$/], ["Requirement Description", /^Requirement Description$/], ["Solution Designs", /^Solution Designs$/],
       ["Use Case", /^Use Case$/], ["Threshold/Objective", /^Threshold ?\/ ?Objective$/], ["Alternative", /^Alternative$/]],
     // Table 5, Requirement Digraphs.
@@ -34,6 +35,16 @@ const DOCS = {
     digraphTable: /Table 5: Requirement Digraphs/,
     counts: { rows: 181, requirements: 165 },
   },
+
+};
+
+// What the coded columns hold, to catch a word read into the wrong column.
+const CODES = String.raw`(?:[A-Z][A-Z0-9]{0,3}|All|ALL)(?:,? (?:[A-Z][A-Z0-9]{0,3}|All|ALL))*,?`;
+const CELL = {
+  "Threshold/Objective": /^(?:T ?= ?O|T|O)$/,
+  "Solution Designs": new RegExp(`^${CODES}$`),
+  "Use Case": new RegExp(`^${CODES}$`),
+  Alternative: /^(?:Optional|Objective|[A-Z]+(?:-[A-Z0-9]+)+(?:,? (?:or |and )?[A-Z]+(?:-[A-Z0-9]+)+)*)$/,
 };
 
 const [, , key, pdf, out] = process.argv;
@@ -44,17 +55,18 @@ const front = execFileSync("pdftotext", ["-l", "1", "-layout", pdf, "-"]).toStri
 if (!doc.edition.test(front)) problems.push("The first page doesn't name the expected edition.");
 
 const pages = pdfWords(pdf);
-const id = new RegExp(String.raw`^${doc.prefix}-([A-Z0-9]+)-(\d+)$`);
-const rows = tableRows(pages, { id, columns: doc.columns.map((c) => c[1]), stop: doc.stop, skipLine: doc.skipLine });
+const id = doc.id;
+const rows = tableRows(pages, { id, columns: doc.columns, stop: doc.stop, skipLine: doc.skipLine });
 
-// The digraph titles must be the document's: each title's words appear, in order, in the digraph table's lines.
+// The headings' titles must be the document's: each title's words appear, in order, in the digraph table's lines
+// (where the document has one), or the title is a table's caption.
 const all = pages.flatMap((p) => p.lines.map((l) => l.words.map((w) => w.t).join(" ")));
-const at = all.findIndex((l) => doc.digraphTable.test(l) && !/\.{5}/.test(l));
-const region = all.slice(at, at + 60).join(" ").split(/\s+/);
+const at = doc.digraphTable ? all.findIndex((l) => doc.digraphTable.test(l) && !/\.{5}/.test(l)) : -1;
+const region = at < 0 ? [] : all.slice(at, at + 60).join(" ").split(/\s+/);
 for (const [dg, title] of Object.entries(doc.digraphs)) {
   let k = region.indexOf(dg);
-  const ok = k >= 0 && title.split(" ").every((w) => (k = region.indexOf(w, k + 1)) >= 0);
-  if (!ok) problems.push(`Digraph ${dg}'s title "${title}" isn't in the digraph table.`);
+  const ok = (k >= 0 && title.split(" ").every((w) => (k = region.indexOf(w, k + 1)) >= 0)) || all.some((l) => new RegExp(String.raw`^Table \d+[.:] `).test(l) && l.replace(/^Table \d+[.:] /, "") === title);
+  if (!ok) problems.push(`Heading ${dg}'s title "${title}" isn't in the digraph table or a table caption.`);
 }
 
 /** A cell's lines as text: wrapped lines joined (a line ending in a hyphen joins without a space), a bullet per line. */
@@ -75,11 +87,13 @@ for (const r of rows) {
   if (!doc.digraphs[dg]) { problems.push(`${r.id} (page ${r.page}): digraph ${dg} isn't listed.`); continue; }
   let want = (last.get(dg) ?? 0) + 1;
   while ((skips[dg] ?? []).includes(want)) want++;
-  if (Number(n) !== want) problems.push(`${r.id} (page ${r.page}): expected ${doc.prefix}-${dg}-${want}.`);
+  if (Number(n) !== want) problems.push(`${r.id} (page ${r.page}): expected number ${want} of ${dg}.`);
   last.set(dg, Number(n));
-  const desc = cellText(r.cells[1]);
+  const desc = cellText(r.cells[doc.columns[1][0]] ?? []);
   if (!desc) problems.push(`${r.id}: no description.`);
-  const extra = doc.columns.slice(2).map(([label], k) => [label, cellText(r.cells[k + 2]).replace(/\n/g, " ")]).filter(([, v]) => v);
+  const extra = doc.columns.slice(2).map(([label]) => [label, cellText(r.cells[label] ?? []).replace(/\n/g, " ")]).filter(([, v]) => v);
+  for (const [label, v] of extra) if (CELL[label] && !CELL[label].test(v)) problems.push(`${r.id} (page ${r.page}): ${label} "${v}" isn't what that column holds.`);
+  if (!extra.some(([l]) => /^Threshold/.test(l)) && !/^\(?(Withdrawn|Moved to|Requirement replaced by)/.test(desc)) problems.push(`${r.id} (page ${r.page}): no Threshold/Objective (${desc.slice(0, 60)}).`);
   out_.push({ dg, row: { id: r.id, parent: dg, title: "", text: [desc, ...extra.map(([l, v]) => `${l}: ${v}`)].join("\n"), type: "Requirement" } });
 }
 for (const dg of Object.keys(doc.digraphs)) if (!last.has(dg)) problems.push(`Digraph ${dg} has no requirements.`);

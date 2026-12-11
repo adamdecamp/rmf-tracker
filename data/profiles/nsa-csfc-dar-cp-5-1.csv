@@ -18,7 +18,8 @@ DAR-PS-4,PS,,(Moved to DAR-SC-2),Requirement
 DAR-PS-5,PS,,"The cryptographic libraries used by the Inner and Outer DAR layers must be independently developed and implemented.
 Solution Designs: HF, HS, SF, PF, HH, S2
 Use Case: EM, GA, LF, RM, UO
-Threshold/Objective: O Optional",Requirement
+Threshold/Objective: O
+Alternative: Optional",Requirement
 DAR-PS-6,PS,,"The products used for the PE layer must be chosen from the list of PE products on the CSfC Components List under the Mobile Platform section.
 Solution Designs: PF
 Use Case: GA, LF
@@ -30,7 +31,8 @@ Threshold/Objective: T=O",Requirement
 DAR-PS-8,PS,,"The Operating System used must be approved by the General Purpose OS Protection Profile (OS PP).
 Solution Designs: HF, HS, SF, HH, S2
 Use Case: EM, GA, LF, UO
-Threshold/Objective: O Optional",Requirement
+Threshold/Objective: O
+Alternative: Optional",Requirement
 DAR-PS-9,PS,,"The products used for the Enterprise Management Server must be chosen from the list of DAR Enterprise Management Servers on the CSfC Components List.
 Solution Designs: HF, HS, HH, SF, S2
 Use Case: EM
@@ -281,21 +283,26 @@ Use Case: EM, GA, LF, RM, UO
 Threshold/Objective: O
 Alternative: DAR-FE-3",Requirement
 PE,,PE Component Requirements,,Domain
-DAR-PE-1,PE,,"The PE must enable the “wipe sensitive PF data” management function for imported or self-generated keys/secrets and/or other classified data.
+DAR-PE-1,PE,,"The PE must enable the “wipe sensitive data” management function for imported or self-generated keys/secrets and/or other classified data.
+Solution Designs: PF
 Use Case: GA, LF
 Threshold/Objective: T=O",Requirement
-DAR-PE-2,PE,,"The PE must use CBC for data PF encryption.
+DAR-PE-2,PE,,"The PE must use CBC for data encryption.
+Solution Designs: PF
 Use Case: GA, LF
 Threshold/Objective: T
 Alternative: DAR-PE-3",Requirement
-DAR-PE-3,PE,,"The PE must use XTS or GCM for data PF encryption.
+DAR-PE-3,PE,,"The PE must use XTS or GCM for data encryption.
+Solution Designs: PF
 Use Case: GA, LF
 Threshold/Objective: O
 Alternative: DAR-PE-2",Requirement
-DAR-PE-4,PE,,"The AO must provide policy to the user PF determining when data or keys must be wiped.
+DAR-PE-4,PE,,"The AO must provide policy to the user determining when data or keys must be wiped.
+Solution Designs: PF
 Use Case: GA, LF
 Threshold/Objective: T=O",Requirement
-DAR-PE-5,PE,,"The PE product must use one of the PF following primary authentication options: A minimum of a randomly generated six-character, case-sensitive alphanumeric password with the length defined by the AO, or a randomly generated passphrase with the length defined by the AO.
+DAR-PE-5,PE,,"The PE product must use one of the following primary authentication options: A minimum of a randomly generated six-character, case-sensitive alphanumeric password with the length defined by the AO, or a randomly generated passphrase with the length defined by the AO.
+Solution Designs: PF
 Use Case: GA, LF
 Threshold/Objective: T=O",Requirement
 HW,,HWFDE Component Requirements,,Domain
