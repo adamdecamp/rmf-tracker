@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 16);
+  assert.equal(manifest.profiles.length, 17);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -253,6 +253,20 @@ test("NNSA SD 205.1: Section 5, the CRD and Attachments D and E, numbered as in 
   assert.equal(by.get("CRD 8.a")!.title, "Senior Site Contractor Manager");
   assert.equal(by.get("ATD 4")!.title, "Cybersecurity Alerts");
   assert.ok(r.every((x) => !/7-6-17|AT[A-F]-\d/.test(x.text)), "no running headers");
+});
+
+test("NIST AI RMF 1.0: the Core's four functions, 19 categories and 72 subcategories under NIST's IDs", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-ai-rmf-1.0.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["GOVERN", "MAP", "MEASURE", "MANAGE"]);
+  const req = r.filter((x) => x.kind === "Requirement");
+  assert.equal(req.length, 72);
+  assert.deepEqual(["GOVERN ", "MAP ", "MEASURE ", "MANAGE "].map((p) => [r.filter((x) => x.kind === "Domain" && x.ref.startsWith(p)).length, req.filter((x) => x.ref.startsWith(p)).length]), [[6, 19], [5, 18], [4, 22], [4, 13]]);
+  assert.ok(req.every((x) => by.get(x.parent_ref)?.kind === "Domain"));
+  assert.equal(by.get("GOVERN 1.2")!.text, "The characteristics of trustworthy AI are integrated into organizational policies, processes, procedures, and practices.", "a word split at a line end is joined");
+  assert.match(by.get("MEASURE 4.3")!.text, /field data about context-relevant risks/, "a compound split at its hyphen keeps it");
+  assert.match(by.get("MANAGE 1")!.text, /^AI risks based on assessments and other analytical output from the MAP and MEASURE functions are prioritized/);
+  assert.ok(r.every((x) => !/Continued on next page|NIST AI 100-1|Page \d+/.test(x.text)), "no running headers or footers");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
