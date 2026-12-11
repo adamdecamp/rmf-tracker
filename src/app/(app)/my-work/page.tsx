@@ -24,7 +24,7 @@ export default async function MyWork() {
   const w = myWork(u);
   const mods = enabledModules();
   const fw = myFrameworkItems(u);
-  const conds = ownedConditions(u.id);
+  const conds = ownedConditions(u);
   const reqs = myRequirements(u);
   const renew = acceptancesToRenew(u);
   // My own written appointments that have ended or end within 60 days.

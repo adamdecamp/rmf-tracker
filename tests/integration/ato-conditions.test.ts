@@ -26,7 +26,7 @@ test("adding a condition checks the text, the due date and the owner", () => {
   const id = addCondition(issm, sys, { text: "  Patch the web tier  ", due_date: "2027-01-31", owner_id: isso.id });
   const c = conditionsFor(sys).find((x) => x.id === id)!;
   assert.deepEqual([c.text, c.due_date, c.status, c.owner_id], ["Patch the web tier", "2027-01-31", "Open", isso.id]);
-  assert.deepEqual(ownedConditions(isso.id).map((x) => x.id), [id]);
+  assert.deepEqual(ownedConditions(isso).map((x) => x.id), [id]);
 });
 
 test("met needs evidence and an editor or the AO; waive needs the AO and a reason; plan checks dates and owners", () => {
