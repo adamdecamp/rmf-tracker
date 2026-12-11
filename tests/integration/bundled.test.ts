@@ -8,7 +8,7 @@ import { user } from "./fixtures.ts";
 test("bundled profiles load through the ordinary import, once, by administrators only", () => {
   const admin = user({ admin: true }), viewer = user();
   const b = bundledProfiles();
-  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true], ["dod-cmmc-l2-guide", "2.13", true], ["dod-cmmc-l1-guide", "2.13", true], ["doe-c2m2", "2.1", true], ["doe-o205-1", "205.1D", true], ["nnsa-sd205-1", "Jul 2017", true], ["nist-ai-rmf", "1.0", true], ["hipaa-security-rule", "Nov 2020", true], ["cui-32cfr2002", "Dec 2016", true], ["nispom-32cfr117", "Aug 2021", true], ["dfars-252.204-7012", "May 2024", true], ["glba-safeguards", "FTC May 2024", true], ["section-508", "Mar 2018", true], ["irs-pub-1075", "Rev. 11-2021", true]]);
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true], ["dod-cmmc-l2-guide", "2.13", true], ["dod-cmmc-l1-guide", "2.13", true], ["doe-c2m2", "2.1", true], ["doe-o205-1", "205.1D", true], ["nnsa-sd205-1", "Jul 2017", true], ["nist-ai-rmf", "1.0", true], ["hipaa-security-rule", "Nov 2020", true], ["cui-32cfr2002", "Dec 2016", true], ["nispom-32cfr117", "Aug 2021", true], ["dfars-252.204-7012", "May 2024", true], ["glba-safeguards", "FTC May 2024", true], ["section-508", "Mar 2018", true], ["irs-pub-1075", "Rev. 11-2021", true], ["eu-gdpr", "2016/679", true]]);
   assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
   const r = loadBundled(admin, "nist-csf", "2.0");
   assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
@@ -191,4 +191,10 @@ test("IRS Publication 1075 loads its 376 requirements", () => {
   const admin = user({ admin: true });
   const pid = loadBundled(admin, "irs-pub-1075", "Rev. 11-2021").id;
   assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 376);
+});
+
+test("EU GDPR loads its 388 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "eu-gdpr", "2016/679").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 388);
 });
