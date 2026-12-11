@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 36);
+  assert.equal(manifest.profiles.length, 37);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -474,6 +474,16 @@ test("HUD 2400.25 Rev. 5.0: Section 6's control families and their numbered stat
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 100);
   assert.equal(by.get("Access Control Family 1)")!.parent_ref, "Access Control Family");
   assert.match(by.get("System and Services Acquisition Control Family 4)")!.text, /restrictions\.\n4\) Ensure that third-party providers/, "the repeated 4) stays with the first");
+});
+
+test("GSA CIO 2100.1R: the Order's Sections 1 to 3 and the handbook's Sections 4 to 9", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("gsa-cio-2100-1r.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 595);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["1", "2", "3", "Handbook 4", "Handbook 5", "Handbook 6", "Handbook 7", "Handbook 8", "Handbook 9"]);
+  assert.equal(by.get("1.6"), undefined, "Definitions are left out");
+  assert.equal(by.get("Handbook 5.1.g.(4).(a)")!.parent_ref, "Handbook 5.1.g.(4)");
+  assert.equal(by.get("Handbook 4.6")!.title, "Senior Agency Official (SAO) for Controlled Unclassified Information (CUI)");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
