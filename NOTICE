@@ -294,6 +294,13 @@ protection in the United States (17 U.S.C. 105).
 
 This product also bundles a third-party work under its own license:
 
+  data/profiles/nrc-md-12-5.csv
+    NRC Management Directive 12.5 and Directive Handbook 12.5, NRC
+    Cybersecurity Program (October 1, 2020), U.S. Government works published by
+    the Nuclear Regulatory Commission, converted to RAMP's profile import format
+    (directive Sections I to IX and handbook Sections I to XI, numbered as in
+    the PDF; text unchanged).
+
   data/profiles/omb-a-130.csv
     OMB Circular No. A-130, Managing Information as a Strategic Resource
     (July 28, 2016), with Appendixes I and II, a U.S. Government work
