@@ -562,6 +562,7 @@ test("CSfC KM Annex 3.0.0: requirement tables by ID prefix, with their columns",
   assert.equal(by.get("KM-4")!.text, "Locally-run Inner CAs must be physically separate from locally-run Outer CAs.\nThreshold/Objective: T=O\nCA Type: Locally-run, NPE OLT");
   assert.match(by.get("KM-RK-3")!.text, /\nThreshold\/Objective: T\nAlternative: KM-RK-4 KM-RK-5\nCA Type: All$/);
   assert.equal(by.get("KM-CI-23")!.text, "Requirement replaced by EG-KM-1.");
+  assert.match(by.get("KM-25")!.text, /^The AO and Information Owner must determine whether long-life/, "footnote mark 2 left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

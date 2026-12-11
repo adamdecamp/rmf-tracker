@@ -116,7 +116,7 @@ CA Type: All",Requirement
 KM-24,KM,,"Inner and Outer CAs must not be signed by the same Root CA.
 Threshold/Objective: T=O
 CA Type: All",Requirement
-KM-25,KM,,"The AO and Information Owner must determine 2 whether long-life classified information exists on the network(s) being accessed and/or is processed/transmitted within the CSfC Solution. If the information is determined to be long-life, then the guidance and requirements in the CSfC Symmetric Key Management Requirements Annex must be implemented, or the CSfC Solution must use FIPS-validated ML-KEM-1024 for key establishment as specified in Table 5.
+KM-25,KM,,"The AO and Information Owner must determine whether long-life classified information exists on the network(s) being accessed and/or is processed/transmitted within the CSfC Solution. If the information is determined to be long-life, then the guidance and requirements in the CSfC Symmetric Key Management Requirements Annex must be implemented, or the CSfC Solution must use FIPS-validated ML-KEM-1024 for key establishment as specified in Table 5.
 Threshold/Objective: T=O
 CA Type: All",Requirement
 KM-26,KM,,"The key sizes and algorithms for CA certificates (i.e., Roots, Intermediates, Issuing CAs) and authentication certificates issued to Outer Encryption Components, Inner Encryption Components, and Administrative Device Components must be as specified in Table 5.

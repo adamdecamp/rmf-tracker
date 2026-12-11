@@ -10,6 +10,7 @@
 // column's heading; empty cells are left out. A bulleted list in a cell keeps one line per bullet. The prose between
 // tables, the algorithm and other tables without requirement IDs, and the appendices are left out.
 // The table columns are read from the words' positions (scripts/pdf-words.mjs: pdftotext -bbox).
+// Footnotes are left out, and so are their marks (raised numbers), which must be the ones listed per document.
 // Checks: the first page names the edition, every digraph's numbers run without a gap (or as listed in skips: numbers
 // the document itself leaves out), the digraphs are the listed ones, and the counts.
 // After rebuilding, update the SHA-256 in data/profiles/manifest.json; a test checks it.
@@ -47,8 +48,11 @@ const DOCS = {
       "KM-RK": "Certificate Rekey Requirements", "KM-CR": "Certificate Revocation and CDP Requirements", "MA-KM": "Wireless Password Requirements",
       "WLAN-KM": "Campus WLAN CP Key Management Requirements", "MSC-KM": "MACsec Key Management Requirement",
       "EG-KM": "Enterprise Gray Annex Key Management Requirements", "KM-RB": "Role-Based Personnel Requirements", "KM-TR": "Test Requirement" },
+    // Footnote mark in the tables: long-life² (KM-25).
+    marks: ["2"],
     counts: { rows: 128, requirements: 117 },
   },
+
 };
 
 // What the coded columns hold, to catch a word read into the wrong column.
@@ -104,11 +108,16 @@ for (const r of rows) {
   last.set(dg, Number(n));
   const desc = cellText(r.cells[doc.columns[1][0]] ?? []);
   if (!desc) problems.push(`${r.id}: no description.`);
-  const extra = doc.columns.slice(2).map(([label]) => [label, cellText(r.cells[label] ?? []).replace(/\n/g, " ")]).filter(([, v]) => v);
+  const extra = doc.columns.slice(2).map(([label]) => [label, cellText(r.cells[label] ?? [])]).map(([l, v]) => [l, CELL[l] ? v.replace(/\n/g, " ") : v]).filter(([, v]) => v);
+  // A number set right after a word may be a footnote mark the PDF doesn't raise.
+  for (const t of [desc, ...extra.map(([, v]) => v)]) for (const m of t.matchAll(/\b[A-Za-z]*[a-z]{2}\d{1,2}\b/g)) problems.push(`${r.id}: "${m[0]}" looks like a footnote mark.`);
   for (const [label, v] of extra) if (CELL[label] && !CELL[label].test(v)) problems.push(`${r.id} (page ${r.page}): ${label} "${v}" isn't what that column holds.`);
   if (!extra.some(([l]) => /^Threshold/.test(l)) && !/^\(?(Withdrawn|Moved to|Requirement replaced by)/.test(desc)) problems.push(`${r.id} (page ${r.page}): no Threshold/Objective (${desc.slice(0, 60)}).`);
   out_.push({ dg, row: { id: r.id, parent: dg, title: "", text: [desc, ...extra.map(([l, v]) => `${l}: ${v}`)].join("\n"), type: "Requirement" } });
 }
+// Footnote marks (raised numbers) in the tables are left out; they must be the ones listed.
+const marks = rows.marks.map((m) => m.t);
+if (marks.join() !== (doc.marks ?? []).join()) problems.push(`Footnote marks left out: ${rows.marks.map((m) => `${m.t} after "${m.after}" (page ${m.page})`).join(", ") || "none"}; expected ${(doc.marks ?? []).join(", ") || "none"}.`);
 for (const dg of Object.keys(doc.digraphs)) if (!last.has(dg)) problems.push(`Digraph ${dg} has no requirements.`);
 
 const csvRows = [];
