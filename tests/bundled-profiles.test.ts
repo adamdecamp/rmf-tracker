@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 21);
+  assert.equal(manifest.profiles.length, 22);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -318,6 +318,14 @@ test("DFARS 252.204-7012: the clause's paragraphs (a) to (m) under their citatio
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 30);
   assert.equal(by.get("252.204-7012(c)(1)(ii)")!.text, "Rapidly report cyber incidents to DoD at https://dibnet.dod.mil.");
   assert.ok(r.every((x) => !/End of clause/.test(x.text)));
+});
+
+test("FTC Safeguards Rule: 16 CFR 314.1 and 314.3 to 314.6, with the program elements (a) to (j)", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("glba-ftc-safeguards-16cfr314.csv", dir), "utf8"))).reqs;
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["314.1", "314.3", "314.4", "314.5", "314.6"]);
+  assert.deepEqual(r.filter((x) => x.parent_ref === "314.4").map((x) => x.ref), [..."abcdefghij"].map((c) => `314.4(${c})`));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 52);
+  assert.match(r.find((x) => x.ref === "314.4(a)")!.text, /^Designate a qualified individual/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

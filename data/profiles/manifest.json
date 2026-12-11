@@ -313,6 +313,21 @@
       "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The eCFR is an editorial compilation, not the official legal edition of the CFR. Which clause date applies is set by the contract, not by this profile. The requirements of NIST SP 800-171 that paragraph (b) incorporates are built into RAMP separately, and the related clauses (252.204-7019, -7020, -7021) are not included. Check the eCFR for a later amendment.",
       "sha256": "bd352bc914395ba4342c03ee71c9e443f9214f640e4aa1ab7bb1a7b5d95c6fd6"
+    },
+    {
+      "file": "glba-ftc-safeguards-16cfr314.csv",
+      "family": "glba-safeguards",
+      "title": "FTC Standards for Safeguarding Customer Information (16 CFR Part 314)",
+      "publisher": "Federal Trade Commission",
+      "edition": "FTC May 2024",
+      "kind": "Law or regulation",
+      "content": "Openly licensed",
+      "effective_from": "2024-05-13",
+      "requirements": 52,
+      "source": "16 CFR Part 314, Standards for Safeguarding Customer Information (the FTC Safeguards Rule under the Gramm-Leach-Bliley Act), eCFR XML (up to date as of 2026-12-09) from the eCFR versioner API (www.ecfr.gov/api/versioner/v1/full/2026-12-09/title-16.xml?part=314) downloaded 2026-12-11, SHA-256 3ba7ecc3463953a1db1ccf38f4b0ade4182e36c7e24e111eb8869910e271d41a; converted by scripts/convert-ecfr.mjs. Sections 314.1 and 314.3 to 314.6, numbered as the CFR numbers them. The effective date is when 314.4(j) took effect (314.5).",
+      "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "This is the FTC's rule, for financial institutions under FTC jurisdiction. Banks and other institutions follow their own regulator's safeguards rules (such as the Interagency Guidelines), which are not included, nor is the Act itself or the definitions (314.2). The eCFR is an editorial compilation, not the official legal edition of the CFR.",
+      "sha256": "8713bf2c25a85a280cd013440e53c75aee00ca40771024034cba9f5d7515676f"
     }
   ],
   "references": [

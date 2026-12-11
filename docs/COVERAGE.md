@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 21 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 22 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -290,7 +290,7 @@ Loaded as profiles from licensed or official content. 21 are bundled because the
 | ITIL | Other | Optional | Awaiting licensed or official framework content | Copyrighted by its publisher; import your licensed copy. |
 | HIPAA Security Rule and HITECH (45 CFR Part 164) | Law or regulation | Optional | Implemented and verified (edition Nov 2020 bundled) | A U.S. regulation (eCFR), not subject to copyright. |
 | Sarbanes-Oxley (SOX) IT general controls | Law or regulation | Optional | Awaiting licensed or official framework content | The Act is a U.S. statute; ITGC sets come from your auditor or framework (often COSO), so import your own. |
-| GLBA Safeguards (Gramm-Leach-Bliley Act) | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. statute and regulations, not subject to copyright. |
+| GLBA Safeguards (Gramm-Leach-Bliley Act) | Law or regulation | Optional | Implemented and verified (edition FTC May 2024 bundled) | A U.S. statute and regulations, not subject to copyright. |
 | NERC Critical Infrastructure Protection (CIP) Standards | Industry security standard | Optional | Awaiting licensed or official framework content | Published by NERC under its own terms; download from NERC and import. |
 | EU General Data Protection Regulation (GDPR) | Law or regulation | Optional | Awaiting licensed or official framework content | EU legislation; reuse of the official text is generally permitted. Check EUR-Lex terms. |
 | California Consumer Privacy Act, as amended by the CPRA | Law or regulation | Optional | Awaiting licensed or official framework content | A state statute and regulations; import the official text. |

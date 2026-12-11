@@ -58,6 +58,15 @@ export const FAMILIES = {
     sections: ["252.204-7012"],
     counts: { rows: 41, requirements: 30 },
   },
+  "glba-safeguards": {
+    file: "glba-ftc-safeguards-16cfr314.csv",
+    title: 16,
+    query: "part=314",
+    citation: "16 CFR Part 314",
+    // The FTC's Safeguards Rule. 314.2 (Definitions) is left out.
+    sections: ["314.1", "314.3", "314.4", "314.5", "314.6"],
+    counts: { rows: 70, requirements: 52 },
+  },
 };
 
 const main = () => {
