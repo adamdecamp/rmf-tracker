@@ -46,6 +46,21 @@ test("plan: create, adopt by name, update, unchanged, blocked, eMASS-only", () =
   assert.equal(planBaseline([comp({ name: "x" }), comp({ name: "x" })], [{ hardwareId: "g-x", assetName: "x" }], []).actions.filter((x) => x.action === "Create").length, 1, "one eMASS asset matches one local component");
 });
 
+test("plan: an asset linked to a component isn't claimed by name for another one met first", () => {
+  const hw = [{ hardwareId: "g-web", assetName: "web01" }];
+  // "WEB01" sorts before "web01", so the new, unlinked one is met first; the linked one keeps its asset.
+  const fresh = comp({ name: "WEB01" }), linked = comp({ name: "web01", emass_asset_id: "g-web" });
+  const p = planBaseline([fresh, linked], hw, []);
+  const by = (x: BaselineComponent) => p.actions.find((y) => y.item === x)!;
+  assert.equal(by(linked).remoteId, "g-web");
+  assert.equal(by(fresh).action, "Create", "the unlinked one is a new asset, not a second update of g-web");
+  assert.equal(p.actions.filter((a) => a.remoteId === "g-web").length, 1);
+  // Two components carrying the same GUID: only the first keeps it.
+  const a = comp({ name: "web01", emass_asset_id: "g-web" }), b = comp({ name: "web01", emass_asset_id: "g-web" });
+  const q = planBaseline([a, b], hw, []);
+  assert.deepEqual(q.actions.map((x) => x.remoteId ?? x.action), ["g-web", "Create"]);
+});
+
 test("eMASS assets as inventory components", () => {
   const h = componentFromRemote("Hardware", { hardwareId: "g", assetName: "fw01", componentType: "Firewall", manufacturer: "Palo Alto", modelNumber: "PA-3220", OsIosFwVersion: "PAN-OS 10.2", publicFacing: true, publicFacingFqdn: "fw.example.mil", virtualAsset: false, criticalAsset: true });
   assert.deepEqual([h.kind, h.name, h.vendor, h.model, h.os, h.ip_or_fqdn, h.public_facing, h.critical_asset, h.source], ["Hardware", "fw01", "Palo Alto", "PA-3220", "PAN-OS 10.2", "fw.example.mil", 1, 1, "eMASS"]);
