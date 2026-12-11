@@ -67,14 +67,33 @@ const DOCS = {
     marks: ["7", "8", "9", "10"],
     counts: { rows: 59, requirements: 51 },
   },
+  "cm-annex": {
+    file: "nsa-csfc-cm-annex-2-0.csv",
+    edition: /Continuous Monitoring\s+Annex 2\.0\.0\s+Version 2\.0\.0\s+22 September 2026/,
+    id: /^CM-([A-Z0-9]+)-(\d+)$/,
+    columns: [["Req #", /^Req #$/], ["Requirement Description", /^Requirement Description$/], ["Capability Package", /^Capability Packa ?ge$/],
+      ["Threshold/Objective", /^Threshold ?\/ ?Objective$/], ["Alternative", /^Alternative$/]],
+    // Table 3, Requirement Digraphs.
+    digraphs: { MP: "Monitoring Point Requirements", MP1: "Monitoring Point 1 Requirements", MP2: "Monitoring Point 2 Requirements",
+      MP3: "Monitoring Point 3 Requirements", MP4: "Monitoring Point 4 Requirements", MP5: "Monitoring Point 5 Requirements",
+      MP6: "Monitoring Point 6 Requirements", MP7: "Monitoring Point 7 Requirements", MP8: "Monitoring Point 8 Requirements",
+      VMP8: "Virtual Monitoring Point 8 Requirements", DO: "Dedicated Outer Requirements", MDM: "Mobile Device Management Requirements",
+      LN: "Logging Requirements", GR: "General Requirements", SM: "SIEM/SOAR Requirements", MI: "Multi-Inner Enclave Requirements",
+      MS: "Multi-Site Requirements", CD: "Consolidated Monitoring Requirements" },
+    digraphTable: /Table 3\. Requirement Digraphs/,
+    // Appendix A's Table 23 (Tactical Implementation Continuous Monitoring Overlay) restates requirements with other values.
+    until: /^Table 23\. Tactical Implementation/,
+    counts: { rows: 271, requirements: 253 },
+  },
 };
 
 // What the coded columns hold, to catch a word read into the wrong column.
-const CODES = String.raw`(?:[A-Z][A-Z0-9]{0,3}|All|ALL)(?:,? (?:[A-Z][A-Z0-9]{0,3}|All|ALL))*,?`;
+const CODES = String.raw`(?:[A-Z][A-Z0-9]{0,3}|All|ALL)(?:(?:,? |,)(?:[A-Z][A-Z0-9]{0,3}|All|ALL))*,?`;
 const CELL = {
   "Threshold/Objective": /^(?:T ?= ?O|T|O)$/,
   "Solution Designs": new RegExp(`^${CODES}$`),
   "Use Case": new RegExp(`^${CODES}$`),
+  "Capability Package": new RegExp(`^${CODES}$`),
   Alternative: /^(?:Optional|Objective|[A-Z]+(?:-[A-Z0-9]+)+(?:,? (?:or |and )?[A-Z]+(?:-[A-Z0-9]+)+)*)$/,
 };
 
@@ -87,7 +106,7 @@ if (!doc.edition.test(front)) problems.push("The first page doesn't name the exp
 
 const pages = pdfWords(pdf);
 const id = doc.id;
-const rows = tableRows(pages, { id, columns: doc.columns, stop: doc.stop, skipLine: doc.skipLine });
+const rows = tableRows(pages, { id, columns: doc.columns.map(([n, re]) => [n, new RegExp(re.source.replace(/ \??/g, ""))]), until: doc.until });
 
 // The headings' titles must be the document's: each title's words appear, in order, in the digraph table's lines
 // (where the document has one), or the title is a table's caption.

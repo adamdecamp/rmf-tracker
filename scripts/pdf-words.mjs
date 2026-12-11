@@ -14,7 +14,7 @@
 // the table (listed in rows.marks). A row starts at a line whose first column holds a requirement ID (opts.id) and runs to the next one; the
 // lines before a page's first ID carry on the row before. Returns rows of { id, page, cells }, cells holding each
 // column's lines as { x, t } (x: where the line starts) under the column's name. opts.columns lists the headings as
-// [name, pattern]: the ID's and the description's first, then any others a table may have, in any order.
+// [name, pattern] (matched with the heading's spaces taken out: a heading may break inside a word): the ID's and the description's first, then any others a table may have, in any order.
 // It stops on a word that crosses a gutter (the table's columns couldn't be told apart) or on first-column text that
 // isn't an ID.
 import { execFileSync } from "node:child_process";
@@ -59,17 +59,21 @@ function headerColumns(lines) {
 }
 
 export function tableRows(pages, opts) {
-  const { id, headerWord = "Req", columns, stop = () => false, footer = 50, skipLine = () => false, keepMarks = false } = opts;
+  const { id, headerWord = "Req", columns, stop = () => false, footer = 50, skipLine = () => false, keepMarks = false, until } = opts;
   const rows = [], marks = [];
-  // An ID, or one broken after its last hyphen (PSK-KA- over 1).
-  const isId = (t) => id.test(t) || (/-$/.test(t) && id.test(`${t}1`));
-  let cur = null, open = false;
+  // An ID, or one broken after a hyphen (PSK-KA- over 1; CM- over MP- over 1).
+  const isId = (t) => id.test(t) || (/-$/.test(t) && (id.test(`${t}1`) || id.test(`${t}A-1`)));
+  let cur = null, open = false, done = false, pageLines = [];
   for (const pg of pages) {
     let lines = pg.lines.filter((l) => l.y2 < pg.height - footer && !skipLine(text(l), pg.page));
+    // Nothing from the line that matches opts.until on (an appendix that restates requirements).
+    const end = until ? lines.findIndex((l) => until.test(text(l)) && !/\.{5}/.test(text(l))) : -1; // not the contents
+    if (end >= 0) { lines = lines.slice(0, end); done = true; }
     // Footnotes at the foot of the page ("7 NSA-approved means: …") are left out, from the first one down.
     const fn = lines.findIndex((l) => l.y2 > pg.height / 2 && l.words.length > 2 && /^\d{1,2}$/.test(l.words[0].t) && l.words[0].x < 100
       && (l.words[0].sup || l.words[1].x - l.words[0].x2 < 12) && l.words.some((w) => /[a-z]/.test(w.t)) && !id.test(l.words[0].t));
     if (fn >= 0) lines = lines.slice(0, fn);
+    pageLines = lines;
     // An ID set as two words (PSK-GD -3) is one.
     lines = lines.map((l) => (/^-\d+$/.test(l.words[1]?.t ?? "") && l.words[1].x - l.words[0].x2 < 6
       ? { ...l, words: [{ ...l.words[0], x2: l.words[1].x2, t: l.words[0].t + l.words[1].t }, ...l.words.slice(2)] } : l));
@@ -83,13 +87,13 @@ export function tableRows(pages, opts) {
       const cols = headerColumns(lines.slice(a, b + 1));
       // Each heading must be one of opts.columns ([name, pattern]); the first two are the ID and the description.
       for (const [k, c] of cols.entries()) {
-        const m = columns.find(([, re], j) => (k < 2 ? j === k : j >= 2) && re.test(c.label));
+        const m = columns.find(([, re], j) => (k < 2 ? j === k : j >= 2) && re.test(c.label.replace(/\s+/g, "")));
         if (!m) throw new Error(`Page ${pg.page}: column ${k + 1} is headed "${c.label}".`);
         c.name = m[0];
       }
       let e = b + 1;
       // Prose after the table starts left of the description column, where only IDs are.
-      const prose = (l) => !isId(l.words[0].t) && !/^\d+$/.test(l.words[0].t) && l.words[0].x < cols[0].x2;
+      const prose = (l) => !isId(l.words[0].t) && !/^(?:\d+|[A-Z0-9]+-)$/.test(l.words[0].t) && l.words[0].x < cols[0].x2;
       while (e < lines.length && !isStop(lines[e], cols[0].x2 + 5) && !isHeaderLine(lines[e]) && !prose(lines[e])) e++;
       const body = lines.slice(b + 1, e);
       // Gutters: between each two headings, the last blank run (no body word over it) that starts before the right
@@ -98,16 +102,12 @@ export function tableRows(pages, opts) {
       const ids = body.map((l) => l.words[0]).filter((w) => isId(w.t));
       const edges = [-Infinity, Math.max(cols[0].x2, ...ids.map((w) => w.x2)) + 1];
       for (let k = 2; k < cols.length; k++) {
-        const lo = Math.floor(cols[k - 1].x), hi = Math.ceil(cols[k].x2);
-        const covered = new Uint8Array(hi - lo + 1);
-        for (const w of body.flatMap((l) => l.words)) for (let x = Math.max(lo, Math.floor(w.x)); x <= Math.min(hi, Math.ceil(w.x2)); x++) covered[x - lo] = 1;
-        let best = null;
-        for (let x = 0; x <= hi - lo;) {
-          if (covered[x]) { x++; continue; }
-          let y = x; while (y + 1 <= hi - lo && !covered[y + 1]) y++;
-          const s = lo + x, t = lo + y;
-          if (s < cols[k].x) best = { d: Math.max(0, cols[k].x - t), at: (s + t) / 2 };
-          x = y + 1;
+        const lo = cols[k - 1].x, hi = cols[k].x2;
+        const spans = body.flatMap((l) => l.words).filter((w) => w.x2 > lo && w.x < hi).map((w) => [w.x, w.x2]).sort((p, q) => p[0] - q[0]);
+        let best = null, at = lo;
+        for (const [x, x2] of [...spans, [hi, hi]]) {
+          if (x > at && at < cols[k].x + 0.5) best = { d: Math.max(0, cols[k].x - x), at: (at + x) / 2 };
+          at = Math.max(at, x2);
         }
         if (!best || best.d > 40) throw new Error(`Page ${pg.page}: no gutter before column "${cols[k].label}".`);
         edges.push(best.at);
@@ -125,7 +125,7 @@ export function tableRows(pages, opts) {
         const first = cells[0].map((w) => w.t).join(" ");
         // An ID broken after its last hyphen (PSK-KA- / 1) is joined.
         if (first && isId(first) && !(cur && /-$/.test(cur.id))) { cur = { id: first, page: pg.page, cells: {} }; rows.push(cur); }
-        else if (cur && /-$/.test(cur.id) && /^\d+$/.test(first)) cur.id += first;
+        else if (cur && /-$/.test(cur.id) && /^(?:[A-Z0-9]+-|\d+)$/.test(first)) cur.id += first;
         else if (first) throw new Error(`Page ${pg.page}: "${first}" in the ID column isn't an ID (${text(l)}).`);
         else if (!cur) throw new Error(`Page ${pg.page}: "${text(l)}" comes before the table's first row.`);
         cells.forEach((c, k) => { if (k && c.length) (cur.cells[cols[k].name] ??= []).push({ x: c[0].x, t: c.map((w) => w.t).join(" ") }); });
@@ -134,6 +134,7 @@ export function tableRows(pages, opts) {
       i = e - 1;
     }
     if (!lines.some(isHeaderLine)) open = false;
+    if (done) break;
   }
   rows.marks = marks;
   return rows;
@@ -141,7 +142,10 @@ export function tableRows(pages, opts) {
   function isHeaderLine(l) {
     if (isId(l.words[0].t)) return false;
     const k = l.words.findIndex((w) => w.t.replace(/\.?#?$/, "") === headerWord);
-    return l.words.length <= 14 && k >= 0 && (/#$/.test(l.words[k].t) || l.words[k + 1]?.t === "#");
+    if (l.words.length > 14 || k < 0) return false;
+    if (/#$/.test(l.words[k].t) || l.words[k + 1]?.t === "#") return true;
+    // "Req" over "#": a "#" just below it, and nothing but headings on the line.
+    return l.words.every((w) => /^[A-Z#/]/.test(w.t)) && pageLines.some((m) => m.y2 > l.y2 && m.y2 - l.y2 < 16 && m.words.some((w) => w.t === "#" && Math.abs(w.x - l.words[k].x) < 20));
   }
   // A caption, or a heading at the margin (not a cell's line that happens to start "Appendix C").
   function isStop(l, idEnd = Infinity) {
