@@ -1,0 +1,549 @@
+ID,Parent,Title,Text,Type
+Chapter 1,,Introduction,,Domain
+1.1,Chapter 1,Introduction,,Domain
+1.1.1,1.1,Structure,,Domain
+1.1.1.1,1.1.1,,"This directive establishes the information security requirements and responsibilities for NASA, relative to the policy set forth in NPD 2810.1, NASA Information Security Policy. This directive does not negate any existing policies, procedures, memos, handbooks, etc., except where explicitly stated in section P.6 Cancellation. This document is intended to provide a framework for information security and serve as an avenue for the authorization of more in-depth documents (e.g., handbooks, memoranda).",Requirement
+1.1.1.2,1.1.1,,"This directive is organized into six chapters: (1) Introduction; (2) Identify; (3) Protect; (4) Detect; (5) Respond; and (6) Recover.
+a. The chapters in this directive align to the functional areas of the NIST Cybersecurity Framework (CSF).
+b. Each chapter defines the overall intent of the functional area and the roles and responsibilities specific to the area. Each chapter provides references to where more detailed requirements, procedures, and information may be found.",Requirement
+1.1.2,1.1,Approach,,Domain
+1.1.2.1,1.1.2,,"NASA's SAISO establishes the Agency's Cybersecurity and Privacy Program and its overall objectives and priorities. NASA Headquarters, Centers, satellite facilities, and support service contractor sites have the latitude to use their internal organizational structure to fulfill the roles and responsibilities described herein if the approach is consistent with this directive and more in-depth policy documents authorized by this directive.",Requirement
+1.1.2.2,1.1.2,,"NASA's approach to information security is grounded in risk management. Just as a solid understanding of risk management principles is essential to the success of NASA's space and aeronautics Missions, a solid understanding of these principles is essential to the protection of NASA information and information systems.",Requirement
+1.1.3,1.1,Legal Framework,,Domain
+1.1.3.1,1.1.3,,"Existing laws, regulations, and guidance govern NASA's implementation of an information security program.
+a. The primary statute governing information security is FISMA, which defines information security as the protection of information and information systems from unauthorized access, use, disclosure, disruption, modification, or destruction.
+b. This directive establishes how NASA implements the requirements of FISMA as they relate to NASA information and information systems.
+c. The Clinger-Cohen Act states that the NIST FIPS are ""compulsory and binding"" 40 U.S.C. § 11331(b)(1)(C). FISMA also advocates that information security be based on ""periodic assessments 11331(b)(1)(C). FISMA also advocates that information security be based on ""periodic assessments of the risk and magnitude of the harm that could result from the unauthorized access, use, disclosure, disruption, modification, or destruction of information and information systems that support the operations and assets of the agency,"" Federal Agency Responsibilities, 44 U.S.C. § 3554(b)(1). FISMA provides flexibility regarding the application of information security controls.",Requirement
+1.1.3.2,1.1.3,,"To implement federal and NASA policies and requirements, FISMA allows for the delegation of responsibilities into various functional roles.",Requirement
+1.2,Chapter 1,Roles and Responsibilities,,Domain
+1.2.1,1.2,Overview,,Domain
+1.2.1.1,1.2.1,,"The following are overarching roles and responsibilities related to the NASA Cybersecurity and Privacy Program. Specific roles and responsibilities, as related to information security controls, are referenced throughout the remainder of this directive in their respective chapters. Additional responsibilities may be defined in in-depth policy documents authorized by this directive.",Requirement
+1.2.1.2,1.2.1,,"Throughout this document roles and responsibilities are generally listed at the highest level possible, with the operating assumption that specific tasks and functions may be delegated as necessary unless explicitly prohibited.",Requirement
+1.2.1.3,1.2.1,,"For the Jet Propulsion Laboratory (JPL), the Agency CIO will designate the roles allocated for the United States federal government employees.",Requirement
+1.2.2,1.2,NASA Management Roles,,Domain
+1.2.2.1,1.2.2,,"The roles and responsibilities of NASA management are defined in NPD 1000.0, NASA Governance and Strategic Management Handbook, and further outlined in NPD 1000.3, The NASA Organization. The key roles and responsibilities specific to information security are summarized as follows:",Requirement
+1.2.2.2,1.2.2,,"The NASA Administrator shall:
+a. Ensure the security of NASA's information and information systems.
+b. Ensure that NASA implements the NIST Cybersecurity Framework.",Requirement
+1.2.2.3,1.2.2,,"The NASA CIO provides leadership, planning, policy direction, and oversight for the management of NASA information and information systems. The NASA CIO shall:
+a. Ensure confidentiality, integrity, and availability of all NASA's information assets throughout the system life cycle.
+b. Ensure all NASA IT is in compliance with federal and NASA Cybersecurity and Privacy Program requirements.
+c. Commission suitable governance bodies.
+d. Evaluate and approve, disapprove, or rescind the designation of Authorizing Officials (AO).
+e. Advise senior NASA officials concerning their information security responsibilities.
+f. Ensure the NASA enterprise architecture integrates information security considerations into the strategic, capital, and investment planning process.
+g. Encourage the maximum reuse and sharing of information security-related information throughout the NASA community.
+h. Develop, implement, and maintain a Controlled Unclassified Information (CUI) program which is managed in accordance with Executive Order (E.O.) 13556, Controlled Unclassified Information, and Controlled Unclassified Information, 32 CFR, pt. 2002.
+i. Be an employee of the United States Federal Government.",Requirement
+1.2.2.4,1.2.2,,"Officials in charge of Mission Directorates and Mission Support Offices shall:
+a. Appoint an information security point of contact to represent the mission on Agency programmatic strategic cybersecurity initiatives and serve as a voting member of suitable governance bodies.
+b. Ensure that resources are allocated to address information and information system security requirements developed under this directive for their information systems.
+c. Ensure that their respective organizations, including missions, programs, projects, and institutions under their purview, comply with this directive, ensuring Operational Technology is also compliant.
+d. Ensure that secure software development is being practiced for NASA projects per NPR 7150.2, NASA Software Engineering Requirements.
+e. Ensure that secure system development is being practiced for NASA projects per NASA specifications and standards, including NASA-STD-1006, and the NASA Cybersecurity Requirements Technical Specification.",Requirement
+1.2.2.5,1.2.2,,"The Center Directors and the Director for Headquarters Operations shall:
+a. With concurrence from the SAISO and the Center's CIO, designate a Center Chief Information Security Officer (CISO) in writing.
+b. Ensure the Center CISO has adequate staff, resources, budget, and authority to implement information security programs at their Center.",Requirement
+1.2.3,1.2,Information Security Roles,,Domain
+1.2.3.1,1.2.3,,"In addition, the following offices and roles support the development and execution of information security policy are listed in the following paragraph.",Requirement
+1.2.3.2,1.2.3,,"A Center CIO shall:
+a. If they apply, execute the responsibilities, comparable to those of the NASA CIO, at the Center level.
+b. Execute the responsibilities, comparable to those of the NASA CIO, with respect to NASA facilities and systems not located at a Center as designated by the NASA CIO.
+c. If the Center CIO assigns an Organizational Computer Security Official (OCSO) per section 1.2.3.3, designate Center-specific OCSO responsibilities, and any necessary interfaces with the Center CISO, in a Center-level formal policy.
+d. Be an employee of the United States Federal Government.",Requirement
+1.2.3.3,1.2.3,,A Center CIO may optionally assign OCSOs to facilitate the implementation and oversight of information security within their organization.,Requirement
+1.2.3.4,1.2.3,,"The SAISO shall:
+a. Carry out the responsibilities delegated from the NASA CIO under FISMA (as provided for by 44 U.S.C § 3554(a)(3)(A)), as well as federal and NASA cybersecurity and privacy program requirements.
+b. Establish and maintain an office with the mission and resources to ensure compliance with federal and NASA Cybersecurity and Privacy Program requirements, including compliance with DHS BODs, Emergency Directives (EDs) as well as the DHS Continuous Diagnostics and Mitigation (CDM) Program.
+c. Manage the NASA Cybersecurity and Privacy Program.
+d. Keep the NASA Cybersecurity and Privacy Program current with changes in the information security environment and with changes in federal policy and guidelines.
+e. Ensure that information security control assessments, authorizations, and OMB and FISMA reporting directives are completed across the Agency in a timely and cost-effective manner.
+f. Select Center Chief Information Security Officers (CISOs) and Cybersecurity Risk Managers (CSRMs).
+g. Serve as the NASA CIO's primary liaison with Center CISOs, AOs, Information System Owners (ISOs), and Information System Security Officers (ISSOs).
+h. Oversee and arbitrate conflict resolution, relative to information security concerns, for all NASA-wide information systems.
+i. Ensure the planning of a framework for the use and adoption of current and new information security technologies implemented throughout the Agency.
+j. Maintain a process for planning, implementing, evaluating, and documenting remedial actions to address deficiencies and weaknesses in NASA's Cybersecurity and Privacy Program.
+k. Manage the NASA system of Record for all Assessment and Authorization artifacts, including all System Security Plans. The current System of Record is Risk Information Security Compliance System (RISCS).
+l. Develop, implement and manage a High Value Asset (HVA) program in accordance with Department of Homeland Security (DHS) Binding Operational Directive (BOD) 18-02 Securing High Value Assets.
+m. Develop, implement and manage a threat monitoring and incident response program, to include the NASA Security Operations Center, for NASA HVAs in accordance with DHS BOD 18-02.
+n. Be an employee of the United States Federal Government.",Requirement
+1.2.3.5,1.2.3,,A Center CISO shall enforce the Cybersecurity and Privacy Program at the Center level.,Requirement
+1.2.3.6,1.2.3,,"An OCSO (if assigned per section 1.2.3.3) shall:
+a. Ensure compliance with information security requirements.
+b. Serve as their organization's representative to the Center CISO on information security matters.
+c. Report the status of the organization's information security to the Center CISO and senior organization officials.
+d. Be an employee of the United States Federal Government.",Requirement
+1.2.3.7,1.2.3,,"The Cybersecurity Risk Manager (CSRM) shall:
+a. Support the NASA cybersecurity Risk Executive function, as defined by NIST SP 800-37.
+b. Serve as a cybersecurity risk management resource and as a subject matter expert on assessment and authorization.
+c. Provide oversight for the cybersecurity risk management activities carried out by Center, service line, and mission organizations to help ensure consistent and effective risk-based decisions, in accordance with NASA policies, procedures and organizational risk tolerance.
+d. Be an employee of the United States Federal Government.",Requirement
+1.2.3.8,1.2.3,,"An AO shall:
+a. Formally assume the responsibility for the operation of an information system or for the use of a designated set of common controls at an acceptable level of risk to the system, mission, and/or Agency.
+b. Allocate sufficient resources to adequately protect information and information systems based on an assessment of organizational risks.
+c. Assign Authorizing Official Designated Representatives (AODRs), as necessary. Once designated, an AO may not further delegate their risk acceptance role as AO. However, AOs are encouraged to assign AODRs to support AO visibility into, and management of, their information systems' cybersecurity posture.
+d. Be an employee of the United States Federal Government.",Requirement
+1.2.3.9,1.2.3,,"An AODR shall:
+a. Execute the responsibilities of the AO as delegated.
+b. Be an employee of the United States Federal Government.",Requirement
+1.2.3.10,1.2.3,,"An ISO shall:
+a. Acquire, develop, integrate, operate, modify, maintain, and dispose of information systems.
+b. Ensure system-level implementation of all Agency and Center requirements.
+c. Ensure information systems are categorized in a manner that reflects the criticality of their function, and the sensitivity of the information they generate, collect, process, store, or disseminate.
+d. Allocate resources to protect information and information systems based on an assessment of system risks.
+e. Ensure that information security controls are implemented according to a thorough risk-based analysis of their information systems' security postures.
+f. Provide necessary assessment documentation, as required.
+g. Take proper actions to identify, and minimize or eliminate, information system security deficiencies and weaknesses.
+h. Communicate feedback to the Center CISO, OCSO (if assigned per section 1.2.3.3), and AO regarding the impact of Agency and Center-wide information security requirements on the operation of their information systems.
+i. Ensure funding requests for information security requirements are included in annual budgeting submissions.
+j. Utilize, to the extent possible, Agency-provided information system infrastructure.
+k. Ensure that custom software developed for use on NASA information systems is implemented securely, in a manner that that reflects the criticality of its function, and the sensitivity of the information it generates, collects, processes, stores, or disseminates.
+l. For a given program or project, develop a clear description of the information and system that is protected and evaluate the scope of information security resources that may be required for the project.
+m. Appoint an Information Systems Security Officer (ISSO) to carry out provisions listed in 1.2.3.13.",Requirement
+1.2.3.11,1.2.3,,"Program Managers and Project Managers shall:
+a. Allocate resources to protect information and information systems under their control based on an assessment of system risks.
+b. Ensure identified cybersecurity risks accepted by AOs are also reflected in the program or project risk database(s)/system(s).
+c. Include cybersecurity as part of the program and project plans for projects (e.g., incorporate the requirements of all applicable cybersecurity standards and specifications).
+d. Identify and coordinate with ISOs for information systems under their control ensuring greater integration of cybersecurity and mission personnel.
+e. Identify and coordinate with ISOs for information systems outside their control that support and impact their mission.
+f. Ensure that all information systems under Program Managers' and Project Managers' control are fully compliant with the requirements of this directive.",Requirement
+1.2.3.12,1.2.3,,"An Information Owner (IO) shall:
+a. Exercise statutory or operational authority for specified information.
+b. Ensure the selection of information security controls is adequate for the protection of information under their authority during generation, collection, processing, dissemination, and disposal.",Requirement
+1.2.3.13,1.2.3,,"An Information System Security Officer (ISSO) shall:
+a. Serve as the principal advisor to the ISO on issues regarding information security.
+b. Ensure a proper operational security posture is maintained for their information system.
+c. Be responsible for the day-to-day security operations of their information system.",Requirement
+1.2.3.14,1.2.3,,"Contracting Officers, as defined in Federal Acquisition Regulation 2.101, or Agreement Managers as defined in NAII 1050.3, NASA Partnership Guide, shall ensure that the requirements of this directive are included and in scope for all NASA contracts, Space Act agreements, cooperative agreements, partnership agreements, or other agreements pursuant to which NASA data is being processed and transmitted; IT devices are procured for a purpose that is not incidental to the contract, and/or IT devices are developed or used on a NASA network.",Requirement
+Chapter 2,,Identify Function,,Domain
+2.1,Chapter 2,Asset Management,,Domain
+2.1.1,2.1,Overview,,Domain
+2.1.1.1,2.1.1,,"Section 2.1 establishes requirements and processes to identify and manage data, devices, systems, and facilities relative to NASA's information security objectives and risk profile and risk posture.",Requirement
+2.1.2,2.1,Asset Management,,Domain
+2.1.2.1,2.1.2,,"The NASA SAISO shall ensure the maintenance of a NASA-wide information system inventory in the NASA system of record (i.e., RISCS).",Requirement
+2.1.2.2,2.1.2,,"An ISO shall:
+a. Ensure that information system components are identified and documented.
+b. Maintain, in the NASA system of record (i.e., RISCS), an accurate, up-to-date inventory of data, devices, systems, and facilities under their ownership monthly.
+c. Provide such inventory to the Office of the Chief Information Officer (OCIO) in such manner and format that the SAISO determines.",Requirement
+2.1.3,2.1,Physical and Virtual Device and System Inventory,,Domain
+2.1.3.1,2.1.3,,The NASA SAISO shall ensure the inventory required by section 2.1.2.1 is accurate and updated with all physical and virtual devices and systems.,Requirement
+2.1.3.2,2.1.3,,"An ISO shall:
+a. Ensure the inventory required by section 2.1.2.1 includes all physical and virtual devices and systems.
+b. Provide the NASA SAISO with such inventory.",Requirement
+2.1.4,2.1,Software Platform and Application Inventory,,Domain
+2.1.4.1,2.1.4,,The NASA SAISO shall ensure the inventory required by section 2.1.2.1 is accurate and updated with all software platforms and applications.,Requirement
+2.1.4.2,2.1.4,,"The ISO shall:
+a. Ensure the inventory required by section 2.1.2.1 includes all software platforms and applications.
+b. Provide the NASA SAISO with such inventory.",Requirement
+2.1.5,2.1,System Interconnections,,Domain
+2.1.5.1,2.1.5,,The NASA SAISO shall maintain the mapping of information system communications and data flows in the NASA system of record.,Requirement
+2.1.5.2,2.1.5,,"The ISO shall:
+a. Maintain and update documentation regarding system interconnections.
+b. Provide the NASA SAISO with a mapping of information system communications and data flows.
+c. Develop Memoranda of Agreements (MOA), Memoranda of Understandings (MOU), and Interconnection Security Agreements (ISA) for their systems.
+d. Review and update such MOAs, MOUs, and ISAs annually.",Requirement
+2.1.6,2.1,External Information Systems Catalog,,Domain
+2.1.6.1,2.1.6,,The NASA SAISO shall ensure the inventory required by section 2.1.2.1 is accurate and updated with all external information systems.,Requirement
+2.1.6.2,2.1.6,,"An ISO shall provide the NASA SAISO, in the NASA system of record (i.e., RISCS), with an inventory of external information systems under their supervision.",Requirement
+2.1.7,2.1,Resource Prioritization Policy,,Domain
+2.1.7.1,2.1.7,,The SAISO shall consider the value of information and information systems to NASA's mission in the prioritization of information security effort and resources.,Requirement
+2.1.8,2.1,,"Cybersecurity roles and responsibilities for the entire workforce and third-party stakeholders (e.g., suppliers, customers, partners) are established in this section.",Domain
+2.1.8.1,2.1.8,,"The NASA CIO shall:
+a. Develop and maintain a NASA-wide Cybersecurity and Privacy Program.
+b. Designate a SAISO.",Requirement
+2.1.8.2,2.1.8,,"The SAISO shall:
+a. Manage the NASA Cybersecurity and Privacy Program.
+b. Maintain and update, as needed to comply with federal and NASA requirements, NPD 2810.1, NPR 2810.1, and all related handbooks.
+c. Publish and maintain such policies, procedures, NASA Information Technology Requirements (NITRs), specifications, standards, handbooks, and memoranda as may be necessary to implement the requirements of this directive.",Requirement
+2.2,Chapter 2,Business Environment,,Domain
+2.2.1,2.2,Overview,,Domain
+2.2.1.1,2.2.1,,"This section establishes requirements to inform NASA's information security roles, responsibilities, and risk management decisions.",Requirement
+2.2.2,2.2,Supply Chain and Critical Infrastructure Identification,,Domain
+2.2.2.1,2.2.2,,"The NASA CIO shall:
+a. Work with internal and external stakeholders to identify and communicate NASA's role in the supply chain in order to inform the Supply Chain Risk Management (SCRM) requirements of section 2.6 of this document.
+b. Work with internal and external stakeholders to identify and communicate NASA's role in critical infrastructure.",Requirement
+2.2.3,2.2,Contingency Planning,,Domain
+2.2.3.1,2.2.3,,"The head of Center Protective Services and the Center CIO shall coordinate Center-wide contingency planning efforts that provide for notification, activation, response, recovery, and reconstitution of a Center's information systems as a result of damage or disruption caused by a man-made or natural disaster.",Requirement
+2.2.3.2,2.2.3,,"The SAISO shall:
+a. Develop and maintain Agency-level information system contingency planning policies, procedures, and guidance for NASA, as coordinated through OPS.
+b. Develop and test information security contingency plans in place to continue fulfilling the business functions of NASA in support of the Agency's mission essential functions.
+c. Establish recovery metrics and objectives for information systems.",Requirement
+2.2.3.3,2.2.3,,"The Center CISO, in coordination with OPS, shall:
+a. Confirm implementation of those information system contingency planning procedures that provide for notification, activation, response, recovery, and reconstitution.
+b. Support information system contingency plan tests, training, and exercises if needed.",Requirement
+2.2.3.4,2.2.3,,"The ISO shall:
+a. Develop, test, implement, and maintain information system contingency plans.
+b. Document assessment, recovery, and restoration procedures.
+c. Ensure that the contingency plan documentation is maintained in a ready state and accurately reflects system requirements, procedures, organizational structure, and policies.
+d. Ensure that recovery and restoration procedures outlined in information system contingency plans satisfy a risk-based analysis of the business needs and objectives of the information system and Agency at large.
+e. Ensure that information system contingency plan documentation is at a level sufficient to permit a coordinated response at the Center and/or the Agency level.
+f. Test, evaluate, and document contingency plans for accuracy, completeness, and effectiveness via a periodic test, training, and exercise program at a frequency in accordance with Agency Defined Values.",Requirement
+2.3,Chapter 2,Governance,,Domain
+2.3.1,2.3,Overview,,Domain
+2.3.1.1,2.3.1,,"This section establishes the requirements to develop policies, procedures, and processes to manage and monitor NASA's regulatory, legal, and risk environment and operations relating to information security.",Requirement
+2.3.1.2,2.3.1,,"The tenets and framework of NASA's Cybersecurity and Privacy Program are spelled out in this directive and related handbooks, and the Cybersecurity and Privacy Program Plan. The policies, procedures, milestones, metrics, and responsibilities of the Cybersecurity and Privacy Program together make up the Cybersecurity and Privacy Program Plan.",Requirement
+2.3.2,2.3,Cybersecurity Policy,,Domain
+2.3.2.1,2.3.2,,"The SAISO shall:
+a. Develop and document a NASA-wide NASA Cybersecurity and Privacy Program that includes an overview and descriptions of measures of performance, enterprise information security architecture, critical infrastructure, risk management strategy, and an information security assessment and authorization process.
+b. Provision a NASA-wide repository for information security documentation.
+c. Review, update, and augment the NASA Cybersecurity and Privacy Program.
+d. Ensure that the NASA Cybersecurity and Privacy Program plan, policy, and requirements are implemented.
+e. Update and disseminate Organization Defined Values via a cybersecurity specification updated at least annually.
+f. Define a process for the development, documentation, and maintenance of plans of action and milestones (POA&M) and for the acceptance of risk.
+g. With respect to unclassified information systems, be responsible for ensuring NASA's implementation of the NIST RMF.",Requirement
+2.3.2.2,2.3.2,,The ISO shall maintain information security documentation in the NASA-wide information security document repository required by section 2.3.2.1b.,Requirement
+2.3.3,2.3,Coordination of Information Security,,Domain
+2.3.3.1,2.3.3,,"The SAISO shall:
+a. Coordinate information security compliance with internal and external resources across the Agency.
+b. Coordinate information security reviews with the NASA Office of the Inspector General (OIG) and other external entities such as the U.S. Government Accountability Office (GAO).
+c. Work with the NASA Office of Procurement to oversee the development and maintenance of an information security clause and coordinate implementation with NASA Office of Procurement as provided in the NASA Federal Acquisition Regulations (FAR), 48 CFR Ch. 18.",Requirement
+2.3.3.2,2.3.3,,"The Assistant Administrator of Procurement shall:
+a. Ensure that contracting officials are aware of requirements related to information security.
+b. Ensure the inclusion of information security requirements in all contracts and solicitations.",Requirement
+2.3.3.3,2.3.3,,"Program Managers and Project Managers shall:
+a. Ensure that projects or programs under their control implement the requirements of this directive.
+b. Ensure that information security is incorporated into the planning and development of all information systems under their control by following the procedures outlined in NIST SP 800-160, Systems Security Engineering: Consideration for a Multidisciplinary Approach in the Engineering of Trustworthy Secure Systems.",Requirement
+2.3.4,2.3,Management of legal and regulatory requirements,,Domain
+2.3.4.1,2.3.4,,"The SAISO shall:
+a. Comply with OMB and FISMA reporting requirements.
+b. Fulfill OMB and FISMA contingency plan testing requirements.",Requirement
+2.3.5,2.3,Governance and Management Processes,,Domain
+2.3.5.1,2.3.5,,The NASA CIO shall report to OMB on the status of NASA's Cybersecurity and Privacy Program.,Requirement
+2.3.5.2,2.3.5,,"The SAISO shall:
+a. Report to the NASA Administrator on the effectiveness of NASA's Cybersecurity and Privacy Program, including the progress of remedial actions, as required by FISMA.
+b. Include information security resource requirements in programming and budgeting documentation.",Requirement
+2.3.5.3,2.3.5,,"The ISO shall:
+a. Develop and maintain a System Security Plan (SSP) for their information systems.
+b. Ensure that all SSPs are developed and tailored to address the threats and associated risks faced by the system.
+c. Ensure that required system and services acquisition policy and procedures are implemented for their information systems and documented in the associated SSPs.
+d. Establish system-level rules of behavior.
+e. Assist in the development of information security requirements for inclusion in solicitations and resulting contracts for acquisitions made in support of their information.",Requirement
+2.3.5.4,2.3.5,,The ISSO shall assist in the development of information security requirements for inclusion in solicitations and resulting contracts for acquisitions made in support of their information systems.,Requirement
+2.4,Chapter 2,Risk Assessment,,Domain
+2.4.1,2.4,Overview,,Domain
+2.4.1.1,2.4.1,,"This section establishes requirements for the assessment of cybersecurity risk to NASA's operations, assets, and individuals.",Requirement
+2.4.2,2.4,Risk Assessment Policy,,Domain
+2.4.2.1,2.4.2,,"The SAISO shall:
+a. Identify and manage common cybersecurity threats to NASA.
+b. Consistent with NPR 8000.4, Agency Risk Management Procedural Requirements, define and make available an RMF that describes a uniform methodology for risk assessment for all Agency internal and external systems.
+c. Ensure the assessment, updating, and dissemination of information regarding Agency Common Controls.
+d. Ensure the assessment, updating, and dissemination of information regarding those portions of Hybrid Controls that the Agency implements.
+e. Manage the NASA-wide information security performance metrics program.
+f. Work with the Information Sharing and Analysis Centers (ISACs) and other relevant information sharing fora.",Requirement
+2.4.2.2,2.4.2,,"The Center CISO shall understand and communicate with the AO, the ISO, the ISSO, other Center CISOs, CSRMs, and the SAISO any locally identified cybersecurity flaws associated with any information system.",Requirement
+2.4.2.3,2.4.2,,"The OCSO (if assigned per section 1.2.3.3) shall:
+a. Verify the correct application of information system categorization criteria and requirements for their organization.
+b. Ensure the identification and management of common threats to their organization.",Requirement
+2.4.2.4,2.4.2,,"The AO shall:
+a. Authorize to operate only systems posing an acceptable level of risk to Agency assets, data, and personnel for production operation.
+b. Ensure that all systems undergo a complete system security assessment prior to granting an initial Authorization to Operate (ATO).
+c. Approve or reject information system categorizations.
+d. Grant or deny systems ATO based on an evaluation of risk to the security posture of their information systems.
+e. Plan and assign resources for information security assessment and authorization activities.",Requirement
+2.4.2.5,2.4.2,,"The ISO shall:
+a. Assess information systems for risk in accordance with Agency policy and procedures.
+b. Create POA&Ms or provide a documented AO acceptance of risk related to any identified system information security deficiencies or weaknesses.
+c. Complete POA&M tasks.
+d. Apply resources towards the mitigation of identified risks to minimize threats to system performance.
+e. Ensure that systems that are identified as posing unacceptable risk to other Agency operations or resources are communicated to the Center CISO and AO and mitigated in a manner that ensures the protection of Agency assets, data, and personnel.
+f. Inform key officials of pending assessment and authorization activities.
+g. Plan and advocate for the availability of resources for assessment and authorization activities.
+h. Perform an information system risk analysis for their systems that can be used to support development of Agency information security baselines.
+i. Seek an authorization from the AO prior to the operation of an information system and if changes to the system or its operating environment warrant a reauthorization.",Requirement
+2.4.2.6,2.4.2,,"The ISSO shall:
+a. Perform information system risk analyses in support of security control selection and tailoring, security control implementation including system configuration, and continuous monitoring.
+b. In collaboration with the ISO and IO(s), perform the information system security categorization, ensuring that the selected data types reflect all information generated, collected, processed and disseminated by the information system.",Requirement
+2.4.2.7,2.4.2,,"Program Managers and Project Managers shall:
+a. With the support ISOs and ISSOs, understand and communicate to AOs any cybersecurity risks associated with any information system in a program or project under their control so that an assessment can be made of cybersecurity risk to Agency operations and resources.
+b. Verify the proper application of information system categorization criteria and requirements for the programs and projects under their control.",Requirement
+2.5,Chapter 2,Risk Management Strategy,,Domain
+2.5.1,2.5,Overview,,Domain
+2.5.1.1,2.5.1,,This section establishes requirements for a cybersecurity risk management strategy to work in conjunction with requirements of NPR 8000.4.,Requirement
+2.5.2,2.5,Risk Management Strategy,,Domain
+2.5.2.1,2.5.2,,"The SAISO shall: a. Develop and implement a Cybersecurity Risk Management Strategy, which includes: definition of NASA's risk management priorities and constraints for NASA high-value assets, and mission and institutional systems; documentation criteria as a basis for determination of NASA's risk tolerances and assumptions; description of the importance of accurate and timely assessment of the likelihood and consequence severity of threats to NASA's critical infrastructure within the unique threat environment for NASA operations.
+b. Ensure the underlying basis for risk acceptance decisions by AOs across NASA conform to validated practices set forth in NPR 8000.4.",Requirement
+2.6,Chapter 2,Supply Chain Risk Management,,Domain
+2.6.1,2.6,Overview,,Domain
+2.6.1.1,2.6.1,,This section establishes requirements for SCRM.,Requirement
+2.6.2,2.6,SCRM Policy,,Domain
+2.6.2.1,2.6.2,,"The NASA SAISO shall:
+a. In awareness of Office of Safety and Mission Assurance roles, develop, manage, and update NASA's Cyber SCRM process.
+b. Identify, prioritize, and assess suppliers and third-party partners of information systems using a cyber supply chain risk assessment process.
+c. Work with program and procurement officials in NASA to ensure that:
+(1) Contracts with suppliers and third-party partners implement measures designed to meet the objectives of this directive and the Cyber SCRM process required by section 2.6.2.1a.
+(2) Suppliers and third-party partners are routinely assessed using audits, test results, or other forms of evaluations to confirm they are meeting their contractual obligations.
+(3) Response and recovery planning and testing are conducted with suppliers and third-party providers.",Requirement
+2.6.2.2,2.6.2,,"The ISO shall:
+a. Understand the level of risk to an information system related to the information that is necessarily disclosed to vendors and suppliers during the acquisition process.
+b. Establish a process to address weaknesses or deficiencies in supply chain elements identified during independent or organizational assessments of such elements.",Requirement
+Chapter 3,,Protect Function,,Domain
+3.1,Chapter 3,Identity Management and Access Control,,Domain
+3.1.1,3.1,Overview,,Domain
+3.1.1.1,3.1.1,,This section establishes requirements for identity management and access control.,Requirement
+3.1.1.2,3.1.1,,"NPR 2841.1, Identity, Credential, and Access Management (ICAM) establishes requirements for issuance, management, verification, and revocation of identities and credentials. Such identities and credentials govern both physical and logical access to NASA assets.",Requirement
+3.1.2,3.1,Physical Access Policy,,Domain
+3.1.2.1,3.1.2,,"The Center CIO shall work with the Center Chief of Security, and the Center Facilities organization to ensure physical and environmental controls are met for the information systems at their Centers.",Requirement
+3.1.2.2,3.1.2,,"The ISO shall:
+a. Approve personnel access to secured or restricted physical information system facilities and locations.
+b. Establish and maintain a list of all personnel authorized to access secured or restricted physical information system facilities and locations.
+c. Validate physical and environmental security controls and monitoring capabilities.",Requirement
+3.1.2.3,3.1.2,,"The Center Chief of Security, under the policy guidance of Assistant Administrator of the Office of Protective Services shall:
+a. Ensure the implementation of physical and environmental security controls.
+b. Ensure the capability to monitor physical and environmental security controls.",Requirement
+3.1.3,3.1,Remote Access Policy,,Domain
+3.1.3.1,3.1.3,,"The ISO shall:
+a. Ensure only devices that are authorized and approved for remote access to the information system to which they are connecting are granted remote access in a manner consistent with organizational defined values.
+b. Ensure that all remote access is routed through NASA CIO-authorized remote access points.",Requirement
+3.1.3.2,3.1.3,,"Program Managers and Project Managers shall ensure, with respect to any information system in a program or project under their control, that all remote access is routed through authorized NASA access control points.",Requirement
+3.1.3.3,3.1.3,,"The NASA User shall:
+a. Use only NASA authorized and approved devices for remote access to NASA non-public information systems. information systems.
+b. Take every reasonable effort to ensure the confidentiality, integrity, and availability of information and information systems used remotely and understand the consequences for mishandling.",Requirement
+3.1.4,3.1,Access Permissions and Authorization Policy,,Domain
+3.1.4.1,3.1.4,,"The ISO shall:
+a. Administer accounts for their information systems in a way that provides separation of duties, avoids potential conflicts of interest, and grants NASA users the least privilege necessary to perform their respective duties.
+b. Manage, in consideration of the IO, access to the information system, and with which privileges users will be authorized.
+c. Ensure that all NASA federal systems including any public-facing service that requires a login is secured by phishing-resistant multi-factor authentication (MFA). In the event that the use of phishing-resistant MFA for any public facing service is technically infeasible or would demonstrably affect the system's ability to carry out its respective mission, functions, or operations approval shall be granted in writing from the NASA CIO before an Authorizing Official may consider accepting risk and granting an Authorization to Operate.
+d. Configure all systems and services to permit only authorized connections.
+e. Manage all systems and services in a ""deny by default, permit by exception"" configuration for all ports, protocols, and services.",Requirement
+3.1.4.2,3.1.4,,"The IO may offer guidance to the ISO regarding management of access to the information system, and with which privileges users will be empowered.",Requirement
+3.1.4.3,3.1.4,,"The Center Chief of Security or the Assistant Administrator of the Office of Protective Services shall ensure the distribution and management of physical authenticators (i.e., PIV cards).",Requirement
+3.1.4.4,3.1.4,,The NASA CIO shall ensure the distribution and management of any other authentication tokens.,Requirement
+3.1.5,3.1,Network Integrity Policy,,Domain
+3.1.5.1,3.1.5,,"The SAISO shall ensure that NASA maintains a Network Access Control Policy to monitor, control, prevent, or regulate device and system access to NASA networks.",Requirement
+3.1.6,3.1,Identity Policy,,Domain
+3.1.6.1,3.1.6,,The NASA CIO shall provide a NASA-wide framework for identity and authentication management.,Requirement
+3.1.6.2,3.1.6,,The ISO shall leverage the Agency identification and authentication framework for applications.,Requirement
+3.1.6.3,3.1.6,,The NASA User shall protect identification and authentication information from unauthorized disclosure.,Requirement
+3.1.7,3.1,Authentication Policy,,Domain
+3.1.7.1,3.1.7,,"The SAISO shall:
+a. Ensure dissemination of the NASA appropriate use policy statement, based on NPD 2540.1, Personal Use of Government Office Equipment Including Information Technology, and the NASA consent banner.
+b. Ensure that the NASA consent disclaimer requirements for internal systems are met through the display of the appropriate use and consent banner statements.",Requirement
+3.1.7.2,3.1.7,,"The ISO shall:
+a. Leverage the Agency identification and authentication framework for applications.
+b. Maintain account management capabilities (e.g., account creation, privilege configuration, maintenance, and deletion) for information systems.
+c. Ensure the appropriate use and warning banner is displayed by their information system.
+d. Establish documented rules for appropriate use and protection of information (e.g., rules of behavior).",Requirement
+3.1.7.3,3.1.7,,The NASA User shall comply with all appropriate use policies.,Requirement
+3.2,Chapter 3,Awareness and Training,,Domain
+3.2.1,3.2,Overview,,Domain
+3.2.1.1,3.2.1,,"This section establishes requirements for information security awareness and training to ensure that NASA's personnel and partners are trained to perform their cybersecurity-related duties and responsibilities consistent with NASA policies, procedures, and agreements.",Requirement
+3.2.2,3.2,Awareness and Training Policy,,Domain
+3.2.2.1,3.2.2,,All NASA officials listed in section 1.2 (relating to Roles and Responsibilities) shall complete any role-based training activities required of their position.,Requirement
+3.2.2.2,3.2.2,,"The SAISO shall:
+a. Develop, maintain, and promote NASA-wide information security awareness and training.
+b. Define and make available all Agency information security awareness and training requirements. This includes general knowledge requirements that pertain to all NASA Users as well as role-based requirements targeted at managers, information security professionals, and others.
+c. Define educational courses and materials that can be used to satisfy Agency information security awareness and training requirements.
+d. Oversee the fulfillment of training requirements across the Agency and for external stakeholders, to include tracking and reporting on the completion of information security awareness and training requirements in the Agency system of record.
+e. Maintain the NASA User Rules of Behavior and track user annual acceptance.",Requirement
+3.2.2.3,3.2.2,,"The ISO shall:
+a. Allow access to information systems only to users who comply with all Agency information security awareness and training requirements.
+b. Ensure all personnel supporting the information system whose roles include significant information security responsibilities or elevated privileges comply with the role-based information security awareness and training requirements.",Requirement
+3.2.2.4,3.2.2,,"The NASA User shall:
+a. Comply with role-based information security and awareness training requirements.
+b. Acknowledge acceptance of the Agency User Rules of Behavior annually.",Requirement
+3.2.2.5,3.2.2,,"The Assistant Administrator of the Office of the Chief Human Capital Officer shall ensure the availability of a NASA-wide platform for training delivery, as well as training results and training records management.",Requirement
+3.3,Chapter 3,Data Security,,Domain
+3.3.1,3.3,Overview,,Domain
+3.3.1.1,3.3.1,,"This section establishes requirements for data security to ensure that information and records are managed consistent with NASA's risk management policies and procedures to protect the confidentiality, integrity, and availability of information.",Requirement
+3.3.2,3.3,Data-at-Rest (DAR) Protection Policy,,Domain
+3.3.2.1,3.3.2,,"The ISO shall ensure that information stored on, transmitted or processed by their information system is protected by encryption performed in accordance with a NIST approved encryption algorithm provided through either:
+a. A FIPS-140-2 or FIPS-140-3 cryptographic module validated through the Cryptographic Module Validation Program (CMVP), or
+b. A cryptographic module approved for the protection of classified national security information. In the event that the use of encryption is technically infeasible or would demonstrably affect the system's ability to carry out its respective mission, functions, or operations approval shall be granted in writing from the NASA CIO before an Authorizing Official may consider accepting risk and granting an Authorization to Operate.",Requirement
+3.3.2.2,3.3.2,,The NASA User shall secure and protect media under their control using access restriction and/or sanitization (in accordance with the requirements of section 3.4.7.1).,Requirement
+3.3.3,3.3,Data-in-Transit (DIT) Protection Policy,,Domain
+3.3.3.1,3.3.3,,"The ISO shall ensure they implement controls in alignment with the agency's Data-in-Transit (DIT) requirements, as defined by agency standards and specifications (e.g., NASA-SPEC-2650, TLS Security Configuration Specification and NASA-SPEC-2607.WEB, Web Server Infrastructure Security).",Requirement
+3.3.4,3.3,Asset Management Policy,,Domain
+3.3.4.1,3.3.4,,"NPR 4200.1, NASA Equipment Management Procedural Requirements governs management of assets throughout removal, transfers, and disposition.",Requirement
+3.3.5,3.3,Protections Against Data Leakage,,Domain
+3.3.5.1,3.3.5,,"The NASA CIO shall ensure that NASA develops, implements, and maintains adequate data leakage protection for Agency common system and communications infrastructure.",Requirement
+3.3.5.2,3.3.5,,The SAISO shall ensure the provision of Center-level boundary protection for systems that share a common infrastructure or services.,Requirement
+3.3.5.3,3.3.5,,The Center CIO shall ensure the integration of software and hardware necessary to support system and communications requirements at their Center.,Requirement
+3.3.5.4,3.3.5,,"The ISO shall ensure shared resource policies, denial of service protections, boundary protection, and transmission integrity and confidentiality are implemented.",Requirement
+3.3.6,3.3,Development and Testing Environment Policy,,Domain
+3.3.6.1,3.3.6,,"The ISO shall ensure, to the extent practicable, the separation of development and testing environment(s) from production environment(s).",Requirement
+3.3.7,3.3,System and Information Integrity Policy,,Domain
+3.3.7.1,3.3.7,,"The SAISO shall:
+a. Ensure that the capabilities exist to comply with NASA requirements regarding System and Information Integrity including capabilities to detect and prevent the compromise of integrity by known threats (e.g., anti-virus software, block lists) and suspected threats (e.g., automated spam classification and filtering).
+b. Ensure that data is protected against unauthorized access, tampering, alteration, loss, and destruction.",Requirement
+3.3.7.2,3.3.7,,"The ISO shall:
+a. Implement data integrity protections on their information systems.
+b. Test information system security functions in accordance with requirements, and document the frequency and processes related to the tests.",Requirement
+3.4,Chapter 3,Information Protection Processes and Procedures,,Domain
+3.4.1,3.4,Overview,,Domain
+3.4.1.1,3.4.1,,"This section establishes securities, processes, and procedures to manage protection of information systems and assets.",Requirement
+3.4.2,3.4,Information Security Baseline Configuration Policy,,Domain
+3.4.2.1,3.4.2,,"The SAISO shall:
+a. Create and maintain processes for development, approval, distribution, and verification of information security configuration baselines for covered articles, incorporating, for example, the concept of least functionality.
+b. Create and maintain processes to monitor information security baseline configuration compliance.
+c. Ensure information security baseline configurations conform to federal guidelines and requirements.",Requirement
+3.4.2.2,3.4.2,,The ISO shall implement the requirements and settings defined in all applicable standards and specifications established by the Agency Security Configuration Standards (ASCS).,Requirement
+3.4.3,3.4,System Development Life Cycle Policy,,Domain
+3.4.3.1,3.4.3,,The ISO shall ensure information security considerations are managed throughout their systems' development life cycle to protect NASA information.,Requirement
+3.4.4,3.4,Configuration Change Control Policy,,Domain
+3.4.4.1,3.4.4,,"The ISO shall create, implement, and maintain configuration change control policies and processes for their system as needed.",Requirement
+3.4.5,3.4,Backups of information,,Domain
+3.4.5.1,3.4.5,,ISOs shall back up user-level and system-level information.,Requirement
+3.4.6,3.4,Physical Operating Environment Policy,,Domain
+3.4.6.1,3.4.6,,The SAISO shall coordinate with OPS to ensure the development and maintenance standards and guidance for security of NASA information systems' physical operating environments.,Requirement
+3.4.7,3.4,Data Destruction Policy,,Domain
+3.4.7.1,3.4.7,,"NASA policy is to facilitate suitable media sanitization and destruction of no longer needed data to reduce the risk of leakage of non-public NASA information to unauthorized persons or entities; provided, however, that such destruction only occurs in accordance with laws, regulations, guidance, and other NASA policies or directives governing retention and other aspects of data management.",Requirement
+3.4.7.2,3.4.7,,"The Center Security Office (CSO) shall ensure, that sufficient equipment or services are available to facilitate media sanitization and data destruction in accordance with policy.",Requirement
+3.4.7.3,3.4.7,,The OCSO (if assigned per section 1.2.3.3) shall be responsible for the sanitization of media and destruction of data according to policy for their organization.,Requirement
+3.4.7.4,3.4.7,,The ISO shall be responsible for the sanitization of media and destruction of data according to policy for their information system.,Requirement
+3.4.7.5,3.4.7,,The NASA User shall mitigate the risks of leakage of non-public NASA information to unauthorized persons or entities through the sanitization of media and destruction of data according to policy.,Requirement
+3.4.8,3.4,Protection Processes Improvement Policy,,Domain
+3.4.8.1,3.4.8,,"The SAISO shall identify, implement, and maintain a NASA-wide resource for the management of corrective action plans to mitigate information system security weaknesses.",Requirement
+3.4.8.2,3.4.8,,The OCSO (if assigned per section 1.2.3.3) shall review and update their organization's SSPs in accordance with this directive and its associated handbooks.,Requirement
+3.4.8.3,3.4.8,,The ISO shall review and update SSPs in accordance with this directive and its associated handbooks.,Requirement
+3.4.9,3.4,Effectiveness of Protection Technology,The SAISO shall ensure that the effectiveness of protection technology (e.g. continuous monitoring tools) is measured and shared to improve NASA's information security posture.,Requirement
+3.4.10,3.4,Information Security and Human Resources Policy,,Domain
+3.4.10.1,3.4.10,,The SAISO shall make all offices aware of requirements and expectations related to ICAM.,Requirement
+3.4.10.2,3.4.10,,"The ISO shall:
+a. Provide oversight to ensure that personnel adhere to limits on access to information and information systems.
+b. Manage or terminate access to secured resources following the transfer or termination of personnel.",Requirement
+3.4.10.3,3.4.10,,The Center Chief of Security under the policy guidance of the Assistant Administrator of Office of Protective Services shall implement personnel security controls.,Requirement
+3.4.11,3.4,Vulnerability Management,,Domain
+3.4.11.1,3.4.11,,"The SAISO shall:
+a. Develop and maintain a vulnerability assessment and management capability.
+b. Establish processes and systems for the management of vulnerabilities, vulnerability coordination with system owners, flaw remediation, information system monitoring, external coordination, and reporting as required.
+c. Ensure the proper handling of vulnerability and patch advisories, including the aggregation of such information from sources both internal and external to the Agency and the Federal government, as well as the wide distribution of such information.
+d. Ensure the completion of vulnerability and flaw remediation activities, and document and communicate residual risks, as necessary in accordance with Federal and Agency requirements.
+e. Ensure that software updates and patches remediating security flaws are applied to their system in accordance with Federal and Agency requirements.",Requirement
+3.5,Chapter 3,Maintenance,,Domain
+3.5.1,3.5,Overview,,Domain
+3.5.1.1,3.5.1,,This section establishes requirements related to maintenance and repair (including remote maintenance) of information systems.,Requirement
+3.5.2,3.5,Maintenance and Repair Policy,,Domain
+3.5.2.1,3.5.2,,"The ISO shall:
+a. Develop, maintain, and implement risk-based maintenance policy and procedures.
+b. Adhere to change control and configuration management processes throughout the life cycle of their information systems.
+c. Maintain oversight of those authorized to perform maintenance on the components of their information system.
+d. Ensure that maintenance is logged for their system.",Requirement
+3.6,Chapter 3,Protective Technology,,Domain
+3.6.1,3.6,Overview,,Domain
+3.6.1.1,3.6.1,,This section establishes requirements for management of technical information security solutions to ensure the security and resilience of systems and assets.,Requirement
+3.6.2,3.6,Audit and Logging Records Policy,,Domain
+3.6.2.1,3.6.2,,The NASA CIO shall ensure the development and maintenance of a capability for the aggregation of NASA-wide information system logs.,Requirement
+3.6.2.2,3.6.2,,"The SAISO shall:
+a. Maintain Agency information system record retention policies for logs, and minimum auditable events.
+b. Develop and maintain log information security auditing capabilities for NASA information system logs.",Requirement
+3.6.2.3,3.6.2,,"The ISO shall:
+a. Maintain auditing capabilities for their information system components.
+b. Allocate audit record storage capacity for an information system in accordance with Agency records retention requirements.
+c. Determine the priorities for audit log events, analysis, and responses. The manner of log collection, extent of the audited events, specific data per event, analysis of the event, and retention times of the audit data will be dependent upon risk levels and the technical capabilities of the components.
+d. Ensure audit logs are controlled and protected from modification and unauthorized disclosure. This protection should exist throughout the life cycle of the log entry, through creation, transmission, aggregation, reduction, analysis, storage, and disposal of the log.
+e. Ensure data in information systems are retained or destroyed in accordance with NASA Records Retention Schedule No 1441.1 (updated) May 18, 2020. .",Requirement
+3.6.3,3.6,Media Protection Policy,,Domain
+3.6.3.1,3.6.3,,"The NASA User shall:
+a. Protect removable media devices.
+b. Use only media that complies with NASA Media Use Policy (as detailed in ITS-HBK-2810.11-2B Media Protection and Sanitization, Appendix C.)
+c. Mitigate the risks of data loss by securing and protecting media under their control and the information contained within those devices through encryption, access restriction, and sanitization.",Requirement
+3.6.3.2,3.6.3,,"The OCSO (if assigned per section 1.2.3.3), in collaboration with ISOs, shall protect and sanitize media for their organization, including the protection of data at rest.",Requirement
+3.6.3.3,3.6.3,,"The ISO shall: .
+a. Protect and sanitize media for their information system, including the protection of data at rest.
+b. Use encryption solutions that are compliant with federal encryption standards, NIST guidance, and are in accordance with NASA requirements regarding the protection of sensitive information to guard portable and removable digital media devices.",Requirement
+Chapter 4,,Detect Function,,Domain
+4.1,Chapter 4,Anomalies and Events,,Domain
+4.1.1,4.1,Overview,,Domain
+4.1.1.1,4.1.1,,This section establishes requirements and processes for detection of anomalous activity and understanding such activity's potential impact.,Requirement
+4.1.2,4.1,Anomaly and Event Detection Policy,,Domain
+4.1.2.1,4.1.2,,The CIO shall collect information from the ISOs to determine the baseline of network operations and expected data flows for users and systems.,Requirement
+4.1.2.2,4.1.2,,"The SAISO shall:
+a. Ensure the capability to detect anomalous events on NASA information systems and networks.
+b. Establish procedures for detecting, analyzing, and responding to anomalous events.",Requirement
+4.1.2.3,4.1.2,,The ISO shall provide the CIO with a baseline of network operations and expected data flows for systems under their control.,Requirement
+4.1.2.4,4.1.2,,The ISSO shall assist in developing event containment and remediation strategies to minimize impact to an information system.,Requirement
+4.2,Chapter 4,Security Continuous Monitoring,,Domain
+4.2.1,4.2,Overview,,Domain
+4.2.1.1,4.2.1,,This section establishes requirements for continuous monitoring of information systems.,Requirement
+4.2.2,4.2,Continuous Monitoring Policy,,Domain
+4.2.2.1,4.2.2,,"The SAISO shall:
+a. Develop and implement a strategy for continuous monitoring of NASA information systems.
+b. Define the acceptability, and requirements for use, of cybersecurity monitoring tools for use across the agency.",Requirement
+4.2.2.2,4.2.2,,"The ISO shall:
+a. Ensure capabilities to continuously monitor the security posture of their information system.
+b. Ensure that SAISO-required cybersecurity monitoring tools are deployed to all components of their information system to collect information, and to track all events of interest.
+c. Develop and implement a strategy for continuous monitoring of their information system, which is consistent with the Agency strategy for continuous monitoring.
+d. Perform continuous monitoring of their information system and keep the AO informed of continuous monitoring results in support of the ongoing authorization of their information system, in accordance with NASA's implementation of the RMF.",Requirement
+4.2.3,4.2,Malicious and Unauthorized Code Detection Policy,,Domain
+4.2.3.1,4.2.3,,"The SAISO shall:
+a. Define requirements for tools to detect malicious or unauthorized software and malicious or unauthorized changes to software or configuration.
+b. Ensure such detection capability extends to mobile devices having access to NASA networks.",Requirement
+4.2.3.2,4.2.3,,The ISO shall ensure their system uses SAISO-required tools to detect malicious or unauthorized software and malicious or unauthorized changes to software or configuration.,Requirement
+4.2.4,4.2,Vulnerability Scanning Policy,,Domain
+4.2.4.1,4.2.4,,"The SAISO shall:
+a. Define requirements for tools to scan NASA information systems for vulnerabilities.
+b. Regularly review and approve the use of Agency tools for vulnerability scanning.",Requirement
+4.2.4.2,4.2.4,,The Center CIO shall ensure vulnerability scanning and remediation activities are being conducted at their Center using SAISO-required tools.,Requirement
+4.2.4.3,4.2.4,,The Cybersecurity Service Line Chief shall ensure that all information systems and devices on NASA networks are scanned for vulnerabilities.,Requirement
+4.2.4.4,4.2.4,,"The ISSO shall ensure that their information systems are regularly scanned for vulnerabilities or flaws that will then be remediated using SAISO-required tools, per 3.4.11.1b.",Requirement
+4.3,Chapter 4,Detection Processes,,Domain
+4.3.1,4.3,Overview,,Domain
+4.3.1.1,4.3.1,,This section establishes requirements for detection processes and procedures.,Requirement
+4.3.2,4.3,Detection Process Policy,,Domain
+4.3.2.1,4.3.2,,"The SAISO shall:
+a. Ensure that detection processes and procedures comply with all requirements (e.g., law, regulations, guidance, or other NASA NPDs and NPRs).
+b. Establish a process to test and continuously improve detection processes and procedures.",Requirement
+Chapter 5,,Respond Function,,Domain
+5.1,Chapter 5,Response Planning,,Domain
+5.1.1,5.1,Overview,,Domain
+5.1.1.1,5.1.1,,This section establishes requirements for processes and procedures to ensure response to an Incident.,Requirement
+5.1.1.2,5.1.1,,"An incident response and management capability is necessary for rapidly responding to incidents, minimizing loss and destruction, mitigating the weaknesses that were exploited, and restoring computing services. The NASA Security Operations Center (SOC) provides centralized Agency coordination for information security incident management, response preparation and coordination, identification, analysis, communication, containment, eradication, recovery, external coordination and reporting and follow-up activities.",Requirement
+5.1.2,5.1,Incident Response Planning Policy,,Domain
+5.1.2.1,5.1.2,,The CIO shall allocate resources for a NASA-wide SOC that will include an Incident Response Team.,Requirement
+5.1.2.2,5.1.2,,"The SAISO shall:
+a. Implement and manage a NASA-wide SOC.
+b. Develop and maintain a NASA-wide Incident Response Plan, which shall contain processes and procedures for detecting, reporting, analyzing, and responding to information security incidents.
+c. Oversee all activities related to information security incident response and management.",Requirement
+5.1.2.3,5.1.2,,The Center CIO shall support information security investigations.,Requirement
+5.1.2.4,5.1.2,,"The Center CISO shall:
+a. Coordinate with the SOC to assist all incident response efforts and management policies, procedures, investigations, and reporting for all information systems at their Center as needed.
+b. Support the SOC with all incident response tests, training, and exercises for their Center information systems as needed.",Requirement
+5.2,Chapter 5,Communications,,Domain
+5.2.1,5.2,Overview,,Domain
+5.2.1.1,5.2.1,,This section establishes requirements for the communications and coordination elements of a response to an incident.,Requirement
+5.2.2,5.2,Incident Communications and Coordination Policy,,Domain
+5.2.2.1,5.2.2,,"The SAISO shall:
+a. Include elements providing for coordination with internal and external stakeholders (e.g., external support from law enforcement agencies) in the incident response plan required by section 5.1.2.2c.
+b. Support investigations into information security incidents related to criminal activity, counterintelligence, or counterterrorism.
+c. Support investigations into information security incidents initiated by the Office of the General Counsel, the Office of Chief Human Capital Officer, a Center's Office of Human Resources, and a Center's Office of the Chief Counsel.
+d. Refer any suspected criminal, counterintelligence, or counterterrorism activity to the OIG and OPS.
+e. Ensure that incidents are reported to external agencies as directed by laws and regulations.",Requirement
+5.2.2.2,5.2.2,,"The ISO shall:
+a. Designate individuals responsible for incident response reporting and management of their information system.
+b. Handle incident information in accordance with all data sensitivity requirements.
+c. Support information security investigations.",Requirement
+5.2.2.3,5.2.2,,The ISSO shall report all suspected or confirmed information security incidents in a timely manner.,Requirement
+5.2.2.4,5.2.2,,"The NASA User shall report immediately all suspected, or actual, information security incidents to the SOC as outlined in the incident response and management handbook(s).",Requirement
+5.3,Chapter 5,Analysis,,Domain
+5.3.1,5.3,Overview,,Domain
+5.3.1.1,5.3.1,,This section establishes requirements for analysis to ensure effective response and support recovery activities.,Requirement
+5.3.2,5.3,Incident Analysis Policy,,Domain
+5.3.2.1,5.3.2,,The SAISO shall include elements in the Incident Response Plan that provide for analysis of information security incidents as required by section 5.1.2.2c.,Requirement
+5.4,Chapter 5,Mitigation,,Domain
+5.4.1,5.4,Overview,,Domain
+5.4.1.1,5.4.1,,"This section establishes requirements for activities to be performed to prevent expansion of an event, mitigate its effects, and resolve an event.",Requirement
+5.4.2,5.4,Incident Mitigation Policy,,Domain
+5.4.2.1,5.4.2,,The SAISO shall include elements that provide for containment and mitigation of information security incidents in the Incident Response Plan required by section 5.1.2.2c.,Requirement
+5.5,Chapter 5,Improvements,,Domain
+5.5.1,5.5,Overview,,Domain
+5.5.1.1,5.5.1,,This section establishes requirements for improvement of response detection and activities.,Requirement
+5.5.2,5.5,Incident Response Improvement Policy,,Domain
+5.5.2.1,5.5.2,,The SAISO shall incorporate lessons learned from current or prior information security incidents in the Incident Response Plan required by section 5.1.2.2c.,Requirement
+Chapter 6,,Recover Function,,Domain
+6.1,Chapter 6,Recovery Planning,,Domain
+6.1.1,6.1,Overview,,Domain
+6.1.1.1,6.1.1,,This section establishes requirements for processes and procedures to ensure recovery from an incident.,Requirement
+6.1.2,6.1,Incident Recovery Planning Policy,,Domain
+6.1.2.1,6.1.2,,"The SAISO shall develop and maintain a NASA-wide Incident Recovery Plan, which contains processes and procedures for incorporating lessons learned from incident response activities. The Incident Recovery Plan may be executed during or after information security incidents and may be included in the Incident Response Plan",Requirement
+6.2,Chapter 6,Improvements,,Domain
+6.2.1,6.2,Overview,,Domain
+6.2.1.1,6.2.1,,This section establishes requirements for the improvement of incident recovery efforts.,Requirement
+6.2.2,6.2,Incident Recovery Improvement Policy,,Domain
+6.2.2.1,6.2.2,,The SAISO shall incorporate lessons learned from current or prior incidents in the Incident Recovery Plan required by section 6.1.2.1.,Requirement
+6.3,Chapter 6,Communications,,Domain
+6.3.1,6.3,Overview,,Domain
+6.3.1.1,6.3.1,,This section establishes requirements for communications to internal and external stakeholders regarding recovery from an Incident.,Requirement
+6.3.2,6.3,Incident Recovery Communications and Coordination Policy,,Domain
+6.3.2.1,6.3.2,,"The SAISO shall ensure the plan required by section 6.1.2.1 includes:
+a. A public relations management strategy that works to restore trust in NASA's mission capabilities.
+b. Procedures for communications with internal and external stakeholders as well as executive and management teams.",Requirement
