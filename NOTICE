@@ -269,6 +269,13 @@ protection in the United States (17 U.S.C. 105).
 
 This product also bundles a third-party work under its own license:
 
+  data/profiles/omb-a-130.csv
+    OMB Circular No. A-130, Managing Information as a Strategic Resource
+    (July 28, 2016), with Appendixes I and II, a U.S. Government work
+    published by the Office of Management and Budget, converted to RAMP's
+    profile import format (numbered as in the circular; text unchanged,
+    footnotes left out).
+
   data/profiles/omb-m-22-09.csv
     OMB Memorandum M-22-09, Moving the U.S. Government Toward Zero Trust
     Cybersecurity Principles (January 26, 2022), a U.S. Government work
