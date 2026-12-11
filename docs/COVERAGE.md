@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 40 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 41 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -291,7 +291,7 @@ Loaded as profiles from licensed or official content. 40 are bundled because the
 | DHS 4300A Sensitive Systems Handbook | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. Verify: DHS may no longer issue the handbook separately from Policy Directive 4300A; confirm the current document. |
 | DHS 4300B: National Security Systems Policy | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
 | HHS IS2P: HHS information security and privacy policy | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. Verify: Confirm the document's full title and current version. |
-| DOJ Order 0904: Cybersecurity Program | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DOJ Order 0904: Cybersecurity Program | Agency policy | Optional | Implemented and verified (edition Nov 2023 bundled) | A U.S. Government work; import the issuer's official text. |
 | NASA NPD 2810.1 | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | NASA ITS-HBK 2810 handbooks | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | USDA DR 3500 series | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |

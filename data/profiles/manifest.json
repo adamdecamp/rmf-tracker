@@ -598,6 +598,21 @@
       "license_note": "An NRC management directive and handbook, U.S. Government works not subject to copyright in the United States (17 U.S.C. 105), published in the NRC MD catalog. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "Leaves out the directive's Section X (References) and the handbook's Exhibit 1 (abbreviations). Check the NRC MD catalog and the Yellow Announcement index for changes since 2020. In DH IX.B.1, the paragraph on lost, damaged or stolen computing resources has no letter in the PDF; it stays in the text of (a).",
       "sha256": "8ad0e4907e34db8a21c4745f766f5d4b794ccd2445ce46760bc111d5bc4c7e6d"
+    },
+    {
+      "file": "doj-order-0904.csv",
+      "family": "doj-order-0904",
+      "title": "DOJ Order 0904: Cybersecurity Program",
+      "publisher": "U.S. Department of Justice",
+      "edition": "Nov 2023",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2023-11-17",
+      "requirements": 205,
+      "source": "DOJ Order 0904, Cybersecurity Program (approved by the Deputy Attorney General 11/17/2023; cancels DOJ Order 2640.2F). justice.gov (JMD IT policies, Information Security) publishes it only as a scan with errors in its OCR text; this is converted from a copy of that scan with the OCR text corrected, supplied by the user on 2026-12-11 (0904_1_0_OCR_corrected.pdf, SHA-256 41bdc37ee9d33285cd51e848b1bd3205816e73956c153dfcb8697511591e09bc), by scripts/convert-doj-0904.mjs. Sections I to III, numbered as in the Order (II.A.1.i).",
+      "license_note": "A DOJ order, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on justice.gov. Converted to RAMP's import format (layout only; text unchanged apart from word spacing in the OCR layer, listed in the converter).",
+      "caveat": "Converted from OCR text of a scan, corrected by the user; check wording against the signed Order before relying on it. Leaves out the definitions, acronyms, Appendix A (authorities) and footnotes. Under II.A.1 the Order starts a second i. to iii. list (internal, remote and public access); it stays in II.A.1's text. The DOJ Cybersecurity Standard and control matrixes the Order cites aren't included.",
+      "sha256": "b056e2f4e76ac6390370cd03df90a0eb1900a2919614aadcf22ecdc356ec9eae"
     }
   ],
   "references": [
