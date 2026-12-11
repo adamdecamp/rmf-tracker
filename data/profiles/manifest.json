@@ -748,6 +748,21 @@
       "license_note": "An NSA capability package, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective and Alternative cells are kept as lines under their column headings).",
       "caveat": "Converted from a text extract, not the PDF; check against the PDF on nsa.gov. Only the Campus WLAN CP; the CSfC annexes it points to (Key Management, WIDS/WIPS, Continuous Monitoring, Test) are separate entries. GD runs over Table 32 (Use and Handling of Solutions) and Table 34 (Role-Based Personnel), as Table 6 lists; its heading takes Table 32's title. The algorithm tables (9, 15 to 18), the prose and Table 36 (Tactical Implementation Overlay) are left out.",
       "sha256": "d9192dca9e8a8bf415fb52d632fd2064d8e802592af4d34bad83b3f57fb5e295"
+    },
+    {
+      "file": "fbi-cjis-6-1.csv",
+      "family": "fbi-cjis",
+      "title": "FBI CJIS Security Policy 6.1 (Requirements Companion Document)",
+      "publisher": "FBI Criminal Justice Information Services Division",
+      "edition": "6.1 (Jun 2026)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-06-25",
+      "requirements": 327,
+      "source": "Requirements Companion Document to the FBI CJIS Security Policy Version 6.1 (06/25/2026), prepared by the FBI CJIS Information Security Officer and published on le.fbi.gov; le.fbi.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 09e05733e591a7e6a6ad7ac05cd26a4b5989913eb371697e50872102afb762aa) by scripts/convert-cjis.mjs. Every shall statement of CJISSECPOL 6.1, one requirement per Ver 6.1 Location (3.2.2(1), AC-2, 5.20.7.2.1), IDs as printed, under the document's section bands.",
+      "license_note": "An FBI CJIS Division document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; each row's Audit / Sanction Date, Priority and cloud matrix cells are kept as lines under their column headings).",
+      "caveat": "The Requirements Companion Document, not the Security Policy itself: it lists the policy's shall statements, so the policy's other text (definitions, discussion, appendices) isn't included. IDs are as printed, spaces included (AU-3 (1), IA-5 (1)). On page 4 the document prints part of 3.2.2(3) item 3 over items a. and b.; the overprinted words are given back to item 3 by their baselines, so item 3 reads \"… which process, CJI;\" and item a. ends \"access to\", as printed. Version 5.9.1 is not bundled.",
+      "sha256": "b157dfb544dcb09b7d0fe261c576ff661963220b186b92bd05a256ff3e009675"
     }
   ],
   "references": [

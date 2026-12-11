@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 50);
+  assert.equal(manifest.profiles.length, 51);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -629,6 +629,19 @@ test("CSfC Campus WLAN CP 3.2.0: requirement tables by digraph, with their colum
   assert.match(by.get("WLAN-PS-11")!.text, /physically separate components, such that no component is used for more than one function\.\nThreshold\/Objective: T=O$/, "description runs past the page break");
   assert.equal(by.get("WLAN-MFA-2")!.text.split("\n").at(-1), "Alternative: WLAN-MFA-1 or WLAN-MFA-3");
   assert.deepEqual([by.get("WLAN-GD-32")!.parent_ref, by.get("GD")!.title], ["GD", "Use and Handling of Solutions Requirements"], "GD runs on in Table 34");
+});
+
+test("CJIS Security Policy 6.1 (Requirements Companion Document): one requirement per location, with its cells", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("fbi-cjis-6-1.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 327);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref).join(" "), "1-4 5-1 AC AT AU CA CM CP IA IR MA MP PE PL PS RA SA SC SI SR 5-20");
+  assert.equal(by.get("AC-11(1)")!.title, "(1) DEVICE LOCK | PATTERN-HIDING DISPLAYS");
+  assert.equal(by.get("AC-11(1)")!.text, "Conceal, via the device lock, information previously visible on the display with a publicly viewable image.\nAudit / Sanction Date: Existing\nPriority: P4\nIaaS: Agency\nPaaS: Both\nSaaS: Both");
+  assert.match(by.get("AC-20")!.text, /systems; or\nAudit \/ Sanction Date: Existing\n[^]*\nb\. Prohibit [^]*\nAudit \/ Sanction Date: 10\/1\/2024\n/, "cells after each run of rows that share them");
+  assert.match(by.get("SC-13")!.text, /^a\. Determine the use of encryption/, "ID printed at the foot of the page");
+  assert.match(by.get("SA-15(3)")!.text, /^Ver 6\.0 Location: SA-15\(1\)\n/);
+  assert.match(by.get("3.2.2(3)")!.text, /Responsibility for the management and control of security requirements for information systems which process, CJI;\na\. Set and enforce/, "overprinted lines back in their row");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
