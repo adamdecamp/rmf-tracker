@@ -59,6 +59,13 @@ protection in the United States (17 U.S.C. 105).
     Regulation; text unchanged). Only the Official Journal text is
     authentic.
 
+  data/profiles/eu-nis2.csv
+    Directive (EU) 2022/2555 (NIS2 Directive), OJ L 333, 27.12.2022,
+    © European Union, https://eur-lex.europa.eu, reused under Commission
+    Decision 2011/833/EU, converted to RAMP's profile import format (the
+    enacting terms without Article 6, numbered as in the Directive; text
+    unchanged). Only the Official Journal text is authentic.
+
   data/profiles/glba-ftc-safeguards-16cfr314.csv
     16 CFR Part 314, Standards for Safeguarding Customer Information (the
     FTC Safeguards Rule; eCFR, up to date as of 2026-12-09), a U.S. federal

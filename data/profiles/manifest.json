@@ -373,6 +373,21 @@
       "license_note": "© European Union, https://eur-lex.europa.eu. EU legislation published in the Official Journal; reuse is authorised provided the source is acknowledged (Commission Decision 2011/833/EU). Only the Official Journal text is authentic. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The text is the Regulation as published in the Official Journal in 2016; the corrigenda published since are not applied. The recitals, the definitions (Article 4) and footnotes are left out. Member State laws and EDPB guidelines are separate.",
       "sha256": "4cf8b4c12a608493111b4d40804c5e9a75ae13d582bebbd619e0f63003d24aaf"
+    },
+    {
+      "file": "eu-nis2.csv",
+      "family": "eu-nis2",
+      "title": "Directive (EU) 2022/2555 (NIS2 Directive)",
+      "publisher": "European Union",
+      "edition": "2022/2555",
+      "kind": "Law or regulation",
+      "content": "Openly licensed",
+      "effective_from": "2024-10-18",
+      "requirements": 198,
+      "source": "Directive (EU) 2022/2555 of the European Parliament and of the Council of 14 December 2022 (NIS2 Directive), OJ L 333, 27.12.2022, p. 80 (CELEX 32022L2555), the Publications Office's XHTML from publications.europa.eu/resource/celex/32022L2555 downloaded 2026-12-11, SHA-256 6ee66d5c419d9a056fb98d94083cacf9b818803bd6b416435718e0d4919cb589; converted by scripts/convert-eurlex.mjs. Chapters I to IX, articles 1 to 46 without the definitions (Article 6), numbered as in the Directive. The effective date is when Member States apply their measures (Article 41(1)).",
+      "license_note": "© European Union, https://eur-lex.europa.eu. EU legislation published in the Official Journal; reuse is authorised provided the source is acknowledged (Commission Decision 2011/833/EU). Only the Official Journal text is authentic. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "A directive binds Member States, which transpose it into national law, so the obligations on an entity are in that law. The recitals, the definitions (Article 6), the annexes (the sectors in scope) and footnotes are left out, as are the implementing acts (such as Implementing Regulation (EU) 2024/2690).",
+      "sha256": "bed8146422b3337173ac8f69e1fff97ae59cc4a81f125d022065a46b40ccb2db"
     }
   ],
   "references": [
