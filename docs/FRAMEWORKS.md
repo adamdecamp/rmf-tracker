@@ -581,7 +581,7 @@ A **configuration benchmark** (such as a CIS Benchmark) applies to one product, 
 2. On **Framework profiles → Import a profile edition**, give the family key (stable across editions, such as `iso-27001`), the title, the edition (such as `2022`, `4.0.1`, or for a CIS Benchmark the product, benchmark version and profile), the publisher, the issuer (a code from the list; left blank, a known profile takes its own issuer), the kind, where the content came from, the license terms, and the effective dates.
 3. Any problem in the file stops the whole import and lists the rows. The file's SHA-256 and name are kept with the edition.
 
-Each edition is separate: importing a new edition never changes an earlier one or its mappings. An edition with mappings can't be deleted; mark it **Superseded** or **Withdrawn** so its history stays.
+On an edition's page, an administrator can record when it was **last reviewed against its source** (that it is still the current revision); it shows on the profile lists and in the API, can't be a future date, and is audited. Each edition is separate: importing a new edition never changes an earlier one or its mappings. An edition with mappings can't be deleted; mark it **Superseded** or **Withdrawn** so its history stays.
 
 **Kinds** keep different things apart: a control framework, a management system standard, attestation criteria (SOC 2), a configuration benchmark (CIS Benchmarks), a verification standard (OWASP ASVS), an industry security standard (PCI DSS, ISA/IEC 62443), guidance (NIST SP 800-146), and a law or regulation are never presented as the same thing.
 

@@ -42,3 +42,19 @@ test("an imported edition records the issuer chosen, else the known family's, el
   assert.equal(issuerFor("cms-mars-e", ""), "CMS");
   assert.equal(profiles().filter((p) => p.issuer === "Army").length, 2);
 });
+
+test("an administrator records when an edition was last reviewed against its source; never a future date", async () => {
+  const { setProfileReviewed } = await import("../../src/lib/profiles.ts");
+  const admin = user({ admin: true }), viewer = user();
+  const p = importProfile(admin, meta("test-reviewed", ""), csv(["1,One,Text one"]));
+  assert.equal(profiles().find((x) => x.id === p.id)!.last_reviewed, null, "none until someone records it");
+  setProfileReviewed(admin, p.id, "2026-12-01");
+  assert.equal(profiles().find((x) => x.id === p.id)!.last_reviewed, "2026-12-01");
+  assert.throws(() => setProfileReviewed(admin, p.id, "2999-01-01"), /future/);
+  assert.throws(() => setProfileReviewed(admin, p.id, "soon"), /enter a date/);
+  assert.throws(() => setProfileReviewed(viewer, p.id, "2026-12-02"), /administrator/);
+  assert.equal(profiles().find((x) => x.id === p.id)!.last_reviewed, "2026-12-01", "unchanged by the refused calls");
+  setProfileReviewed(admin, p.id, "");
+  assert.equal(profiles().find((x) => x.id === p.id)!.last_reviewed, null);
+  assert.ok(get("SELECT 1 AS x FROM audit_log WHERE action = 'Recorded framework profile review' AND entity_id = ?", String(p.id)));
+});

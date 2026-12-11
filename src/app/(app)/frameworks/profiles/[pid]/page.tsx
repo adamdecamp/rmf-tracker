@@ -36,7 +36,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   return (
     <>
       <div className="head"><div><h1>{p.title} <span className="mut" style={{ fontWeight: 400 }}>{p.edition}</span></h1>
-        <div className="sub">{p.kind} · {p.publisher || "Publisher not recorded"}{p.issuer && <> ({p.issuer})</>} · {p.content} · <Link href="/frameworks/profiles">All profiles</Link></div>{p.bench_product && <div className="sub">Benchmark for <b>{p.bench_product}</b>, version <b>{p.bench_version}</b>, profile <b>{p.bench_profile}</b></div>}</div></div>
+        <div className="sub">{p.kind} · {p.publisher || "Publisher not recorded"}{p.issuer && <> ({p.issuer})</>} · {p.last_reviewed ? `Last reviewed ${p.last_reviewed}` : "Not yet reviewed against its source"} · {p.content} · <Link href="/frameworks/profiles">All profiles</Link></div>{p.bench_product && <div className="sub">Benchmark for <b>{p.bench_product}</b>, version <b>{p.bench_version}</b>, profile <b>{p.bench_profile}</b></div>}</div></div>
       <Flash sp={sp} />
       <div className="card">
         <p className="small" style={{ margin: 0 }}>{cov.explain}</p>
@@ -123,6 +123,8 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         <div className="card row" style={{ gap: 12 }}>
           <form action={profileAction} className="row" style={{ gap: 8 }}><Back to={back} /><Hidden name="op" value="status" /><Hidden name="profile_id" value={p.id} />
             <label className="f">Status<KeyedSelect name="status" defaultValue={p.status}><option>Active</option><option>Superseded</option><option>Withdrawn</option></KeyedSelect></label><button className="sm">Save status</button></form>
+          <form action={profileAction} className="row" style={{ gap: 8 }}><Back to={back} /><Hidden name="op" value="reviewed" /><Hidden name="profile_id" value={p.id} />
+            <label className="f">Last reviewed against the source<input type="date" name="last_reviewed" defaultValue={p.last_reviewed ?? ""} /></label><button className="sm">Save date</button></form>
           <form action={profileAction}><Back to={back} /><Hidden name="op" value="delete" /><Hidden name="profile_id" value={p.id} /><button className="sm danger" aria-label={`Delete ${p.title} ${p.edition}`}>Delete this edition</button></form>
           <span className="small mut">An edition with mappings can't be deleted: mark it superseded or withdrawn so its history stays.</span>
         </div>

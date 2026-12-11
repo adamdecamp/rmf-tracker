@@ -131,7 +131,7 @@ import { parseCertFile, chainChecks, recheckChainsNow, inventoryOcsp, parseCertR
 import { EVIDENCE_KINDS } from "@/lib/integ-core";
 import { shownError, errorRef } from "@/lib/error-core";
 import { staleProblem } from "@/lib/stale-core";
-import { loadBundled as loadBundledProfile, importProfile, setProfileStatus, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping, importControls as importLibControls, importMappings as importLibMappings, bulkReview as bulkReviewMappings } from "@/lib/profiles";
+import { loadBundled as loadBundledProfile, importProfile, setProfileStatus, setProfileReviewed, deleteProfile, saveLibControl, addMapping, reviewMapping, deleteMapping, importControls as importLibControls, importMappings as importLibMappings, bulkReview as bulkReviewMappings } from "@/lib/profiles";
 import { proposeSuggested, dismissSuggested, restoreDismissed, suggestionsFor } from "@/lib/map-suggest";
 import { linkFinding, unlinkFinding } from "@/lib/lib-findings";
 import { setApplicability } from "@/lib/applicability";
@@ -5201,6 +5201,7 @@ export async function profileAction(fd: FormData) {
     if (op === "review-rule") { setProfileReviewRule(u, n(fd, "system_id") || null, s(fd, "rule"), n(fd, "unit_id") || null); return "Review rule saved. It applies to assessments completed from now on."; }
     if (op === "applicability") { const scope = s(fd, "scope"); setApplicability(u, { family: s(fd, "family"), system_id: /^\d+$/.test(scope) ? Number(scope) : null, unit_id: /^u:\d+$/.test(scope) ? Number(scope.slice(2)) : null, decision: s(fd, "decision"), rationale: String(fd.get("rationale") ?? ""), source: s(fd, "source"), review_by: s(fd, "review_by"), reassess_months: s(fd, "reassess_months") }); return "Decision recorded."; }
     if (op === "status") { setProfileStatus(u, id, s(fd, "status")); return "Status saved."; }
+    if (op === "reviewed") { setProfileReviewed(u, id, s(fd, "last_reviewed")); return s(fd, "last_reviewed") ? "Review date saved." : "Review date cleared."; }
     if (op === "delete") { deleteProfile(u, id); return withParam("/frameworks/profiles", "ok", "Profile deleted."); }
     throw new Error("Unknown action.");
   });
