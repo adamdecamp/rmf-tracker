@@ -63,6 +63,12 @@ protection in the United States (17 U.S.C. 105).
     import format (the clause's paragraphs, numbered as in the clause; text
     unchanged).
 
+  data/profiles/doi-375-dm-19.csv
+    Department of the Interior Departmental Manual 375 DM 19, Information
+    Security Program (March 21, 2012), a U.S. Government work published by
+    the Department of the Interior, converted to RAMP's profile import format
+    (paragraphs 19.1 to 19.8, numbered as in the manual; text unchanged).
+
   data/profiles/dos-12fam600.csv
     12 FAM 600, Information Security Technology, of the Department of
     State's Foreign Affairs Manual (fam.state.gov, through transmittal

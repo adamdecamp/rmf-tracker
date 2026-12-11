@@ -568,6 +568,21 @@
       "license_note": "An EPA directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on epa.gov. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The directive is short: Section 5 (Policy) lists the elements of EPA's information security program, and the CIO 2150-P procedures (one per NIST SP 800-53 control family) hold the detailed requirements; they aren't included. Section 8 (Definitions) and Appendix A (acronyms) are left out.",
       "sha256": "76a933d51d1939d56d2869131285bd72f88d67dcd682895a0d4f8379dfc147ba"
+    },
+    {
+      "file": "doi-375-dm-19.csv",
+      "family": "doi-375-dm-19",
+      "title": "DOI Departmental Manual 375 DM 19: Information Security Program",
+      "publisher": "U.S. Department of the Interior",
+      "edition": "Mar 2012 (#3941)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2012-03-21",
+      "requirements": 30,
+      "source": "Department of the Interior Departmental Manual 375 DM 19, Information Security Program (effective 3/21/12, release #3941; replaces 4/15/02 #3397), PDF 375-dm-19_0.pdf from the DOI Departmental Manual library (doi.gov/document-library) downloaded 2026-12-11, SHA-256 9a20d54f3d2ae29b9e81f387dcd5e509c311228f7a5a6dde9c650dc4ee7ebae6; converted by scripts/convert-doi-375-dm-19.mjs. Paragraphs 19.1 to 19.8, numbered as in the manual (19.5 A(2)(a)).",
+      "license_note": "A DOI Departmental Manual chapter, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on doi.gov. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "The 2012 chapter cites FISMA 2002 and NIST SP 800-53 by current version; check the Departmental Manual library for a later release. Appendix A (authorities) and Appendix B (the SP 800-53 family table) are left out, as are the OCIO standards and bureau guidelines it calls for.",
+      "sha256": "1de0ca6446b0cdbd76484a1751611339ccb761457a88dd50f48a4050c36998ca"
     }
   ],
   "references": [
