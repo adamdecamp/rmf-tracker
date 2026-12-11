@@ -52,7 +52,21 @@ const DOCS = {
     marks: ["2"],
     counts: { rows: 128, requirements: 117 },
   },
-
+  "skm-annex": {
+    file: "nsa-csfc-skm-annex-3-0.csv",
+    edition: /Symmetric Key Management Requirements\s+Annex 3\.0\.0\s+Version 3\.0\.0\s+27 March 2026/,
+    id: /^(PSK-[A-Z]+)-(\d+)$/,
+    columns: [["Req #", /^Req\.? #$/], ["General Requirement", /^General Requirement$/],
+      ["Additional Implementation Requirements", /^Additional Implementation Requirements$/], ["Threshold/Objective", /^Threshold ?\/ ?Objective$/]],
+    // As the tables' captions (the annex has no list of digraphs).
+    digraphs: { "PSK-GD": "PSK Generation, Distribution and Installation Requirements for CSfC Solutions", "PSK-U": "PSK Usage Requirements for CSfC Solutions",
+      "PSK-RK": "PSK Rekey Requirements for CSfC Solutions", "PSK-CR": "PSK Compromise Recovery Requirements for CSfC Solutions",
+      "PSK-KC": "KGS Connectivity Requirements for CSfC Solutions", "PSK-KA": "Additional KGS Audit Requirements for CSfC Solutions",
+      "PSK-TR": "PSK Testing Requirements for CSfC Solutions", "PSK-RB": "Role-Based Personnel Requirements" },
+    // Footnote marks in the tables: NSA-approved⁷, FIPS 140-2/3 validated⁸, NSA approved⁹ (PSK-GD-1), (TPI)¹⁰.
+    marks: ["7", "8", "9", "10"],
+    counts: { rows: 59, requirements: 51 },
+  },
 };
 
 // What the coded columns hold, to catch a word read into the wrong column.

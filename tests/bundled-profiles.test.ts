@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 44);
+  assert.equal(manifest.profiles.length, 45);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -563,6 +563,17 @@ test("CSfC KM Annex 3.0.0: requirement tables by ID prefix, with their columns",
   assert.match(by.get("KM-RK-3")!.text, /\nThreshold\/Objective: T\nAlternative: KM-RK-4 KM-RK-5\nCA Type: All$/);
   assert.equal(by.get("KM-CI-23")!.text, "Requirement replaced by EG-KM-1.");
   assert.match(by.get("KM-25")!.text, /^The AO and Information Owner must determine whether long-life/, "footnote mark 2 left out");
+});
+
+test("CSfC Symmetric KM Annex 3.0.0: requirement tables by ID prefix, with their columns", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nsa-csfc-skm-annex-3-0.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 51);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 8);
+  assert.equal(by.get("PSK-U")!.title, "PSK Usage Requirements for CSfC Solutions");
+  assert.equal(by.get("PSK-U-2")!.text, "PSKs must be stored within a CSfC component in encrypted form.\nAdditional Implementation Requirements: CSfC security devices using PSKs are to be chosen from the CSfC Component’s List. Approved devices incorporate acceptable protection of PSKs within those devices by storing the PSKs in encrypted form.\nThreshold/Objective: T=O");
+  assert.match(by.get("PSK-GD-1")!.text, /performed by an NSA-approved Key Generation Solution \(KGS\) that uses a FIPS 140-2\/3 validated or NSA approved Random Number Generator/, "footnote marks left out");
+  assert.equal(by.get("PSK-KA-1")!.parent_ref, "PSK-KA", "an ID set over two lines (PSK-KA- / 1)");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
