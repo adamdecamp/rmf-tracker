@@ -140,6 +140,13 @@ protection in the United States (17 U.S.C. 105).
     Energy, converted to RAMP's profile import format (Section 4 and
     Attachments 1 to 4, numbered as in the Order; text unchanged).
 
+  data/profiles/nnsa-sd205-1.csv
+    NNSA SD 205.1, Baseline Cybersecurity Program (approved 7-6-17), a
+    U.S. Government work published by the National Nuclear Security
+    Administration, converted to RAMP's profile import format (Section 5
+    and Attachments A, D and E, numbered as in the directive; text
+    unchanged).
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,
