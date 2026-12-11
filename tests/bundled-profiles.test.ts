@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 49);
+  assert.equal(manifest.profiles.length, 50);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -617,6 +617,18 @@ test("CSfC EG Annex 1.2.0: requirement tables by digraph, by number, with the tw
   assert.match(by.get("EG-AR-25")!.text, /^\(Table 8\) The Gray Management Network must be used exclusively[\s\S]*\n\n\(Table 11\) The VPN Components must use protocols/);
   assert.equal(by.get("EG-AR-7")!.text, "An Outer Firewall is required between the Outer Encryption Component and the Black Network.\nThreshold/Objective: T=O\nCapability Package: MA/MSC");
   assert.equal(by.get("EG-TR-0")!.parent_ref, "TR");
+});
+
+test("CSfC Campus WLAN CP 3.2.0: requirement tables by digraph, with their columns", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nsa-csfc-wlan-cp-3-2.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 332);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 23);
+  assert.equal(by.get("WLAN-EU-13")!.text, "The EUD must lock the screen and require user re-authentication after an AO-approved period of inactivity.\nThreshold/Objective: T=O");
+  assert.equal(by.get("WLAN-PR-4")!.text, "EUDs must be provisioned over the provisioning WLANs.\nThreshold/Objective: T\nAlternative: WLAN-PR-5");
+  assert.match(by.get("WLAN-PS-11")!.text, /physically separate components, such that no component is used for more than one function\.\nThreshold\/Objective: T=O$/, "description runs past the page break");
+  assert.equal(by.get("WLAN-MFA-2")!.text.split("\n").at(-1), "Alternative: WLAN-MFA-1 or WLAN-MFA-3");
+  assert.deepEqual([by.get("WLAN-GD-32")!.parent_ref, by.get("GD")!.title], ["GD", "Use and Handling of Solutions Requirements"], "GD runs on in Table 34");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

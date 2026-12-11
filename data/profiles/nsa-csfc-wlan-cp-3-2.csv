@@ -1,0 +1,777 @@
+ID,Parent,Title,Text,Type
+PS,,Production Selection Requirements,,Domain
+WLAN-PS-1,PS,,"The product used for the VPN Gateway(s) must be chosen from the list of IPsec VPN Gateways on the CSfC Components List.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-2,PS,,"The products used for any WLAN Access System must be chosen from the list of WLAN Access Systems on the CSfC Components List.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-3,PS,,"The products used for any WLAN Client must be chosen from the list of Mobile Platforms on the CSfC Components List or an Operating System which is listed on the CSfC Components List for WLAN Clients.
+Threshold/Objective: T=O
+Alternative: WLAN-PS-21",Requirement
+WLAN-PS-4,PS,,"If using a MDF EUD, the EUDs must be chosen from the list of Mobile Platforms on the CSfC Components List.
+Threshold/Objective: T=O
+Alternative: Composed EUD: WLAN-PS-17 and WLAN-PS-18; or Virtual EUD: WLAN-PS-17 and WLAN-PS-19; or CDS EUD: WLAN-PS-22 and WLAN-PS-23",Requirement
+WLAN-PS-5,PS,,"The products used for the Inner VPN Client must be chosen from the list of IPsec VPN Clients on the CSfC Components List.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-6,PS,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+WLAN-PS-7,PS,,Withdrawn,Requirement
+WLAN-PS-8,PS,,"Products used for the Gray Firewall and Inner Firewall must be chosen from the list of Stateful Traffic Filtering Firewalls (TFFW) on the CSfC Components List.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-9,PS,,"Products used for the Authentication Server must be chosen from the list of Authentication Servers on the CSfC Components List.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-10,PS,,"The Inner VPN Gateway and the WLAN Access System must either: • come from different manufacturers, where neither manufacturer is a subsidiary of the other; or, • be different products from the same manufacturer, where NSA has determined that the products meet the CSfC criteria for implementation independence. Differences between Service Packs (SP) and version numbers for a particular vendor’s OS do not provide adequate diversity.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-11,PS,,"The WLAN Access System, Gray Firewall, Inner VPN Gateway and Inner Firewall must use physically separate components, such that no component is used for more than one function.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-12,PS,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+WLAN-PS-13,PS,,"The EUD’s VPN Client and WLAN Client must either: • come from different manufacturers, where neither manufacturer is a subsidiary of the other; or, • be different products from the same manufacturer, where NSA has determined that the products meet the CSfC criteria for implementation independence.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-14,PS,,"The cryptographic libraries used by the WLAN Access System and the Inner VPN Gateway must either: • come from different manufacturers, where neither manufacturer is a subsidiary of the other; or, • be different libraries from the same manufacturer, where NSA has determined that the libraries meet the CSfC criteria for implementation independence.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-15,PS,,"Each component that is selected from the CSfC Components List must go through a Product Supply Chain Threat Assessment to determine the appropriate mitigations for the intended application of the component per the organization’s AO-approved Product Supply Chain Threat Assessment process (see CNSSD 505 SCRM for additional guidance).
+Threshold/Objective: T=O",Requirement
+WLAN-PS-16,PS,,"Products selected from the CSfC Components List must be configured to use the NIAP-certified evaluated configuration.
+Threshold/Objective: T=O",Requirement
+WLAN-PS-17,PS,,"If using a composed EUD, the EUDs Hardware Platform must be chosen from the list of Hardware Platforms on the CSfC Components List.
+Threshold/Objective: T=O
+Alternative: MDF EUD: WLAN-PS-4; or CDS EUD: WLAN-PS-22",Requirement
+WLAN-PS-18,PS,,"If using a composed EUD, the EUD’s Operating System must be chosen from the list of Operating Systems on the CSfC Components List.
+Threshold/Objective: T=O
+Alternative: MDF EUD: WLAN-PS-4; or Virtual EUD: WLAN-PS-19; or CDS EUD: WLAN-PS-23",Requirement
+WLAN-PS-19,PS,,"If using a virtualized EUD, the EUD’s Hypervisor must be chosen from the list of Client Hypervisors on the CSfC Components List.
+Threshold/Objective: O
+Alternative: MDF EUD: WLAN-PS-4; or Composed EUD: WLAN-PS-18; or CDS EUD: WLAN-PS-22",Requirement
+WLAN-PS-20,PS,,"The EUD must have a Dedicated Security Component chosen from the list of Dedicated Security Components on the CSfC Components List.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-PS-21,PS,,"If the solution uses a Dedicated Outer Wi-Fi as part of an EUD, it must be chosen from the list of WLAN Access Systems or WLAN Clients on the CSfC Components List.
+Threshold/Objective: T=O
+Alternative: WLAN-PS-3",Requirement
+WLAN-PS-22,PS,,"If using an Access CDS EUD, the EUDs Hardware Platform must be validated as part of an Access CDS listed on the CDS Baseline.
+Threshold/Objective: T=O
+Alternative: MDF EUD: WLAN-PS-4; or Composed/ Virtual EUD: WLAN-PS-17",Requirement
+WLAN-PS-23,PS,,"If using an Access CDS EUD, the EUD’s Hypervisor used must be validated as part of an Access CDS listed on the CDS Baseline.
+Threshold/Objective: T=O
+Alternative: MDF EUD: WLAN-PS-4; or Composed EUD: WLAN-PS-18; or Virtual EUD: WLAN-PS-19",Requirement
+WLAN-PS-24,PS,,"The products used for the SWFDE layer must be chosen from the list of SWFDEs on the CSfC Components List.
+Threshold/Objective: T=O
+Alternative: WLAN-PS-25",Requirement
+WLAN-PS-25,PS,,"The products used for the HWFDE layer must be chosen from the list of HWFDEs on the CSfC Components List.
+Threshold/Objective: T=O
+Alternative: WLAN-PS-24",Requirement
+SR,,Overall Solution Requirements (SR),,Domain
+WLAN-SR-1,SR,,"Default accounts, passwords, community strings and other default access control mechanisms for all Campus WLAN components must be changed or removed.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-2,SR,,"The time of day on Inner Encryption Endpoints, Inner Firewall, and Red Management Services must be synchronized to a time source located in the Red Network.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-3,SR,,"The time of day on the WLAN Authentication Server, the WLAN Controller and Gray Network components must be synchronized to a time source located in the Gray Management network.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-4,SR,,"All components must be properly configured in accordance with local policy and applicable U.S. Government guidance. In the event of conflict between the requirements in this CP and local policy, this CP takes precedence.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-5,SR,,"Solution components must receive virus signature updates as required by the local agency policy and the AO.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-6,SR,,"The only approved physical paths leaving the Red Network must be through a WLAN solution in accordance with this CP or via an AO-approved solution for protecting data in transit.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-7,SR,,"All Infrastructure components must implement a password/authentication with entropy of at least 95 bits.
+Threshold/Objective: T
+Alternative: WLAN-SR-8",Requirement
+WLAN-SR-8,SR,,"All infrastructure components must use an authentication service on their respective network/domain in order to access the infrastructure component of the respective network/domain.
+Threshold/Objective: O
+Alternative: WLAN-SR-7",Requirement
+WLAN-SR-9,SR,,"When multiple Inner Encryption Components are placed between the Gray Firewall and Inner Firewall, they must be placed in parallel.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-10,SR,,"Inner Encryption Components must not perform switching or routing for other Encryption Components.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-11,SR,,"Infrastructure components must only be configured over an interface dedicated for management.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-12,SR,,"DNS lookup services on network devices must be disabled.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-SR-13,SR,,"DNS server addresses on infrastructure devices must be specified or DNS services must be disabled.
+Threshold/Objective: T=O",Requirement
+WLAN-SR-14,SR,,"Automatic remote boot-time configuration services must be disabled (e.g., automatic configuration via Trivial File Transfer Protocol on boot).
+Threshold/Objective: T=O",Requirement
+WLAN-SR-15,SR,,"All solution components (Firewalls, WLAN Access Systems, VPN Gateways, Authentication Servers, and EUDs) must use software and firmware signing algorithms in Table 9
+Threshold/Objective: O
+Alternative: Optional",Requirement
+EU,,End User Device (EU) Requirements,,Domain
+WLAN-EU-1,EU,,"The EUD must restrict configuration (Service Set Identifier (SSID) and authentication mechanism) of authorized WLANs to authorized administrators.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-2,EU,,"The EUD must be configured with separate authentication and privileges for administrator and user roles.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-3,EU,,"The EUD must be loaded with only AO-approved software.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-4,EU,,"The EUD must restrict installation and removal of software to authorized administrators.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-5,EU,,"The EUD must require a user to log in prior to granting access to any EUD functionality.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-6,EU,,"The EUD must be configured to limit the number of incorrect logins per an AO-approved period of time either by erasing the configuration and data stored on the device or by prohibiting login attempts for a AO-approved period of time.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-7,EU,,"Rekeying of an EUD’s certificates and associated private keys must be done through re-provisioning prior to expiration of keys.
+Threshold/Objective: T
+Alternative: WLAN-EU-8",Requirement
+WLAN-EU-8,EU,,"Rekeying of an EUD’s certificates and associated private keys must be done over the WLAN solution network prior to expiration of keys.
+Threshold/Objective: O
+Alternative: WLAN-EU-7",Requirement
+WLAN-EU-9,EU,,"An EUD must be deauthorized from the network and submitted for forensic analysis if suspected of being compromised.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-10,EU,,"An EUD should be destroyed only if it has been determined to be compromised through forensic analysis.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-11,EU,,"Users of EUDs must successfully authenticate themselves to the services they access on their respective Red Network using an AO-approved method.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-12,EU,,"Red Network services must not transmit any classified data to EUDs until user authentication succeeds.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-13,EU,,"The EUD must lock the screen and require user re-authentication after an AO-approved period of inactivity.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-14,EU,,"All EUD users must sign an organization-defined user agreement before being authorized to use an EUD.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-15,EU,,"All EUD users must receive an organization-developed training course for operating an EUD prior to use.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-16,EU,,"At a minimum, the organization-defined user agreement must include each of the following: Consent to monitoring Operations Security (OPSEC) guidance • Required physical protections to employ when operating and storing the EUD • Restrictions for when, where, and under what conditions the EUD may be used • Responsibility for reporting security incidents • Verification of IA Training • Verification of appropriate clearance • Justification for Access • Requester information and organization • Account Expiration Date • User Responsibilities
+Threshold/Objective: T=O",Requirement
+WLAN-EU-17,EU,,"EUDs must be dedicated for use solely in the CSfC WLAN solution, and not used to access any resources on networks other than the Red Network it communicates with through the two layers of encryption or other AO approved direct wired connection to the Red Network.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-18,EU,,"The EUD must disable all transmitted Global Positioning System (GPS) and location services except Enhanced 9-1-1 (E911) or those authorized by the AO.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-19,EU,,"If the EUD has cellular capability then cellular service must be disabled.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-20,EU,,"The EUD must have all network and wireless interfaces disabled except for 802.11 while in operation.
+Threshold/Objective: T=O
+Alternative: WLAN-EU-49",Requirement
+WLAN-EU-21,EU,,Withdrawn,Requirement
+WLAN-EU-22,EU,,"All EUDs must have their certificates revoked and resident image removed prior to disposal.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-23,EU,,"Passwords for user to device (EUD selected from Mobile Platform section of CSfC Components List) authentication must have an entropy of at least 95 bits.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-24,EU,,"If an NSA-approved DAR Solution is not implemented on EUDs, the MDF EUD must have the native platform DAR protection enabled.
+Threshold/Objective: T=O
+Alternative: WLAN-EU-48",Requirement
+WLAN-EU-25,EU,,Withdrawn,Requirement
+WLAN-EU-26,EU,,Withdrawn,Requirement
+WLAN-EU-27,EU,,"The EUD maximum password lifetime must be less than 181 days.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-28,EU,,"The EUD screen must lock after an AO approved period of inactivity.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-29,EU,,"The EUD must perform a wipe of all protected data after 10 or more authentication failures.
+Threshold/Objective: T=O
+Alternative: WLAN-EU-47",Requirement
+WLAN-EU-30,EU,,"During provisioning, all unnecessary keys must be destroyed from the EUD secure key storage.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-31,EU,,"During provisioning, all unnecessary X.509 certificates must be removed from the EUD Trust Anchor Database.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-32,EU,,"All display notifications must be disabled while in a locked state.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-33,EU,,"USB mass storage mode must be disabled on the EUDs.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-34,EU,,"USB data transfer must be disabled on the EUDs.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-35,EU,,"Prior to installing new applications, the application digital signature must be verified.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-36,EU,,"The EUD must be configured to only permit connections to allowlisted SSIDs.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-37,EU,,"The EUD must be configured to only permit connection to SSIDs using certificates signed by the Outer CA.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-38,EU,,"The EUD must only display allowlisted SSIDs to the user.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-39,EU,,"The end user must only be able to access the applications that are necessary for the EUDs intended purpose.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-40,EU,,"The management and control of the EUD connection to the WLAN System must be isolated from other EUD functions.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-EU-41,EU,,"EUDs must prohibit the use of removable media through configuration, policy, or physical modification.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-42,EU,,"Composed EUDs must implement the BIOS security guidelines specified in NIST SP 800-147.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-43,EU,,"Composed EUD’s BIOS/Unified Extensible Firmware Interface (UEFI) must be configured to require a password before continuing the boot process.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-EU-44,EU,,"Composed EUDs must have the BIOS/UEFI password enabled.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-45,EU,,"If Composed EUD’s PXE Boot feature must be disabled in the BIOS.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-46,EU,,"Composed EUD’s boot from removable media feature must be disabled in the BIOS.
+Threshold/Objective: T=O",Requirement
+WLAN-EU-47,EU,,"Security policy must administratively lock the account of the EUD user after three consecutive authentication failures. (Administrator intervention is required to unlock).
+Threshold/Objective: T=O
+Alternative: WLAN-EU-29",Requirement
+WLAN-EU-48,EU,,"If an NSA-approved DAR Solution is not implemented on EUDs, the Composed EUD must have a layer of Software Full Disk Encryption or Hardware Full Disk Encryption Enabled.
+Threshold/Objective: T=O
+Alternative: WLAN-EU-24",Requirement
+WLAN-EU-49,EU,,"The EUD must have all wireless interfaces disabled except for 802.11 while in operation.
+Threshold/Objective: T=O
+Alternative: WLAN-EU-20",Requirement
+VZ,,Enhanced Virtualization Requirements,,Domain
+WLAN-VZ-1,VZ,,"The EUD and virtualization architecture must be able to securely isolate hardware components so that only authorized domains can access required components.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-2,VZ,,"The virtualization software must have the ability to create virtual TPMs (vTPMs).
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-3,VZ,,"Each VM in this solution must perform a boot integrity check via a vTPM.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-4,VZ,,"The Wi-Fi drivers and hardware on the underlying host EUD must only be accessible to the WLAN domain. The other domains (Inner VPN, and User VPN) must not have access to the Wi-Fi drivers and hardware.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-5,VZ,,"The end user may only have access to the User domain and must not have access to any domains.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-6,VZ,,"The hypervisor must allow the configuration of virtual network infrastructure to other domains within the EUD to support the secure connections between each domain.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-7,VZ,,"The Inner VPN and the WLAN connections must all be implemented on separate IP stacks by using separate domains for each connection on the EUD.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-8,VZ,,"Rekeying of each domains’ certificates and associated private keys must be done through re-provisioning prior to the expiration of keys.
+Threshold/Objective: O
+Alternative: WLAN-VZ-9",Requirement
+WLAN-VZ-9,VZ,,"Rekeying of a domain’s certificates and associated private keys must be done over the WLAN solution network prior to expiration of keys.
+Threshold/Objective: O
+Alternative: WLAN-VZ-8",Requirement
+WLAN-VZ-10,VZ,,"All domains must have their certificates revoked and resident image removed prior to disposal.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-11,VZ,,"If an NSA-approved DAR Solution is not implemented on the user domain, the native platform DAR protection must be enabled.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-12,VZ,,"The WLAN domain must use a unique X.509 v3 device certificate, signed by the Outer CA, for mutual authentication with WLAN Access System.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-13,VZ,,"The Inner VPN domain must use a unique X.509 v3 device certificate, signed by the Inner CA, for mutual authentication with Inner VPN Gateways.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-14,VZ,,"The User domain password lifetime must be less than 181 days.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-15,VZ,,"The end user must not be able to change security relevant settings on any of the domains.
+Threshold/Objective: O
+Alternative: WLAN-VZ-17",Requirement
+WLAN-VZ-16,VZ,,"User domain must display a consent prompt that requires user to accept prior to using the device.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-17,VZ,,"The User domain must use Mandatory Access Control policy to prevent end users from changing security relevant settings.
+Threshold/Objective: O
+Alternative: WLAN-VZ-15",Requirement
+WLAN-VZ-18,VZ,,"Passwords for User domain authentication must be a minimum of 14 alpha-numeric case-sensitive characters.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-19,VZ,,"All domains must generate logs and send to a central SIEM in the enterprise network of the same classification label.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-20,VZ,,"The hypervisor must be configured with an administrative password.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-21,VZ,,"The End User must not be able to change any administrative settings in the hypervisor.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-22,VZ,,"The End User must not be able to create nor remove virtual machines on the EUD.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-23,VZ,,"The hypervisor must not allow any of the domains to access any cellular technologies that are integrated into the EUD.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-VZ-24,VZ,,"The user domain virtual/physical disk must be encrypted. This can be accomplished either by the hypervisor or by the OS running in the user domain.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WC,,WLAN Client (WC) Configuration Requirements,,Domain
+WLAN-WC-1,WC,,"The WLAN Client tunnel must be established at EUD start-up.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-WC-2,WC,,"The WLAN Client must authenticate the identity of the WLAN Authentication Server by verifying that the WLAN Authentication Server's certificate chain is rooted by the WLAN Trusted Root Certificate Authority.
+Threshold/Objective: T=O",Requirement
+WLAN-WC-3,WC,,"The WLAN Client must be configured to authenticate only specific servers through setting the client to accept only a WLAN Authentication Server certificate that contains a particular Distinguished Name or Subject Alternate Name (i.e., the client looks for the specified server name in the certificate during verification).
+Threshold/Objective: T=O",Requirement
+WLAN-WC-4,WC,,"A unique device certificate must be loaded into the WLAN Client along with the corresponding CA (signing) certificate.
+Threshold/Objective: T=O",Requirement
+WLAN-WC-5,WC,,"The device certificate must be used for WLAN Client authentication during EAP-TLS.
+Threshold/Objective: T=O",Requirement
+WLAN-WC-6,WC,,"The WLAN Client must provide the user with advance warning that the WLAN Client's device certificate is due to expire.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-WC-7,WC,,"The WLAN Client must negotiate new session keys with the WLAN Access System at least once per hour.
+Threshold/Objective: T=O",Requirement
+WLAN-WC-8,WC,,"The WLAN Client must be prevented from using ad hoc mode (client-to-client connections).
+Threshold/Objective: T=O",Requirement
+WLAN-WC-9,WC,,"The WLAN Client must be prevented from using network bridging.
+Threshold/Objective: T=O",Requirement
+WLAN-WC-10,WC,,"The WLAN Client must only associate with authorized Access Points based on attributes such as SSID or allowlists and enforce based on the certificate presented by the Authentication Server during mutual authentication.
+Threshold/Objective: T=O",Requirement
+WLAN-WC-11,WC,,"The WLAN Client must verify that the WLAN Authentication Server X.509 v3 certificate contains the TLS Web Server Authentication Object Identifier (OID) (id-kp-serverAuth 1.3.6.1.5.5.7.3.1) in the Extended Key Usage extension.
+Threshold/Objective: T=O",Requirement
+WLAN-WC-12,WC,,"The device certificate for the WLAN Client must contain an extendedKeyUsage field indicating support for Client Authentication (OID 1.3.6.1.5.5.7.3.2).
+Threshold/Objective: T=O",Requirement
+WLAN-WC-13,WC,,"The WLAN Client must be managed from the Gray Management Network.
+Threshold/Objective: T=O",Requirement
+WO,,Dedicated Outer WLAN (WO) Requirements,,Domain
+WLAN-WO-1,WO,,"If a Dedicated Outer WLAN is used it must be dedicated to a single security level and only provide the Outer layer of Wi-Fi to Computing Devices connecting to a Red Network of the same security level.
+Threshold/Objective: T=O",Requirement
+WLAN-WO-2,WO,,"A Computing Device must only connect to a Dedicated Outer WLAN authorized as part of the WLAN CP solution.
+Threshold/Objective: T=O",Requirement
+WLAN-WO-3,WO,,"The Dedicated Outer WLAN must comply with all requirements in Table 17.
+Threshold/Objective: T
+Alternative: WLAN-WO-6",Requirement
+WLAN-WO-4,WO,,"If a Dedicated Outer WLAN is used, all EUDs must connect to Dedicated Outer WLAN devices with a wired connection.
+Threshold/Objective: T=O",Requirement
+WLAN-WO-5,WO,,"If a Dedicated Outer WLAN is used Wi-Fi must be disabled on the EUD.
+Threshold/Objective: T=O",Requirement
+WLAN-WO-6,WO,,"The Dedicated Outer WLAN must comply with all requirements in Table 18.
+Threshold/Objective: O
+Alternative: WLAN-WO-3",Requirement
+WL,,Wireless Link (WL) Requirements,,Domain
+WLAN-WL-1,WL,,"The WLAN Client and the WLAN Access System must use protocols and algorithms from Table 17.
+Threshold/Objective: T
+Alternative: WLAN-WL-9",Requirement
+WLAN-WL-2,WL,,"The WLAN Client and the WLAN Access System must operate in WPA3-Enterprise 192-bit mode only.
+Threshold/Objective: T=O",Requirement
+WLAN-WL-3,WL,,"The WLAN Client and the WLAN Access System must use integrity algorithms that implements NIST AES Key Wrap with Hash-based Message Authentication Code (HMAC)- SHA-384-128 as specified in Section 11 of IEEE 802.11- 2020.
+Threshold/Objective: T=O",Requirement
+WLAN-WL-4,WL,,"If WPA3 terminates on APs then all data between the Access Point(s) and Wireless controller must be encrypted using IPsec, SSHv2, TLS, DTLS or TLS/HTTPS.
+Threshold/Objective: T=O",Requirement
+WLAN-WL-5,WL,,"The WLAN Client and the WLAN Access System must operate with 802.11w (management frame protection) enabled.
+Threshold/Objective: T=O",Requirement
+WLAN-WL-6,WL,,"The WLAN Client and the WLAN Access System must disable WPA3 transition mode.
+Threshold/Objective: T=O",Requirement
+WLAN-WL-7,WL,,"The WLAN Client and the WLAN Access System must operate with Operating Channel Validation (OCV) enabled.
+Threshold/Objective: O",Requirement
+WLAN-WL-8,WL,,"The WLAN Client and the WLAN Access System must operate with Beacon Protection enabled.
+Threshold/Objective: O",Requirement
+WLAN-WL-9,WL,,"The WLAN Client and the WLAN Access System must use protocols and algorithms from Table 18.
+Threshold/Objective: O
+Alternative: WLAN-WL-1",Requirement
+CR,,VPN Components Configuration Requirements (CR),,Domain
+WLAN-CR-1,CR,,"The VPN Components must use protocols and algorithms for creating all VPN tunnels selected from an Algorithm Suite in Table 15.
+Threshold/Objective: T
+Alternative: WLAN-CR-17, WLAN-CR-18, and WLAN-CR-19",Requirement
+WLAN-CR-2,CR,,"Default, self-signed, or proprietary device certificates, which are frequently preinstalled by the vendor, for any WLAN Access System and VPN Gateway components must not be used for establishing Security Associations (SAs).
+Threshold/Objective: T
+Alternative: WLAN-CR-3",Requirement
+WLAN-CR-3,CR,,"Default, self-signed, or proprietary device certificates, which are frequently preinstalled by the vendor, for any WLAN Access System and VPN Gateway components, must be removed.
+Threshold/Objective: O
+Alternative: WLAN-CR-2",Requirement
+WLAN-CR-4,CR,,"All IPsec connections must use IETF standards compliant with IKE implementations (RFC 7296).
+Threshold/Objective: T=O",Requirement
+WLAN-CR-5,CR,,"All Access Systems and VPN Gateway components must use Cipher Block Chaining for IKE encryption.
+Threshold/Objective: T
+Alternative: WLAN-CR-16",Requirement
+WLAN-CR-6,CR,,"All Access Systems and VPN Gateway components must use Cipher Block Chaining for ESP encryption with a Hash-based Message Authentication Code for integrity.
+Threshold/Objective: T
+Alternative: WLAN-CR-7",Requirement
+WLAN-CR-7,CR,,"All Access Systems and VPN Gateway components must use Galois Counter Mode (GCM) for ESP encryption.
+Threshold/Objective: O
+Alternative: WLAN-CR-6",Requirement
+WLAN-CR-8,CR,,"All Access Systems and VPN Gateway components must set the IKE SA lifetime to at most 24 hours.
+Threshold/Objective: T=O",Requirement
+WLAN-CR-9,CR,,"All Access Systems and VPN Gateway components must set the ESP SA lifetime to at most 8 hours.
+Threshold/Objective: T=O",Requirement
+WLAN-CR-10,CR,,"Each VPN Client must use a unique private key for authenticating to the VPN Gateway.
+Threshold/Objective: T=O",Requirement
+WLAN-CR-11,CR,,"The VPN Client must provide the user with advance warning that the VPN client certificate is due to expire.
+Threshold/Objective: T=O",Requirement
+WLAN-CR-12,CR,,"The VPN Client must be configured to prohibit split tunneling.
+Threshold/Objective: T=O",Requirement
+WLAN-CR-13,CR,,"A unique device certificate must be loaded into the VPN Client along with the corresponding CA (signing) certificate.
+Threshold/Objective: T=O",Requirement
+WLAN-CR-14,CR,,"The device certificate must be used for VPN Client authentication during IPsec.
+Threshold/Objective: T=O",Requirement
+WLAN-CR-15,CR,,"The Inner VPN Component must use Tunnel Mode IPsec or Transport Mode IPsec using an associated IP tunneling protocol (e.g., Transport Mode IPsec with GRE).
+Threshold/Objective: T=O",Requirement
+WLAN-CR-16,CR,,"All Access Systems and VPN Gateway components must use Galois Counter Mode (GCM) for IKE encryption.
+Threshold/Objective: O
+Alternative: WLAN-CR-5",Requirement
+WLAN-CR-17,CR,,"All IPsec connections must use IETF standards compliant with IKE implementations as specified in Commercial National Security Algorithm (CNSA) Suite 2.0 Profile for IPsec (draft-guthrie-cnsa2-ipsec-profile) including RFC 9370, RFC 9242 and RFC 7383.
+Threshold/Objective: O
+Alternative: WLAN-CR-1",Requirement
+WLAN-CR-18,CR,,"All IPsec connections must use multiple key exchanges with an initial IKEv2 SA key exchange and an intermediate IKEv2 key exchange: • IKE_SA_INIT: The IKEv2 SA key exchange performed in IKE_SA_INIT must use a CNSA 1.0 key establishment algorithm (as specified in Table 15). • IKE_INTERMEDIATE: The IKEv2 SA key establishment performed in the IKE_INTERMEDIATE exchange must use ML-KEM-1024 (as specified in Table 16).
+Threshold/Objective: O
+Alternative: WLAN-CR-1",Requirement
+WLAN-CR-19,CR,,"The VPN Components must use algorithms from the algorithm suite in Table 16 for all IPsec VPN tunnels, with the exception of the IKE_SA_INIT exchange.
+Threshold/Objective: O
+Alternative: WLAN-CR-1",Requirement
+WS,,WLAN Access System (WS) Configuration Requirements,,Domain
+WLAN-WS-1,WS,,"The WLAN Access System must act as an EAP-TLS pass-through between the WLAN Client and WLAN Authentication Server for authentication and key establishment.
+Threshold/Objective: T=O",Requirement
+WLAN-WS-2,WS,,"The WLAN Access System must negotiate new session keys with the WLAN Clients at least once per hour.
+Threshold/Objective: T=O",Requirement
+WLAN-WS-3,WS,,Requirement has been relocated to the Key Management Requirements Annex.,Requirement
+WLAN-WS-4,WS,,"A unique device certificate must be loaded into the Authentication Server along with the corresponding CA (signing) certificate.
+Threshold/Objective: T=O",Requirement
+WLAN-WS-5,WS,,"When supporting multiple enclaves, the WLAN Access System must assign a firewall ACL to EUDs based on the attribute information provided by the Authentication Server.
+Threshold/Objective: T=O",Requirement
+WLAN-WS-6,WS,,"When supporting multiple enclaves, the WLAN Access System must route EUD traffic over the appropriate interface based on attribute information provided by the Authentication Server.
+Threshold/Objective: T=O",Requirement
+WLAN-WS-7,WS,,"When supporting multiple enclaves, the WLAN Access System must use unique physical internal interfaces for each enclave of the solution (i.e., VLAN Trunking of multiple enclaves is not permitted).
+Threshold/Objective: T=O",Requirement
+IA,,Wireless Infrastructure Authentication (IA) Requirements,,Domain
+WLAN-IA-1,IA,,"The WLAN Access System and the WLAN authentication server must be physically co-located in the same rack and directly connected to each other.
+Threshold/Objective: T
+Alternative: WLAN-IA-2 and WLAN-IA-3",Requirement
+WLAN-IA-2,IA,,"Communications between the WLAN Access System and the WLAN Authentication Server must be established with either an IPsec tunnel (using either IKEv2) or TLS/RADsec connection.
+Threshold/Objective: O
+Alternative: WLAN-IA-1",Requirement
+WLAN-IA-3,IA,,"The IKE exchange and IPsec tunnel between the WLAN Access System and the WLAN Authentication Server must use protocols and algorithms selected from the Algorithm Suite in Table 15.
+Threshold/Objective: O
+Alternative: WLAN-IA-1, WLAN-IA-13, WLAN-IA-14, and WLAN-IA-15",Requirement
+WLAN-IA-4,IA,,"The ESP SA tunnel between the WLAN Access System and the WLAN Authentication Server must be ESP using AES in Cipher Block Chaining (CBC) mode with a SHA-based HMAC for integrity.
+Threshold/Objective: T
+Alternative: WLAN-IA-5",Requirement
+WLAN-IA-5,IA,,"The ESP SA tunnel between the WLAN Access System and the WLAN Authentication Server must be ESP use AES in GCM mode.
+Threshold/Objective: O
+Alternative: WLAN-IA-4",Requirement
+WLAN-IA-6,IA,,"The lifetime of the IKE SA between the WLAN Access System and the WLAN Authentication Server must be set to 24 hours.
+Threshold/Objective: T=O",Requirement
+WLAN-IA-7,IA,,"The lifetime of the ESP SA between the WLAN Access System and the WLAN Authentication Server must be set to 8 hours or less.
+Threshold/Objective: T=O",Requirement
+WLAN-IA-8,IA,,"The WLAN Access System and the WLAN Authentication Server must authenticate one another using X.509 v3 certificates.
+Threshold/Objective: O
+Alternative: WLAN-IA-9",Requirement
+WLAN-IA-9,IA,,"The WLAN Access System and the WLAN Authentication Server must authenticate one another using pre-shared keys.
+Threshold/Objective: T
+Alternative: WLAN-IA-8",Requirement
+WLAN-IA-10,IA,,"Composition rules for a pre-shared key between the WLAN Access System and the WLAN Authentication Server must be set by the Security Administrator.
+Threshold/Objective: T=O",Requirement
+WLAN-IA-11,IA,,"The entropy of a pre-shared key between the WLAN Access System and the WLAN Authentication Server must be a minimum of 256 bits.
+Threshold/Objective: T=O",Requirement
+WLAN-IA-12,IA,,Withdrawn,Requirement
+WLAN-IA-13,IA,,"The IKE exchanges and IPsec tunnel between the WLAN Access System and the WLAN Authentication Server must use protocols and algorithms selected from the Algorithm Suite in Table 16, with the exception of the IKE_SA_INIT exchange.
+Threshold/Objective: O
+Alternative: WLAN-IA-3",Requirement
+WLAN-IA-14,IA,,"All IPsec connections must use IETF standards compliant with IKE implementations as specified in Commercial National Security Algorithm (CNSA) Suite 2.0 Profile for IPsec (draft-guthrie-cnsa2-ipsec-profile) including RFC 9370, RFC 9242, and RFC 7383.
+Threshold/Objective: O
+Alternative: WLAN-IA-3",Requirement
+WLAN-IA-15,IA,,"All IPsec connections must use multiple key exchanges with an initial IKEv2 SA key exchange and an intermediate IKEv2 key exchange: • IKE_SA_INIT: The IKEv2 SA key exchange performed in IKE_SA_INIT must use a CNSA 1.0 key establishment algorithm (as specified in Table 15). • IKE_INTERMEDIATE: The IKEv2 SA key establishment performed in the IKE_INTERMEDIATE exchange must use ML-KEM-1024 (as specified in Table 16).
+Threshold/Objective: O
+Alternative: WLAN-IA-3",Requirement
+AA,,Wireless Authentication and Authorization (AA) Requirements,,Domain
+WLAN-AA-1,AA,,"The WLAN Authentication Server and WLAN Client must perform mutual authentication using EAP-TLS with device certificates.
+Threshold/Objective: T=O",Requirement
+WLAN-AA-2,AA,,"The WLAN Client and the WLAN Authentication Server must use the AES key size and mode for WPA3 Enterprise from Table 17.
+Threshold/Objective: T
+Alternative: WLAN-AA-3",Requirement
+WLAN-AA-3,AA,,"The WLAN Client and the WLAN Authentication Server must use the AES key size and mode for WPA3 Enterprise from Table 18.
+Threshold/Objective: O
+Alternative: WLAN-AA-2",Requirement
+WLAN-AA-4,AA,,"The WLAN Client and WLAN Authentication Server must use the EAP-TLS Cipher suite from the Threshold section of Table 17.
+Threshold/Objective: T
+Alternative: WLAN-AA-5",Requirement
+WLAN-AA-5,AA,,"The WLAN Client and WLAN Authentication Server must use the EAP-TLS Cipher suite from the Objective section of Table 18.
+Threshold/Objective: O
+Alternative: WLAN-AA-4",Requirement
+WA,,Wireless Authentication Server (WA) Requirements,,Domain
+WLAN-WA-1,WA,,"The WLAN AS must use the most current CRL to check revocation status of the WLAN Client Certificate. If CRL does not exist, is invalid or has expired, authentication of the EUD will fail.
+Threshold/Objective: T=O",Requirement
+WLAN-WA-2,WA,,Requirement has been relocated to the Key Management Requirements Annex.,Requirement
+WLAN-WA-3,WA,,"The WLAN Authentication Server must only successfully authenticate a WLAN Client if the WLAN Client's certificate contains an extendedKeyUsage certificate extension indicating support for Client Authentication (OID 1.3.6.1.5.5.7.3.2).
+Threshold/Objective: T=O",Requirement
+WLAN-WA-4,WA,,"The WLAN AS must use the Distinguished Name or the Subject Alternate Name contained in the WLAN Client's certificate to authenticate the identity of the WLAN Client.
+Threshold/Objective: T=O",Requirement
+WLAN-WA-5,WA,,"The WLAN Authentication Server must verify that the WLAN Client’s certificate is not expired.
+Threshold/Objective: T=O",Requirement
+WLAN-WA-6,WA,,"The WLAN AS must ensure that the WLAN Client’s certificate chain is rooted by the WLAN trusted root Certificate Authority.
+Threshold/Objective: T=O",Requirement
+WLAN-WA-7,WA,,Withdrawn,Requirement
+WLAN-WA-8,WA,,"The WLAN Authentication Server must authenticate the identity of the WLAN Client by verifying that the WLAN Client’s certificate is not revoked.
+Threshold/Objective: T=O",Requirement
+WLAN-WA-9,WA,,"When supporting multiple enclaves, the AS must verify that the Common Name presented by the EUD certificate is included on an allowlist tied to an enclave.
+Threshold/Objective: T
+Alternative: WLAN-WA-10",Requirement
+WLAN-WA-10,WA,,"When supporting multiple enclaves, the AS must verify that the certificate presented includes information in the Distinguished Name or Policy OIDs that ties the device to a single enclave.
+Threshold/Objective: O
+Alternative: WLAN-WA-9",Requirement
+WLAN-WA-11,WA,,"When supporting multiple enclaves, the AS must provide attribute information on the appropriate enclave for the EUD to the Wireless Access System.
+Threshold/Objective: T=O",Requirement
+WLAN-WA-12,WA,,"The AS must log all successful authentication attempts.
+Threshold/Objective: T=O",Requirement
+WLAN-WA-13,WA,,"The AS must log all failed authentication attempts.
+Threshold/Objective: T=O",Requirement
+PF,,Solution Components Port Filtering (PF) Requirements,,Domain
+WLAN-PF-1,PF,,"All components within the solution must have all network interfaces restricted to the fewest address ranges, ports, and protocols possible.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-2,PF,,"All components within the solution must have all unused network interfaces disabled.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-3,PF,,"For all interfaces connected to a Gray Network, traffic filtering rules must be applied to both inbound and outbound traffic, such that only EAP-TLS, IKE, IPsec, and control plane protocols (as defined in this Capability Package) approved by policy are allowed. All packets not explicitly allowed must be blocked.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-4,PF,,"Any service or feature that allows an EUD to contact a third-party server (such as one maintained by the manufacturer) must be blocked.
+Threshold/Objective: T
+Alternative: WLAN-PF-5",Requirement
+WLAN-PF-5,PF,,"Any service or feature that allows a EUD to contact a third-party server (such as one maintained by the manufacturer) must be disabled.
+Threshold/Objective: O
+Alternative: WLAN-PF-4",Requirement
+WLAN-PF-6,PF,,"The WLAN Access System must block all data ports and IP addresses on their Gray Management network interface that are not necessary for the management of the WLAN Access System.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-7,PF,,"Interfaces of the WLAN Access System must be based on known MAC addresses of EUDs to further protect against unknown WLAN Clients.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-8,PF,,"Traffic filtering rules on the EUD must be applied based on known VPN Gateway addresses or address range to further protect against unknown IPsec traffic.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-9,PF,,"The internal interface of the Inner VPN Gateway must prohibit all management plane traffic (e.g., SSHv2, Remote Desktop Protocol (RDP), Telnet) originating from EUDs destined for the Red Network.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-10,PF,,"The internal interface of the Inner VPN Gateway must prohibit traffic destined for the Red Management Network (e.g., Red Management Network IP addresses) originating from End User Devices.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-11,PF,,"CDPs must only allow inbound HTTP traffic.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-12,PF,,"For the Inner VPN Gateway interface connected to a Gray Network, traffic filtering rules must be applied to both inbound and outbound traffic, such that only IKE, ESP, and management and control plane protocols (as defined in this CP) approved by organization-defined policy are allowed.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-13,PF,,"The Inner Firewall must implement an ACL which only permits ingress/egress traffic from/to Inner Encryption endpoints.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-14,PF,,"Multicast messages received on any interfaces of the WLAN Access System, Gray Firewall, and Inner Encryption Components must be dropped.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-15,PF,,"Management plane traffic must only be initiated from the Gray administrative work stations with the exception of logging or authentication traffic which may be initiated from WLAN Access System.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-16,PF,,"The Gray Firewall must only permit EUDs traffic to the Inner Encryption Component associated with the appropriate classification level.
+Threshold/Objective: T=O",Requirement
+WLAN-PF-17,PF,,"EUDs must prohibit ingress and egress of routing protocols.
+Threshold/Objective: T=O",Requirement
+PR,,EUD Provisioning Requirements (PR),,Domain
+WLAN-PR-1,PR,,"A Provisioning WLAN using WPA3-PSK authentication and encryption must be established on the Red Network to support wireless provisioning of EUDs.
+Threshold/Objective: T
+Alternative: WLAN-PR-5",Requirement
+WLAN-PR-2,PR,,"The Provisioning WLAN on the Gray Management Network must be contained within a shielded enclosure that provides 100 dB of attenuation across the frequency range from 2 to 6 GHz.
+Threshold/Objective: T
+Alternative: WLAN-PR-5",Requirement
+WLAN-PR-3,PR,,"The Provisioning WLAN on the Red Network must be contained within a shielded enclosure that provides 100 dB of attenuation across the frequency range from 2 to 6 GHz.
+Threshold/Objective: T
+Alternative: WLAN-PR-5",Requirement
+WLAN-PR-4,PR,,"EUDs must be provisioned over the provisioning WLANs.
+Threshold/Objective: T
+Alternative: WLAN-PR-5",Requirement
+WLAN-PR-5,PR,,"EUDs must be provisioned over wired connections.
+Threshold/Objective: O
+Alternative: WLAN-PR-4",Requirement
+WLAN-PR-6,PR,,"When a EUD has been successfully provisioned, its identity (ITU-T X.509v3 Distinguished Name or Subject Alternate Name) must be recorded in authorization databases accessible to the WLAN Authentication Server and VPN Gateway.
+Threshold/Objective: T=O",Requirement
+WLAN-PR-7,PR,,"EUDs must be provisioned to be disabled by having their certificates revoked.
+Threshold/Objective: T=O",Requirement
+WLAN-PR-8,PR,,"The EUD must be loaded with an authorized software build during provisioning.
+Threshold/Objective: T=O",Requirement
+WLAN-PR-9,PR,,"The EUD must be loaded with WLAN and VPN configuration profiles during provisioning.
+Threshold/Objective: T=O",Requirement
+WLAN-PR-10,PR,,"Strong passwords for the EUD must be used to comply with the requirements of the policy established by the AO.
+Threshold/Objective: T=O",Requirement
+WLAN-PR-11,PR,,"Services not authorized by the AO must be disabled during the provisioning of the EUD.
+Threshold/Objective: T=O",Requirement
+WIDS,,WIDS/WIPS Requirements,,Domain
+WLAN-WIDS-0,WIDS,,"Meet all requirements defined in the CSfC Wireless Intrusion Detection System/Wireless Intrusion Prevention System (WIDS/WIPS) Requirements Annex that apply to the WLAN CP for government private wireless.
+Threshold/Objective: T=O",Requirement
+DM,,Device Management (DM) Requirements,,Domain
+WLAN-DM-1,DM,,"Administration Workstations must be dedicated for the purposes given in the CP and must be physically separated from workstations used to manage non-CSfC solutions.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-2,DM,,Withdrawn,Requirement
+WLAN-DM-3,DM,,"Antivirus software must be running on all Administration Workstations.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-4,DM,,"All components must be configured to restrict the IP address range for the network administration device to the smallest range possible.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-5,DM,,"The Gray Management network must not be directly connected to Non-secure Internet Protocol Router Network (NIPRNet) or any other Unclassified network not dedicated to the administration of CSfC solutions.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-6,DM,,"All administration of solution components must be performed from an Administration Workstation remotely using one of SSHv2, IPsec, or TLS 1.2 or later version; or by managing the solution components locally.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-7,DM,,"Security Administrators must authenticate to solution components before performing administrative functions.
+Threshold/Objective: T
+Alternative: WLAN-DM-8",Requirement
+WLAN-DM-8,DM,,"Security Administrators must authenticate to solution components with Commercial National Security Algorithm (CNSA) Suite-compliant certificates before performing administrative functions remotely.
+Threshold/Objective: O
+Alternative: WLAN-DM-7",Requirement
+WLAN-DM-9,DM,,"Security Administrators must establish a security policy for EUDs per the implementing organization’s local policy to include procedures for continuous physical control.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-10,DM,,Withdrawn,Requirement
+WLAN-DM-11,DM,,"Security Administrators must initiate certificate signing requests for solution components as part of their initial keying within the solution.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-12,DM,,"Devices must use Enrollment over Secure Transport (EST) as detailed in IETF RFC 7030 for certificate management.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+WLAN-DM-13,DM,,Withdrawn,Requirement
+WLAN-DM-14,DM,,Withdrawn,Requirement
+WLAN-DM-15,DM,,Withdrawn,Requirement
+WLAN-DM-16,DM,,"When managing solution components over the Black Network, the management traffic must be encrypted with a CNSA Suite algorithm (See Table 17).
+Threshold/Objective: T=O",Requirement
+WLAN-DM-17,DM,,"The CSfC solution owner must identify authorized SAs to initiate certificate requests.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-18,DM,,"Authentication of SAs must be enforced by either procedural or technical controls.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-19,DM,,"The same administration workstation must not be used to manage Inner Encryption Components and the WLAN Access System.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-20,DM,,"The Gray Management Network must be used exclusively for all management of the Outer Encryption Component, Gray Firewall, if present, and Solution Components within the Gray Network.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-21,DM,,"The Gray Management Network must not be directly connected to the Non-secure Internet Protocol Router Network (NIPRNet) or any other Unclassified network not dedicated to the administration of CSfC solutions.
+Threshold/Objective: T=O",Requirement
+WLAN-DM-22,DM,,"The Gray Management and Gray Data Networks must be separated by the Gray Firewall using unique physical interfaces and stateful traffic filtering rules (e.g., ACLs).
+Threshold/Objective: T=O
+Alternative: WLAN-DM-23",Requirement
+WLAN-DM-23,DM,,"The Gray Management and Gray Data Networks must be separated by the Gray Firewall using unique physical interfaces and with at least two separate VRFs for the Gray Data Network and Gray Management Network.
+Threshold/Objective: O
+Alternative: WLAN-DM-22",Requirement
+CM,,Continuous Monitoring Requirements,,Domain
+WLAN-CM-0,CM,,"Meet all requirements defined in the Continuous Monitoring Annex that apply to the WLAN CP.
+Threshold/Objective: T=O",Requirement
+KM,,Key Management Requirements,,Domain
+WLAN-KM-0,KM,,"Meet all requirements defined in the CSfC Key Management Requirements Annex that apply to the WLAN CP.
+Threshold/Objective: T=O",Requirement
+FW,,Gray Firewall (FW) Requirements,,Domain
+WLAN-FW-1,FW,,"Gray Network Firewall must permit IKE and IPsec traffic between the EUDs VPN Client and VPN Gateway protecting networks of the same classification level.
+Threshold/Objective: T=O",Requirement
+WLAN-FW-2,FW,,"Gray Network Firewall must allow HTTP traffic between the Authentication Server and the Gray CDP or OCSP responder.
+Threshold/Objective: T
+Alternative: WLAN-FW-3 and WLAN-FW-4",Requirement
+WLAN-FW-3,FW,,"Gray Network Firewall must allow HTTP GET requests from the Authentication Server to the Gray CDP or OCSP responder for the URL of the CRL OCSP Response needed by the VPN Gateway, and block all other HTTP requests.
+Threshold/Objective: O
+Alternative: WLAN-FW-2",Requirement
+WLAN-FW-4,FW,,"Gray Network Firewall must allow HTTP responses from the Gray CDP or OCSP responder to the Authentication Server that contain a well-formed CRL per IETF RFC 5280 or OCSP Response per RFC 6960, and block all other HTTP responses.
+Threshold/Objective: O
+Alternative: WLAN-FW-2",Requirement
+WLAN-FW-5,FW,,"Gray Network Firewall must only accept management traffic on the physical ports connected to the Gray Management network.
+Threshold/Objective: T=O",Requirement
+WLAN-FW-6,FW,,"Gray Network Firewall must only permit packets whose source and destination IP addresses match the external interfaces of the VPN Components that support Red Networks of the same classification level.
+Threshold/Objective: T=O",Requirement
+WLAN-FW-7,FW,,"Gray Network Firewall must block all packets whose source address does not match a list of addresses or address ranges known to be reachable from the interface on which the packet was received.
+Threshold/Objective: T=O",Requirement
+WLAN-FW-8,FW,,"Gray Network Firewall must deny all traffic that is not explicitly allowed by requirements WLAN-FW-1, WLAN-FW-2, WLAN-FW-3, WLAN-FW-4, or WLAN-FW-5.
+Threshold/Objective: T=O",Requirement
+WLAN-FW-9,FW,,"Gray Network Firewall must allow control plane traffic (NTP, DHCP, DNS).
+Threshold/Objective: T=O",Requirement
+MFA,,Multi-Factor Authentication Use Case Requirements,,Domain
+WLAN-MFA-1,MFA,,"A second factor of authentication, such as a token or smartcard, must be implemented for logging into a Physical EUD in a user’s possession.
+Threshold/Objective: O
+Alternative: WLAN-MFA-2 or WLAN-MFA-3",Requirement
+WLAN-MFA-2,MFA,,"A second factor of authentication, such as a token or smartcard, must be implemented for an EUD to authenticate to the Inner Encryption Component.
+Threshold/Objective: O
+Alternative: WLAN-MFA-1 or WLAN-MFA-3",Requirement
+WLAN-MFA-3,MFA,,"A second factor of authentication, such as a token or smartcard, must be implemented for a user to authenticate into a Red VDI Environment user session.
+Threshold/Objective: O
+Alternative: WLAN-MFA-1 or WLAN-MFA-2",Requirement
+WLAN-MFA-4,MFA,,"The second factor of authentication must be a physically separate device from the EUD.
+Threshold/Objective: O",Requirement
+WLAN-MFA-5,MFA,,"The second factor of authentication must not be used as a replacement for the primary authentication method.
+Threshold/Objective: O",Requirement
+WLAN-MFA-6,MFA,,"The second factor of authentication must implement a user generated password and a token generated one-time password.
+Threshold/Objective: O
+Alternative: WLAN-MFA-14",Requirement
+WLAN-MFA-7,MFA,,"The management server for the second factor of authentication must be located in the ‘Red Management Services’ network or the ‘Red’ network.
+Threshold/Objective: O
+Alternative: WLAN-MFA-14",Requirement
+WLAN-MFA-8,MFA,,"The token generated one-time password must implement a time-based algorithm.
+Threshold/Objective: O
+Alternative: WLAN-MFA-14",Requirement
+WLAN-MFA-9,MFA,,"In the event of loss of continuous physical control, the token must be considered compromised, reported to the AO/Delegated Approval Authority (DAA), and must not be reused.
+Threshold/Objective: O",Requirement
+WLAN-MFA-10,MFA,,"If the second factor of authentication’s seed file is compromised, all tokens are considered compromised and must be replaced.
+Threshold/Objective: O
+Alternative: WLAN-MFA-14",Requirement
+WLAN-MFA-11,MFA,,"During procurement, the vendor must not be permitted to store backups of seed files.
+Threshold/Objective: O
+Alternative: WLAN-MFA-14",Requirement
+WLAN-MFA-12,MFA,,"All seed files must be encrypted during transport.
+Threshold/Objective: O
+Alternative: WLAN-MFA-14",Requirement
+WLAN-MFA-13,MFA,,"Authentication tokens must be physically secured in a separate storage container from the EUD.
+Threshold/Objective: O",Requirement
+WLAN-MFA-14,MFA,,"The second factor of authentication must implement a user generated password and a PKI based smart card.
+Threshold/Objective: O
+Alternative: WLAN-MFA-6 WLAN-MFA-7 WLAN-MFA-8 WLAN-MFA-10 WLAN-MFA-11 WLAN-MFA-12",Requirement
+GD,,Use and Handling of Solutions Requirements,,Domain
+WLAN-GD-1,GD,,"All solution infrastructure components must be physically protected as classified devices, classified at the highest classification level of the Red Network.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-2,GD,,"Only authorized and appropriately cleared (or escorted) administrators and security personnel must have physical access to the solution Infrastructure components.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-3,GD,,"Only authorized and appropriately cleared users, administrators, and security personnel must have physical access to EUDs.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-4,GD,,"All components of the solution must be disposed of as classified devices, unless declassified using AO-approved procedures.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-5,GD,,"EUDs using a NSA-approved DAR solution must be disposed of in accordance with the disposal requirements for the DAR solution.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-6,GD,,"All EUDs must have their certificates revoked prior to disposal.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-7,GD,,"Users must periodically inspect the physical attributes of EUDs for signs of tampering or other unauthorized changes.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-8,GD,,"Acquisition and procurement documentation must not include information about how the equipment will be used, to include that it will be used to protect classified information.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-9,GD,,"The solution owner must allow, and fully cooperate with, NSA or its authorized agent to perform an IA compliance audit (including, but not limited to, inspection, testing, observation, interviewing) of the solution implementation to ensure it meets the latest version of the CP.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-10,GD,,"As part of the annual solution re-registration process, the AO will ensure that a compliance audit must be conducted every year against the latest version of the WLAN CP.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-11,GD,,"Results of the compliance audit must be provided to and reviewed by the AO.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-12,GD,,"Customers interested in registering their solution against the WLAN CP must register with NSA and receive approval prior to AO authorization to operate.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-13,GD,,"The implementing organization must complete and submit a WLAN CP requirements compliance matrix to their respective AO.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-14,GD,,"Registration and re-registration against the WLAN CP must include submission of WLAN CP registration forms and compliance matrix to NSA.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-15,GD,,"When a new approved version of the WLAN CP is published by NSA, the AO must ensure compliance against this new CP within six months or by the next re-registration date (whichever is greater).
+Threshold/Objective: T=O",Requirement
+WLAN-GD-16,GD,,"Solution implementation information, which was provided to NSA during solution registration, must be updated annually (in accordance with Section 15.3) as part annual solution re-registration process.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-17,GD,,"Audit log data must be maintained for a minimum of 1 year.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-18,GD,,"The amount of storage remaining for audit events must be assessed quarterly in order to ensure that adequate memory space is available to continue recording new audit events.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-19,GD,,"Audit data must be frequently off-loaded to a backup storage medium.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-20,GD,,"A set of procedures must be developed by the implementing organization to provide guidance for identifying and reporting security incidents associated with the audit events to the proper authorities and to the data owners.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-21,GD,,"The implementing organization must develop a continuity of operations plan for auditing capability, which includes a mechanism or method for determining when the audit log is reaching its maximum storage capacity.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-22,GD,,"The implementing organization must develop a continuity of operations plan for auditing capability, which includes a mechanism or method for off-loading audit log data for long-term storage.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-23,GD,,"The implementing organization must develop a continuity of operations plan for auditing capability, which includes a mechanism or method for responding to an overflow of audit log data within a product.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-24,GD,,"The implementing organization must develop a continuity of operations plan for auditing capability which includes a mechanism or method for ensuring that the audit log can be maintained during power events.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-25,GD,,"Strong passwords must be used that comply with the requirements of the AO.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-26,GD,,"Security critical patches must be tested and subsequently applied to all components in the solution in accordance with local policy and this CP.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-27,GD,,"Local policy must dictate how the Security Administrator will install patches to solution components.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-28,GD,,"Solution components must comply with local TEMPEST policy.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-29,GD,,"Software, settings, keys, and all other configuration data persistently stored on EUDs must be handled as controlled unclassified information or higher classification.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-30,GD,,"All hardware components must be tracked through an AO-approved inventory management process that identifies each component as part of a CSfC solution.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-31,GD,,"If a CDS is being leveraged within the solution, then it must adhere with all applicable organizational policy and be on the NCDSMO CDS Baseline. (For example, DoD customers must also adhere to DoDI 8540.01 and the DISN Connection Process Guide).
+Threshold/Objective: T=O",Requirement
+RP,,Incident Reporting Requirements (RP),,Domain
+WLAN-RP-1,RP,,"Solution owners must report confirmed incidents meeting the criteria in WLAN-RP-3 through WLAN-RP-15 within 24 hours of detection via Joint Incident Management System (JIMS) or contacting NSA as specified in the CSfC Registration Letter issued for the solution.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-2,RP,,"At a minimum, the organization must provide the following information when reporting security incidents: • CSfC Registration Number • Point of Contact (POC) name, phone, email • Alternate POC name, phone, email • Classification level of affected solution • Name of affected Network(s) • Affected component(s) manufacturer/vendor • Affected component(s) model number • Affected component(s) version number • Date and time of incident • Description of incident • Description of remediation activities • Is Technical Support from NSA requested? (Yes/No)
+Threshold/Objective: T=O",Requirement
+WLAN-RP-3,RP,,"Solution owners must report a security failure in any of the CSfC solution components.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-4,RP,,"Solution owners must report any evidence of a compromise or spillage of classified data caused by a failure of the CSfC solution.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-5,RP,,"For Gray Network interfaces, solution owners must report any malicious inbound and outbound traffic.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-6,RP,,"Solution owners must report any evidence of an unauthorized device/user gaining access to the classified network via the solution.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-7,RP,,"Solution owners must report if a solution component sends traffic with an unauthorized destination address.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-8,RP,,"Solution owners must report any malicious configuration changes to the components.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-9,RP,,"Solution owners must report any unauthorized escalation of privileges to any of the CSfC solution components.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-10,RP,,"Solution owners must report if two or more simultaneous VPN connections from different IP addresses are established using the same EUD device certificate.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-11,RP,,"Solution owners must report any evidence of malicious physical tampering with solution components.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-12,RP,,"Solution owners must report any evidence that one or both of the layers of the solution failed to protect the data.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-13,RP,,"Solution owners must report any significant degradation of services provided by the solution.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-14,RP,,"Solution owners must report malicious discrepancies in the number of connections established the WLAN Access System.
+Threshold/Objective: T=O",Requirement
+WLAN-RP-15,RP,,"Solution owners must report malicious discrepancies in the number of VPN connections established by the Inner VPN Gateway.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-32,GD,,"The Security Administrator, Auditor, EUD User, and solution Integrators must be cleared to the highest level of data protected by the solution. When an Enterprise CA is used in the solution, the administrator for that system may also support this solution, provided they meet this requirement.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-33,GD,,"The Security Administrator and Auditor roles must be performed by different people.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-34,GD,,"All Security Administrators, EUD Users, and Auditors must meet local IA training requirements.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-35,GD,,"Upon discovering an EUD is lost, stolen or altered, an EUD User must immediately report the incident to their Security Administrator.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-36,GD,,Requirement has been relocated to the Key Management Requirements Annex.,Requirement
+WLAN-GD-37,GD,,"The Security Administrator(s) for the Inner Encryption Endpoints and supporting components on Enterprise/Red Networks must be different individuals from the Security Administrator(s) for the WLAN Access System and supporting components on Gray Networks.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-38,GD,,"Administrators must periodically inspect the physical attributes of infrastructure hardware for signs of tampering or other unauthorized changes.
+Threshold/Objective: T=O",Requirement
+WLAN-GD-39,GD,,Withdrawn,Requirement
+TR,,Test Requirement,,Domain
+WLAN-TR-1,TR,,"The organization implementing the CP must perform all tests listed in the CSfC WLAN CP Test Annex and maintain artifacts of the testing results.
+Threshold/Objective: T=O",Requirement
