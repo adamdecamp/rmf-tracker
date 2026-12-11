@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 23);
+  assert.equal(manifest.profiles.length, 24);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -337,6 +337,19 @@ test("Section 508: 508 Chapters 1 and 2 and Chapters 3 to 7 under the Standards'
   assert.match(by.get("E205.4")!.text, /^Electronic content shall conform to Level A and Level AA Success Criteria/);
   assert.ok(!by.has("E103"), "definitions are left out");
   assert.ok(r.every((x) => !/^C\d{3}/.test(x.ref)), "the Section 255 guidelines are left out");
+});
+
+test("IRS Publication 1075: Section 4's 20 families, 186 controls and 190 enhancements under the IRS's designations", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("irs-pub1075.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 20);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 376);
+  assert.equal(r.filter((x) => / CE-\d+$/.test(x.ref)).length, 190);
+  assert.deepEqual([by.get("4.15")!.title, by.get("SC-21")!.parent_ref], ["Personally Identifiable Information Processing and Transparency", "4.18"]);
+  assert.deepEqual([by.get("AC-2 CE-1")!.title, by.get("AC-2 CE-1")!.parent_ref], ["Automated System Account Management", "AC-2"]);
+  assert.match(by.get("AC-2")!.text, /\nh\. Notify account managers and designated agency official within:\n1\. 24 hours when accounts are no longer required;/);
+  assert.match(by.get("AC-6")!.text, /\n\(IRS-Defined\): Prohibit accounts with administrative privileges/);
+  assert.ok(r.every((x) => !/Control Enhancements|\f/.test(x.text)));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
