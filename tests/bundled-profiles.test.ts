@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 40);
+  assert.equal(manifest.profiles.length, 41);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -514,6 +514,17 @@ test("NRC MD 12.5: the directive's Sections I to IX and the handbook's Sections 
   assert.equal(by.get("DH I.A.1(c)(i)")!.parent_ref, "DH I.A.1(c)");
   assert.equal(by.get("DH II.B.1(i)")!.parent_ref, "DH II.B.1", "(i) after (h) is a letter");
   assert.equal(by.get("X"), undefined, "References are left out");
+});
+
+test("DOJ Order 0904: Sections I to III in the Order's numbering", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("doj-order-0904.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 205);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["I", "II", "III"]);
+  assert.equal(by.get("II.A.1")!.title, "Access Control");
+  assert.deepEqual(r.filter((x) => x.parent_ref === "II.A.1").map((x) => x.ref), ["II.A.1.i", "II.A.1.ii", "II.A.1.iii", "II.A.1.iv"]);
+  assert.match(by.get("II.A.1")!.text, /\ni\. Internal access\n/, "the second list stays in the text");
+  assert.doesNotMatch(by.get("I")!.text, /FISMA\.4/, "footnote numbers are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

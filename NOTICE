@@ -69,6 +69,13 @@ protection in the United States (17 U.S.C. 105).
     the Department of the Interior, converted to RAMP's profile import format
     (paragraphs 19.1 to 19.8, numbered as in the manual; text unchanged).
 
+  data/profiles/doj-order-0904.csv
+    DOJ Order 0904, Cybersecurity Program (November 17, 2023), a U.S.
+    Government work published by the Department of Justice, converted to RAMP's
+    profile import format from corrected OCR text of the published scan
+    (Sections I to III, numbered as in the Order; text unchanged apart from word
+    spacing).
+
   data/profiles/dos-12fam600.csv
     12 FAM 600, Information Security Technology, of the Department of
     State's Foreign Affairs Manual (fam.state.gov, through transmittal
