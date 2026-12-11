@@ -538,6 +538,21 @@
       "license_note": "A HUD handbook, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published in HUDCLIPS. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "Rev. 5.0 is written against NIST SP 800-53 Rev. 4; check HUDCLIPS for a later revision. The detailed policy statements are in the HUD Security and Privacy Control Catalog, which isn't included, nor are Sections 1 to 5 and 7 to 10. The handbook prints 4) twice under System and Services Acquisition; the second stays in the text of the first.",
       "sha256": "49a2bd33c04b08e3363519feda29ec02db5cbfa3e466829c41133bc36d9c8e6e"
+    },
+    {
+      "file": "gsa-cio-2100-1r.csv",
+      "family": "gsa-cio-2100.1",
+      "title": "GSA Order CIO 2100.1R: GSA IT Security Policy, with the GSA Cybersecurity Handbook",
+      "publisher": "General Services Administration",
+      "edition": "2100.1R (Jun 2026)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-06-16",
+      "requirements": 595,
+      "source": "GSA Order CIO 2100.1R, GSA Information Technology (IT) Security Policy (signed 6/16/2026; cancels CIO 2100.1Q), with the GSA Cybersecurity Handbook for the Order, PDF 'Combined CC051125 CIO 21001R IT Security Policy.pdf' from the GSA directives library (gsa.gov/directives) downloaded 2026-12-11, SHA-256 16a0d6230c747ece8c54f027d7b81a529d680d37fb5b45d80fb8645a037f4170; converted by scripts/convert-gsa-2100-1.mjs. Order Sections 1 to 3 (without 1.6 Definitions) and Handbook Sections 4 to 9 (prefixed Handbook), numbered as in the PDF.",
+      "license_note": "A GSA order and handbook, U.S. Government works not subject to copyright in the United States (17 U.S.C. 105), published in the GSA directives library. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Leaves out the Order's 1.6 Definitions, the handbook's Sections 1 to 3 (introduction, references, definitions) and both parts' appendices. The CIO-IT Security procedural guides the Order cites aren't included. Handbook 5.2.h and 5.2.i have the same text in the PDF; both are kept.",
+      "sha256": "20412eb7e0fd8604f5579c5a06c701d5babf033a344e89cc99ac99c219785fff"
     }
   ],
   "references": [

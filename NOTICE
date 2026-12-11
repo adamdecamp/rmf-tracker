@@ -105,6 +105,13 @@ protection in the United States (17 U.S.C. 105).
     regulation, converted to RAMP's profile import format (sections 314.1
     and 314.3 to 314.6, numbered as in the CFR; text unchanged).
 
+  data/profiles/gsa-cio-2100-1r.csv
+    GSA Order CIO 2100.1R, GSA IT Security Policy (June 16, 2026), with the
+    GSA Cybersecurity Handbook for the Order, U.S. Government works published
+    by the General Services Administration, converted to RAMP's profile import
+    format (Order Sections 1 to 3 and Handbook Sections 4 to 9, numbered as in
+    the PDF; text unchanged).
+
   data/profiles/hipaa-security-rule.csv
     45 CFR Part 164, Subpart C, the HIPAA Security Rule (eCFR, up to date
     as of 2026-12-09), a U.S. federal regulation, converted to RAMP's
