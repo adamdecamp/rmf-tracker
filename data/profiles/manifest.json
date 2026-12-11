@@ -1183,6 +1183,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on October 28, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "de3d0c987f1a216b491c2a1ecca154d3063373b00756aef755497ef89cd3d8da"
+    },
+    {
+      "file": "usda-dr-3575-002.csv",
+      "family": "usda-dr-3575-002",
+      "title": "USDA DR 3575-002: System and Information Integrity",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Jun 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-06-09",
+      "requirements": 106,
+      "source": "USDA Departmental Regulation DR 3575-002, System and Information Integrity, dated June 9, 2026, expiration date June 9, 2031, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 fb3449520639c89b72cf73c87cdf04ec73cdca2071f18348583f9a389a32f644) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on June 9, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "53451bd36217d50d3fffaf9be15068a09801164ecdcb434352ee8c8144e2032b"
     }
   ],
   "references": [

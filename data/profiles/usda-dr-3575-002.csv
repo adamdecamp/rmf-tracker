@@ -1,0 +1,136 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,This Departmental Regulation (DR) sets the United States Department of Agriculture’s (USDA) policy for system and information integrity (SII).,Requirement
+2,,Scope,,Domain
+2.a,2,This DR applies to all,,Domain
+2.a(1),2.a,,"Mission Areas, agencies, staff offices, and USDA personnel who work for or on behalf of USDA. The term “USDA personnel” encompasses USDA employees, appointees, contractors, partners, interns, fellows, affiliates, and volunteers;",Requirement
+2.a(2),2.a,,"Federal data in any medium or form that the USDA or those on behalf of the USDA generates, collects, provides, transmits, stores, maintains, or accesses;",Requirement
+2.a(3),2.a,,"Systems or services, including cloud-based, that the USDA or those on behalf of the USDA use or operate. These include connections between or among data systems or services; and",Requirement
+2.a(4),2.a,,"Facilities from which USDA systems operate, whether the USDA or another entity on behalf of the USDA uses or operates them.",Requirement
+2.b,2,,Nothing in this policy alters the need to protect national security systems or data.,Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,,"This DR supersedes DR 3575-002, System and Information Integrity, dated August 16, 2018, in its entirety.",Requirement
+3.b,3,,This DR takes effect immediately when published. It remains in effect until superseded or expired.,Requirement
+3.c,3,,"All USDA Mission Areas, agencies, and staff offices will align their SII procedures with this DR within 6 months of its publication.",Requirement
+3.d,3,This DR complies with,,Domain
+3.d(1),3.d,,"Committee on National Security Systems policies, directives, and instructions;",Requirement
+3.d(2),3.d,,"The Federal Information Security Modernization Act of 2014, 44 U.S.C. § 3551, et seq.;",Requirement
+3.d(3),3.d,,"Federal requirements to set, implement, and enforce system integrity standards;",Requirement
+3.d(4),3.d,,"Intelligence community policies, directives, and instructions;",Requirement
+3.d(5),3.d,,"National Institute of Standards and Technology (NIST) Federal Information Processing Standards Publication (FIPS PUB) 199, Standards for Security Categorization of Federal Information and Information Systems;",Requirement
+3.d(6),3.d,,"NIST FIPS PUB 200, Minimum Security Requirements for Federal Information and Information Systems;",Requirement
+3.d(7),3.d,,"NIST, Special Publication (SP) 800-37, Revision 2, Risk Management Framework for Information Systems and Organizations;",Requirement
+3.d(8),3.d,,"NIST, SP 800-39, Managing Information Security Risk: Organization, Mission, and Information System View;",Requirement
+3.d(9),3.d,,"NIST Special Publication (SP) 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations; and",Requirement
+3.d(10),3.d,,"Office of Management and Budget (OMB), A-130, Managing Information as a Strategic Resource.",Requirement
+4,,Background,"SII refers to ensuring the confidentiality, integrity, and availability of data systems and data. It involves managing risks from system flaws and vulnerabilities, malicious code, unauthorized code changes, and inadequate error handling. The goal is to provide assurance that someone has not tampered with or damaged the accessed data.",Requirement
+5,,Policy,,Domain
+5.a,5,,"Mission Areas, agencies, and staff offices will set, implement, and maintain policies and procedures that include robust integration of SII throughout life cycle activities of all USDA data systems and services.",Requirement
+5.b,5,"Mission Areas, agencies, and staff offices will",,Domain
+5.b(1),5.b,,"Identify, report, and correct system flaws;",Requirement
+5.b(2),5.b,,"Before installing, test software and firmware updates for efficacy and potential side effects;",Requirement
+5.b(3),5.b,,Install security-relevant software and firmware updates according to the system security plan (SSP);,Requirement
+5.b(4),5.b,,Document security-relevant changes in the associated SSP;,Requirement
+5.b(5),5.b,,"Implement signature-based and non-signature-based detection mechanisms at system entry and exit points (e.g., servers, mobile devices, laptops);",Requirement
+5.b(6),5.b,,Update protection mechanisms when new releases become available;,Requirement
+5.b(7),5.b,,"Configure malicious code protection mechanisms to:
+(a) Perform periodic scans of the system weekly;
+(b) Scan files in real-time from endpoint and network entry and exit points as they are downloaded, opened, or executed;
+(c) Block and quarantine malicious activity; and
+(d) Send alerts to authorized personnel only.",Requirement
+5.b(8),5.b,,Address false positives during malicious code detection and the potential impact on the availability of the system;,Requirement
+5.b(9),5.b,,Configure systems to run anti-spam and anti-phishing detection solutions at system entry and exit points. This will minimize false positives and false negatives;,Requirement
+5.b(10),5.b,,"Check for valid syntax and semantics (e.g., character set, length, numerical range, and acceptable values) of the system. Verify inputs match specified definitions for format and content;",Requirement
+5.b(11),5.b,,Configure systems to generate and send error messages to authorized personnel only; and,Requirement
+5.b(12),5.b,,Run Data Execution Prevention (DEP) to protect memory from unauthorized code execution.,Requirement
+5.c,5,,"For system monitoring activities, Mission Areas, agencies, and staff offices will work with the Cybersecurity and Privacy Operations Center (CPOC) to:",Domain
+5.c(1),5.c,,"Comply with applicable federal laws, E.O.s, directives, policies, regulations, standards, and guidelines;",Requirement
+5.c(2),5.c,,Employ automated monitoring tools and layered protection mechanisms;,Requirement
+5.c(3),5.c,,"Continuously monitor all network traffic, as well as determined defined encrypted traffic;",Requirement
+5.c(4),5.c,,Analyze outbound traffic at interior points (subnetworks and subsystems) and external interfaces to detect covert data exfiltration and anomalies;,Requirement
+5.c(5),5.c,,Ensure authorized personnel have access to monitoring information;,Requirement
+5.c(6),5.c,,Identify network services that have not been authorized or approved and alert security personnel when detected; and,Requirement
+5.c(7),5.c,,"Employ an automated alert mechanism. This will alert malicious, risky, or atypical activity to authorized personnel.",Requirement
+5.d,5,,"Mission Areas, agencies, and staff offices will work with the CPOC Security Operations Center to continuously monitor all systems within their purview for:",Domain
+5.d(1),5.d,,"Attacks, or indicators of potential attacks;",Requirement
+5.d(2),5.d,,"Unauthorized local, network, and remote connections;",Requirement
+5.d(3),5.d,,"Unauthorized access, use, or downloads; and",Requirement
+5.d(4),5.d,,Attempts to deny service or degrade the performance.,Requirement
+5.e,5,"Mission Areas, agencies, and staff offices will",,Domain
+5.e(1),5.e,,"Only accept security alerts, advisories, and directives from the USDA Chief Information Security Officer (CISO);",Requirement
+5.e(2),5.e,,"Generate internal security alerts, advisories, and directives as necessary;",Requirement
+5.e(3),5.e,,"Disseminate security alerts, advisories, and directives to personnel within their purview with a need to know, or those who implement the directives; and",Requirement
+5.e(4),5.e,,"Follow all alert, advisory, and directive implementation timelines according to the relative USDA cybersecurity directive.",Requirement
+5.f,5,Refer to the following policies related to system integrity,,Domain
+5.f(1),5.f,,"DR 3080-001, Records Management for guidance on data retention and management;",Requirement
+5.f(2),5.f,,"DR 3505-003, Access Control for Information and Information Systems for guidance on privileged users and managing access to data systems;",Requirement
+5.f(3),5.f,,"DR 3505-005, Cybersecurity Incident Management for incident management;",Requirement
+5.f(4),5.f,,"DR 3515-002, Privacy Policy and Compliance for Personally Identifiable Information for guidance on personally identifiable information (PII) management;",Requirement
+5.f(5),5.f,,"DR 3520-002, Configuration Management for guidance on system settings and configurations;",Requirement
+5.f(6),5.f,,"DR 3530-006, Scanning and Remediation of Configuration and Patch Vulnerabilities for guidance on system vulnerability management; and",Requirement
+5.f(7),5.f,,"DR 3575-003, Information Systems Log Retention Requirements for guidance on creating, storing, and maintaining various system logs.",Requirement
+6,,Roles And Responsibilities,,Domain
+6.a,6,,"The Cybersecurity Defense Operations Division (CDOD), Cybersecurity Watch Branch (CWB) will investigate malicious activity per DR 3505-005, Cybersecurity Incident Management.",Requirement
+6.b,6,The USDA Chief Information Officer (CIO) will,,Domain
+6.b(1),6.b,,Ensure compliance with all SII-related federal guidance;,Requirement
+6.b(2),6.b,,Ensure USDA agencies have adequate resources to carry out SII requirements;,Requirement
+6.b(3),6.b,,"Serve as the Senior Agency Official for Privacy (SAOP) during system authorizations, oversee privacy assessment conduct, and privacy and security control implementation; and",Requirement
+6.b(4),6.b,,"Report at least annually on the efficacy of deployed privacy and security program controls to all oversight bodies, as required.",Requirement
+6.c,6,The USDA CISO will,,Domain
+6.c(1),6.c,,Ensure SII control integrates with system life cycle management and all applicable processes;,Requirement
+6.c(2),6.c,,"Ensure that the Department and USDA agencies develop, maintain, and comply with federal and departmental SII requirements; and",Requirement
+6.c(3),6.c,,"Disseminate SII requirements and guidance to Mission Area Assistant CIOs, CISOs, and Information System Security Managers (ISSM).",Requirement
+6.d,6,Mission Area Assistant CIOs will,,Domain
+6.d(1),6.d,,Ensure personnel under their purview comply with all federal and departmental SII requirements;,Requirement
+6.d(2),6.d,,"Ensure relevant personnel assess, document, implement, and manage IT security risks; and",Requirement
+6.d(3),6.d,,"Serve as authorizing official for their Mission Area. Ensure all data systems, applications, or common control sets in their purview have a current authorization to operate.",Requirement
+6.e,6,Mission Area Assistant CISOs will,,Domain
+6.e(1),6.e,,"Coordinate with the USDA CISO to ensure SII controls integrate with system life cycle management, and all applicable processes;",Requirement
+6.e(2),6.e,,Conduct a full assessment of implemented controls and enhancements to determine effectiveness;,Requirement
+6.e(3),6.e,,"Approve rules for acceptable data usage, creation, storage, processing, sharing, and protection for which they have statutory, management, or operational authority;",Requirement
+6.e(4),6.e,,Serve as the principal data security specialist to all personnel in their purview;,Requirement
+6.e(5),6.e,,Make sure their personnel promptly respond to security alerts; and,Requirement
+6.e(6),6.e,,"Ensure all personnel in their purview take annual information security awareness training per DR 3545-001, Information Security Awareness Program, and they complete role-based training as appropriate.",Requirement
+6.f,6,Agency Contracting Officers will,,Domain
+6.f(1),6.f,,"Ensure contract documents define the performance expectations for each required SII security control as follows:
+(a) Describe measurable outcomes; and
+(b) Identify remedies.",Requirement
+6.f(2),6.f,,Provide response requirements for any identified compliance failure with departmental SII requirements.,Requirement
+6.g,6,Mission Area ISSMs will,,Domain
+6.g(1),6.g,,Ensure the personnel in their purview with SII responsibilities have awareness of and understand federal and departmental requirements;,Requirement
+6.g(2),6.g,,Verify systems under their purview have appropriately addressed SII controls;,Requirement
+6.g(3),6.g,,Make sure their personnel immediately report incidents to CWB and respond to CDOD inquiries and communications regarding incidents;,Requirement
+6.g(4),6.g,,"Inform the Mission Area, agency, and staff office head, Mission Area Assistant CIO, and the USDA CIO of significant incidents;",Requirement
+6.g(5),6.g,,"Coordinate with System Owners to establish roles, privileges, access levels, and required controls to protect system data that is generated, used, stored, transmitted, and processed; and",Requirement
+6.g(6),6.g,,"Coordinate with, and offer guidance to, USDA personnel on managing life cycle activities and data security.",Requirement
+6.h,6,System Owners will,,Domain
+6.h(1),6.h,,"Comply with, implement, and follow policy and procedures for SII;",Requirement
+6.h(2),6.h,,Coordinate with ISSM and Information System Security Officers (ISSO) in other duties assigned under other USDA directives and federal guidance;,Requirement
+6.h(3),6.h,,Ensure vulnerability remediation processes integrate with configuration management processes;,Requirement
+6.h(4),6.h,,Implement malicious code protection mechanisms;,Requirement
+6.h(5),6.h,,Ensure mail and messaging systems deploy integrity protection mechanisms;,Requirement
+6.h(6),6.h,,Ensure automatic protections respond appropriately to integrity violations;,Requirement
+6.h(7),6.h,,Approve and monitor all maintenance activities;,Requirement
+6.h(8),6.h,,Check their systems’ inputs for valid system inputs; and,Requirement
+6.h(9),6.h,,"Ensure that users, including information system support staff, are trained prior to gaining access to the data system. Training must comply with DR 3545-001.",Requirement
+6.i,6,System and Network Administrators will,,Domain
+6.i(1),6.i,,"Comply with, implement, and follow policy and procedures for SII;",Requirement
+6.i(2),6.i,,Perform other flaw remediation-specific functions assigned to DR 3530-006;,Requirement
+6.i(3),6.i,,Ensure security-relevant software and firmware regularly update;,Requirement
+6.i(4),6.i,,Implement and maintain integrity verification mechanisms to detect unauthorized changes to systems. Follow documented processes when there are notifications of discrepancies discovered during integrity verification; and,Requirement
+6.i(5),6.i,,"Review system audit records for indications of inappropriate usage. Report findings to designated officials, as specified in internal procedures.",Requirement
+6.j,6,ISSO will,,Domain
+6.j(1),6.j,,Support the System Owner in SII functions assigned in this DR. Ensure implementation of SII controls throughout the system life cycle activities; and,Requirement
+6.j(2),6.j,,"Ensure collaboration to improve visibility and the detection of cybersecurity vulnerabilities and threats to the Government. This requirement appears in E.O. 14028, Improving the Nation’s Cybersecurity.",Requirement
+6.k,6,All users will,,Domain
+6.k(1),6.k,,Maintain knowledge of federal and departmental SII requirements;,Requirement
+6.k(2),6.k,,"Complete annual information security awareness training, and sign rules of behavior and an acceptable use agreement;",Requirement
+6.k(3),6.k,,"Review DR 4070-735-001, Employee Responsibilities and Conduct, annually;",Requirement
+6.k(4),6.k,,Notify their supervisor if an access control vulnerability or policy violation is discovered or suspected; and,Requirement
+6.k(5),6.k,,Report any suspicious or unusual activity to their supervisor as soon as possible.,Requirement
+7,,Penalties And Disciplinary Actions For Noncompliance,,Domain
+7.a,7,,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16: Computers, sets forth USDA policy, procedures, and standards on employee duties and conduct regarding the use of computers and telecommunications equipment. In addition, Section 21: Disciplinary or Adverse Action, states:",Domain
+7.a(1),7.a,,Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action; and,Requirement
+7.a(2),7.a,,Any disciplinary or adverse action taken will be consistent with the applicable laws and regulations.,Requirement
+7.b,7,,"Such disciplinary actions will follow applicable laws and regulations. These include those from the Office of Personnel Management, OMB, and 5 CFR § 2635, Standards of Ethical Conduct for Employees of the Executive Branch.",Requirement
+8,,Policy Exceptions,"All Mission Areas, agencies, and staff offices will conform to this policy. Any Mission Area, agency, or staff office that cannot meet a specific policy requirement must request a policy exception. To do so, email the OCIO CPOC SMD, Risk Management Branch at POAMProgram@usda.gov. Note that an approved risk-based decision is an acceptance of risk but does not constitute compliance.",Requirement
+9,,Inquiries,Send any questions or concerns about this DR to the OCIO CPOC via CPOC-CyberPolicy@usda.gov.,Requirement
