@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 38);
+  assert.equal(manifest.profiles.length, 39);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -493,6 +493,16 @@ test("EPA CIO 2150.6: one requirement per numbered section, without Definitions"
   assert.equal(policy.title, "POLICY");
   assert.match(policy.text, /\n• Defined roles and responsibilities/);
   assert.match(policy.text, /\no risks are mitigated before substantial damage is done;/);
+});
+
+test("DOI 375 DM 19: paragraphs 19.1 to 19.8 in the manual's numbering", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("doi-375-dm-19.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 30);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 8);
+  assert.equal(by.get("19.5 A(2)(a)")!.parent_ref, "19.5 A(2)");
+  assert.equal(by.get("19.5 A")!.title, "Chief Information Officer (CIO)");
+  assert.equal(by.get("19.8 B")!.title, "");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
