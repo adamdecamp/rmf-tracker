@@ -50,6 +50,13 @@ protection in the United States (17 U.S.C. 105).
     profile import format (sections 164.302 and 164.306 to 164.316,
     numbered as in the CFR; text unchanged).
 
+  data/profiles/nispom-32cfr117.csv
+    32 CFR Part 117, National Industrial Security Program Operating Manual
+    (eCFR, up to date as of 2026-12-09), a U.S. federal regulation,
+    converted to RAMP's profile import format (sections 117.1 to 117.24
+    without the definitions in 117.3, numbered as in the CFR; text
+    unchanged).
+
   data/profiles/nist-csf-2.0.csv
     The NIST Cybersecurity Framework (CSF) 2.0 Core (NIST CSWP 29, February
     2024), converted to RAMP's profile import format from NIST's Cybersecurity

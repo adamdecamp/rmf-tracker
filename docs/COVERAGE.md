@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 19 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 20 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -256,7 +256,7 @@ Loaded as profiles from licensed or official content. 19 are bundled because the
 | DFARS 252.204-7012: Safeguarding Covered Defense Information and Cyber Incident Reporting | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | FISMA: Federal Information Security Modernization Act | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. statute, not subject to copyright. |
 | DCSA Assessment and Authorization Process Manual (DAAPM) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
-| NISPOM: National Industrial Security Program Operating Manual (32 CFR Part 117) | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. regulation (eCFR), not subject to copyright. |
+| NISPOM: National Industrial Security Program Operating Manual (32 CFR Part 117) | Law or regulation | Optional | Implemented and verified (edition Aug 2021 bundled) | A U.S. regulation (eCFR), not subject to copyright. |
 | FBI CJIS Security Policy | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | OMB Circular A-130: Managing Information as a Strategic Resource | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | OMB M-22-09: Moving the U.S. Government Toward Zero Trust Cybersecurity Principles | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
