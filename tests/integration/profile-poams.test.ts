@@ -30,3 +30,31 @@ test("shortfalls raise linked POA&M items once each, on the system, by the right
   const org = createAssessment(admin, { profile_id: p.id, system_id: null, name: "TEST org", type: "Internal readiness", as_of: "", period_start: "", period_end: "", assessor: "", formal_ref: "", carry_from: null });
   assert.throws(() => raiseProfilePoams(admin, org.id), /organization assessment/);
 });
+
+test("a shortfall still open from another assessment of the system links that item instead of a duplicate", () => {
+  const admin = user({ admin: true });
+  const sys = system("TEST profile POA&M reuse"), other = system("TEST profile POA&M other");
+  const prof = (edition: string) => importProfile(admin, { family: "test-ppoam-reuse", title: "TEST PREUSE", publisher: "TEST", edition, kind: "Control framework", content: "Customer-provided", source: "", license_note: "", effective_from: "", effective_to: "" },
+    { name: "p.csv", data: Buffer.from("ID,Title,Text\nR1,TEST one,TEST\nR2,TEST two,TEST\n") });
+  const p1 = prof("1"), p2 = prof("2");
+  const start = (profile_id: number, system_id: number, name: string) => createAssessment(admin, { profile_id, system_id, name, type: "Internal readiness", as_of: "", period_start: "", period_end: "", assessor: "", formal_ref: "", carry_from: null });
+  const a = start(p1.id, sys, "TEST first");
+  saveResult(admin, a.id, "R1", { ...blank, result: "Not satisfied", note: "TEST" });
+  saveResult(admin, a.id, "R2", { ...blank, result: "Not satisfied", note: "TEST" });
+  assert.deepEqual(raiseProfilePoams(admin, a.id), { made: 2, live: 0 });
+  const first = linkedPoams(a.id);
+  run("UPDATE poam_items SET status = 'Completed' WHERE id = ?", first.get("R2")!.poam_id);
+
+  // A later assessment against the next edition: R1's item is still open, so it is linked; R2's was completed, so a new one.
+  const b = start(p2.id, sys, "TEST second");
+  saveResult(admin, b.id, "R1", { ...blank, result: "Partially satisfied", note: "TEST" });
+  saveResult(admin, b.id, "R2", { ...blank, result: "Not satisfied", note: "TEST" });
+  assert.deepEqual(raiseProfilePoams(admin, b.id), { made: 1, live: 1 });
+  assert.equal(linkedPoams(b.id).get("R1")!.poam_id, first.get("R1")!.poam_id);
+  assert.notEqual(linkedPoams(b.id).get("R2")!.poam_id, first.get("R2")!.poam_id);
+
+  // Another system's open item is never linked.
+  const c = start(p1.id, other, "TEST other system");
+  saveResult(admin, c.id, "R1", { ...blank, result: "Not satisfied", note: "TEST" });
+  assert.deepEqual(raiseProfilePoams(admin, c.id), { made: 1, live: 0 });
+});
