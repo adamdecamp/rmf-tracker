@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 61);
+  assert.equal(manifest.profiles.length, 62);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -773,6 +773,19 @@ test("DOC Enterprise Cybersecurity Policy 1.1 (2022): sections and lettered list
   assert.match(by.get("2.3")!.text, /This framework publishes:\n• Policy as the primary mechanism/);
   assert.equal(by.get("4.2.iv")!.text, "Inspect computers, smartphones, and any other device or media that have been transported outside the U.S. for compromise prior to any physical or logical connection to any DOC information system.");
   assert.equal(by.get("3.1")!.kind, "Domain", "3.1 holds a list, so it is a heading");
+});
+
+test("ED Cybersecurity Policy ACSD-OCIO-004 (2019, rev. 2023): sections, roles and responsibilities", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("ed-acsd-ocio-004.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 154);
+  assert.equal(by.get("V.C.1")!.title, "Chief Information Officer");
+  assert.equal(by.get("V.C.1")!.kind, "Domain");
+  assert.equal(by.get("V.B.2")!.kind, "Requirement", "the Deputy Secretary has no list");
+  assert.match(by.get("V.B.1.b")!.text, /destruction of:\n\(1\) Information collected or maintained by or on behalf of the ED; and\n\(2\) Information systems/);
+  assert.match(by.get("IV")!.text, /defense-in-depth security structure\. Access to all ED information must be limited based on a least-privilege approach/);
+  assert.match(by.get("IV")!.text, /\nFigure 1 – Department Information Security Program Policy Hierarchy$/);
+  assert.equal(by.get("V.E.2.h")!.text, "Shares only the minimum PII from ED systems and applications that is necessary and relevant for the purposes it was originally collected.");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

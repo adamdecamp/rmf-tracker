@@ -132,6 +132,12 @@ protection in the United States (17 U.S.C. 105).
     profile import format (subchapters 610 to 650 and 670, numbered as in
     the FAM; text unchanged).
 
+  data/profiles/ed-acsd-ocio-004.csv
+    U.S. Department of Education Departmental Directive ACSD-OCIO-004,
+    Cybersecurity Policy (approved 04/12/2019, revised 01/12/2023), a U.S.
+    Government work, converted to RAMP's profile import format from the PDF
+    (sections I to V; text unchanged).
+
   data/profiles/eo-14028.csv
     Executive Order 14028 of May 12, 2021, Improving the Nation's
     Cybersecurity (86 FR 26633), a Presidential document published in the
