@@ -268,6 +268,21 @@
       "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The eCFR is an editorial compilation, not the official legal edition of the CFR. Definitions (164.304), the 2005 and 2006 compliance dates (164.318) and Appendix A (a matrix of the standards) are left out, as are the Privacy Rule, the Breach Notification Rule (Subpart D) and HITECH's other provisions. HHS proposed changes to the Security Rule in January 2025; check the eCFR for a later amendment.",
       "sha256": "28cd9e7a068cfafac154dbb34927618fe38420c26ba9c5b887ce328baee7c85a"
+    },
+    {
+      "file": "cui-32cfr2002.csv",
+      "family": "cui-32cfr2002",
+      "title": "Controlled Unclassified Information (32 CFR Part 2002)",
+      "publisher": "National Archives and Records Administration (ISOO)",
+      "edition": "Dec 2016",
+      "kind": "Law or regulation",
+      "content": "Openly licensed",
+      "effective_from": "2016-12-22",
+      "requirements": 244,
+      "source": "32 CFR Part 2002, Controlled Unclassified Information (CUI), eCFR XML (up to date as of 2026-12-09) from the eCFR versioner API (www.ecfr.gov/api/versioner/v1/full/2026-12-09/title-32.xml?part=2002) downloaded 2026-12-11, SHA-256 3c595476a48f2b16cec4aacc6d5e78588dafa7ddf4d4c56a5c6bbb2641a1e930; converted by scripts/convert-ecfr.mjs. Subparts A to C and their sections except 2002.4, numbered as the CFR numbers them. The edition is the latest amendment date the eCFR records for the part (2016-12-22).",
+      "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "The eCFR is an editorial compilation, not the official legal edition of the CFR. The definitions (2002.4) are left out. The CUI Registry, which the part relies on for categories, markings and dissemination controls, is separate and not included. Check the eCFR for a later amendment.",
+      "sha256": "94adfa3dc86ce954b28b14b25d2722e568d3d01ce5a069e9bbc5961b2b84e548"
     }
   ],
   "references": [

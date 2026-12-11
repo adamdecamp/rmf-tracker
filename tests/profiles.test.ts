@@ -73,7 +73,7 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
     ["eu-nis2", "EU", "Law or regulation"], ["eu-dora", "EU", "Law or regulation"],
   ];
   // Entries that have since been bundled, with the edition bundled.
-  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020" };
+  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020", "cui-32cfr2002": "Dec 2016" };
   for (const [f, issuer, kind] of expect) {
     const k = KNOWN_FAMILIES.find((x) => x.family === f);
     assert.ok(k, f);

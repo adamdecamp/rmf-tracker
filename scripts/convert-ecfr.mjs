@@ -13,7 +13,7 @@
 // italic heading ("Standard: Security management process.") is the title; the text is the eCFR's, tags removed.
 // Paragraph numbering is read by scripts/ecfr-text.mjs, which also checks that every letter and digit of every
 // paragraph lands in the profile. Checks here: the XML is the expected part, each listed section is present and
-// placed, no section holds a table or other content the converter would drop, and the counts below.
+// placed, no section holds content the converter would drop (tables and footnotes are kept as text), and the counts below.
 // After rebuilding, update the SHA-256 in data/profiles/manifest.json; a test checks it.
 import fs from "node:fs";
 import path from "node:path";
@@ -30,6 +30,16 @@ export const FAMILIES = {
     sections: ["164.302", "164.306", "164.308", "164.310", "164.312", "164.314", "164.316"],
     counts: { rows: 131, requirements: 89 },
   },
+  "cui-32cfr2002": {
+    file: "cui-32cfr2002.csv",
+    title: 32,
+    query: "part=2002",
+    citation: "32 CFR Part 2002",
+    // 2002.4 (Definitions) is left out. The part's three subparts are headings.
+    sections: ["2002.1", "2002.2", "2002.6", "2002.8", "2002.10", "2002.12", "2002.14", "2002.16", "2002.18", "2002.20", "2002.22", "2002.24", "2002.30", "2002.32", "2002.34", "2002.36", "2002.38", "2002.44", "2002.46", "2002.48", "2002.50", "2002.52", "2002.54", "2002.56"],
+    subparts: true,
+    counts: { rows: 324, requirements: 244 },
+  },
 };
 
 const main = () => {
@@ -44,7 +54,13 @@ const main = () => {
     const sec = all.find((s) => s.n === n);
     if (!sec) { problems.push(`Section ${n} is missing.`); continue; }
     if (sec.other.length) problems.push(`Section ${n} holds ${sec.other.join(", ")}, which the converter would leave out.`);
-    rowsFor(sec, tree(sec, problems), cfg.group ? cfg.group(sec) : "", rows);
+    // With subparts, each is a heading ("Subpart B", "Key elements of the CUI Program") over its sections.
+    let parent = "";
+    if (cfg.subparts && sec.subpart) {
+      parent = `Subpart ${sec.subpart.n}`;
+      if (!rows.some((r) => r.id === parent)) rows.push({ id: parent, parent: "", title: sec.subpart.head.replace(/^Subpart [A-Z]+\s*[\u2014-]\s*/, ""), text: "", type: "Domain" });
+    }
+    rowsFor(sec, tree(sec, problems), parent, rows);
   }
   const reqs = rows.filter((r) => r.type === "Requirement").length;
   if (cfg.counts.rows && (rows.length !== cfg.counts.rows || reqs !== cfg.counts.requirements)) problems.push(`Expected ${cfg.counts.rows} rows and ${cfg.counts.requirements} requirements, got ${rows.length} and ${reqs}.`);
