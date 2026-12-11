@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 83);
+  assert.equal(manifest.profiles.length, 84);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -954,6 +954,18 @@ test("USDA DR 3580-005 (Nov 2018): sections and requirements", () => {
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 113);
   assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions/Cancellations", "Background", "Policy", "Roles and Responsibilities", "Penalties and Disciplinary Actions for Non-Compliance", "Policy Exceptions", "Inquiries"]);
   assert.ok(by.get("5.a")!.text.startsWith("Government furnished desktop computers, when used remotely f"));
+});
+
+test("DOT Order 1351.37 (2011): sections, numbered paragraphs and the missing page", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dot-order-1351-37.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 385);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["37.1", "37.2", "37.3", "37.4", "37.5", "37.6", "37.7", "37.8", "37.9", "37.10"]);
+  assert.equal(by.get("37.4.6")!.kind, "Domain");
+  assert.equal(by.get("37.3.5.2")!.text, "Any public users of any DOT information systems.");
+  assert.match(by.get("37.5.30.8")!.text, /his or her “root” or “administrative” access rights/);
+  assert.match(by.get("37.5")!.text, /\nComponent Level\n• Component Administrators\n/);
+  assert.ok(by.get("37.10.2.4")!.text.endsWith("the DOT CISO deems more"));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

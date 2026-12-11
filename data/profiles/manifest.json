@@ -1243,6 +1243,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expired on November 30, 2023 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "ba34e1d233321b0ba0366c25b1ae762886afd5ecadcc7962940ea704f3e88c0c"
+    },
+    {
+      "file": "dot-order-1351-37.csv",
+      "family": "dot-order-1351.37",
+      "title": "DOT Order 1351.37: Departmental Cybersecurity Policy",
+      "publisher": "U.S. Department of Transportation",
+      "edition": "Jun 2011",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2011-06-21",
+      "requirements": 385,
+      "source": "DOT Order 1351.37, Departmental Cybersecurity Policy (CIOP Chapter 37), 21 Jun 2011. transportation.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 b993157602f7638572a969d5a6a09b04c80677c60c1fcb76bd04cbe0b57d31eb) by scripts/convert-dot-1351-37.mjs. Sections 37.1 to 37.10, numbered as in the Order (37.4.6.1).",
+      "license_note": "A Department of Transportation order, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged apart from the curly quotes the PDF's font encodes as ― and ‖).",
+      "caveat": "Incomplete source: the copy supplied skips the Order's page 42 (its pages run 1 to 41 of 58, then Appendix A), so 37.10.2.4 stops mid-sentence (\"… the DOT CISO deems more\") and Section 37.11 (Approval) is missing. Replace with a complete copy when one is available. The Order dates from 2011 (FISMA 2002 era); check transportation.gov for a later edition. The Departmental Cybersecurity Compendium that supplements it is not included. Footnotes and Appendixes A to C are left out; 37.7.1 prints \"f) ASSESSMENTS (CA)\", the second line of item e), as its own item, kept as printed.",
+      "sha256": "aa925f9003e18ee6e9fcee68840bbdd18a34e9a690a0a60b14caee20c85db7e9"
     }
   ],
   "references": [

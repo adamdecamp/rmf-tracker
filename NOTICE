@@ -132,6 +132,11 @@ protection in the United States (17 U.S.C. 105).
     profile import format (subchapters 610 to 650 and 670, numbered as in
     the FAM; text unchanged).
 
+  data/profiles/dot-order-1351-37.csv
+    DOT Order 1351.37, Departmental Cybersecurity Policy (21 Jun 2011), a U.S.
+    Government work, converted to RAMP's profile import format from the PDF
+    (Sections 37.1 to 37.10; the copy lacks page 42).
+
   data/profiles/ed-acsd-ocio-004.csv
     U.S. Department of Education Departmental Directive ACSD-OCIO-004,
     Cybersecurity Policy (approved 04/12/2019, revised 01/12/2023), a U.S.
