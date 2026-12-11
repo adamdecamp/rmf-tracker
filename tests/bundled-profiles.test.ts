@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 34);
+  assert.equal(manifest.profiles.length, 35);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -455,6 +455,16 @@ test("OMB M-22-09: Section III's pillars, Actions and discussion", () => {
   assert.match(by.get("III.A Action 2")!.text, /^Agencies must use strong MFA throughout their enterprise\.\n• MFA must be enforced at the application layer/);
   assert.deepEqual([by.get("III.B.1")!.title, by.get("III.B.1")!.parent_ref], ["Inventorying assets", "III.B"]);
   assert.ok(r.every((x) => !/[a-z][.,]\d/.test(x.text)), "footnote marks are left out");
+});
+
+test("OMB A-130: the circular and its appendixes, numbered as in the circular", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("omb-a-130.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 372);
+  assert.deepEqual([by.get("5.a.1")!.title, by.get("5.a.1.a.i")!.parent_ref, by.get("5.i")!.title], ["Strategic Planning", "5.a.1.a", "Leveraging the Evolving Internet"]);
+  assert.match(by.get("5.a.1.a.i")!.text, /^Maintain an inventory of the agency’s major information systems, information holdings/, "footnote marks are left out");
+  assert.deepEqual([by.get("Appendix I 4.e")!.parent_ref, by.get("Appendix II 3.a")!.parent_ref], ["Appendix I 4", "Appendix II 3"]);
+  assert.ok(!by.has("10"), "definitions are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

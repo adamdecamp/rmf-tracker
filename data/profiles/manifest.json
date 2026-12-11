@@ -508,6 +508,21 @@
       "license_note": "An OMB memorandum, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on whitehouse.gov. Converted to RAMP's import format (layout only; text unchanged, footnotes left out).",
       "caveat": "The memorandum's goals were due by the end of FY 2024, and M-21-31, which III.F.3 aligns with, was rescinded by M-26-14 (May 2026); check OMB's current memoranda before relying on a deadline. Sections I and II, the footnotes and the appendixes (references and the task matrix) are left out.",
       "sha256": "dee00a7727c95ff42d815e9e221bbc89a7e50db159a04b58af391c47239db3b5"
+    },
+    {
+      "file": "omb-a-130.csv",
+      "family": "omb-a-130",
+      "title": "OMB Circular A-130: Managing Information as a Strategic Resource",
+      "publisher": "Office of Management and Budget",
+      "edition": "Jul 2016",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2016-07-28",
+      "requirements": 372,
+      "source": "OMB Circular No. A-130, Managing Information as a Strategic Resource (revised July 28, 2016), with Appendix I (Responsibilities for Protecting and Managing Federal Information Resources) and Appendix II (Responsibilities for Managing Personally Identifiable Information), PDF a130revised.pdf from the OMB circulars page archived at obamawhitehouse.archives.gov, downloaded 2026-12-11, SHA-256 f1a2e73a1063eab7d83da2a3bfa810f3aaebc9a6ef8e9d264ffc57ccd02152e6; converted by scripts/convert-omb-a130.mjs. The circular's numbered text, numbered as in the circular.",
+      "license_note": "An OMB circular, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged, footnotes left out).",
+      "caveat": "The 2016 revision is the current one as far as OMB's published list shows, but the current whitehouse.gov circulars page no longer hosts it; check with OMB for a later revision. Section 10 (Definitions), Appendix I's References and the footnotes are left out (some footnotes carry requirements, such as inventorying devices when obtained).",
+      "sha256": "c8aa0033098e6563d5bd14893cb0cbb2c0a5d03b1a7d46f61f21183d7a0bb8c9"
     }
   ],
   "references": [
