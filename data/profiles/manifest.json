@@ -971,7 +971,7 @@
       "requirements": 197,
       "source": "USDA Departmental Regulation DR 3505-005, Cybersecurity Incident Management, dated November 30, 2018, expiration date November 30, 2023, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 575e023de0586751185dd4186684601396adf7f0817fe3195c0bd4c7bea4f4c3) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
-      "caveat": "It expired on November 30, 2023 by its own date; USDA had not published a replacement in the copy supplied. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "caveat": "It expired on November 30, 2023 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "e59c8dff50083742b6bb625a9a342acfb7a10759c8042906f5d2901ca9e05e19"
     },
     {
@@ -986,7 +986,7 @@
       "requirements": 251,
       "source": "USDA Departmental Manual DM 3505-005, Cybersecurity Incident Management Procedures, dated November 30, 2018, expiration date November 30, 2023, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 f6d5f1b5e5bf1a5b15a772a90451e28c9a6793d9e60c7a6fa4a7616668f61b75) by scripts/convert-usda-dr.mjs. Sections 1 to 12 as numbered in the directive (5.a, 6.a(1)).",
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
-      "caveat": "It expired on November 30, 2023 by its own date; USDA had not published a replacement in the copy supplied. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "caveat": "It expired on November 30, 2023 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "328bf174707019f6d613aa57ef0c7534e6c3ba45f15251d53441cbf1abc79fe4"
     },
     {
@@ -1016,7 +1016,7 @@
       "requirements": 91,
       "source": "USDA Departmental Regulation DR 3515-002, Privacy Policy and Compliance for Personally Identifiable Information (PII), dated October 30, 2020, expiration date October 30, 2025, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 49e79f2cd9eca4d7af153f9936b28722a48b161533d86ff2d36c7b55632997ae) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
-      "caveat": "It expired on October 30, 2025 by its own date; USDA had not published a replacement in the copy supplied. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "caveat": "It expired on October 30, 2025 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "fff9be8f766240926e3d25af8a2d72ac77482ff9e4b93892dcffd5f4870a4fa2"
     },
     {
