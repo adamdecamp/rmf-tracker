@@ -18,7 +18,7 @@ const pre = { whiteSpace: "pre-wrap" } as const;
 export default async function ContingencyPlan({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
   const p = profile(sys.id), fs = functions(sys.id), ts = tests(sys.id), gs = gaps(sys.id);
-  const team = all<{ role: string; who: string }>("SELECT r.role, u.display_name AS who FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role IN ('SO','ISSM','ISSO') ORDER BY CASE r.role WHEN 'SO' THEN 0 WHEN 'ISSM' THEN 1 ELSE 2 END, u.display_name", sys.id);
+  const team = all<{ role: string; who: string }>("SELECT DISTINCT r.role, u.display_name AS who FROM effective_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 1 AND r.role IN ('SO','ISSM','ISSO') ORDER BY CASE r.role WHEN 'SO' THEN 0 WHEN 'ISSM' THEN 1 ELSE 2 END, u.display_name", sys.id);
   const impact = highWater(sys.conf, sys.integ, sys.avail);
   const reg = registrationPicture(sys.id).reg;
   return (

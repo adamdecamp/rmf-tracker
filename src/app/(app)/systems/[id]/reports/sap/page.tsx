@@ -28,7 +28,7 @@ export default async function Sap({ params, searchParams }: { params: Promise<{ 
   const families = [...new Set(controls.map((c) => c.family_id.toUpperCase()))];
   const wf = get<{ id: number; status: string; submitted_at: string }>("SELECT id, status, submitted_at FROM workflows WHERE system_id = ? AND kind = 'sap' ORDER BY id DESC LIMIT 1", sys.id);
   const events = wf ? all<{ role: string | null; action: string; who: string | null; comment: string; at: string }>("SELECT e.role, e.action, u.display_name AS who, e.comment, e.at FROM workflow_events e LEFT JOIN users u ON u.id = e.user_id WHERE e.workflow_id = ? ORDER BY e.id", wf.id) : [];
-  const team = all<{ role: string; who: string }>("SELECT r.role, u.display_name AS who FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role IN ('SO','ISSM','ISSO','SCA','AO') ORDER BY CASE r.role WHEN 'AO' THEN 0 WHEN 'SCA' THEN 1 WHEN 'ISSM' THEN 2 WHEN 'ISSO' THEN 3 ELSE 4 END, u.display_name", sys.id);
+  const team = all<{ role: string; who: string }>("SELECT DISTINCT r.role, u.display_name AS who FROM effective_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 1 AND r.role IN ('SO','ISSM','ISSO','SCA','AO') ORDER BY CASE r.role WHEN 'AO' THEN 0 WHEN 'SCA' THEN 1 WHEN 'ISSM' THEN 2 WHEN 'ISSO' THEN 3 ELSE 4 END, u.display_name", sys.id);
   const impact = highWater(sys.conf, sys.integ, sys.avail);
   // Each control's frequency and when it is next due; on a CMS ARS or DHS 4300A baseline, the agency's frequency too.
   const sc = systemControls(sys.id), byId = new Map(sc.map((r) => [r.control_id, r]));

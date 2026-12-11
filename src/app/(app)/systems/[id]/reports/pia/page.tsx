@@ -12,7 +12,7 @@ const list = (a: string[], extra = "") => [...a, ...(extra ? [extra] : [])].join
 export default async function PiaReport({ params }: { params: Promise<{ id: string }> }) {
   const { sys } = await loadSystem(params);
   const { p, rec, det, obs } = privacyPicture(sys.id);
-  const people = all<{ role: string; display_name: string; email: string | null }>("SELECT r.role, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND r.role IN ('SO','ISSM','ISSO','PO') ORDER BY r.role", sys.id);
+  const people = all<{ role: string; display_name: string; email: string | null }>("SELECT r.role, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 1 AND r.role IN ('SO','ISSM','ISSO','PO') ORDER BY r.role", sys.id);
   const pta: [string, string][] = [
     ["Handles PII", yn(p.collects_pii)],
     ["Individuals", list(p.subjects)],
