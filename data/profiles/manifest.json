@@ -1003,6 +1003,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It prints no expiration date. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "f72d3c8b807a3613dd64b7d3e8a50a44bee1777a25ab245e1e2c58ac7cbcfecc"
+    },
+    {
+      "file": "usda-dr-3515-002.csv",
+      "family": "usda-dr-3515-002",
+      "title": "USDA DR 3515-002: Privacy Policy and Compliance for Personally Identifiable Information (PII)",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Oct 2020",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2020-10-30",
+      "requirements": 91,
+      "source": "USDA Departmental Regulation DR 3515-002, Privacy Policy and Compliance for Personally Identifiable Information (PII), dated October 30, 2020, expiration date October 30, 2025, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 49e79f2cd9eca4d7af153f9936b28722a48b161533d86ff2d36c7b55632997ae) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expired on October 30, 2025 by its own date; USDA had not published a replacement in the copy supplied. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "fff9be8f766240926e3d25af8a2d72ac77482ff9e4b93892dcffd5f4870a4fa2"
     }
   ],
   "references": [

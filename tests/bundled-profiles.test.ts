@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 67);
+  assert.equal(manifest.profiles.length, 68);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -826,6 +826,14 @@ test("USDA DR 3515-001 (Oct 2011): sections and requirements", () => {
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 47);
   assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions/Cancellations", "Background", "Policy", "Policy Exception Requirements", "Procedures and Guidance", "Responsibilities"]);
   assert.ok(by.get("5.a(1)")!.text.startsWith("Agencies may use web measurement and customization technolog"));
+});
+
+test("USDA DR 3515-002 (Oct 2020): sections and requirements", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("usda-dr-3515-002.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 91);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Special Instructions/Cancellations", "Scope", "Background", "Policy", "Roles and Responsibilities", "Penalties and Disciplinary Actions for Non-Compliance", "Policy Exceptions", "Inquiries"]);
+  assert.ok(by.get("5.a")!.text.startsWith("The Department will comply with OMB memoranda M-01-05, Guida"));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
