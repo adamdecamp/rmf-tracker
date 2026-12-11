@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 57);
+  assert.equal(manifest.profiles.length, 58);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -722,6 +722,17 @@ test("DoDI 8500.01 (Change 1, 2019): paragraphs 1 to 8 and Enclosures 2 and 3", 
   assert.match(by.get("E2.1.e")!.text, /^Coordinates with the Under Secretary of Defense for Personnel and Readiness \(USD\(P&R\)\) to:\n\(1\) Ensure personnel identity policies/);
   assert.match(by.get("E3.2.b")!.text, /\nFigure 1\. Three-Tiered Approach to Risk Management\n\(1\) Risk management at Tier 1/);
   assert.match(by.get("E2.9.i")!.text, /configuration of IA- and IA-enabled/, "the space kept before \"and\"");
+});
+
+test("EBSA Cybersecurity Program Best Practices (2024): the twelve practices", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dol-ebsa-cyber-best-practices.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.map((x) => x.ref), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]);
+  assert.equal(by.get("1")!.title, "A Formal, Well Documented Cybersecurity Program");
+  assert.equal(by.get("6")!.title, "Assets or Data Stored in a Cloud or Managed by a Third Party Service Provider are Subject to Appropriate Security Reviews and Independent Security Assessments");
+  assert.match(by.get("1")!.text, /\n• Restore normal operations and services\.\nEstablish strong security policies/);
+  assert.match(by.get("1")!.text, /\n18\. Encryption to protect all sensitive information transmitted and at rest\.$/);
+  assert.match(by.get("5")!.text, /\n» Deploy phishing-resistant Multi-Factor Authentication \(MFA\) if possible\n/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

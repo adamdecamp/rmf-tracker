@@ -113,6 +113,12 @@ protection in the United States (17 U.S.C. 105).
     (Sections I to III, numbered as in the Order; text unchanged apart from word
     spacing).
 
+  data/profiles/dol-ebsa-cyber-best-practices.csv
+    "Cybersecurity Program Best Practices," Employee Benefits Security
+    Administration, U.S. Department of Labor (2024 update), a U.S. Government work,
+    converted to RAMP's profile import format from the PDF (the twelve best
+    practices; text unchanged).
+
   data/profiles/dos-12fam600.csv
     12 FAM 600, Information Security Technology, of the Department of
     State's Foreign Affairs Manual (fam.state.gov, through transmittal

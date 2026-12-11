@@ -86,14 +86,15 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
 test("agency-specific catalog entries: VA 6500 split under its old key, new agencies, revisions and items to verify", () => {
   const k = (f: string) => KNOWN_FAMILIES.find((x) => x.family === f)!;
   // Entries since bundled, with the edition bundled; the rest are catalog entries only.
-  const AGENCY_BUNDLED: Record<string, string> = { "hud-2400.25": "Rev. 5.0", "gsa-cio-2100.1": "2100.1R (Jun 2026)", "epa-cio-2150.6": "Feb 2024", "doi-375-dm-19": "Mar 2012 (#3941)", "nrc-md-12.5": "Oct 2020 (DT-20-11)", "doj-order-0904": "Nov 2023" };
+  const AGENCY_BUNDLED: Record<string, string> = { "hud-2400.25": "Rev. 5.0", "gsa-cio-2100.1": "2100.1R (Jun 2026)", "epa-cio-2150.6": "Feb 2024", "doi-375-dm-19": "Mar 2012 (#3941)", "nrc-md-12.5": "Oct 2020 (DT-20-11)", "doj-order-0904": "Nov 2023", "dol-ebsa-cyber": "Sep 2024" };
   assert.equal(k("va-6500").title, "VA Enterprise Directive 6500: VA Cybersecurity Program", "the directive keeps the old key, so decisions on it still resolve");
   assert.equal(k("va-handbook-6500").title, "VA Handbook 6500: Risk Management Framework for VA Information Systems");
   assert.equal(k("doe-o205-1").title, "DOE O 205.1D: Department of Energy Cybersecurity Program", "already current: not changed");
   for (const f of ["cisa-hva-overlay", "dhs-4300a-handbook", "dhs-4300b", "va-handbook-6500.6", "hhs-is2p", "doj-order-0904", "nasa-npd-2810", "nasa-its-hbk-2810", "usda-dr-3500", "usda-dr-3575-004",
-    "dot-order-1351.37", "dot-cyber-compendium", "doc-ecp", "doc-itsbp", "doi-375-dm-19", "dol-csh", "ed-acsd-ocio-004", "ed-it-standards", "hud-2400.25", "gsa-cio-2100.1", "gsa-it-security-guides",
+    "dot-order-1351.37", "dot-cyber-compendium", "doc-ecp", "doc-itsbp", "doi-375-dm-19", "dol-csh", "dol-ebsa-cyber", "ed-acsd-ocio-004", "ed-it-standards", "hud-2400.25", "gsa-cio-2100.1", "gsa-it-security-guides",
     "epa-cio-2150.6", "epa-cio-2150-p", "nrc-md-12.5"]) assert.ok(k(f) && k(f).bundled === AGENCY_BUNDLED[f], f);
   assert.deepEqual(familiesByIssuer("DOJ").map((x) => x.family), ["doj-order-0904"]);
+  assert.deepEqual(familiesByIssuer("DOL").map((x) => [x.family, x.kind]), [["dol-csh", "Agency policy"], ["dol-ebsa-cyber", "Guidance"]]);
   assert.deepEqual(familiesByIssuer("VA").map((x) => x.family), ["va-6500", "va-handbook-6500", "va-handbook-6500.6"]);
   assert.deepEqual(familiesByIssuer("NASA").map((x) => x.family), ["nasa-npr-2810", "nasa-npd-2810", "nasa-its-hbk-2810"]);
   assert.deepEqual([k("nasa-npr-2810").revision, k("hud-2400.25").revision], ["Rev. F", "Rev. 5"]);
