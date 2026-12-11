@@ -48,7 +48,7 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
                 <td className="small">{p.content}</td>
                 <td className="num">{c.total}</td>
                 <td className="small">{c.total ? `${c.full} full, ${c.partial} partial of ${c.total}` : "—"}{c.awaiting > 0 && <div className="mut">{c.awaiting} awaiting review</div>}</td>
-                <td><Chip v={p.status} tone={p.status === "Active" ? "ok" : ""} /></td>
+                <td><Chip v={p.status} tone={p.status === "Active" ? "ok" : ""} />{p.last_reviewed && <div className="small mut">Reviewed {p.last_reviewed}</div>}</td>
               </tr>); })}</tbody>
           </table></div>
         )}

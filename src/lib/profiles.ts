@@ -11,7 +11,7 @@ import { benchmarkProblem, parseProfileRows, parseOscalCatalog, coverage, review
 export * from "./profiles-core";
 
 export type Profile = { id: number; family: string; title: string; publisher: string; issuer: string | null; edition: string; kind: string; content: string; source: string; license_note: string;
-  effective_from: string | null; effective_to: string | null; status: string; bench_product: string; bench_version: string; bench_profile: string; file_name: string; file_sha256: string; imported_at: string; importer: string | null; reqs: number };
+  effective_from: string | null; effective_to: string | null; status: string; last_reviewed: string | null; bench_product: string; bench_version: string; bench_profile: string; file_name: string; file_sha256: string; imported_at: string; importer: string | null; reqs: number };
 export type ProfileReq = { id: number; ref: string; parent_ref: string; title: string; text: string; kind: string; sort: number };
 export type LibControl = { id: number; ref: string; title: string; statement: string; owner_id: number | null; owner: string | null; status: string; created_by: number | null; updated_at: string; mappings: number };
 export type Mapping = { id: number; control_id: number; control_ref: string; control_title: string; profile_id: number; profile: string; edition: string; req_ref: string; relation: string; rationale: string;
@@ -91,6 +91,15 @@ export function issuerFor(family: string, chosen: string): string | null {
   const c = chosen.trim();
   if (c) { if (!(ISSUING_ORGS as readonly string[]).includes(c)) throw new Error("Choose the issuer from the list, or leave it blank."); return c; }
   return KNOWN_FAMILIES.find((k) => k.family === family)?.issuer ?? null;
+}
+
+/** Record (or clear) when an edition was last checked against its source: still current, same revision. Not a future date. */
+export function setProfileReviewed(u: User, id: number, on: string) {
+  MANAGE(u);
+  const d = date(on.trim(), "Last reviewed");
+  if (d && d > new Date().toISOString().slice(0, 10)) throw new Error("Last reviewed can't be a future date.");
+  if (!run("UPDATE profiles SET last_reviewed = ? WHERE id = ?", d, id).changes) throw new Error("Profile not found.");
+  audit(u, "Recorded framework profile review", { entity: "profile", id, details: { last_reviewed: d } });
 }
 
 /** Mark an edition superseded or withdrawn (it stays, with its mappings, for history), or active again. */

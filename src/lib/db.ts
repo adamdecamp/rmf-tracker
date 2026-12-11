@@ -2195,6 +2195,9 @@ function migrate(db: DatabaseSync) {
     for (const k of KNOWN_FAMILIES) fill.run(k.issuer, k.family);
   }
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("138", 138);
+  // v139: when an administrator last checked a loaded edition against its source (null until someone records it)
+  add("profiles", { last_reviewed: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("139", 139);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */
