@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 37);
+  assert.equal(manifest.profiles.length, 38);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -484,6 +484,15 @@ test("GSA CIO 2100.1R: the Order's Sections 1 to 3 and the handbook's Sections 4
   assert.equal(by.get("1.6"), undefined, "Definitions are left out");
   assert.equal(by.get("Handbook 5.1.g.(4).(a)")!.parent_ref, "Handbook 5.1.g.(4)");
   assert.equal(by.get("Handbook 4.6")!.title, "Senior Agency Official (SAO) for Controlled Unclassified Information (CUI)");
+});
+
+test("EPA CIO 2150.6: one requirement per numbered section, without Definitions", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("epa-cio-2150-6.csv", dir), "utf8"))).reqs;
+  assert.deepEqual(r.map((x) => x.ref), ["1", "2", "3", "4", "5", "6", "7", "9", "10", "11"]);
+  const policy = r.find((x) => x.ref === "5")!;
+  assert.equal(policy.title, "POLICY");
+  assert.match(policy.text, /\n• Defined roles and responsibilities/);
+  assert.match(policy.text, /\no risks are mitigated before substantial damage is done;/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
