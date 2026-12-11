@@ -60,7 +60,7 @@ export function renderCoverage(): string {
   out.push("## Frameworks and programs built in", "", "| Framework | Role | Coverage | Note |", "| --- | --- | --- | --- |");
   for (const f of BUILT_IN) out.push(`| ${f.name} | ${f.role} | ${f.coverage} | ${f.note} |`);
   out.push("", "## Framework profiles", "", "Loaded as profiles from licensed or official content. " + KNOWN_FAMILIES.filter((k) => k.bundled).length + " are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).", "", "| Profile | Kind | Priority | Coverage | License |", "| --- | --- | --- | --- | --- |");
-  for (const k of KNOWN_FAMILIES) out.push(`| ${k.title} | ${k.kind} | ${k.priority} | ${k.bundled ? `${COVERAGE[0]} (edition ${k.bundled} bundled)` : COVERAGE[3]} | ${k.license} |`);
+  for (const k of KNOWN_FAMILIES) out.push(`| ${k.title}${k.revision ? ` (${k.revision})` : ""} | ${k.kind} | ${k.priority} | ${k.bundled ? `${COVERAGE[0]} (edition ${k.bundled} bundled)` : COVERAGE[3]} | ${k.license}${k.verify ? ` Verify: ${k.verify}` : ""} |`);
   out.push("", "## Requiring manual assessment", "", "| Outcome | Note |", "| --- | --- |");
   for (const m of MANUAL) out.push(`| ${m.name} | ${m.note} |`);
   out.push("", "## Exchange formats", "", "Formats carry data; they are not frameworks.", "", "| Format | Coverage | Note |", "| --- | --- | --- |");

@@ -81,6 +81,26 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
   for (const f of ["nist-sp800-53", "nist-sp800-171", "cmmc", "fedramp", "cnssi-1253", "dhs-4300a-cc", "cms-ars", "doe-o-205.1"]) assert.equal(fams.includes(f), false, f);
 });
 
+test("agency-specific catalog entries: VA 6500 split under its old key, new agencies, revisions and items to verify", () => {
+  const k = (f: string) => KNOWN_FAMILIES.find((x) => x.family === f)!;
+  assert.equal(k("va-6500").title, "VA Enterprise Directive 6500: VA Cybersecurity Program", "the directive keeps the old key, so decisions on it still resolve");
+  assert.equal(k("va-handbook-6500").title, "VA Handbook 6500: Risk Management Framework for VA Information Systems");
+  assert.equal(k("doe-o205-1").title, "DOE O 205.1D: Department of Energy Cybersecurity Program", "already current: not changed");
+  for (const f of ["cisa-hva-overlay", "dhs-4300a-handbook", "dhs-4300b", "va-handbook-6500.6", "hhs-is2p", "doj-order-0904", "nasa-npd-2810", "nasa-its-hbk-2810", "usda-dr-3500", "usda-dr-3575-004",
+    "dot-order-1351.37", "dot-cyber-compendium", "doc-ecp", "doc-itsbp", "doi-375-dm-19", "dol-csh", "ed-acsd-ocio-004", "ed-it-standards", "hud-2400.25", "gsa-cio-2100.1", "gsa-it-security-guides",
+    "epa-cio-2150.6", "epa-cio-2150-p", "nrc-md-12.5"]) assert.ok(k(f) && !k(f).bundled, f);
+  assert.deepEqual(familiesByIssuer("DOJ").map((x) => x.family), ["doj-order-0904"]);
+  assert.deepEqual(familiesByIssuer("VA").map((x) => x.family), ["va-6500", "va-handbook-6500", "va-handbook-6500.6"]);
+  assert.deepEqual(familiesByIssuer("NASA").map((x) => x.family), ["nasa-npr-2810", "nasa-npd-2810", "nasa-its-hbk-2810"]);
+  assert.deepEqual([k("nasa-npr-2810").revision, k("hud-2400.25").revision], ["Rev. F", "Rev. 5"]);
+  assert.match(k("nasa-npr-2810").verify!, /January 2027/); assert.match(k("treasury-tdp-85-01").verify!, /current/);
+  const placeholders = KNOWN_FAMILIES.filter((x) => x.verify?.startsWith("Placeholder"));
+  assert.deepEqual(placeholders.map((x) => x.issuer), ["SSA", "OPM", "SBA", "NSF", "USPS", "SEC", "FDIC", "FTC", "FCC"]);
+  for (const x of placeholders) assert.match(x.title, /\(to be identified\)$/);
+  for (const x of KNOWN_FAMILIES) assert.ok(!x.verify || x.verify.length > 10, x.family);
+  for (const f of ["doj-2640.2f", "ed-ocio-01"]) assert.equal(KNOWN_FAMILIES.some((x) => x.family === f), false, f);
+});
+
 test("filtering the known profiles by issuer", () => {
   assert.equal(familiesByIssuer("").length, KNOWN_FAMILIES.length);
   assert.deepEqual(familiesByIssuer("CMS").map((k) => k.family), ["cms-is2p2", "cms-mars-e"]);
