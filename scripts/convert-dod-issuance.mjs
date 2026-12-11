@@ -5,6 +5,7 @@
 // The profiles (DOCS below):
 //   dodi-8582.01   DoDI 8582.01, "Security of Non-DoD Information Systems Processing Unclassified Nonpublic DoD
 //                  Information," December 9, 2019
+//   dodi-5200.48   DoDI 5200.48, "Controlled Unclassified Information (CUI)," March 6, 2020
 // Reads each PDF with poppler's pdftotext -layout (poppler-utils), leaving out the running header at the top of each
 // page ("DoDI 8582.01, December 9,2019") and the footer at its foot ("SECTION 2: RESPONSIBILITIES   4").
 //
@@ -33,6 +34,7 @@ import { paragraphs as paras, join as joinWith, lead, sectionTitle, csv, PAGE } 
 
 const DOCS = {
   "dodi-8582.01": { file: "dodi-8582-01.csv", docs: [{ name: "DoDI 8582.01", title: /SECURITY OF NON-DOD INFORMATION SYSTEMS PROCESSING\s+UNCLASSIFIED NONPUBLIC DOD INFORMATION/, header: /^\s*DoDI 8582\.01, December 9, ?2019\s*$/, effective: /Effective:\s+December 9, 2019/, sections: 3, tables: 1, figures: 0, requirements: 33 }] },
+  "dodi-5200.48": { file: "dodi-5200-48.csv", docs: [{ name: "DoDI 5200.48", title: /CONTROLLED UNCLASSIFIED INFORMATION \(CUI\)/, header: /^\s*DoDI 5200\.48, March 6, 2020\s*$/, effective: /Effective:\s+March 6, 2020/, sections: 5, tables: 2, figures: 3, requirements: 148 }] },
 };
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
