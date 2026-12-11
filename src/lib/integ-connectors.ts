@@ -563,7 +563,13 @@ export const impl = (key: string) => IMPLS.find((i) => i.key === key) ?? null;
 
 /* ---------- file imports ---------- */
 
+/** Refuse to bring new data into a connector whose system has been decommissioned (the v1 scan and STIG routes do the same). */
+export function assertSystemLive(c: Pick<Connector, "system_id">) {
+  if (c.system_id && get<{ x: number }>("SELECT 1 AS x FROM systems WHERE id = ? AND disposed_at IS NOT NULL", c.system_id)) throw new Error("This connector's system is decommissioned.");
+}
+
 export function importFiles(u: User | null, c: Connector, files: { name: string; data: Buffer }[], opts: { preview: boolean; force: boolean }) {
+  assertSystemLive(c);
   const im = impl(c.impl);
   if (!im?.parse) throw new Error("This connector does not take files.");
   assertMarking(c.marking, `Connector "${c.name}"`);
@@ -612,6 +618,7 @@ export function summarizePreview(parsed: Parsed) {
 /* ---------- this app's own scan and STIG data ---------- */
 
 export function syncInternal(u: User | null, c: Connector) {
+  assertSystemLive(c);
   if (!c.system_id) throw new Error("Set the system this connector reads from.");
   assertMarking(c.marking, `Connector "${c.name}"`);
   const runId = startRun(c, "sync", u, undefined, c.impl === "acas_app" ? "RAMP Scans tab" : "RAMP STIGs tab");
@@ -671,6 +678,7 @@ export function watchedStatus(c: Connector) {
  * moved or deleted.
  */
 export function syncWatched(u: User | null, c: Connector) {
+  assertSystemLive(c);
   const dir = configOf(c).watchDir;
   if (!dir) throw new Error("This connector has no watched folder.");
   run("UPDATE integ_connectors SET last_attempt_at = datetime('now') WHERE id = ?", c.id);
@@ -700,6 +708,7 @@ export function syncWatched(u: User | null, c: Connector) {
  * The cursor moves only after the lines are stored, so a failed run reads them again.
  */
 export function syncSpool(u: User | null, c: Connector) {
+  assertSystemLive(c);
   assertMarking(c.marking, `Connector "${c.name}"`);
   const r = readSpool(parseCursor(c.cursor));
   if (!r.text.trim()) { run("UPDATE integ_connectors SET last_attempt_at = datetime('now') WHERE id = ?", c.id); return "Nothing new in the spool."; }
@@ -1420,6 +1429,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
  * succeeded. `preview` reads one page and stores nothing.
  */
 export async function syncApi(u: User | null, c: Connector, opts: { preview?: boolean } = {}, f: Fetcher = guardedFetch) {
+  assertSystemLive(c);
   const label = c.name;
   assertMarking(c.marking, `Connector "${c.name}"`);
   if (c.impl === "tenable_sc_api") {
