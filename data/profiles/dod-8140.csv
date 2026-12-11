@@ -1,0 +1,397 @@
+ID,Parent,Title,Text,Type
+8140.01,,DoDD 8140.01: Cyberspace Workforce Management,,Domain
+8140.01 1,8140.01,General Issuance Information,,Domain
+8140.01 1.1,8140.01 1,Applicability,"This issuance applies to the OSD, the Military Departments (including the Coast Guard at all times, including when it is a Service in the Department of Homeland Security by agreement with that Department), the Office of the Chairman of the Joint Chiefs of Staff (CJCS) and the Joint Staff, the Combatant Commands, the Office of the Inspector General of the Department of Defense, the Defense Agencies, the DoD Field Activities, and all other organizational entities within the DoD (referred to collectively in this issuance as the “DoD Components”).",Requirement
+8140.01 1.2,8140.01 1,Policy,,Domain
+8140.01 1.2.a,8140.01 1.2,,"The DoD maintains a total force management perspective to provide qualified cyberspace government civilian and military personnel to identified and authorized positions, augmented where appropriate by contracted services support. These personnel function as an integrated workforce with complementary skill sets to provide an agile, flexible response to DoD requirements.",Requirement
+8140.01 1.2.b,8140.01 1.2,,The appropriate mix of military and government civilian positions and contracted support designated to perform cyberspace work roles is determined in accordance with DoD Instruction (DoDI) 1100.22.,Requirement
+8140.01 1.2.c,8140.01 1.2,,"Civilian and military personnel performing cyberspace work roles must meet qualification standards established in DoD cyberspace workforce policy, in addition to other applicable workforce qualification and training requirements (e.g., acquisition, intelligence, communications). These requirements should not be construed to modify, replace, or conflict with General Schedule occupational qualification requirements established by the Office of Personnel Management.",Requirement
+8140.01 1.2.d,8140.01 1.2,,DoD Component compliance with this issuance is monitored via authoritative manpower and personnel systems as an element of mission readiness; as appropriate and as a management review item.,Requirement
+8140.01 1.2.e,8140.01 1.2,,"Nothing in this issuance:
+(1) Replaces or infringes on the responsibilities, functions, or authorities of the OSD or DoD Component heads, as prescribed by law or Executive order, assigned in chartering DoD directives (DoDDs), detailed in other DoD issuances or, as applicable, in Director of National Intelligence policy issuances.
+(2) Infringes on the DoD Office of the Inspector General’s statutory independence and authority as articulated in Public Law 95-452, as amended. In the event of any conflict between this issuance and the DoD Office of the Inspector General’s statutory independence and authority, Public Law 95-452 takes precedence.",Requirement
+8140.01 2,8140.01,Responsibilities,,Domain
+8140.01 2.1,8140.01 2,DoD Chief Information Officer (DoD CIO),"In addition to the responsibilities in Paragraph 2.10., the DoD CIO:",Domain
+8140.01 2.1.a,8140.01 2.1,,"Oversees the management of DoD IT, cybersecurity, and cyberspace enabler workforce elements of the DoD cyberspace workforce in accordance with DoDDs 5144.02 and 8000.01.",Requirement
+8140.01 2.1.b,8140.01 2.1,,"Recommends, in collaboration with the DoD Component heads, cyberspace workforce management requirements and personnel qualification standards for positions and personnel required to perform IT, cybersecurity, and enabler work roles to the CWMB for approval, in accordance with DoDDs 1100.4, 5144.02, and 8000.01.",Requirement
+8140.01 2.1.c,8140.01 2.1,,Serves as a standing member of the CWMB in accordance with the CWMB charter.,Requirement
+8140.01 2.1.d,8140.01 2.1,,Collaborates with the Under Secretary of Defense for Personnel and Readiness (USD(P&R)) and the DoD Component heads to establish metrics to monitor and validate compliance with this issuance.,Requirement
+8140.01 2.1.e,8140.01 2.1,,"Establishes, in coordination with the CJCS, academic programs at the National Defense University to educate leaders in IT, information resources management, and cybersecurity requirements and capabilities.",Requirement
+8140.01 2.1.f,8140.01 2.1,,"Collaborates with appropriate stakeholders to develop requirements and provide guidance and oversight to the DoD Cyber Crime Center (DC3) in support of training and qualification development specialized cyber training, digital forensics examiners, cyber analysis and cybersecurity in accordance with DoDD 5505.13E.",Requirement
+8140.01 2.1.g,8140.01 2.1,,"Serves as the Office of Primary Responsibility for DoD IT, cybersecurity, and cyberspace enabler work roles.",Requirement
+8140.01 2.2,8140.01 2,"Director, Defense Information Systems Agency","Under the authority, direction, and control of the DoD CIO, and in addition to the responsibilities in Paragraph 2.10., the Director, Defense Information Systems Agency:",Domain
+8140.01 2.2.a,8140.01 2.2,,"Provides DoD Components with training materials, content, products, assessment tools, and methodologies related to DoD IT and cybersecurity policies, concepts, procedures, tools, techniques, and systems.",Requirement
+8140.01 2.2.b,8140.01 2.2,,"Provides shareable methodology and tools, including timelines and implementation guidance, to DoD Components to establish and measure effectiveness of training programs.",Requirement
+8140.01 2.3,8140.01 2,Under Secretary of Defense for Acquisition and Sustainment,"In addition to the responsibilities in Paragraph 2.10., the Under Secretary of Defense for Acquisition and Sustainment:",Domain
+8140.01 2.3.a,8140.01 2.3,,"Recommends, in collaboration with the DoD Component heads, acquisition qualification requirements for work roles responsible for acquisition of DoD systems and cyberspace capabilities to the CWMB for approval.",Requirement
+8140.01 2.3.b,8140.01 2.3,,Ensures personnel performing cyberspace work roles within the DoD information network system development lifecycle processes are qualified in accordance with DoD cyberspace workforce policy.,Requirement
+8140.01 2.3.c,8140.01 2.3,,Provides guidance and oversight to the Defense Acquisition Workforce to incorporate the requirements of this issuance into contracts.,Requirement
+8140.01 2.3.d,8140.01 2.3,,"In coordination with the President of the Defense Acquisition University, ensures that cyberspace work role requirements are integrated into appropriate acquisition training and development curriculum.",Requirement
+8140.01 2.4,8140.01 2,Under Secretary of Defense for Research and Engineering,"In addition to the responsibilities in Paragraph 2.10., the Under Secretary of Defense for Research and Engineering:",Domain
+8140.01 2.4.a,8140.01 2.4,,"Recommends, in collaboration with the DoD Component heads, acquisition qualification requirements for work roles responsible for research and development of DoD systems and cyberspace capabilities to the CWMB for approval.",Requirement
+8140.01 2.4.b,8140.01 2.4,,Ensures personnel performing cyberspace work roles within the DoD information systems life-cycle development processes are qualified in accordance with DoD cyberspace workforce policy.,Requirement
+8140.01 2.4.c,8140.01 2.4,,"In coordination with the President of the Defense Acquisition University, ensures that cyberspace work role requirements are integrated into appropriate acquisition training and development curriculum.",Requirement
+8140.01 2.5,8140.01 2,USD(P&R),"In addition to the responsibilities in Paragraph 2.10., the USD(P&R):",Domain
+8140.01 2.5.a,8140.01 2.5,,Establishes policy guidance to support military cyberspace training requirements in accordance with DoDD 1322.18.,Requirement
+8140.01 2.5.b,8140.01 2.5,,"Provides DoD Components with access to systems collecting required cyberspace workforce manpower and personnel data required by DoD cyberspace workforce policy. For required information not currently collected, develop data elements and direct collection in authoritative manpower and personnel systems.",Requirement
+8140.01 2.5.c,8140.01 2.5,,Serves as standing member of the CWMB in accordance with the CWMB charter.,Requirement
+8140.01 2.5.d,8140.01 2.5,,Provides DoD Components with manpower and Total Force policies for determining requirements and manpower mix.,Requirement
+8140.01 2.5.e,8140.01 2.5,,Facilitates labor-management obligations in accordance with Volume 711 of DoDI 1400.25.,Requirement
+8140.01 2.6,8140.01 2,Under Secretary of Defense for Intelligence and Security (USD(I&S)),"In addition to the responsibilities in Paragraph 2.10., the USD(I&S):",Domain
+8140.01 2.6.a,8140.01 2.6,,"Establishes and maintains workforce management requirements, qualification standards, and certification programs for intelligence, counterintelligence, security, law enforcement, sensitive activities, and other related positions and personnel required to operate in or support the cyberspace domain. This is done in coordination with the Defense intelligence, counterintelligence, and law enforcement agencies, the Joint Staff, the Office of the USD(P&R), and the Military Departments.",Requirement
+8140.01 2.6.b,8140.01 2.6,,"Establishes and maintains, in coordination with the DoD CIO, appropriate workforce management requirements and personnel qualification standards for digital forensics to support DC3 curriculum development in accordance with DoDD 5505.13E.",Requirement
+8140.01 2.6.c,8140.01 2.6,,Serves as a standing member of the CWMB.,Requirement
+8140.01 2.6.d,8140.01 2.6,,"Implements this issuance for personnel who support DoD intelligence, security, and law enforcement missions in the cyberspace domain, and acts as the Office of Primary Responsibility for work roles and associated qualification standards for the intelligence elements of the DoD cyberspace workforce.",Requirement
+8140.01 2.7,8140.01 2,"Director, National Security Agency/Chief, Central Security Service","Under the authority, direction, and control of the USD(I&S), and in addition to the responsibilities in Paragraph 2.10., the Director, National Security Agency/Chief, Central Security Service:",Domain
+8140.01 2.7.a,8140.01 2.7,,"Oversees development and maintenance of standards for cryptologic work roles related to cyberspace operations, training, and personnel certifications in accordance with DoDIs 3115.11 and 3305.09.",Requirement
+8140.01 2.7.b,8140.01 2.7,,Develops and provides appropriate training and education standards for DoD personnel who perform cryptologic work roles related to cyberspace operations.,Requirement
+8140.01 2.8,8140.01 2,Under Secretary of Defense for Policy (USD(P)),"In addition to the responsibilities in Paragraph 2.10., the USD(P):",Domain
+8140.01 2.8.a,8140.01 2.8,,Coordinates and maintains a cyberspace strategy and advises on implementing that strategy in accordance with DoDD 5111.01.,Requirement
+8140.01 2.8.b,8140.01 2.8,,Serves as a standing member of the CWMB.,Requirement
+8140.01 2.9,8140.01 2,Assistant Secretary of Defense for Homeland Defense and Global Security,"Under the authority, direction, and control of the USD(P) and in addition to the responsibilities in Paragraph 2.10., the Assistant Secretary of Defense for Homeland Defense and Global Security, in his or her role as the Principal Cyber Advisor:",Domain
+8140.01 2.9.a,8140.01 2.9,,"Recommends, in collaboration with the DoD Component heads, workforce management requirements and qualification standards for positions and personnel required to perform cyberspace effects work roles to the CWMB for approval.",Requirement
+8140.01 2.9.b,8140.01 2.9,,"Collaborates with the DoD CIO, the USD(P&R), the USD(I&S), the Secretaries of the Military Departments, the Commandant of the United States Coast Guard, and the CJCS to establish metrics for the cyberspace effects workforce to monitor and validate compliance as an element of mission readiness.",Requirement
+8140.01 2.9.c,8140.01 2.9,,Serves as the Office of Primary Responsibility for cyberspace effects work roles.,Requirement
+8140.01 2.9.d,8140.01 2.9,,Serves as a standing member of the CWMB in accordance with the CWMB charter.,Requirement
+8140.01 2.10,8140.01 2,OSD and DoD Component Heads,The OSD and DoD Component heads:,Domain
+8140.01 2.10.a,8140.01 2.10,,"Establish, resource, implement, and assess cyberspace workforce management programs for all DoD Component personnel in accordance with this issuance.",Requirement
+8140.01 2.10.b,8140.01 2.10,,Identify total manpower required to perform cyberspace work roles in authoritative manpower and personnel systems in accordance with the Federal Cybersecurity Workforce Assessment Act of 2015.,Requirement
+8140.01 2.10.c,8140.01 2.10,,"Identify, document, track, and report qualifications for military, DoD civilian, and contractor support personnel who perform cyberspace work roles in accordance with DoDD 8000.01, DoDI 1336.05, Volume 4 of DoDI 1444.02, and Volume 1 of DoD Manual 7730.54.",Requirement
+8140.01 2.10.d,8140.01 2.10,,Specify workforce qualification requirements in contracts that include the acquisition of personnel and services to perform cyberspace work roles. Contractor personnel performing such work roles must have their qualifications documented.,Requirement
+8140.01 2.10.e,8140.01 2.10,,"Through their DoD Component contracting officials, apply updated qualification standards, according to Defense Federal Acquisition Regulation Supplement Subpart 239.71, for contractors performing cyberspace work roles.",Requirement
+8140.01 2.10.f,8140.01 2.10,,Require personnel who perform cyberspace work roles to meet qualification requirements established pursuant to this issuance.,Requirement
+8140.01 2.10.g,8140.01 2.10,,"Provide appropriate training for personnel who conduct assessments and inspections to ensure DoD Components have a compliant cyberspace workforce management program, including the verification of workforce qualifications.",Requirement
+8140.01 2.10.h,8140.01 2.10,,Train students on the cyberspace domain and cyberspace operations considerations in professional military education.,Requirement
+8140.01 2.10.i,8140.01 2.10,,"Coordinate with the DoD intelligence, counterintelligence, and law enforcement agencies, the Joint Staff, Military Departments, and the Offices of the USD(P&R) and DoD CIO on the workforce management requirements, qualification standards, and certification programs for positions and personnel required to operate in or support the cyberspace domain.",Requirement
+8140.01 2.10.j,8140.01 2.10,,"Identify, establish, resource, implement, sustain, and assess additional Component-specific cyberspace work role training, qualification, and standards for the Component cyberspace workforce.",Requirement
+8140.01 2.10.k,8140.01 2.10,,"Provide access to current techniques, requirements, and knowledge resources to support developing personnel performing any cyberspace work role.",Requirement
+8140.01 2.10.l,8140.01 2.10,,"In conjunction with Joint Staff and the Combatant Commands, determine operational employment of the cyberspace workforce to address mission requirements.",Requirement
+8140.01 2.10.m,8140.01 2.10,,Adhere to all labor-management obligations in accordance with Volume 711 of DoDI 1400.25.,Requirement
+8140.01 2.10.n,8140.01 2.10,,"Use the DCWF as the DoD authoritative reference for identifying, tracking, and reporting on cyberspace positions",Requirement
+8140.01 2.10.o,8140.01 2.10,,Include compliance with the requirements of this issuance in DoD and DoD Component-level inspection programs and readiness reporting.,Requirement
+8140.01 2.11,8140.01 2,Secretaries of the Military Departments and Commandant of the United States Coast Guard,"In addition to the responsibilities in Paragraph 2.10., the Secretaries of the Military Departments and the Commandant of the United States Coast Guard designate a representative to act as a standing member of the CWMB, in accordance with CWMB charter requirements.",Requirement
+8140.01 2.12,8140.01 2,Secretary of the Air Force,"As the DoD Executive Agent for the DC3 and for digital/multimedia forensics within the DoD Forensic Enterprise, in accordance with DoDDs 5505.13E and 5205.15E; and in addition to the responsibilities in Paragraphs 2.10. and 2.11., the Secretary of the Air Force, through the Director, DC3:",Domain
+8140.01 2.12.a,8140.01 2.12,,Supports development of standards for digital forensics personnel training and qualifications.,Requirement
+8140.01 2.12.b,8140.01 2.12,,"Coordinates with the DoD CIO, the USD(I&S), and the Secretaries of the other Military Departments to integrate appropriate training and education for DoD personnel who perform cyberspace investigations, digital forensics, and cyberspace analysis.",Requirement
+8140.01 2.13,8140.01 2,CJCS,"In addition to the responsibilities in Paragraph 2.10., the CJCS:",Domain
+8140.01 2.13.a,8140.01 2.13,,"Facilitates joint force development consistent with the overall responsibility of the CJCS to integrate cyberspace operations. This includes applications to:
+(1) Strategy, policy, doctrine, and joint concepts of operations.
+(2) Education, training, and exercises for DoD joint and combined operations.",Requirement
+8140.01 2.13.b,8140.01 2.13,,"Coordinates with the DoD CIO, the USD(P), the USD(I&S), and the Secretaries of the Military Departments on qualification standards for all cyberspace work roles, as appropriate.",Requirement
+8140.01 2.13.c,8140.01 2.13,,Serves as a standing member of the CWMB.,Requirement
+8140.01 2.13.d,8140.01 2.13,,"Identifies, documents, and tracks joint positions and personnel assigned to cyberspace workforce positions in joint manpower and personnel system(s).",Requirement
+8140.01 2.13.e,8140.01 2.13,,Facilitates coordination of work role requirements assigned to positions at Combatant Commands and their supporting Military Services when operating in the cyberspace domain.,Requirement
+8140.01 2.14,8140.01 2,"Commander, United States Cyber Command","In addition to the responsibilities in Paragraph 2.10., the Commander, United States Cyber Command:",Domain
+8140.01 2.14.a,8140.01 2.14,,"Coordinates with the DoD CIO, the Principal Cyber Advisor, the USD(I&S), the CJCS, the Secretaries of the Military Departments, and the Commandant of the United States Coast Guard on qualification standards for all cyberspace work roles, as appropriate, to ensure enterprise baseline standards support mission force qualifications.",Requirement
+8140.01 2.14.b,8140.01 2.14,,"Ensures assigned joint forces are trained, certified, and interoperable with other forces.",Requirement
+8140.01 2.14.c,8140.01 2.14,,"Develops and maintains orders and instructions necessary to provision, train, and operate the DoD Cyber Operations Forces (COF).
+(1) According to the DoD COF definition, there are five operational groups specifically categorized as the DoD COF including cyber mission forces, United States Cyber Command subordinate Command elements, DoD Component Network Operations Centers and Cyber Security Service Providers, special capability providers, and specially designated units.
+(2) According to the DoD COF definition, there are five operational groups not categorized as DoD COF including business function elements, service retained forces, Joint Cyber Centers, Intelligence units and personnel, and Commander, United States Special Operations Command-assigned forces.",Requirement
+8140.01 2.14.d,8140.01 2.14,,Conducts and supports joint training exercises.,Requirement
+8140.01 2.14.e,8140.01 2.14,,"Develops recommendations to the CJCS regarding strategy, doctrine, tactics, techniques, and procedures for the joint employment of the COF.",Requirement
+8140.01 2.14.f,8140.01 2.14,,"Identifies and recommends global joint sourcing solutions to the CJCS in coordination with the Military Services and other Combatant Commands, and supervises the implementation of sourcing decisions.",Requirement
+8140.03,,DoDM 8140.03: Cyberspace Workforce Qualification and Management Program,,Domain
+8140.03 1,8140.03,General Issuance Information,,Domain
+8140.03 1.1,8140.03 1,Applicability,This issuance applies to:,Domain
+8140.03 1.1.a,8140.03 1.1,,"OSD, the Military Departments (including the Coast Guard at all times, including when it is a Service in the Department of Homeland Security by agreement with that Department), the Office of the Chairman of the Joint Chiefs of Staff (CJCS) and the Joint Staff, the Combatant Commands, the Office of Inspector General of the Department of Defense, the Defense Agencies, the DoD Field Activities, and all other organizational entities within the DoD (referred to collectively in this issuance as the “DoD Components”).",Requirement
+8140.03 1.1.b,8140.03 1.1,,"All DoD personnel assigned to positions requiring the performance of cyberspace work as identified in DoDI 8140.02, in accordance with the DoD Cyberspace Workforce Framework (DCWF). This includes Service members, DoD civilian employees (including non-appropriated fund employees), personnel who provide contracted services (referred to in this issuance as “contractors”), and foreign nationals.",Requirement
+8140.03 1.2,8140.03 1,Policy,The DoD:,Domain
+8140.03 1.2.a,8140.03 1.2,,"Directs Service members and DoD civilian employees assigned to a position coded with a DCWF work role code (referred to in this issuance as “cyberspace workforce positions”) to be fully qualified and identified as such in authoritative manpower and personnel systems in accordance with DoDD 8140.01, DoDI 8140.02, and this issuance.",Requirement
+8140.03 1.2.b,8140.03 1.2,,"Adheres to the Office of Personnel Management (OPM) General Schedule Qualification Standards and the Federal Wage System Qualifications for the minimum qualification requirements for specific civilian occupation series. The requirements established by this issuance:
+(1) Are explicitly for the purpose of defining minimum requirements to serve in positions that are coded for specific cyberspace work roles.
+(2) Should not be construed to modify, replace, or conflict with the General Schedule Qualifications experience, education, and proficiency requirements established by the OPM (available at https://www.opm.gov/policy-data-oversight/classification-qualifications/general-schedule-qualification-standards).",Requirement
+8140.03 1.2.c,8140.03 1.2,,Requires contractors to be fully qualified by qualification standards and requirements in accordance with DoDD 8140.01 and this issuance.,Requirement
+8140.03 1.2.d,8140.03 1.2,,"Utilizes the DCWF, as detailed in DoDD 8140.01, DoDI 8140.02, and this issuance, for standardizing qualification criteria for cyberspace work roles across the DoD.",Requirement
+8140.03 1.2.e,8140.03 1.2,,"Maintains a total force management perspective when staffing identified and authorized DoD cyberspace workforce positions with qualified DoD civilian employees and Service members, augmented, where appropriate, by contractors in accordance with DoDI 1100.22.",Requirement
+8140.03 1.2.f,8140.03 1.2,,"Accepts, to the extent appropriate and possible, foundational qualification data from other OSD and DoD Components to maximize reciprocity across the enterprise.",Requirement
+8140.03 1.2.g,8140.03 1.2,,Requires cyberspace personnel meet security classification standards and sensitivity levels commensurate with position in accordance with DoDI 5200.02 and DoD Manual 5200.02.,Requirement
+8140.03 1.3,8140.03 1,Information Collections,The routine coordination referred to in this issuance does not require licensing with a report control symbol in accordance with Paragraph 9 of Volume 1 of DoD Manual 8910.01.,Requirement
+8140.03 1.4,8140.03 1,Alignment of Cyberspace Work Roles to Cyberspace Workforce Elements,"For the purposes of accountability, oversight, and reporting, each cyberspace workforce position is aligned to a workforce element as defined in DoDD 8140.01. A figure representing the alignment of cyberspace work roles to cyberspace workforce elements is available on the DoD Cyber Exchange site at: https://cyber.mil/cw/dcwf/. The figure will be reviewed at least annually and updated, as needed, under the authority of the Cyberspace Workforce Management Board (CWMB).",Requirement
+8140.03 2,8140.03,Responsibilities,,Domain
+8140.03 2.1,8140.03 2,DoD Chief Information Officer (DoD CIO),"In addition to the responsibilities in Paragraph 2.5., and in accordance with DoDD 8140.01, the DoD CIO:",Domain
+8140.03 2.1.a,8140.03 2.1,,"Collaborates with the Under Secretary of Defense for Personnel and Readiness (USD(P&R)), Under Secretary of Defense for Intelligence and Security (USD(I&S)), Under Secretary of Defense for Acquisition and Sustainment (USD(A&S)), Under Secretary of Defense for Research and Engineering (USD(R&E)), the DoD Principal Cyber Advisor (PCA), and OSD and DoD Component heads to provide recommendations to the CWMB for approval regarding the development of DoD cyberspace workforce metrics to support DoD cyberspace workforce management and the requirements of DoDD 8140.01, DoDI 8140.02, Volume 1 of DoD Manual 8910.01, and this issuance.",Requirement
+8140.03 2.1.b,8140.03 2.1,,"Oversees work role qualification requirement, development, and management for information technology (IT), cybersecurity, and cyberspace enabler workforce elements in accordance with DoDD 8140.01, DoDI 8140.02, and this issuance.",Requirement
+8140.03 2.1.c,8140.03 2.1,,"Integrates the requirements of the DoDD 8140.01, DoDI 8140.02, and this issuance into the management policies, procedures, and requirements of the IT, cybersecurity, and cyberspace enabler workforce elements.",Requirement
+8140.03 2.1.d,8140.03 2.1,,"Coordinates:
+(1) Changes and updates to this issuance to maintain a relevant and effective cyberspace workforce qualification program.
+(2) The implementation and sustainment requirements of this issuance to include tools and resources (e.g., websites, data resources and integration) as directed by the CWMB.)
+(3) The collection and analysis of qualification data for the IT, cybersecurity, and cyberspace enabler workforces to fulfill internal and external reporting requirements in accordance with DoDI 8140.02.",Requirement
+8140.03 2.1.e,8140.03 2.1,,"Establishes, under the authority of the CWMB, an approval process for updates to cyberspace workforce qualification standards, including the addition or deletion of approved qualifications.",Requirement
+8140.03 2.2,8140.03 2,USD(P&R),"In addition to the responsibilities in Paragraph 2.5., the USD(P&R):",Domain
+8140.03 2.2.a,8140.03 2.2,,Provides oversight and prescribes human resources guidance and supplemental products for implementing this issuance across DoD human resource offices.,Requirement
+8140.03 2.2.b,8140.03 2.2,,Develops recommendations regarding the development and management of training and education qualification requirements to the CWMB for approval in accordance with DoDD 8140.01 and DoDI 8140.02.,Requirement
+8140.03 2.2.c,8140.03 2.2,,"Identifies authoritative manpower and personnel systems for the enterprise capture of data elements on DoD civilian employees and Service members, including contractors, required by Section 5 of this issuance.",Requirement
+8140.03 2.2.d,8140.03 2.2,,"Integrates cyberspace data elements into existing authoritative manpower and personnel systems in accordance with DoDD 8140.01, DoDI 8140.02, and this issuance.",Requirement
+8140.03 2.2.e,8140.03 2.2,,Allocates resources for timely and continuous updates to personnel systems to support implementation of this issuance.,Requirement
+8140.03 2.3,8140.03 2,USD(I&S),"In addition to the responsibilities in Paragraph 2.5., the USD(I&S):",Domain
+8140.03 2.3.a,8140.03 2.3,,Oversees the development and management of intelligence (cyberspace) workforce element work roles.,Requirement
+8140.03 2.3.b,8140.03 2.3,,"Integrates the requirements of DoDD 8140.01, DoDI 8140.02, and this issuance into the management policies, procedures, and requirements of the intelligence (cyberspace) workforce element work roles.",Requirement
+8140.03 2.3.c,8140.03 2.3,,Coordinates the collection and analysis of qualification data for the intelligence (cyberspace) workforce element to fulfill internal and external reporting requirements.,Requirement
+8140.03 2.4,8140.03 2,Assistant Secretary of Defense for Homeland Defense and Hemispheric Affairs,"Under the authority, direction, and control of the Under Secretary of Defense for Policy, and in addition to the responsibilities in Paragraph 2.5., the Assistant Secretary of Defense for Homeland Defense and Hemispheric Affairs, in their role as the Principal Cyber Advisor:",Domain
+8140.03 2.4.a,8140.03 2.4,,"Collaborates with the CJCS to:
+(1) Provide recommendations to the CWMB for approval regarding the development and management of cyberspace effects work role qualification requirements in accordance with DoDD 8140.01, DoDI 8140.02, and this issuance.
+(2) Integrate the requirements of DoDD 8140.01, DoDI 8140.02, and this issuance into the management policies, procedures, and requirements of the cyberspace effects workforce.
+(3) Coordinate the collection and analysis of qualification data for the cyberspace effects workforce to fulfill internal and external reporting requirements.",Requirement
+8140.03 2.4.b,8140.03 2.4,,Collaborates with DoD Component heads to support development of an integrated picture of the DoD cyberspace workforce.,Requirement
+8140.03 2.5,8140.03 2,OSD and DoD Component Heads,"The OSD and DoD Component heads collaborate with the DoD CIO, USD(P&R), USD(A&S), USD(R&E), USD(I&S), and the PCA to:",Domain
+8140.03 2.5.a,8140.03 2.5,,"Provide recommendations to the CWMB for approval regarding the:
+(1) Development and implementation of policies, procedures, and processes required to manage and guarantee compliance with DoDD 8140.01, DoDI 8140.02, and this issuance.
+(2) Identification, coding, tracking, and reporting processes of their Component’s DoD civilian employees and Service members and, as applicable, contractors and foreign nationals.
+(3) Development of:
+(a) Policies and procedures to manage DoD cyberspace workforce identification, tracking, data collection, and reporting requirements.
+(b) DoD cyberspace workforce metrics to support DoD cyberspace workforce management and the requirements of DoDD 8140.01, DoDI 8140.02, and this issuance.",Requirement
+8140.03 2.5.b,8140.03 2.5,,"Oversee the maintenance of authoritative manpower and personnel system capabilities aligned to the DCWF in accordance with DoDD 8140.01, DoDI 8140.02, and this issuance.",Requirement
+8140.03 2.5.c,8140.03 2.5,,"Direct completion of component cyberspace workforce data collection and reporting requirements established in DoDI 8140.02, and Section 5 of this issuance.",Requirement
+8140.03 2.5.d,8140.03 2.5,,"Allocate resources for implementing and sustaining the cyberspace workforce qualification and management program as part of the Defense Planning, Programming, Budgeting, and Execution process.",Requirement
+8140.03 2.5.e,8140.03 2.5,,"Provide recommendations for updating or editing qualification requirements for each cyberspace work role through the CWMB in accordance with DoDD 8140.01, DoDI 8140.02, the CWMB Charter, and Paragraph 4.4 of this issuance.",Requirement
+8140.03 2.5.f,8140.03 2.5,,Identify the office(s) of primary responsibility responsible within each Component that implements the DoD cyberspace workforce management and qualification program.,Requirement
+8140.03 2.5.g,8140.03 2.5,,Report on implementation status information through the CWMB.,Requirement
+8140.03 2.5.h,8140.03 2.5,,"Upon the effective date of this issuance, incorporate the qualification requirements herein into new contract awards and modifications.",Requirement
+8140.03 2.5.i,8140.03 2.5,,Plan for and incrementally complete the implementation requirements stated in Paragraph 4.3(a).,Requirement
+8140.03 2.6,8140.03 2,Secretaries of the Military Departments and the Commandant of the United States Coast Guard,"In addition to the responsibilities in Paragraph 2.5., the Secretaries of the Military Departments and the Commandant of the United States Coast Guard:",Domain
+8140.03 2.6.a,8140.03 2.6,,Provide recommendations to the CWMB for approval regarding the development and update of military training courses to provide qualification options as described in Section 3 of this issuance.,Requirement
+8140.03 2.6.b,8140.03 2.6,,Require unit based reporting of cyberspace workforce readiness status in the Defense Readiness Reporting System in accordance with DoDD 7730.65.,Requirement
+8140.03 2.7,8140.03 2,CJCS,"In addition to the responsibilities in Paragraph 2.5., the CJCS:",Domain
+8140.03 2.7.a,8140.03 2.7,,Facilitates joint force development consistent with the overall responsibility of the CJCS to integrate cyberspace capabilities.,Requirement
+8140.03 2.7.b,8140.03 2.7,,"Coordinates with the DoD CIO, USD(P&R), USD(A&S), USD(R&E), USD(I&S), the PCA, and the OSD and DoD Components heads on qualification requirements for cyberspace work roles, as appropriate.",Requirement
+8140.03 2.7.c,8140.03 2.7,,"Collaborates with the PCA to:
+(1) Provide recommendations to the CWMB for approval regarding the development and management of cyberspace effects work role qualification requirements in accordance with DoDD 8140.01, DoDI 8140.02, and this issuance.
+(2) Integrate the requirements of DoDD 8140.01, DoDI 8140.02, and this issuance into the management policies, procedures, and requirements of the cyberspace effects workforce.
+(3) Coordinate the collection and analysis of qualification data for the cyberspace effects workforce to fulfill internal and external reporting requirements.",Requirement
+8140.03 2.8,8140.03 2,"Commander, United States Cyber Command","In addition to the responsibilities in Paragraph 2.5, the Commander, United States Cyber Command:",Domain
+8140.03 2.8.a,8140.03 2.8,,"Coordinates with the DoD CIO, USD(P&R), USD(A&S), USD(R&E), USD(I&S), the PCA, and the OSD and DoD Components heads on qualification requirements for cyberspace work roles, as appropriate.",Requirement
+8140.03 2.8.b,8140.03 2.8,,Establishes additional training and certification requirements for Cyberspace Operations Forces personnel to ensure combat readiness.,Requirement
+8140.03 3,8140.03,Cyberspace Workforce Structure and Qualification Program,,Domain
+8140.03 3.1,8140.03 3,Cyberspace Workforce Structure,,Domain
+8140.03 3.1.a,8140.03 3.1,,"The DoD cyberspace workforce structure is based on work roles outlined in the DCWF. The DCWF includes work performed by the entire cyberspace workforce, to include personnel who build, secure, operate, defend, and protect DoD and U.S. cyberspace resources, conduct related intelligence activities, enable future operations, and project power in and through cyberspace in accordance with DoDD 8140.01.",Requirement
+8140.03 3.1.b,8140.03 3.1,,"This structure includes:
+(1) DoD civilian employees and Service members assigned to positions requiring the performance of cyberspace work and coded to the DCWF with a primary and, as required, additional work role code or work role codes (up to 3 work role codes), in accordance with DoDI 8140.02.
+(2) Contracted support personnel whose performance work statement requires the performance of cyberspace work. The work required should be identified by DCWF work role and proficiency level for primary and additional work roles (up to 3 work role codes) as applicable.",Requirement
+8140.03 3.1.c,8140.03 3.1,,This structure differs significantly from previous workforce structures. It covers the full spectrum of cyberspace work and is based on work roles for greater specificity in identifying and qualifying the cyberspace workforce.,Requirement
+8140.03 3.1.d,8140.03 3.1,,"Each cyberspace work role will include an associated qualification matrix. The qualification matrix will identify the relevant options available to achieve qualification as described in this section and illustrated in Figure 1. Additional information regarding the location and management of these matrices can be found on the DoD Cyber Exchange site at: https://cyber.mil/cw/cwmp/qualifications-matrices/.
+Figure 1. Sample Work Role Qualification Matrix",Requirement
+8140.03 3.2,8140.03 3,DoD Cyberspace Workforce Qualification and Management Program,,Domain
+8140.03 3.2.a,8140.03 3.2,Program Overview,,Domain
+8140.03 3.2.a.(1),8140.03 3.2.a,,"The DoD Cyberspace Workforce Qualification and Management Program establishes enterprise baseline requirements by work role according to proficiency level to enhance cyberspace mission readiness across the DoD. The Program outlines qualification standards and requirements for each work role.
+(a) These standards and requirements do not replace, but are used in conjunction with, OPM Qualification Standards.
+(b) All training that meets the requirements of the DoD Cyberspace Operations Forces will be accepted as meeting the qualification standards and requirements of this program.",Requirement
+8140.03 3.2.a.(2),8140.03 3.2.a,,"The program is designed to develop a cyberspace workforce with a common understanding of the concepts, principles, and applications of cyberspace functions to enhance interoperability across organizations and mission sets. Cybersecurity knowledge, skills, and abilities (KSAs) must be integrated into the qualification requirements of all cyberspace work roles regardless of workforce element alignment.",Requirement
+8140.03 3.2.a.(3),8140.03 3.2.a,,"Specifically, the program consists of the foundational qualification areas, residential qualification areas, and continuous professional development (CPD) outlined in Figure 1. To achieve qualification, personnel assigned to positions coded to the DCWF must meet both the foundational and resident qualification requirements outlined for each work role at the assigned proficiency levels.",Requirement
+8140.03 3.2.a.(4),8140.03 3.2.a,,"The program allows for options within the foundational qualification area at each proficiency level. This allows for flexibility in implementation and workforce management. To be considered, personnel must:
+(a) Complete any one of the three foundational qualification options to satisfy the foundational portion of qualification.
+(b) Demonstrate experience as an alternative to foundational qualification within the limits established in Paragraph 3.2.b.",Requirement
+8140.03 3.2.a.(5),8140.03 3.2.a,,"A component or command may dictate more stringent requirements above the options in the program.
+(a) For example, a component may require two of the three foundational qualification areas be satisfied rather than just accepting one.
+(b) This example or another that meets baseline standards as defined in this issuance may be applied, but the baseline standards cannot be waived.",Requirement
+8140.03 3.2.a.(6),8140.03 3.2.a,,"Deviations to the enterprise model shown in Figure 1, are allowed through the authority of the CWMB in accordance with the CWMB Charter.",Requirement
+8140.03 3.2.a.(7),8140.03 3.2.a,,"If any one area of the foundational qualification option has not been defined, or is not available for an individual work role, there will be an option between the two remaining foundational qualification areas.",Requirement
+8140.03 3.2.a.(8),8140.03 3.2.a,,"If qualification requirements are only available or defined for one foundational qualification area, those requirements must be satisfied to achieve qualification.",Requirement
+8140.03 3.2.a.(9),8140.03 3.2.a,,"When the required conditions defined in Paragraph 3.2.b. are satisfied, experience may be accepted as an alternative to the foundational qualification requirements for the scenarios described in Paragraphs 3.2.a.(7) and 3.2.a.(8).",Requirement
+8140.03 3.2.a.(10),8140.03 3.2.a,,"If education, training, certification, or experience requirements are defined for a specified work role, position, or occupation in regulation, statute, or other DoD policy, the optional structure of this program does not override the other requirement. The other requirement may be accepted to satisfy the foundational requirements of this issuance if they meet the standards defined in Paragraph 3.2.b.",Requirement
+8140.03 3.2.a.(11),8140.03 3.2.a,,"If content is undefined or does not exist for one or more foundational qualification areas for a given work role, the office of primary responsibility (OPR) as designated in DoDD 8140.01 should evaluate and recommend qualification requirements for the undefined areas.",Requirement
+8140.03 3.2.a.(12),8140.03 3.2.a,,The on-the-job qualification area of the qualification matrix must be completed to achieve qualification.,Requirement
+8140.03 3.2.a.(13),8140.03 3.2.a,,CPD requirements commence upon completion of foundational and resident qualification requirements.,Requirement
+8140.03 3.2.b,8140.03 3.2,Qualification Areas,"Qualification areas establish the parameters that specific qualification requirements must meet. They provide pre-established criteria by which qualification requirements can be identified and evaluated, thereby providing consistency in the application of qualification requirements across work roles.",Domain
+8140.03 3.2.b.(1),8140.03 3.2.b,Foundational Qualification Areas,,Domain
+8140.03 3.2.b.(1).(a),8140.03 3.2.b.(1),Education,,Domain
+8140.03 3.2.b.(1).(a).1,8140.03 3.2.b.(1).(a),,"At a minimum, when the education qualification area is the option chosen to meet the qualification requirements of this issuance, a secondary education diploma or equivalent (e.g., general education development) is required for all work roles at all proficiency levels.",Requirement
+8140.03 3.2.b.(1).(a).2,8140.03 3.2.b.(1).(a),,"Higher education and degree discipline requirements are evaluated and enacted on a role-by-role basis. When used to satisfy the foundational portion of qualification, the degree must be conferred within the past 5 years by an institution of higher education that is accredited by a nationally-recognized accreditor, unless continuous work in the relevant discipline can be demonstrated.",Requirement
+8140.03 3.2.b.(1).(a).3,8140.03 3.2.b.(1).(a),,"A post-secondary degree, when used to satisfy the foundational portion of qualification, must be conferred within the past 5 years by an institution of higher education that is accredited by a nationally-recognized accreditor unless continuous work in the relevant discipline can be demonstrated. In that case, the degree may have been achieved as far back as continuous work can be verified.
+a. For these purposes, demonstration of continuous work should be considered documentation of employment covering any cyberspace work role with no more than 3 consecutive years lapse in cyberspace work.
+b. Additionally, components should determine processes to document, review, validate, and approve continuous cyberspace work. It is recommended, but not required, that OSD and DoD Components look to the Department of Homeland Security and National Security Agency Centers of Academic Excellence when using education to meet the foundational qualification requirements.",Requirement
+8140.03 3.2.b.(1).(b),8140.03 3.2.b.(1),Training,,Domain
+8140.03 3.2.b.(1).(b).1,8140.03 3.2.b.(1).(b),,"OSD and DoD Component cyberspace workforce training for Service members, DoD civilian employees, and contractors should be approved in accordance with relevant OSD and DoD Component training standards and should include an assessment of learning outcomes.",Requirement
+8140.03 3.2.b.(1).(b).2,8140.03 3.2.b.(1).(b),,"Training programs, whether one course or a defined collection of courses, must cover 70 percent of core task and KSA content of the work role appropriate for the applicable proficiency level.",Requirement
+8140.03 3.2.b.(1).(b).3,8140.03 3.2.b.(1).(b),,A list of acceptable training offerings and their respective applicability to work roles and proficiency levels should be documented by OSD and DoD Components and nominated to the CWMB for inclusion in the appropriate work role qualification matrix on the DoD Cyber Exchange site at: https://cyber.mil/cw/cwmp/qualifications-matrices/.,Requirement
+8140.03 3.2.b.(1).(b).4,8140.03 3.2.b.(1).(b),,"All external training offerings, whether government developed or sponsored, or commercial products, require prior CWMB approval to guarantee the requirements of this section are met.",Requirement
+8140.03 3.2.b.(1).(b).5,8140.03 3.2.b.(1).(b),,"Approved training, when used to satisfy the foundational portion of qualification, must be completed within the past 5 years unless continuous work in the relevant discipline can be demonstrated. In that case, the training may have been completed as far back as continuous work can be verified. For these purposes, demonstration of continuous work should be considered documentation of employment covering any cyberspace work role with no more than 3 consecutive years lapse in cyberspace work.",Requirement
+8140.03 3.2.b.(1).(b).6,8140.03 3.2.b.(1).(b),,The Cyber 101 course is designed as an approved training that satisfies the foundational portion of qualification for designated work roles within the cyber enabler and intelligence (cyberspace) workforce elements. Additional information can be found with the qualification matrix information for appropriate work roles at: https://cyber.mil/cw/cwmp/qualifications-matrices/.,Requirement
+8140.03 3.2.b.(1).(b).7,8140.03 3.2.b.(1).(b),,All training that meets the requirements of the Cyberspace Operations Forces will be accepted as meeting the qualification standards and requirements of this issuance.,Requirement
+8140.03 3.2.b.(1).(c),8140.03 3.2.b.(1),Personnel Certifications,,Domain
+8140.03 3.2.b.(1).(c).1,8140.03 3.2.b.(1).(c),,"Personnel certifications must be accredited to the International Organization for Standards/International Electrotechnical Commission Standard 17024 in accordance with either:
+a. The National Commission for Certifying Agencies;
+b. The International Organization for Standards/International Electrotechnical Commission Standard 17011; or
+c. The American National Standards Institute.",Requirement
+8140.03 3.2.b.(1).(c).2,8140.03 3.2.b.(1).(c),,"To meet the requirements of this section, Quality Assurance of Certification Programs must adhere to Section 2015(c)(2) of Title 10, United States Code.",Requirement
+8140.03 3.2.b.(1).(c).3,8140.03 3.2.b.(1).(c),,Personnel certifications must maintain relevancy through annual review and re-accreditation within 5 years in accordance with the National Commission for Certifying Agencies and International Organization for Standards/International Electrotechnical Commission 17024 timelines.,Requirement
+8140.03 3.2.b.(1).(c).4,8140.03 3.2.b.(1).(c),,"Personnel certifications are permitted from various sources (e.g., commercial, government, military, or academia and education) if they achieve national accreditation as described in Paragraph 3.2.",Requirement
+8140.03 3.2.b.(1).(c).5,8140.03 3.2.b.(1).(c),,"Personnel certification nominations will follow a process approved by and under the management of the CWMB.
+a. The personnel certification will be nominated to the CWMB for alignment to a specific work role(s) and proficiency level(s). Certifications approved at a higher proficiency level also apply to lower proficiency levels within the work role.
+b. If the members of the CWMB vote to proceed, the personnel certification will be forwarded for an independent third-party review to verify alignment.
+c. Results will be briefed back to the CWMB.
+d. A minimum of 70 percent alignment of certification content to core task and core KSA content of the applicable work role is required.
+e. A formal CWMB vote is required to determine acceptance or denial as a qualification option.",Requirement
+8140.03 3.2.b.(2),8140.03 3.2.b,Alternative to Foundational Qualification Options,"The experience foundational qualification option provides a mechanism to validate and document knowledge attained through actual conduct of the tasks of a work role or work roles (i.e., experience) in a DoD environment. This option mitigates the requirement to expend additional resources on DoD employees who have already been developed to perform in their current component environment, freeing up those resources for targeted benefits such as reward or reskilling programs.",Domain
+8140.03 3.2.b.(2).(a),8140.03 3.2.b.(2),,"Experience may be accepted in lieu of a foundational qualification option only:
+1. For Federal civilian cyberspace workforce members incumbent in an IT, cybersecurity, or enabler workforce element coded position on the effective date of this issuance.
+2. In the absence of qualifying education, training, or a commercial certification mapped to the work role(s) and proficiency level(s) assigned. To enable reciprocity, members who qualify through experience as an alternative to the foundational qualification options will be able to maintain that qualification with a move in position, so long as the transition is to a position coded with the same work role and proficiency level.
+3. If the workforce member is assigned to a position within the Cyberspace Operations Forces, in accordance with Paragraph 2.8 of this issuance, additional training or certification requirements may be directed by United States Cyber Command. This training shall be documented as part of residential qualification requirements in accordance with Paragraph 3.2.b.(3).",Requirement
+8140.03 3.2.b.(2).(b),8140.03 3.2.b.(2),,Experience is only applicable as an alternative to the foundational qualification options. Further demonstration of capability through the residential qualification process will still be required to attain full qualification.,Requirement
+8140.03 3.2.b.(2).(c),8140.03 3.2.b.(2),,"Experience assessment must:
+1. Be initiated through a nomination document presented by a supervisor or a senior cyberspace workforce member qualified in the subject work role. A template of the nomination document is available at https://cyber.mil/cw/cwmp/documents-library/.
+2. Be evaluated at the command level by a designated evaluation team. The team should include, at minimum, two of the following personnel: cyberspace workforce program manager, information systems security manager, or a technical subject matter expert.
+a. At least one member of the evaluation team must be the cyberspace workforce program manager or information systems security manager.
+b. When possible, a member of the evaluation team should be qualified in the cyber work role being evaluated.
+3. Leverage evaluation criteria based on work role task and KSA content, including the 70 percent core task and KSA threshold established in the foundational qualification options. Candidates must demonstrate knowledge attained through conduct of the work role.
+4. Include justification for final determination (i.e. interview or documentation type) captured in the Experience Tool. The Experience Tool is available on the DoD Cyber Exchange site at: https://cyber.mil/cw/cwmp/qualifications-matrices/.
+5. Final sign-off authority designated by the director or commanding officer will be documented using the DoD CIO’s Specialized Cyberspace Workforce Experience certificate, available on the DoD Cyber Exchange site at: https://cyber.mil/cw/cwmp/documents-library/. This certificate must be retained in the employee’s official personnel folder, and relevant cyberspace workforce tracking databases, as practicable.",Requirement
+8140.03 3.2.b.(3),8140.03 3.2.b,Resident Qualification Areas,,Domain
+8140.03 3.2.b.(3).(a),8140.03 3.2.b.(3),,"To meet the requirements of this section, the on-the-job qualification requirements:
+1. Must cover all pertinent task and KSA content of the applicable work role.
+2. Include a formal period of supervised engagement for individuals, when applicable, in their designated work role and proficiency level before the individual can qualify for unsupervised work. Supervised engagement will be:
+a. Direct in nature and in an organizational context at OSD and DoD Component discretion.
+b. Uniform, structured, and documented.
+c. At an appropriate length for the work role, proficiency level, and context.
+3. Must be maintained and documented by the OSD and DoD Component.
+4. May use performance-based assessments that utilize relevant, simulated environments to assess capability so long as they meet all pertinent task and KSA content.",Requirement
+8140.03 3.2.b.(3).(b),8140.03 3.2.b.(3),,"To meet the requirements of this issuance, environment-specific requirements:
+1. May require training or certificates to perform a work role based on a specific operating system or environment.
+2. Are at OSD and DoD Component discretion based on available tools, operating systems, and standard operating procedures.
+3. Should be documented and available for reporting as required.",Requirement
+8140.03 3.2.b.(4),8140.03 3.2.b,Continuous Professional Development,,Domain
+8140.03 3.2.b.(4).(a),8140.03 3.2.b.(4),,"To meet the requirements of this issuance, CPD:
+1. Commences in the fiscal year after the employee has completed both foundational and resident qualification requirements.
+2. Requires that individuals engage in a minimum of 20 hours per year of CPD or education activities to maintain and enhance competence.
+a. The periodicity for reporting and completion of hours will be determined by the annual reporting cycle to be established by the CWMB in accordance with Paragraph 5.2.
+b. CPD requirements remain in effect in the absence of a personnel certification, but will not excuse any continuing education requirements tied to a personnel certification.
+c. Any credits achieved towards the continuing education requirement to maintain a personnel certification for the cyber work role will count towards the CPD requirement, whether or not the personnel certification meets the requirements of Paragraph 3.2.b.(1)(c).",Requirement
+8140.03 3.2.b.(4).(b),8140.03 3.2.b.(4),,"May be achieved through a variety of relevant activities including, but not limited to:
+1. Completion of coursework or training;
+2. Attendance at subject matter meetings, seminars, colloquia, and workshops;
+3. Documented membership in professional or technical societies;
+4. Cyber ranges or other related cyber exercises or virtual labs;
+5. Participation in webcasts, web-based seminars, or video-link seminars;
+6. OSD and DoD Component or certification body authorized mentoring activities, self-study, or e-learning;
+7. Passing related professional examinations;
+8. Publication of a paper, article, or book.",Requirement
+8140.03 3.3,8140.03 3,Proficiency levels,,Domain
+8140.03 3.3.a,8140.03 3.3,,"The DoD Cyberspace Workforce Qualification and Management Program details qualification requirements for each DCWF work role up to three levels of proficiency. The proficiency levels:
+(1) Describe the levels of a capability required to successfully perform work. This issuance does not require any connection between proficiency level and the rank or grade of the individual.
+(2) Define performance expectations and include the following:
+(a) Basic.
+The role requires an individual to:
+1. Have familiarity with basic concepts and processes and the ability to apply these with frequent, specific guidance.
+2. Be able to perform successfully in routine, structured situations.
+(b) Intermediate.
+The role requires an individual to:
+1. Have extensive knowledge of basic concepts and processes and experience applying these with only periodic high-level guidance.
+2. Be able to perform successfully in non-routine and sometimes complicated situations.
+(c) Advanced.
+The role requires an individual to:
+1. Have an in-depth understanding of advanced concepts and processes and experience applying these with little to no guidance.
+2. Be able to provide guidance to others.
+3. Be able to perform successfully in complex, unstructured situations.",Requirement
+8140.03 3.3.b,8140.03 3.3,,"A position may require the performance of multiple work roles at different levels of proficiency. In such cases, individuals must be qualified at the levels dictated by the requirements of the position.",Requirement
+8140.03 4,8140.03,Qualification Program Objectives and Procedures,,Domain
+8140.03 4.1,8140.03 4,Program Objectives,The Qualification Program shall:,Domain
+8140.03 4.1.a,8140.03 4.1,,"Use the DCWF, along with other appropriate references, to develop a DoD cyberspace workforce with a common understanding of cyberspace concepts, principles, and applications.",Requirement
+8140.03 4.1.b,8140.03 4.1,,"Require that DoD personnel filling cyberspace workforce positions are qualified to perform these duties and operate in coordination with warfighters, business, and mission system owners.",Requirement
+8140.03 4.1.c,8140.03 4.1,,Review and update KSAs of the DoD cyberspace workforce on a continuous basis.,Requirement
+8140.03 4.1.d,8140.03 4.1,,"Implement a cyberspace workforce development and sustainment process comprised of foundational (i.e., education, training, personnel certification, or experience qualification alternative); resident (i.e., on-the-job qualification and discretionary component environment specific requirements); and CPD requirements.",Requirement
+8140.03 4.1.e,8140.03 4.1,,Document foundational areas to support consistency and reciprocity across the DoD. OSD and DoD Components will manage the development and implementation of qualification requirements in the resident and CPD areas outlined in Figure 1.,Requirement
+8140.03 4.2,8140.03 4,Procedures,,Domain
+8140.03 4.2.a,8140.03 4.2,,"DoD civilian employees and Service members:
+(1) May temporarily perform cyberspace workforce position duties while obtaining qualification requirements under the direct observation/supervision of an appropriately qualified individual, unless the qualification requirement is waived by an OSD or DoD Component head or a delegated authority due to severe operational or personnel constraints. If such observation is not feasible, and the qualification requirement is not waived due to severe operational or personnel constraints, then the individual must be reassigned to other duties consistent with applicable law.
+(2) Are considered qualified after achieving both the foundational and resident qualification requirements outlined in Section 3. DoD civilian employees and Service members must achieve:
+(a) The foundational qualification requirements within 9 months of assignment to a cyberspace work role in accordance with DoDI 8140.02.
+(b) The resident qualification requirements within 12 months of assignment to a cyberspace work role in accordance with DoDI 8140.02.
+(3) Who are assigned to a cyberspace work role must be removed from duties associated with the work role if:
+(a) They fail to achieve qualification for that cyberspace work role within stated timelines.
+(b) The qualification requirements are not waived by the OSD or DoD Component head or a delegated authority.",Requirement
+8140.03 4.2.b,8140.03 4.2,,"Contracted support personnel must meet foundational qualification requirements upon commencement of cyberspace work in accordance with Paragraph 3.2. Contractors are not required to meet resident qualification requirements, unless the OSD or DoD Component requires it and the contract includes language to indicate this requirement and how it will be achieved.",Requirement
+8140.03 4.2.c,8140.03 4.2,,"OSD and DoD Component heads, or a delegated authority, may waive the qualification requirements for DoD civilian employees and Service members only under severe operational or personnel constraints.
+(1) OSD and DoD Component heads:
+(a) May delegate waiver authority, as appropriate, while retaining oversight of subordinate use of waiver authority.
+(b) Will document, in a memorandum for the record, the justification for any granted waiver and the final plan to rectify the constraint.
+(2) Waivers must include an expiration date, not to extend beyond 6 months, except in an emergency situation during a deployment to a combat environment. In this event, DoD civilian employees and Service members will make every attempt to achieve qualification without sacrifice to the mission requiring deployment. The 6-month waiver timeline will commence upon return from deployment, and the dates must be updated in all waiver documentation.
+(3) Consecutive waivers for DoD civilian employees and Service members are not authorized. Waivers must be a management review item in accordance with DoDI 8500.01.",Requirement
+8140.03 4.2.d,8140.03 4.2,,"OSD and DoD Components must track cyberspace workforce qualifications against positions with cyberspace work role requirements in accordance with DoDI 8140.02 and this issuance.
+(1) OSD and DoD civilian employees and Service members assigned to positions identified as requiring the performance of more than one cyberspace work role must achieve qualification requirements for each cyberspace work role, unless an OSD or DoD Component head or a designated authority issues a waiver.
+(2) Proficiency levels may vary among cyberspace work roles.",Requirement
+8140.03 4.3,8140.03 4,Implementation,"This subsection identifies timelines for implementing this issuance across the five cyberspace workforce elements: cyberspace IT, cybersecurity, cyberspace effects, intelligence (cyberspace), and cyberspace enablers. Implementation requires in-depth planning across organizational boundaries within and across OSD and DoD Components. Standardizing skill sets will support joint assignments, reciprocity, career development, and interoperability.",Domain
+8140.03 4.3.a,8140.03 4.3,General Requirements,The OSD and DoD Components must:,Domain
+8140.03 4.3.a.(1),8140.03 4.3.a,,"Plan for and incrementally complete these requirements:
+(a) Within 2 years of the effective date of this issuance, all DoD civilian employees and Service members in cyberspace work roles under the cybersecurity workforce element must be qualified in accordance with this issuance.
+(b) Within 3 years of the effective date of this issuance, all DoD civilian employees and Service members in work roles under the cyberspace IT, cyberspace effects, intelligence (cyberspace), and cyberspace enabler workforce elements must be qualified in accordance with this issuance. Thereafter, all incumbents and new hires must be trained, certified, and recertified in accordance with this issuance.
+(c) OSD and DoD Components will have developed and implemented a component level program and applied a risk prioritization ensuring highest risk work roles or workforce categories are fully compliant with requirements and maintain qualification.
+(d) Contractors must be qualified in accordance with this issuance at the commencement of work.",Requirement
+8140.03 4.3.a.(2),8140.03 4.3.a,,Provide representation to the CWMB and Cyberspace Workforce Advisory Group as appropriate to share best practices and lessons learned from implementation activities.,Requirement
+8140.03 4.3.b,8140.03 4.3,Specific Requirements,"The DoD adopted a phased implementation timeline for this issuance to allow for accurate identification and planning of qualification requirements in accordance with DoDD 8140.01, and DoDI 8140.02.",Domain
+8140.03 4.3.b.(1),8140.03 4.3.b,,"The transition to a cyberspace workforce, as indicated in this section, will include a change in reporting requirements, while enabling the DoD to meet statutory reporting requirements of DoDI 8140.02, Volumes 1-4 of DoDI 1442.02, and Public Law 113-283.",Requirement
+8140.03 4.3.b.(2),8140.03 4.3.b,,"Within 12 months of the effective date of this issuance, the OSD and DoD Components must:
+(a) Identify all positions designated as cyberspace workforce positions in accordance with DoDI 8140.02 and Volumes 1-4 of DoDI 1442.02.
+(b) Analyze all cyberspace workforce positions to ensure a proficiency level is assigned in accordance with DoDI 8140.02.
+(c) Provide data on incumbent cyberspace workforce positions to the Defense Manpower Data Center (DMDC) in accordance with DoDIs 8140.02, 1336.05, 7730.54, 7730.64, and Volumes 1-4 of DoDI 1444.02. DMDC will routinely capture and format the data to support the DoD’s cyberspace workforce management requirements. If an OSD and DoD Component uses an authoritative manpower and personnel system that does not exchange data with DMDC systems, the OSD and DoD Component will develop the necessary data fields to track cyberspace workforce requirements.
+(d) Annually review all encumbered personnel in the personnel systems and validate their billet matches to the manpower system. Review this match annually at a minimum.
+(e) Appropriately resource for cyberspace qualification requirements and workforce management requirements of DoD civilian employees and Service members. The budget plan must:
+1. Implement general and specific requirements in accordance with this issuance.
+2. Require authoritative manpower and personnel systems are upgraded to support cyberspace workforce management requirements as appropriate.
+3. Resource training and certifying current and future members of the DoD cyberspace workforce.",Requirement
+8140.03 4.4,8140.03 4,Governance,The CWMB:,Domain
+8140.03 4.4.a,8140.03 4.4,,"Is the decision body for DoD cyberspace workforce matters, as stated in its charter. As such, the CWMB designs and oversees the adjudication process for cyberspace work role and position determinations related to the program.",Requirement
+8140.03 4.4.b,8140.03 4.4,,"Reviews issues, identifies standards and requirements, and makes decisions, for execution and implementation by OSD and DoD Components, to guarantee the requirements of DoDD 8140.01 and DoDI 8140.02 are met.",Requirement
+8140.03 4.4.c,8140.03 4.4,,"Approves qualification requirements, to include DCWF requirements, for the DoD cyberspace workforce as described in Section 3.",Requirement
+8140.03 4.4.d,8140.03 4.4,,Establishes and oversees the approval process for the modifications to DoD cyberspace workforce qualifications.,Requirement
+8140.03 4.4.e,8140.03 4.4,,"Approves updates and changes to qualification requirements for all DCWF work roles, according to the established update process for cyberspace qualification standards.",Requirement
+8140.03 4.4.f,8140.03 4.4,,"Coordinates with appropriate forums (e.g., Cyberspace Training Advisory Council, General Intelligence Training Advisory Committee - Cyber) on qualification matters related to training.",Requirement
+8140.03 4.4.g,8140.03 4.4,,"Monitors the qualification standards and requirements to provide recommendations for implementation, direct analysis, and recommends updates, as appropriate.",Requirement
+8140.03 4.4.h,8140.03 4.4,,"Determines cyberspace workforce qualification data collection, analysis, and reporting standards according to DoDI 8140.02 and this issuance.",Requirement
+8140.03 4.4.i,8140.03 4.4,,Guarantees compliance with qualification requirements developed as described in this issuance.,Requirement
+8140.03 4.5,8140.03 4,Compliance,,Domain
+8140.03 4.5.a,8140.03 4.5,Cyberspace Workforce Compliance Responsibilities,,Domain
+8140.03 4.5.a.(1),8140.03 4.5.a,,"Cyberspace is a warfighting domain that requires a knowledgeable and capable cyberspace workforce to meet rapidly evolving missions. The requirements of this issuance apply to DoD civilian employees and Service members, contractors, and foreign and local nationals.",Requirement
+8140.03 4.5.a.(2),8140.03 4.5.a,,This issuance implements processes and procedures necessary to standardize and improve cyberspace workforce skills to enhance mission readiness.,Requirement
+8140.03 4.5.a.(3),8140.03 4.5.a,,"Compliance guarantees the readiness and standardization of the civilian, military, and contractor cyberspace workforce.",Requirement
+8140.03 4.5.b,8140.03 4.5,Cyberspace Workforce Compliance Reviews,,Domain
+8140.03 4.5.b.(1),8140.03 4.5.b,,"Cyberspace workforce compliance reviews are designed to capture key information regarding the implementation of this issuance. Specifically, the reviews:
+(a) Monitor cyberspace workforce qualification program implementation progress.
+(b) Verify cyberspace workforce qualification documentation and initiatives.
+(c) Validate authoritative manpower and personnel systems’ collection of appropriate workforce data.
+(d) Confirm individual cyberspace workforce qualification and CPD plans are being utilized.
+(e) Review cyberspace workforce training and plans and associated training budget.
+(f) Confirm the cyberspace workforce data reported is valid.",Requirement
+8140.03 4.5.b.(2),8140.03 4.5.b,,"Cyberspace workforce compliance reviews focus on two core areas:
+(a) Cyberspace workforce management.
+(b) Cyberspace workforce qualification.",Requirement
+8140.03 4.5.b.(3),8140.03 4.5.b,,"Compliance reviews may be conducted by the following OSD and DoD Components:
+(a) Inspector General of the Department of Defense.
+(b) Defense Information System Agency or Command Cyber Readiness Inspection teams.
+(c) United States Cyber Command-directed Command Cyber Operational Readiness Inspection teams.",Requirement
+8140.03 5,8140.03,Cyberspace Personnel Information Management,,Domain
+8140.03 5.1,8140.03 5,Introduction,,Domain
+8140.03 5.1.a,8140.03 5.1,,"OSD and DoD Components must:
+(1) Have knowledge of their cyberspace workforce position requirements; the workforce that fills these positions and their qualifications; and where these cyberspace assets are employed.
+(2) Provide qualified and ready personnel when and where needed to manage the DoD cyberspace workforce effectively and efficiently.
+(3) Use, to the extent possible, existing authoritative manpower and personnel systems and tools to satisfy these reporting and workforce management metrics requirements.
+(4) Collect cyberspace workforce metrics at a periodicity determined by the CWMB or higher authority. The workforce metrics outlined in Paragraph 5.2 support the CWMB in current and future management of cyberspace workforce resources.",Requirement
+8140.03 5.1.b,8140.03 5.1,,"Cyberspace workforce metrics will be compiled in an annual report to coincide with the fiscal year.
+(1) The Cyberspace Workforce Annual Report consolidates qualification and workforce management reporting requirements in accordance with DoDD 8140.01, DoDI 8140.02, this issuance, and DoDI 8510.01.
+(2) The CWMB may request additional data outside of the annual report to assess program implementation or satisfy internal or external reporting requirements.",Requirement
+8140.03 5.2,8140.03 5,Reporting Requirements,,Domain
+8140.03 5.2.a,8140.03 5.2,,"The CWMB coordinates the DoD Cyberspace Workforce Qualification and Management Program requirements, and guarantees that collected information supports the validation of DoD cyberspace workforce readiness. Each DoD Component must provide the DMDC with individual and position level data described in this section. This data will be used to generate the DoD Cyberspace Workforce Annual Report to support statutory and cyberspace workforce management requirements.",Requirement
+8140.03 5.2.b,8140.03 5.2,,All OSD and DoD Components are required to submit data on the status of their cyberspace workforce for inclusion in the DoD Cyberspace Workforce Annual Report.,Requirement
+8140.03 5.2.c,8140.03 5.2,,"The CWMB will coordinate reviews of cyberspace workforce reports associated with the implementation and maintenance of the DoD qualification requirements of this issuance. In accordance with DoDD 8140.01:
+(1) The DoD CIO will serve as the OPR on IT, cybersecurity, and cyberspace enabler workforce element qualification data.
+(2) The PCA will serve as the OPR for cyberspace effects workforce element qualification data.
+(3) The USD(I&S) will serve as the OPR for work roles and associated qualification standards for the intelligence elements of the cyberspace enabler workforce.",Requirement
+8140.03 5.2.d,8140.03 5.2,,"To support DoD cyberspace workforce reporting requirements, the CWMB will combine metrics from the OSD and DoD Components to assemble a consolidated DoD Cyberspace Workforce Annual Report and status. The report will include OSD and DoD Component comments regarding cyberspace workforce lessons learned, issues from the previous calendar year, and plans for the next calendar year. The report will also provide statistics for personnel performing cyberspace functions as a primary or additional duty, broken down by cyberspace work role and proficiency level.",Requirement
+8140.03 5.2.e,8140.03 5.2,,"Each OSD and DoD Component must guarantee that its authoritative manpower and personnel systems are properly configured, in accordance with DoDIs 7730.54, 8510.01, and Volume 1 of DoDI 1444.02, to capture the data in Paragraph 5.2.g. of this issuance. To implement DoDD 8140.01, DoDI 8140.02, and meet statutory reporting requirements, DoD Components are required to provide excerpts of the data elements in Paragraph 5.2.g. from authoritative manpower and personnel systems. These can be shared in a manual fashion (i.e., the sending of physical spreadsheets) or via automated interface.",Requirement
+8140.03 5.2.f,8140.03 5.2,,"DoD Components will provide updates no less frequently than annually to assist the DoD in managing the health, welfare, and maturity of the cyberspace workforce.",Requirement
+8140.03 5.2.g,8140.03 5.2,,"The required data elements for manpower data and personnel data should correspond to individual positions:
+(1) Manpower (Position or Billet) Data.
+Information about the cyberspace workforce position or billet.
+(a) Position or Billet Identification Number or Unique ID.
+(b) DCWF Work Role Code-Primary and associated proficiency level.
+(c) DCWF Work Role Code-Additional 1 and associated proficiency level.
+(d) DCWF Work Role Code-Additional 2 and associated proficiency level.
+(e) Position requires designation as an IT Privileged User - Yes or No.
+(f) Organization that reserves position or billet.
+(2) Personnel Data.
+Information about the person performing cyber work in the specified position or billet.
+(a) Organization that employs person filling position or billet.
+(b) Unique personnel identifier (e.g. EDI/PI).
+(c) Position or Billet Identification Number or Unique ID of position held.
+(d) DCWF Work Role Code and proficiency level of Position or Billet Held- Primary.
+(e) DCWF Work Role Code and proficiency level of Position Held- Additional 1.
+(f) DCWF Work Role Code and proficiency level of Position Held- Additional 2.
+(g) IT Privileged User Designation Requirement Met- Yes or No.",Requirement

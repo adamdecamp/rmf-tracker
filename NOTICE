@@ -70,6 +70,13 @@ protection in the United States (17 U.S.C. 105).
     import format (the clause's paragraphs, numbered as in the clause; text
     unchanged).
 
+  data/profiles/dod-8140.csv
+    DoD Directive 8140.01, "Cyberspace Workforce Management" (October 5, 2020), and
+    DoD Manual 8140.03, "Cyberspace Workforce Qualification and Management Program"
+    (February 15, 2023), U.S. Government works cleared for public release,
+    converted to RAMP's profile import format from the PDFs (their numbered
+    sections; text unchanged but one spacing fix listed in the converter).
+
   data/profiles/dod-cc-srg-csp-v1r7.csv
     DISA Cloud Service Provider (CSP) Security Requirements Guide (SRG), Version 1,
     Release 7 (June 30, 2026), a U.S. Government work published by the Defense
