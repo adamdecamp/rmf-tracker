@@ -70,6 +70,12 @@ protection in the United States (17 U.S.C. 105).
     profile import format (subchapters 610 to 650 and 670, numbered as in
     the FAM; text unchanged).
 
+  data/profiles/eo-14028.csv
+    Executive Order 14028 of May 12, 2021, Improving the Nation's
+    Cybersecurity (86 FR 26633), a Presidential document published in the
+    Federal Register, converted to RAMP's profile import format (Sections 1
+    to 9 and 11, numbered as in the order; text unchanged).
+
   data/profiles/eu-dora.csv
     Regulation (EU) 2022/2554 (Digital Operational Resilience Act), OJ L
     333, 27.12.2022, © European Union, https://eur-lex.europa.eu, reused

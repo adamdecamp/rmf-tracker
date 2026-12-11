@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 32 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 33 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -262,7 +262,7 @@ Loaded as profiles from licensed or official content. 32 are bundled because the
 | OMB M-22-09: Moving the U.S. Government Toward Zero Trust Cybersecurity Principles | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | OMB M-21-31: Improving the Federal Government's Investigative and Remediation Capabilities | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | OMB M-22-18: Enhancing the Security of the Software Supply Chain through Secure Software Development Practices | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
-| Executive Order 14028: Improving the Nation's Cybersecurity | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. Government work, not subject to copyright. |
+| Executive Order 14028: Improving the Nation's Cybersecurity | Law or regulation | Optional | Implemented and verified (edition May 2021 (as issued) bundled) | A U.S. Government work, not subject to copyright. |
 | FIPS 201: Personal Identity Verification (PIV) of Federal Employees and Contractors (HSPD-12) | Control framework | Optional | Awaiting licensed or official framework content | A U.S. Government work published by NIST. |
 | CUI Program (32 CFR Part 2002) | Law or regulation | Optional | Implemented and verified (edition Dec 2016 bundled) | A U.S. regulation (eCFR), not subject to copyright. |
 | CISA Trusted Internet Connections (TIC) 3.0 | Guidance | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |

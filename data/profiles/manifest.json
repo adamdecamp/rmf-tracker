@@ -478,6 +478,21 @@
       "license_note": "A U.S. Government work (Centers for Medicare & Medicaid Services), not subject to copyright in the United States (17 U.S.C. 105), published openly by CMS. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The page gives no approval date, so no effective date is set; the edition is the page's last review. Two PT statements are numbered twice on the page (PT-1-1-5, PT-1-2); the second of each stays in the text of the first. The roles and responsibilities and the program summary are left out, and the control requirements themselves are in the CMS ARS. Check the CMS site for a later revision.",
       "sha256": "1863378494f388b481e217206f76b534bcf5f1ed945581dbee5050aea22b49e3"
+    },
+    {
+      "file": "eo-14028.csv",
+      "family": "eo-14028",
+      "title": "Executive Order 14028: Improving the Nation's Cybersecurity",
+      "publisher": "The White House",
+      "edition": "May 2021 (as issued)",
+      "kind": "Law or regulation",
+      "content": "Openly licensed",
+      "effective_from": "2021-05-12",
+      "requirements": 132,
+      "source": "Executive Order 14028 of May 12, 2021, Improving the Nation's Cybersecurity, 86 FR 26633 (May 17, 2021), FR Doc. 2021-10460, from the Federal Register issue XML FR-2021-05-17.xml on govinfo.gov downloaded 2026-12-11, SHA-256 b4054d61168a69e690a4973b307e3c50000fcebecfce8bae610c06083fc51ef5; converted by scripts/convert-eo14028.mjs. Sections 1 to 9 and 11, numbered as in the order.",
+      "license_note": "A Presidential document published in the Federal Register, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "The text is the order as issued in 2021. Executive Order 14144 (January 2025), as amended by Executive Order 14306 (June 2025), builds on it, and OMB memoranda that implemented it have since been rescinded (M-21-31 by M-26-14, M-22-18 by M-26-05); check for later amendments before relying on a deadline or direction. Section 10 (Definitions) is left out.",
+      "sha256": "ad87963cb208f8e10a39440ee3933b16fc36a8fb1ac739f673b2601032b8b7df"
     }
   ],
   "references": [
