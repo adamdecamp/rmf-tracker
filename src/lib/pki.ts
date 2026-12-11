@@ -92,9 +92,13 @@ export function importTrust(name: string, data: Buffer) {
   forget();
   return { imported: cas.length, skipped: certs.length - cas.length, name };
 }
+/** Remove a trusted CA by its SHA-256 fingerprint (hex, colons allowed): only a file in the trust store, and only one that is there. */
 export function removeTrust(fingerprint: string) {
-  const f = path.join(TRUST_DIR, `${fingerprint.replace(/:/g, "").slice(0, 32)}.pem`);
-  if (fs.existsSync(f)) fs.unlinkSync(f);
+  const hex = fingerprint.trim().replace(/:/g, "");
+  if (!/^[0-9A-Fa-f]{32,64}$/.test(hex)) throw new Error("That is not a certificate fingerprint.");
+  const f = path.join(TRUST_DIR, `${hex.slice(0, 32).toUpperCase()}.pem`);
+  if (!fs.existsSync(f)) throw new Error("That CA is not in the trust store.");
+  fs.unlinkSync(f);
   forget();
 }
 export function importCrl(name: string, data: Buffer) {
