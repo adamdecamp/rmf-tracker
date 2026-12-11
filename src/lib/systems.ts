@@ -41,6 +41,7 @@ export type System = {
   categorization_status: string; baseline: string | null; include_privacy: number; conmon_strategy: string; ato_status: string;
   ato_date: string | null; ato_expiration: string | null; registered_at: string | null; disposed_at: string | null; created_at: string; updated_at: string;
   emass_system_id: number | null; org_unit_id: number | null;
+  /** v140: an agency code from AGENCIES, "N/A", or null when not yet answered. */ supported_agency: string | null;
 };
 
 export const getSystem = (id: number) => perSystem("getSystem", id, () => get<System>("SELECT * FROM systems WHERE id = ?", id),

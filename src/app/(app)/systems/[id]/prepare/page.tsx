@@ -14,6 +14,8 @@ import { RegistrationProfile } from "@/components/RegistrationProfile";
 import { systemRequests } from "@/lib/access";
 import { systemPersonnel, eligibilityNeeded } from "@/lib/personnel";
 import { hasRole } from "@/lib/auth";
+import { agencyOptions, agencyLabel, agencyFrameworks } from "@/lib/agencies-core";
+import { decisionFor } from "@/lib/applicability";
 
 import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Prepare" };
@@ -35,6 +37,8 @@ export default async function Prepare({ params, searchParams }: { params: Promis
   const ap = appointmentPicture(sys.id);
   const letters = artifactChoices(sys.id, all<{ artifact_id: number | null }>("SELECT artifact_id FROM role_appointments WHERE system_id = ?", sys.id).map((r) => r.artifact_id));
   const appoint = can(["SO", "ISSM"]);
+  // Frameworks the supported agency (or its department) issues, with what has been decided for this system: suggestions only.
+  const agencyFws = agencyFrameworks(sys.supported_agency).map((f) => ({ ...f, d: decisionFor(f.family, sys.id) }));
   const Appt = ({ userId, role, name }: { userId: number; role: string; name: string }) => {
     if (role === "VIEW") return null;
     const a = ap.appts.get(appointmentKey(userId, role));
@@ -79,6 +83,22 @@ export default async function Prepare({ params, searchParams }: { params: Promis
           </div>
           <label className="f">Description<textarea name="description" defaultValue={sys.description} disabled={ro} /></label>
           <label className="f">Mission / business functions supported (P-8)<textarea name="mission" defaultValue={sys.mission} disabled={ro} /></label>
+          <label className="f">Agency the system supports{!sys.supported_agency && <> <Chip v="Not answered" tone="warn" /></>}
+            <KeyedSelect name="supported_agency" defaultValue={sys.supported_agency ?? ""} required disabled={ro}>
+              <option value="" disabled>Choose an agency, or N/A</option>
+              {agencyOptions().map((a) => <option key={a.v} value={a.v}>{a.l}</option>)}
+            </KeyedSelect>
+            <span className="hint">N/A for a commercial, state or internal system that supports no particular federal agency.</span>
+          </label>
+          {agencyFws.length > 0 && (
+            <div className="small" style={{ margin: "-4px 0 10px" }}>
+              <b>Frameworks from {agencyLabel(sys.supported_agency)} to consider</b> (suggested from the agency; nothing is decided until someone records it):
+              <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{agencyFws.map((f) => (
+                <li key={f.family}>{f.title}{f.issuer !== sys.supported_agency && <span className="mut"> ({f.issuer})</span>}{" "}
+                  {f.d ? <Chip v={f.d.decision} tone={f.d.decision === "Applies" ? "ok" : f.d.decision === "Under review" ? "warn" : ""} /> : <Link href={`/frameworks/profiles/applicability?family=${encodeURIComponent(f.family)}&system=${sys.id}`}>Decide whether it applies</Link>}</li>
+              ))}</ul>
+            </div>
+          )}
           <label className="f">Authorization boundary (P-11)<textarea name="boundary" defaultValue={sys.boundary} disabled={ro} /></label>
           <label className="f">Operating environment &amp; enterprise architecture placement (P-16)<textarea name="environment" defaultValue={sys.environment} disabled={ro} /></label>
           <label className="f">Interconnections / external services (summary; record each connection and its agreement on the <Link href={`/systems/${sys.id}/interconnections`}>Interconnections</Link> tab)<textarea name="interconnections" defaultValue={sys.interconnections} disabled={ro} /></label>

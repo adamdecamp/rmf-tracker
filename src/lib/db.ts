@@ -2198,6 +2198,10 @@ function migrate(db: DatabaseSync) {
   // v139: when an administrator last checked a loaded edition against its source (null until someone records it)
   add("profiles", { last_reviewed: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("139", 139);
+  // v140: the agency a system supports (an agency code from ISSUING_ORGS, or "N/A"); null for a system registered before
+  // the question was asked, until someone answers it on the Prepare step.
+  add("systems", { supported_agency: "TEXT" });
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("140", 140);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

@@ -16,6 +16,8 @@ export default async function ApplicabilityPage({ searchParams }: { searchParams
   const rows = applicability(u).filter((r) => !fam || r.family === fam);
   const systems = all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name").filter((s) => mayDecide(u, { system_id: s.id, unit_id: null }));
   const units = unitTree().filter((t) => mayDecide(u, { system_id: null, unit_id: t.id }));
+  // A link from a system's Prepare step (?system=) starts the decision form on that system.
+  const forSystem = systems.find((s) => String(s.id) === sp.system)?.id;
   const canOrg = mayDecide(u, { system_id: null, unit_id: null }), back = `/frameworks/profiles/applicability${fam ? `?family=${encodeURIComponent(fam)}` : ""}`;
   const eff = fam ? effectiveForSystems(u, fam) : [];
   return (
@@ -57,7 +59,7 @@ export default async function ApplicabilityPage({ searchParams }: { searchParams
           <p className="small mut" style={{ marginTop: 0 }}>A new decision for the same profile and scope replaces the old one; the audit log keeps both. A business unit&apos;s decision covers the systems under it that have none of their own.</p>
           <div className="grid g3" style={{ gap: 10 }}>
             <Field label="Profile"><KeyedSelect name="family" required defaultValue={fam}>{[<option key="" value="" disabled>Choose…</option>, ...fams.map((f) => <option key={f.family} value={f.family}>{f.title}</option>)]}</KeyedSelect></Field>
-            <Field label="Scope"><KeyedSelect name="scope" defaultValue={canOrg ? "" : units[0] ? `u:${units[0].id}` : String(systems[0]?.id ?? "")}>
+            <Field label="Scope"><KeyedSelect name="scope" defaultValue={forSystem ? String(forSystem) : canOrg ? "" : units[0] ? `u:${units[0].id}` : String(systems[0]?.id ?? "")}>
               {canOrg && <option value="">Organization</option>}
               {units.map((t) => <option key={`u${t.id}`} value={`u:${t.id}`}>{`Unit: ${"  ".repeat(t.depth)}${t.name}`}</option>)}
               {systems.map((s) => <option key={s.id} value={s.id}>{`System: ${s.name}`}</option>)}
