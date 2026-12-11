@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 52);
+  assert.equal(manifest.profiles.length, 53);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -654,6 +654,20 @@ test("CISA TIC 3.0 Security Capabilities Catalog 3.3: capabilities by table, wit
   assert.equal(by.get("3.UNL.SCRMA")!.parent_ref, "3.UNI", "printed 3.UNL, kept");
   assert.equal(by.get("3.PEP.EM.EDRPR")!.parent_ref, "3.PEP.EM", "printed with a space");
   assert.equal(by.get("3.PEP.UN")!.title, "Unified Communications and Collaboration (UCC) PEP Security Capabilities");
+});
+
+test("DoD Cloud Computing SRG (CSP SRG V1R7): Sections 1 to 6 and Table D-1", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dod-cc-srg-csp-v1r7.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 148);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["1", "2", "3", "4", "5", "6", "D-1"]);
+  assert.equal(by.get("5.2.1")!.title, "Legal Jurisdiction and Location");
+  assert.equal(by.get("5.2.1.1")!.parent_ref, "5.2.1");
+  assert.match(by.get("5.2.1")!.text, /as described in DODI 8510\.01\. The contracting officer will provide/, "a paragraph cut by a page break");
+  assert.match(by.get("5.5.2.2.2")!.text, /\no 48 Code of Federal Regulations \(CFR\) Subpart 4\.4/);
+  assert.equal(by.get("AC-7")!.parent_ref, "D-1");
+  assert.match(by.get("AC-7")!.text, /^For privileged users, DoW requires an account lock after three unsuccessful attempts[^]*\nImpact Level: IL4, IL5, IL6$/);
+  assert.equal(by.get("MA-5(2)")!.text, "Impact Level: IL6");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
