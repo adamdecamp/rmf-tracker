@@ -358,6 +358,21 @@
       "license_note": "A U.S. Government work (IRS), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "Only Section 4 is included: the publication's other sections (the safeguarding program, record keeping, secure storage, reporting and the exhibits) are not. The controls are the IRS's tailoring of NIST SP 800-53 for FTI; this profile adds no mapping to SP 800-53 beyond the control identifiers the publication itself uses. Check irs.gov for a later revision.",
       "sha256": "6bedf00bd09a75380a8e5f7ac6ad47cd3c0228d3bd99fd9b5935db6474c98ef0"
+    },
+    {
+      "file": "eu-gdpr.csv",
+      "family": "eu-gdpr",
+      "title": "Regulation (EU) 2016/679, General Data Protection Regulation (GDPR)",
+      "publisher": "European Union",
+      "edition": "2016/679",
+      "kind": "Law or regulation",
+      "content": "Openly licensed",
+      "effective_from": "2018-05-25",
+      "requirements": 388,
+      "source": "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (GDPR), OJ L 119, 4.5.2016, p. 1 (CELEX 32016R0679), the Publications Office's XHTML from publications.europa.eu/resource/celex/32016R0679 downloaded 2026-12-11, SHA-256 962539af03738bf552319ff4ce42d69e5f95a576307c4dfed7bf87e81b646b9d; converted by scripts/convert-eurlex.mjs. Chapters I to XI, articles 1 to 99 without the definitions (Article 4), numbered as in the Regulation. The effective date is the date of application in Article 99(2).",
+      "license_note": "© European Union, https://eur-lex.europa.eu. EU legislation published in the Official Journal; reuse is authorised provided the source is acknowledged (Commission Decision 2011/833/EU). Only the Official Journal text is authentic. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "The text is the Regulation as published in the Official Journal in 2016; the corrigenda published since are not applied. The recitals, the definitions (Article 4) and footnotes are left out. Member State laws and EDPB guidelines are separate.",
+      "sha256": "4cf8b4c12a608493111b4d40804c5e9a75ae13d582bebbd619e0f63003d24aaf"
     }
   ],
   "references": [

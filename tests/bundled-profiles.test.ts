@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 24);
+  assert.equal(manifest.profiles.length, 25);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -350,6 +350,17 @@ test("IRS Publication 1075: Section 4's 20 families, 186 controls and 190 enhanc
   assert.match(by.get("AC-2")!.text, /\nh\. Notify account managers and designated agency official within:\n1\. 24 hours when accounts are no longer required;/);
   assert.match(by.get("AC-6")!.text, /\n\(IRS-Defined\): Prohibit accounts with administrative privileges/);
   assert.ok(r.every((x) => !/Control Enhancements|\f/.test(x.text)));
+});
+
+test("EU GDPR: chapters, sections and articles 1 to 99 without Article 4, paragraphs numbered as in the Regulation", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("eu-gdpr.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 11);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 388);
+  assert.deepEqual([by.get("Article 32")!.title, by.get("Article 32")!.parent_ref, by.get("Chapter IV Section 2")!.title], ["Security of processing", "Chapter IV Section 2", "Security of personal data"]);
+  assert.match(by.get("Article 5(1)")!.text, /^Personal data shall be:\n\(a\) processed lawfully, fairly and in a transparent manner/);
+  assert.equal(by.get("Article 99(2)")!.text, "It shall apply from 25 May 2018.");
+  assert.ok(!by.has("Article 4"), "definitions are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
