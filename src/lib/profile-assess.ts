@@ -263,6 +263,12 @@ export function raiseProfilePoams(u: User, id: number) {
   let made = 0, live = 0;
   tx(() => { for (const r of rows) {
     if (r.poam_id && get("SELECT 1 AS x FROM poam_items WHERE id = ? AND status IN ('Open','Ongoing','Risk Accepted')", r.poam_id)) { live++; continue; }
+    // The same requirement short in another assessment of this system against the profile (any edition) may already have
+    // an item open: link it rather than raise a duplicate.
+    const open = get<{ id: number }>(`SELECT p.id FROM profile_results x JOIN profile_assessments o ON o.id = x.assessment_id JOIN profiles pf ON pf.id = o.profile_id JOIN poam_items p ON p.id = x.poam_id
+      WHERE o.system_id = ? AND o.id <> ? AND pf.family = (SELECT family FROM profiles WHERE id = ?) AND x.req_ref = ? AND p.system_id = ? AND p.status IN ('Open','Ongoing','Risk Accepted')
+      ORDER BY p.id DESC LIMIT 1`, a.system_id, id, a.profile_id, r.req_ref, a.system_id);
+    if (open) { run("UPDATE profile_results SET poam_id = ? WHERE assessment_id = ? AND req_ref = ?", open.id, id, r.req_ref); live++; continue; }
     const p = profilePoamFields({ profile: a.profile, edition: a.edition, ref: r.req_ref, title: titles.get(r.req_ref) ?? "", result: r.result, note: r.note, due_date: r.due_date, assessment: a.name });
     const pid = Number(run("INSERT INTO poam_items(system_id, control_id, weakness, description, source, severity, status, scheduled_completion, owner_id) VALUES (?,?,?,?,?,?,?,?,?)",
       a.system_id, null, p.weakness, p.description, p.source, p.severity, "Open", p.scheduled_completion, r.owner_id).lastInsertRowid);
