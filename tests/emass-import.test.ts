@@ -50,6 +50,14 @@ test("POA&M import", () => {
   const plan = poamImportPlan([{ id: 11, emass_poam_id: 900 }, { id: 7, emass_poam_id: null }], remote, "DMA");
   assert.deepEqual(plan.map((p) => [p.action, p.localId ?? null]), [["Linked", null], ["Link", 7], ["Import", null], ["Import", null]]);
   assert.deepEqual(plan[2].draft, { weakness: "Legacy TLS on printer", description: "Affected: prn01", control: "sc-8.1", source: "ACAS", severity: "Low", likelihood: null, impact: null, status: "Risk Accepted", poc: "Pat Ng", resources: "None", scheduled_completion: null, remediation_plan: "", risk_acceptance: "AO accepted until refresh", completed_at: null });
+  // A local item already linked to another eMASS item isn't relinked, and one item is linked once per import.
+  const dup = [
+    { poamId: 910, externalUid: "DMA-11", status: "Ongoing", vulnerabilityDescription: "Copy of 11" },
+    { poamId: 911, externalUid: "DMA-7", status: "Ongoing", vulnerabilityDescription: "Seven" },
+    { poamId: 912, externalUid: "DMA-7", status: "Ongoing", vulnerabilityDescription: "Seven again" },
+  ];
+  assert.deepEqual(poamImportPlan([{ id: 11, emass_poam_id: 900 }, { id: 7, emass_poam_id: null }], dup, "DMA").map((p) => [p.action, p.localId ?? null]),
+    [["Import", null], ["Link", 7], ["Import", null]]);
   const done = poamDraft(remote[3]);
   assert.deepEqual([done.status, done.severity, done.completed_at, done.scheduled_completion], ["Completed", "Moderate", "2026-10-01", "2026-09-30"], "unknown severity falls back to Moderate");
 });
