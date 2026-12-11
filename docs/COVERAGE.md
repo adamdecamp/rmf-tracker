@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 13 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 14 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -242,6 +242,7 @@ Loaded as profiles from licensed or official content. 13 are bundled because the
 | NIST SP 800-146: Cloud Computing Synopsis and Recommendations | Guidance | Optional | Implemented and verified (edition May 2012 bundled) | A U.S. Government work published by NIST. |
 | DoD CMMC Assessment Guide: Level 1 | Guidance | Optional | Implemented and verified (edition 2.13 bundled) | A U.S. Government work published by the DoD CIO (approved for public release). |
 | DoD CMMC Assessment Guide: Level 2 | Guidance | Optional | Implemented and verified (edition 2.13 bundled) | A U.S. Government work published by the DoD CIO (approved for public release). |
+| C2M2: Cybersecurity Capability Maturity Model | Control framework | Optional | Implemented and verified (edition 2.1 bundled) | Released by DOE with unlimited U.S. Government rights, and others are authorized to use and reproduce it. |
 | CSA Cloud Controls Matrix (with CAIQ) | Control framework | Optional | Awaiting licensed or official framework content | Under CSA terms; download from CSA and import. |
 | HITRUST CSF | Control framework | Optional | Awaiting licensed or official framework content | Licensed by HITRUST; import your licensed copy. |
 | ISA/IEC 62443 | Industry security standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISA and IEC; import your purchased parts. |
