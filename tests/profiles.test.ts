@@ -73,7 +73,7 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
     ["eu-nis2", "EU", "Law or regulation"], ["eu-dora", "EU", "Law or regulation"],
   ];
   // Entries that have since been bundled, with the edition bundled.
-  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020", "cui-32cfr2002": "Dec 2016", "nispom-32cfr117": "Aug 2021", "dfars-252.204-7012": "May 2024", "glba-safeguards": "FTC May 2024", "section-508": "Mar 2018", "irs-pub-1075": "Rev. 11-2021", "eu-gdpr": "2016/679", "eu-nis2": "2022/2555", "eu-dora": "2022/2554", "dos-12-fam-600": "CT:DS-449", "army-ar-25-2": "Apr 2019 (rev. Feb 2023)", "va-6500": "Sep 2026", "nasa-npr-2810": "Rev. F (Change 1)", "cms-is2p2": "Reviewed Jul 2026", "eo-14028": "May 2021 (as issued)", "omb-m-22-09": "Jan 2022", "omb-a-130": "Jul 2016" };
+  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020", "cui-32cfr2002": "Dec 2016", "nispom-32cfr117": "Aug 2021", "dfars-252.204-7012": "May 2024", "glba-safeguards": "FTC May 2024", "section-508": "Mar 2018", "irs-pub-1075": "Rev. 11-2021", "eu-gdpr": "2016/679", "eu-nis2": "2022/2555", "eu-dora": "2022/2554", "dos-12-fam-600": "CT:DS-449", "army-ar-25-2": "Apr 2019 (rev. Feb 2023)", "va-6500": "Sep 2026", "nasa-npr-2810": "Rev. F (Change 1)", "cms-is2p2": "Reviewed Jul 2026", "eo-14028": "May 2021 (as issued)", "omb-m-22-09": "Jan 2022", "omb-a-130": "Jul 2016", "hud-2400.25": "Rev. 5.0" };
   for (const [f, issuer, kind] of expect) {
     const k = KNOWN_FAMILIES.find((x) => x.family === f);
     assert.ok(k, f);
@@ -85,12 +85,14 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
 
 test("agency-specific catalog entries: VA 6500 split under its old key, new agencies, revisions and items to verify", () => {
   const k = (f: string) => KNOWN_FAMILIES.find((x) => x.family === f)!;
+  // Entries since bundled, with the edition bundled; the rest are catalog entries only.
+  const AGENCY_BUNDLED: Record<string, string> = { "hud-2400.25": "Rev. 5.0" };
   assert.equal(k("va-6500").title, "VA Enterprise Directive 6500: VA Cybersecurity Program", "the directive keeps the old key, so decisions on it still resolve");
   assert.equal(k("va-handbook-6500").title, "VA Handbook 6500: Risk Management Framework for VA Information Systems");
   assert.equal(k("doe-o205-1").title, "DOE O 205.1D: Department of Energy Cybersecurity Program", "already current: not changed");
   for (const f of ["cisa-hva-overlay", "dhs-4300a-handbook", "dhs-4300b", "va-handbook-6500.6", "hhs-is2p", "doj-order-0904", "nasa-npd-2810", "nasa-its-hbk-2810", "usda-dr-3500", "usda-dr-3575-004",
     "dot-order-1351.37", "dot-cyber-compendium", "doc-ecp", "doc-itsbp", "doi-375-dm-19", "dol-csh", "ed-acsd-ocio-004", "ed-it-standards", "hud-2400.25", "gsa-cio-2100.1", "gsa-it-security-guides",
-    "epa-cio-2150.6", "epa-cio-2150-p", "nrc-md-12.5"]) assert.ok(k(f) && !k(f).bundled, f);
+    "epa-cio-2150.6", "epa-cio-2150-p", "nrc-md-12.5"]) assert.ok(k(f) && k(f).bundled === AGENCY_BUNDLED[f], f);
   assert.deepEqual(familiesByIssuer("DOJ").map((x) => x.family), ["doj-order-0904"]);
   assert.deepEqual(familiesByIssuer("VA").map((x) => x.family), ["va-6500", "va-handbook-6500", "va-handbook-6500.6"]);
   assert.deepEqual(familiesByIssuer("NASA").map((x) => x.family), ["nasa-npr-2810", "nasa-npd-2810", "nasa-its-hbk-2810"]);

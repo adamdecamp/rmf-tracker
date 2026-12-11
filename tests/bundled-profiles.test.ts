@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 35);
+  assert.equal(manifest.profiles.length, 36);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -465,6 +465,15 @@ test("OMB A-130: the circular and its appendixes, numbered as in the circular", 
   assert.match(by.get("5.a.1.a.i")!.text, /^Maintain an inventory of the agency’s major information systems, information holdings/, "footnote marks are left out");
   assert.deepEqual([by.get("Appendix I 4.e")!.parent_ref, by.get("Appendix II 3.a")!.parent_ref], ["Appendix I 4", "Appendix II 3"]);
   assert.ok(!by.has("10"), "definitions are left out");
+});
+
+test("HUD 2400.25 Rev. 5.0: Section 6's control families and their numbered statements", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("hud-2400-25-rev5.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 20);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 100);
+  assert.equal(by.get("Access Control Family 1)")!.parent_ref, "Access Control Family");
+  assert.match(by.get("System and Services Acquisition Control Family 4)")!.text, /restrictions\.\n4\) Ensure that third-party providers/, "the repeated 4) stays with the first");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
