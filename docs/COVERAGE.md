@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 17 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 18 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -288,7 +288,7 @@ Loaded as profiles from licensed or official content. 17 are bundled because the
 | ISO/IEC 27002 | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
 | COBIT | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISACA; import your licensed copy. |
 | ITIL | Other | Optional | Awaiting licensed or official framework content | Copyrighted by its publisher; import your licensed copy. |
-| HIPAA Security Rule and HITECH (45 CFR Part 164) | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. regulation (eCFR), not subject to copyright. |
+| HIPAA Security Rule and HITECH (45 CFR Part 164) | Law or regulation | Optional | Implemented and verified (edition Nov 2020 bundled) | A U.S. regulation (eCFR), not subject to copyright. |
 | Sarbanes-Oxley (SOX) IT general controls | Law or regulation | Optional | Awaiting licensed or official framework content | The Act is a U.S. statute; ITGC sets come from your auditor or framework (often COSO), so import your own. |
 | GLBA Safeguards (Gramm-Leach-Bliley Act) | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. statute and regulations, not subject to copyright. |
 | NERC Critical Infrastructure Protection (CIP) Standards | Industry security standard | Optional | Awaiting licensed or official framework content | Published by NERC under its own terms; download from NERC and import. |

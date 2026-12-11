@@ -72,12 +72,14 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
     ["eu-gdpr", "EU", "Law or regulation"], ["ccpa-cpra", "California", "Law or regulation"], ["nist-ai-rmf", "NIST", "Control framework"],
     ["eu-nis2", "EU", "Law or regulation"], ["eu-dora", "EU", "Law or regulation"],
   ];
+  // Entries that have since been bundled, with the edition bundled.
+  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020" };
   for (const [f, issuer, kind] of expect) {
     const k = KNOWN_FAMILIES.find((x) => x.family === f);
     assert.ok(k, f);
-    assert.deepEqual([k.issuer, k.kind, k.priority, k.bundled], [issuer, kind, "Optional", f === "nist-ai-rmf" ? "1.0" : undefined], f);
+    assert.deepEqual([k.issuer, k.kind, k.priority, k.bundled], [issuer, kind, "Optional", BUNDLED_SINCE[f]], f);
   }
-  // Catalog entries only (the AI RMF has since been bundled): none other claims bundled content, and none overlaps a framework built in elsewhere.
+  // Catalog entries only (apart from those since bundled): none other claims bundled content, and none overlaps a framework built in elsewhere.
   for (const f of ["nist-sp800-53", "nist-sp800-171", "cmmc", "fedramp", "cnssi-1253", "dhs-4300a-cc", "cms-ars", "doe-o-205.1"]) assert.equal(fams.includes(f), false, f);
 });
 
