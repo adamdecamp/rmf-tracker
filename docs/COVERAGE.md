@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 26 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 27 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -296,7 +296,7 @@ Loaded as profiles from licensed or official content. 26 are bundled because the
 | California Consumer Privacy Act, as amended by the CPRA | Law or regulation | Optional | Awaiting licensed or official framework content | A state statute and regulations; import the official text. |
 | NIST AI Risk Management Framework (AI RMF) | Control framework | Optional | Implemented and verified (edition 1.0 bundled) | A U.S. Government work published by NIST. |
 | EU NIS2 Directive | Law or regulation | Optional | Implemented and verified (edition 2022/2555 bundled) | EU legislation; reuse of the official text is generally permitted. Check EUR-Lex terms. |
-| EU Digital Operational Resilience Act (DORA) | Law or regulation | Optional | Awaiting licensed or official framework content | EU legislation; reuse of the official text is generally permitted. Check EUR-Lex terms. |
+| EU Digital Operational Resilience Act (DORA) | Law or regulation | Optional | Implemented and verified (edition 2022/2554 bundled) | EU legislation; reuse of the official text is generally permitted. Check EUR-Lex terms. |
 
 ## Requiring manual assessment
 

@@ -59,7 +59,8 @@ export function convert(cfg, html, problems) {
       const t = [...h.matchAll(/class="oj-ti-section-[12]"[^>]*>([\s\S]*?)<\/p>/g)].map((x) => text(x[1]));
       const [, roman, sct] = /^cpt_([A-Z]+)(?:\.sct_([0-9A-Z]+))?$/.exec(m.id);
       if (!sct) { chapter = { id: `Chapter ${roman}`, parent: "", title: t[1] ?? "", text: "", type: "Domain" }; rows.push(chapter); section = null; }
-      else { section = { id: `Chapter ${roman} Section ${sct}`, parent: chapter.id, title: t[1] ?? "", text: "", type: "Domain" }; rows.push(section); }
+      // A section with no title of its own (DORA Chapter II Section I) is titled by its heading ("Section I").
+      else { section = { id: `Chapter ${roman} Section ${sct}`, parent: chapter.id, title: t[1] ?? t[0] ?? "", text: "", type: "Domain" }; rows.push(section); }
       if (!/^CHAPTER /i.test(t[0] ?? "") && !sct) problems.push(`${m.id}: no CHAPTER heading.`);
       return;
     }

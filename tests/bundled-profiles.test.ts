@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 26);
+  assert.equal(manifest.profiles.length, 27);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -371,6 +371,17 @@ test("EU NIS2: Chapters I to IX and articles 1 to 46 without Article 6", () => {
   assert.equal(by.get("Article 21")!.title, "Cybersecurity risk-management measures");
   assert.match(by.get("Article 21(2)")!.text, /\n\(a\) policies on risk analysis and information system security;/);
   assert.ok(!by.has("Article 6"), "definitions are left out");
+});
+
+test("EU DORA: Chapters I to IX and articles 1 to 64 without Article 3", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("eu-dora.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 9);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 266);
+  assert.equal(by.get("Article 6")!.title, "ICT risk management framework");
+  assert.match(by.get("Article 6(1)")!.text, /^Financial entities shall have a sound, comprehensive and well-documented ICT risk management framework/);
+  assert.match(by.get("Article 64")!.text, /It shall apply from 17 January 2025\.$/);
+  assert.ok(!by.has("Article 3"), "definitions are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
