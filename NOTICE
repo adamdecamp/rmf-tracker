@@ -63,6 +63,13 @@ protection in the United States (17 U.S.C. 105).
     profile import format (sections 164.302 and 164.306 to 164.316,
     numbered as in the CFR; text unchanged).
 
+  data/profiles/irs-pub1075.csv
+    IRS Publication 1075 (Rev. 11-2021), Tax Information Security
+    Guidelines for Federal, State and Local Agencies, a U.S. Government
+    work published by the IRS, converted to RAMP's profile import format
+    (Section 4.0's controls and control enhancements, under the
+    publication's own designations; text unchanged).
+
   data/profiles/nispom-32cfr117.csv
     32 CFR Part 117, National Industrial Security Program Operating Manual
     (eCFR, up to date as of 2026-12-09), a U.S. federal regulation,

@@ -343,6 +343,21 @@
       "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The Standards incorporate WCAG 2.0 Level A and AA by reference (E205.4, E207.2); WCAG's success criteria are W3C's and are not included. The definitions (E103), the Section 255 guidelines (Appendix B) and the original 2000 standards (Appendix D) are left out. The eCFR is an editorial compilation, not the official legal edition of the CFR.",
       "sha256": "891e7f357c5a6dd9328fe4eefc36945ad3629a77b074802246c6084269d5a079"
+    },
+    {
+      "file": "irs-pub1075.csv",
+      "family": "irs-pub-1075",
+      "title": "IRS Publication 1075: Tax Information Security Guidelines (Section 4 controls)",
+      "publisher": "Internal Revenue Service",
+      "edition": "Rev. 11-2021",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2021-11-16",
+      "requirements": 376,
+      "source": "IRS Publication 1075 (Rev. 11-2021), Tax Information Security Guidelines for Federal, State and Local Agencies, PDF from www.irs.gov/pub/irs-pdf/p1075.pdf downloaded 2026-12-11, SHA-256 3aca5e1a4ab86b106a22e614e9305c6e76fddda12963b06dd2923ecfe3a45e28; converted by scripts/convert-irs-pub1075.mjs. Section 4.0, NIST 800-53 Security and Privacy Controls: 20 families, 186 controls and 190 control enhancements, under the publication's own designations (AC-2, AC-2 CE-1). The effective date is the PDF's creation date.",
+      "license_note": "A U.S. Government work (IRS), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Only Section 4 is included: the publication's other sections (the safeguarding program, record keeping, secure storage, reporting and the exhibits) are not. The controls are the IRS's tailoring of NIST SP 800-53 for FTI; this profile adds no mapping to SP 800-53 beyond the control identifiers the publication itself uses. Check irs.gov for a later revision.",
+      "sha256": "6bedf00bd09a75380a8e5f7ac6ad47cd3c0228d3bd99fd9b5935db6474c98ef0"
     }
   ],
   "references": [
