@@ -91,6 +91,11 @@ protection in the United States (17 U.S.C. 105).
     converted to RAMP's profile import format from the PDF (its headed sections, Purpose to Background;
     text unchanged).
 
+  data/profiles/doc-it-policy-development-2021.csv
+    "Information Technology (IT) Policy Development", OCIO-SPBM-OPG-21-0004 (Nov 2021), a U.S. Government work,
+    converted to RAMP's profile import format from the PDF (sections 1.0 to 12.0 and Appendixes A and B;
+    text unchanged).
+
   data/profiles/doc-software-license-mgmt-2018.csv
     "Software License Management Policy", OCIO-SPBM-OPG-18-0001 (Mar 2018), a U.S. Government work,
     converted to RAMP's profile import format from the PDF (sections 1.0 to 7.0;

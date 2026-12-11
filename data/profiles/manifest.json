@@ -1318,6 +1318,21 @@
       "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "The policy's \"Effective Date:\" is left blank; the date is the date it was signed (September 27, 2021). Section 4's list of authorities repeats some entries, as printed. Appendix A (acronyms) and the signature block are left out.",
       "sha256": "998240b3aac493f03ff606f4c027a57f829698d8a2d3ef9d410ed6d8b1b380a7"
+    },
+    {
+      "file": "doc-it-policy-development-2021.csv",
+      "family": "doc-it-policy-development",
+      "title": "DOC IT Policy Development Policy",
+      "publisher": "U.S. Department of Commerce",
+      "edition": "Nov 2021",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2021-11-30",
+      "requirements": 106,
+      "source": "\"Information Technology (IT) Policy Development,\" OCIO-SPBM-OPG-21-0004, U.S. Department of Commerce, Office of the Chief Information Officer, signed November 30, 2021 by the Chief Information Officer (published at https://www.commerce.gov/sites/default/files/2022-02/OCIO-IT-Policy-Development-Policy.pdf). commerce.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 64a30df299d3d30ab160b1e67e9ac8a92b6683a64edae573dfd98c42fe7e79fe) by scripts/convert-doc-policies.mjs. Sections 1.0 to 12.0 and Appendixes A and B.",
+      "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
+      "caveat": "The policy is effective on its signature date (November 30, 2021). Section titles are as printed in the body; the table of contents calls 7.4 \"Compliance, Review and Maintenance\" and 8.1 \"Role of the DOC Chief Information Officer\". Printed as in the PDF: 7.2.3 ends \"for initial review and input. prior to the formal vetting process,\". The signature block is left out.",
+      "sha256": "6c46bd84d5caa0421aaa6ed1cc6b0365211ddf73b25bfc0dc2a9017bda63f65d"
     }
   ],
   "references": [
