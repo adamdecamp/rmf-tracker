@@ -883,6 +883,21 @@
       "license_note": "A Marine Corps order, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), DISTRIBUTION STATEMENT A (approved for public release). Converted to RAMP's import format (layout only).",
       "caveat": "A 2015 order: several of its references (DIACAP, DoD 8570.01-M, SECNAVINST 5239.3B) have since been replaced; it is bundled as issued. The references list, Enclosures (1) Definitions and (2) Acronyms are left out. Item IDs join the printed markers with dots (4.a.(3).(a).1).",
       "sha256": "c52d7096b754871e814c664308572930cd4af34608583cf79127274a6e5e64fb"
+    },
+    {
+      "file": "secnav-5239.csv",
+      "family": "secnav-5239",
+      "title": "SECNAVINST 5239.3C and SECNAV M-5239.3: Department of the Navy Cybersecurity",
+      "publisher": "Department of the Navy",
+      "edition": "5239.3C (May 2016) + M-5239.3 (Apr 2022)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2022-04-22",
+      "requirements": 264,
+      "source": "SECNAVINST 5239.3C, \"Department of the Navy Cybersecurity Policy\" (2 May 2016; DUSN (M) (DON CIO); distribution: electronic only, via the DON Issuances website), and SECNAV M-5239.3, \"Department of the Navy Cybersecurity Manual\" (22 Apr 2022; DON CIO), from the Department of the Navy Issuances website. secnav.navy.mil refuses downloads from the build environment, so these are converted from the PDFs supplied by the user on 2026-12-11 (SHA-256 b9755dd75843a5c40b1fbda11a4067aefa67d26363b0fe98e86ed8a2e14a5e06 and db4ed7f1d31f99e5a4c0c082ccb8fc3dd600681ad64b45337652a2c627ccf03a) by scripts/convert-secnav-5239.mjs. The instruction's paragraphs and Enclosure (2) (5239.3C 5.d.(1), 5239.3C E2.1.a), and the manual's Chapters 1 to 14 (M-5239.3 2.3.a).",
+      "license_note": "Department of the Navy issuances, U.S. Government works not subject to copyright in the United States (17 U.S.C. 105), posted publicly on the DON Issuances website. Converted to RAMP's import format (layout only; 5239.3C's OCR corrections listed in the converter).",
+      "caveat": "SECNAVINST 5239.3C is a scanned document; its text is the PDF's OCR layer, with the corrections listed in the converter (split words on its first page, and \"N~val\" read as \"Naval\", checked against the scan). The manual's paragraph IDs put the chapter first (M-5239.3 2.3 is Chapter 2, paragraph 3). Left out: the instruction's Enclosure (1) References, and the manual's foreword, table of contents and Appendices A to C (references, definitions, acronyms).",
+      "sha256": "c887ee3eecf0fc2d0580078eef3abb9f88b8388af883dbfaf0141e3e61625206"
     }
   ],
   "references": [

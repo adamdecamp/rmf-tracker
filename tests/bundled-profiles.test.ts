@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 59);
+  assert.equal(manifest.profiles.length, 60);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -746,6 +746,20 @@ test("MCO 5239.2B (Nov 2015): paragraphs 1 to 6 and Appendix A", () => {
   assert.match(by.get("4.a.(3).(o)")!.text, /\n4\. Users will not participate in, install, configure, or use unauthorized peer-to-peer \(P2P\) technologies\.\n/);
   assert.equal(by.get("A.2.(1)")!.parent_ref, "A.2");
   assert.equal(by.get("2")!.text, "MCO 5239.2A, MARADMIN 333/08");
+});
+
+test("SECNAVINST 5239.3C and SECNAV M-5239.3", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("secnav-5239.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 264);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["5239.3C", "M-5239.3"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement" && x.ref.startsWith("5239.3C ")).length, 86);
+  assert.match(by.get("5239.3C 4")!.text, /the Chief of Naval Operations \(CNO\), the Commandant of the Marine Corps \(CMC\), and all subordinate U\.S\. Navy and U\.S\. Marine Corps organizations\./, "the OCR fixes");
+  assert.equal(by.get("5239.3C E2.1")!.title, "The DON CIO shall");
+  assert.equal(by.get("M-5239.3 2")!.title, "Cybersecurity Organization");
+  assert.equal(by.get("M-5239.3 2.3")!.title, "Department of the Navy Chief Information Officer (DON CIO)");
+  assert.match(by.get("M-5239.3 2.1")!.text, /^The DON CIO executes significant legal authorities/);
+  assert.equal(by.get("M-5239.3 2.3.f.(1)")!.parent_ref, "M-5239.3 2.3.f");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
