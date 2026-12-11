@@ -793,6 +793,21 @@
       "license_note": "A DISA document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), marked UNCLASSIFIED and published for public download on cyber.mil. Converted to RAMP's import format (layout only).",
       "caveat": "Only the CSP SRG; the package's Mission Owner NET and OS SRGs are XCCDF benchmarks, imported as STIG checklists rather than bundled. The bodies of Tables 1-1, 3-1, 4-1, 4-2 and 5-1 to 5-4 (multi-line cells that can't be kept apart in text) are left out, their captions kept; see the PDF for them. Table D-1 rows give DoW's parameter values and impact levels for the listed SP 800-53 controls as printed (IDs as printed, AC-7, SC-18 (2)); it isn't the full FedRAMP+ control list. Appendices A to C are left out.",
       "sha256": "7b825b1d2c1b7c4d41c9a77e4884308f83149b949e933143c62fdaa0c8181bd4"
+    },
+    {
+      "file": "dodi-8582-01.csv",
+      "family": "dodi-8582.01",
+      "title": "DoDI 8582.01: Security of Non-DoD Information Systems Processing Unclassified Nonpublic DoD Information",
+      "publisher": "DoD",
+      "edition": "Dec 2019",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2019-12-09",
+      "requirements": 33,
+      "source": "DoD Instruction 8582.01, \"Security of Non-DoD Information Systems Processing Unclassified Nonpublic DoD Information\" (effective December 9, 2019; Office of the DoD CIO), cleared for public release on the DoD Issuances Website (esd.whs.mil/DD). esd.whs.mil refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 859801f901aecde9689595fcf29484fb82a5d2919ebc8ab7a9fe5d97b061661d) by scripts/convert-dod-issuance.mjs. Sections 1 to 3 by their printed paragraph numbers (2.1.a, 3.3.a.(1)).",
+      "license_note": "A DoD issuance, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), cleared for public release. Converted to RAMP's import format (layout only).",
+      "caveat": "Sections 1 to 3 only; the glossary and references are left out. Table 1 (Basic Safeguarding Requirements, with their NIST SP 800-171 requirement numbers as printed) is kept in the text of 3.2.c, the paragraph it follows, one row per line; the issuance gives its rows no IDs of their own.",
+      "sha256": "3796ea76cf31c25e6ea52a65689315c6428c4d58ff4bba6636bf538c77c6472e"
     }
   ],
   "references": [
