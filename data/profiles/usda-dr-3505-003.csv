@@ -1,0 +1,310 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,"This Departmental Regulation (DR) establishes the United States Department of Agriculture (USDA) policy for implementing, managing, and enforcing logical access to information systems and data. This DR also establishes the USDA policy of granting accounts with the least privileges necessary to carry out assigned duties or actions.",Requirement
+1.b,1,,"USDA policies comply with Federal requirements by establishing, implementing, and enforcing access control policies and procedures.",Requirement
+1.c,1,,"This policy serves as guidance for USDA Mission Areas, agencies, and staff offices, to develop and implement access control procedures that comply with Federal and Departmental requirements.",Requirement
+2,,Scope,,Domain
+2.a,2,This DR applies to,,Domain
+2.a(1),2.a,,"All Mission Areas, agencies, staff offices, USDA personnel, contractors, affiliates, interns, volunteers, and fellows who work for, or on behalf of, USDA;",Requirement
+2.a(2),2.a,,"All Federal information, in any medium or form, generated, collected, provided, transmitted, stored, maintained, or accessed by, or on behalf of, USDA;",Requirement
+2.a(3),2.a,,"All information systems or services (including cloud-based services) owned, used, or operated by USDA, USDA contractors, or other organizations on behalf of, or funded by, USDA;",Requirement
+2.a(4),2.a,,Interconnections between or among all information systems; and,Requirement
+2.a(5),2.a,,"Facilities USDA uses, from which these information systems or services operate. USDA can own or operate these facilities. Alternatively, a contractor, subcontractor, or other organization can own or operate these facilities on behalf of USDA.",Requirement
+2.b,2,"This policy is closely related to other USDA policies, programs, and procedures, including",,Domain
+2.b(1),2.b,,"DR 3185-004, Enterprise Zero Trust Architecture;",Requirement
+2.b(2),2.b,,"DR 3520-002, Configuration Management;",Requirement
+2.b(3),2.b,,"DR 3580-004, Securing Remote Access to USDA Information Systems and Client Devices;",Requirement
+2.b(4),2.b,,"DR 3580-005, Securing Client Devices for International Travel; and",Requirement
+2.b(5),2.b,,"DR 3640-001, Identity, Credential, and Access Management.",Requirement
+2.c,2,,"Nothing in this policy alters the requirements for the protection of information associated with National security systems. This includes those identified in the Federal Information Security Modernization Act of 2014 (FISMA), 44 United States Code (U.S.C.) § 3551, et seq., SUBCHAPTER II—Information Security, Public Law (P.L.) 113-283. It also includes the policies and standards issued by the Committee on National Security Systems (CNSS). It additionally includes intelligence community policies, directives, and instructions (i.e. EO 13587, Structural Reforms to Improve the Security of Classified Networks and Responsible Sharing and Safeguarding of Classified Information).",Requirement
+3,,Special Instructions,,Domain
+3.a,3,,This policy is effective immediately and remains in effect until it is superseded or expires.,Requirement
+3.b,3,,"All USDA Mission Areas, agencies, and staff offices will align their access control policies and procedures with this DR within 6 months of the publication date.",Requirement
+3.c,3,,"This policy supersedes DR 3505-003, Access Control for Information and Information Systems, July 17, 2019.",Requirement
+3.d,3,This policy complies with the requirements of the following,,Domain
+3.d(1),3.d,,"OMB Memorandum M-22-09, Moving the U.S. Government Toward Zero Trust Cybersecurity Principles;",Requirement
+3.d(2),3.d,,FISMA;,Requirement
+3.d(3),3.d,,"National Institute of Standards and Technology (NIST) Federal Information Processing Standards Publication (FIPS PUB) 200, Minimum Security Requirements for Federal Information and Information Systems; and",Requirement
+3.d(4),3.d,,"The access control family of controls in NIST Special Publication (SP) 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations.",Requirement
+3.e,3,,"Configuration checklists from the Defense Information Systems Agency (DISA) Security Technical Implementation Guides (STIG) and the United States Government Configuration Baseline (USGCB) are available from the NIST National Checklist Program’s Checklist Repository. In instances where this DR requires compliance with a setting from a DISA STIG checklist, an equivalent setting from a USGCB checklist is also acceptable.",Requirement
+4,,Background,"This policy provides guidance for developing and implementing logical access controls for USDA personnel, information systems, and components of information systems. Controlling individual and software access and privileges to information and information systems is mandatory across USDA. Access control protects USDA personnel, missions, and business processes against malicious and unauthorized activities.",Requirement
+5,,Policy,,Domain
+5.a,5,,"USDA Mission Areas, agencies, and staff offices will manage access to USDA information and information systems by creating and maintaining processes and procedures, including roles and responsibilities. This will ensure that:",Domain
+5.a(1),5.a,,Only individuals with an established need-to-know role receive access. These individuals must meet all background investigation requirements consistent with the system and requested level of access;,Requirement
+5.a(2),5.a,,All accounts and privileges are subject to continuous monitoring and periodic revalidation;,Requirement
+5.a(3),5.a,,Default credentials are changed prior to being deployed to the USDA network;,Requirement
+5.a(4),5.a,,The prevention of unauthorized access occurs through granular access controls restricting user access to data and services based on individual or group basis;,Requirement
+5.a(5),5.a,,Personnel enforce remedial actions for violations; and,Requirement
+5.a(6),5.a,,Personnel complete annual reviews and updates.,Requirement
+5.b,5,,"Mission Areas, agencies, and staff offices will implement logical access controls that comply with Federal, Departmental, Mission Area, agency, and staff office access control policies. These policies restrict access to USDA information, information technology (IT) resources, information systems, and their components, granting permission to authorized personnel only.",Requirement
+5.c,5,,"USDA agencies may develop and implement information security policies that meet or exceed the corresponding Departmental policy requirements. USDA agency-level policies will meet Departmental policy requirements, unless they have an approved waiver.",Requirement
+6,,Account Management,,Domain
+6.a,6,"USDA Mission Areas, agencies, and staff offices will",,Domain
+6.a(1),6.a,,Ensure that the security plan (SSP) references processes for authorizing accounts. Assign granular risk-assessing access privileges;,Requirement
+6.a(2),6.a,,Verify all accounts by validating identity using phishing-resistant multifactor authentication (MFA) to access USDA information systems;,Requirement
+6.a(3),6.a,,Identify and document permitted USDA information system account types. Determine who is responsible for owning each process as it applies to that system and its authorization requirements;,Requirement
+6.a(4),6.a,,"Manage USDA-issued user accounts by session-based access. This includes privileged access requests, tailored to actions and resources as described by the Departmental SSP;",Requirement
+6.a(5),6.a,,"Ensure that USDA information system user account records are available for electronic discovery (eDiscovery) in accordance with DR 3090-001, Litigation Retention Policy for Documentary Materials including Electronically Stored Information;",Requirement
+6.a(6),6.a,,Archive USDA account logs in accordance with National Archives and Records Administration (NARA) General Records Schedule 3.2: Information Systems Security Records;,Requirement
+6.a(7),6.a,,"Assign the appropriate USDA personnel to serve as Account Manager or System Owner Delegate for each USDA information system. They will be responsible for authorizing, creating, modifying, removing, and disabling accounts; and",Requirement
+6.a(8),6.a,,"Apply the principle of least privilege for role, account, and group memberships for each USDA information system.",Requirement
+6.b,6,"USDA Mission Areas, Agencies, and staff offices will ensure that the System Owner or Designated Representative will",,Domain
+6.b(1),6.b,,Implement identity policies for automated systemwide enforcement;,Requirement
+6.b(2),6.b,,Update policies in the SSP;,Requirement
+6.b(3),6.b,,Certify information accuracy for each account access request;,Requirement
+6.b(4),6.b,,"Verify that requested access meets Federal, Departmental, and USDA agency access requirements (to include interim standards, when applicable);",Requirement
+6.b(5),6.b,,"Disable or deny access to the information system when users do not meet requirements, (e.g., investigation, suitability, or fitness for the position); and",Requirement
+6.b(6),6.b,,"Submit account requests to:
+(a) Create accounts, add group members, and assign access privileges;
+(b) Modify user accounts, group memberships, or access privileges when the user’s role or assignment changes; or
+(c) Disable accounts and remove group memberships when a user transfers or terminates employment in accordance with USDA agency procedures.",Requirement
+6.c,6,Account Managers or the System Owner Delegate will,,Domain
+6.c(1),6.c,,"Validate the required description and justification of each role and account, or group privilege requested, before authorizing the requested access; and",Requirement
+6.c(2),6.c,,"Authorize the request to create, modify, disable, or delete information system accounts or access privileges. This should happen after authorization by the system owner or their designee, employee manager, or contracting officer’s representative (COR).",Requirement
+6.d,6,"Mission Areas, agencies, and staff offices will identify in their documentation the authorized individual who will",,Domain
+6.d(1),6.d,,Monitor all information system accounts;,Requirement
+6.d(2),6.d,,"Audit all accounts, groups, and roles to ensure account management procedures produce timely accurate changes. Monitoring activity objectives will:
+(a) Validate that each user is an active account or group with the System Owner, and meet the business need;
+(b) Ensure that accounts and groups are disabled or removed when no longer needed;
+(c) Reconcile active accounts, groups, and roles with account or role requests. Immediately correct or revoke any accounts or privileges not approved by the account management process; and
+(d) Make corrective changes to the procedures and documentation as needed. Require additional training for the staff when necessary.",Requirement
+6.e,6,Audit all USDA information systems according to the following frequency,,Domain
+6.e(1),6.e,,"Audit Mission Area, agency, and staff office resource access for real-time risk analytics within devices and virtual assets;",Requirement
+6.e(2),6.e,,Audit privileged user accounts and groups quarterly (or a portion of the accounts and groups more frequently);,Requirement
+6.e(3),6.e,,Audit nonprivileged user accounts and groups at least annually; and,Requirement
+6.e(4),6.e,,"Audit any other accounts (e.g., shared, system, service) or groups, at least annually.",Requirement
+6.f,6,,"All USDA information systems will use account monitoring capabilities that identify and alert malicious, risky, or atypical account activity.",Requirement
+6.g,6,,All USDA information systems will employ an automated auditing mechanism. This will provide notifications to the account manager that support the management of information system accounts and audit account usage. The automated mechanism will:,Domain
+6.g(1),6.g,,"Maintain visibility of fully integrated identities across all environments, and tailor access to individual action and resources based on behaviors, enrollments, and deployment needs;",Requirement
+6.g(2),6.g,,Disable temporary and emergency accounts upon expiration;,Requirement
+6.g(3),6.g,,"Disable public-facing, non-USDA personnel accounts within time periods set by the USDA agency recognizing that each information system may have different time periods;",Requirement
+6.g(4),6.g,,"Prevent access using a device lock after the maximum permitted period of inactivity has lapsed for the system by:
+(a) Using automatic lock devices after a specified period of inactivity (e.g., 5-15 minutes) to prevent unauthorized access.
+(b) Allowing users to initiate the device lock before leaving the system unattended;",Requirement
+6.g(5),6.g,,Require that the user reestablish access using authorized credentials;,Requirement
+6.g(6),6.g,,Disable inactive privileged accounts within 30 calendar days. Disable nonprivileged accounts within 60 calendar days. Information systems with a business need to deviate from this requirement must be documented in the SSP; and,Requirement
+6.h,6,,"Create audit records of account creation, modification, enabling, disabling, and removal actions. Notify the appropriate personnel when these actions occur. Account Managers or the System Owner Delegate must change credentials for shared accounts immediately upon a member’s removal, as required per Mission Area, agency, or staff office procedure; and",Requirement
+6.i,6,,"All USDA information systems or authorized individuals must disable user’s account and privileges that pose a significant risk. Complete this per the Mission Area, agency, or staff office’s defined amount of time. This will depend on their infrastructure and capabilities.",Requirement
+7,,Access Enforcement,,Domain
+7.a,7,,USDA information systems will deploy mandatory access enforcement mechanisms and implement access control policies to ensure:,Domain
+7.a(1),7.a,,"Mission Areas, agencies, and staff offices use approved phishing-resistant MFA, per DR 3640-001; and",Requirement
+7.a(2),7.a,,"USDA personnel will use the following to access USDA information systems per Office of Management and Budget (OMB) mandates and DR 4620-002 Common Identification Standard for U.S. Department of Agriculture:
+(a) Personal Identity Verification (PIV) card;
+(b) PIV-Interoperable card;
+(c) PIV-Derived credentials; and
+(d) Other approved MFA.",Requirement
+7.b,7,,"Mission Areas, agencies, and staff offices will use SSPs to identify and document system functions, privileged commands, accesses, and other specified actions that require dual authorization. This enforces dual authorization controls for these actions.",Requirement
+8,,Information Flow Enforcement,,Domain
+8.a,8,Each information system will implement information flow-control measures to,,Domain
+8.a(1),8.a,,Enforce where and how information may travel within an information system and between interconnected information systems;,Requirement
+8.a(2),8.a,,Enforce remote access restrictions;,Requirement
+8.a(3),8.a,,"Encrypt controlled unclassified information (CUI) and other protected information, this will be done pursuant to Executive Order (E.O.) 13556, Controlled Unclassified Information; and",Requirement
+8.a(4),8.a,,"Prevent unauthorized communication between designated sources and destinations (e.g., individuals, devices, networks, firewalls).",Requirement
+9,,Separation of Duties,USDA agencies will implement the following requirements on all information systems:,Domain
+9.a,9,,There will be separate duties to reduce the potential risks of any one individual abusing their authorized privileges for both systems and user access for malicious purposes. This is done by limiting the range of privileged actions an individual can perform unilaterally;,Requirement
+9.b,9,,Log critical functions or privileged access that require two or more authorizations;,Requirement
+9.c,9,,Enforce information system access authorizations by separating duties for mission functions and information system support functions; and,Requirement
+9.d,9,,"Ensure that privileged users, permitted to manage access control functions, cannot alter audit functions or audit records.",Requirement
+10,,Least Privilege,,Domain
+10.a,10,,Individuals and system processes will have the minimum privileges necessary to accomplish their assigned tasks.,Requirement
+10.b,10,"All USDA information systems will implement the principle of least privilege, ensuring",,Domain
+10.b(1),10.b,,All USDA information systems will apply least privilege principles throughout the information system lifecycle;,Requirement
+10.b(2),10.b,,Privileged users permitted to access security functions and security relevant information will use nonprivileged access or roles when accessing non-security features;,Requirement
+10.b(3),10.b,,Privileged accounts and groups only perform job functions requiring those privileges;,Requirement
+10.b(4),10.b,,"All USDA information systems must generate audit records when a privileged command is performed, or a privileged account makes a security-related change to a USDA information system. Examples include creating an account or group, assigning roles and privileges to an account or group, or changing account or group privileges; and",Requirement
+10.b(5),10.b,,"Configuration settings in USDA information systems must be set to prevent nonprivileged users and accounts from executing privileged functions. This includes disabling, circumventing, or altering security safeguards and countermeasures, such as performing system integrity checks or cryptographic key management activities.",Requirement
+10.c,10,,All USDA information systems will selectively authorize any remote access to execute privileged commands across any network to complete operational needs. Information Systems Security Managers (ISSM) will produce records of these actions and rationale upon request.,Requirement
+11,,Unsuccessful Login Attempts,,Domain
+11.a,11,USDA information systems will use the most current DISA STIG settings to,,Domain
+11.a(1),11.a,,"Limit the number of unsuccessful login attempts, at either the operating system level, the application level, or both; and",Requirement
+11.a(2),11.a,,Set the time limit for the maximum consecutive invalid login attempts.,Requirement
+11.b,11,"When the unsuccessful login attempts exceed the maximum number during the specified time frame, ensure",,Domain
+11.b(1),11.b,,"USDA will purge information stored on mobile devices, unless:
+(a) The USDA-issued devices access network resources from a remote location via the USDA virtual private network (VPN). Controls applied to these devices are the same as those applied to local devices; and
+(b) Strong encryption mechanisms sufficiently protect the devices.",Requirement
+11.b(2),11.b,,"The account, application, or client device will automatically lock. It will remain locked for the time specified set by the DISA STIG setting, or until released by an administrator. However, USDA agencies may establish a process for manually unlocking accounts after sufficient user identification has been established and prior to the expiration of the lockout period.",Requirement
+11.b(3),11.b,,The PIV issuance office manages the settings on unsuccessful login attempts and the recovery process for locked PIV credentials. (These settings are outside the scope of this policy.),Requirement
+12,,System Use Notification,,Domain
+12.a,12,,"USDA information systems will display a USDA approved notification banner at logon before granting individuals access to information systems owned by or operated on, USDA.",Domain
+12.a(1),12.a,,"An example of a system use notification banner, approved by the Office of the General Counsel (OGC), is in Appendix D.",Requirement
+12.b,12,,The notification banner will remain on the screen until the individual acknowledges the usage conditions and takes explicit action to log on to the USDA information system.,Requirement
+12.c,12,,"Information systems accessible through single sign-on sessions (e.g., SharePoint) need not display an additional notification banner.",Requirement
+12.d,12,,"The notification banner will provide privacy and security notices. Requirements from applicable Federal laws, E.O.s, directives, policies, regulations, standards, and other guidance will be consistent throughout the notices.",Requirement
+12.e,12,"At a minimum, the notification banner must announce that",,Domain
+12.e(1),12.e,,This is a U.S. Government information system;,Requirement
+12.e(2),12.e,,"Usage of the information system may be monitored, recorded, and subject to audit by the U.S. Government, and users should have no expectation of privacy;",Requirement
+12.e(3),12.e,,"Unauthorized use of U.S. Government information systems is prohibited, and subject to criminal and civil penalties;",Requirement
+12.e(4),12.e,,Use of the system indicates consent to monitoring and recording; and,Requirement
+12.e(5),12.e,,Proceeding to the login screen constitutes the individual’s acceptance of all terms and conditions in the banner.,Requirement
+12.f,12,,USDA agencies will configure systems to deny access to any individual who refuses to accept the terms and usage conditions presented in the banner.,Requirement
+12.g,12,For publicly accessible USDA information systems,,Domain
+12.g(1),12.g,,USDA agencies will define additional conditions for displaying a notification banner;,Requirement
+12.g(2),12.g,,The information system will display the notification banner before granting further access to the information system; and,Requirement
+12.g(3),12.g,,"The notification banner must, at a minimum, include:
+(a) A statement that this is a U.S. Government information system;
+(b) System use information and specified usage conditions;
+(c) A description of authorized uses of the system; and
+(d) Notice of the U.S. Government’s right to monitor, record, or audit activities on the system, consistent with privacy accommodations for such systems, along with any relevant references.",Requirement
+12.h,12,,"If notification banners deviate from the example in Appendix D, personnel must submit them to USDA OGC for approval prior to implementation.",Requirement
+13,,Concurrent Session Control,,Domain
+13.a,13,,This control addresses concurrent sessions for a given information system with a high impact categorization. It does not address concurrent sessions by a single user to multiple information systems.,Requirement
+13.b,13,All USDA information systems must,,Domain
+13.b(1),13.b,,"Prevent nonprivileged user accounts from logging into:
+(a) More than one concurrent privileged session;
+(b) More than two concurrent nonprivileged sessions; and",Requirement
+13.b(2),13.b,,Permit privileged user accounts to concurrently login to no more than one privileged and two nonprivileged sessions.,Requirement
+14,,Session Lock,,Domain
+14.a,14,,"Information systems implement session locks at the operating system level using screen savers. Applications can also provide session locking capabilities. Users should only use session locks for short periods of inactivity (i.e., 30 minutes) and log off the system for long periods, such as at the end of the workday.",Requirement
+14.b,14,,A USDA information system or client device automatically initiates a session lock to prevent further access after the DISA STIG specified time frame of inactivity.,Requirement
+14.c,14,,"USDA agencies require individuals to initiate a session lock, such as a screen lock, when they leave their client device unattended. Agency-owned client devices will initiate a session lock when the user removes the PIV card from the client device.",Requirement
+14.d,14,,USDA information systems and client devices will maintain the session lock until the user re-authenticates to the information system or device using established USDA identification and authentication procedures in accordance with this DR.,Requirement
+14.e,14,,"During a session lock, the USDA information system and client device will conceal information previously visible on the display screen by displaying a publicly viewable image that will not contain CUI. The publicly viewable image may be static or dynamic, such as a screen saver; blank screen; photographic image; or display of nonsensitive device information, such as the current time and remaining battery life.",Requirement
+14.f,14,,USDA agencies will not exempt session lock requirements for all accounts of an information system or service. Agencies may only exempt one or more specific accounts of an information system from implementing session locks when there is a mission need.,Requirement
+15,,Session Termination,,Domain
+15.a,15,,Session termination ends all processes associated with a user’s logical session. The one exception is when a user creates a process to continue after terminating the session. A terminated logical session does not terminate the network session.,Requirement
+15.b,15,The following requirements apply to all USDA information systems,,Domain
+15.b(1),15.b,,USDA agencies will specify conditions and trigger events that result in the termination of a user’s session;,Requirement
+15.b(2),15.b,,"USDA information systems will automatically terminate and require re-authentication to re-establish a user-initiated logical session:
+(a) After 30 minutes of inactivity; and
+(b) After the occurrence of Mission Area, agency, or staff office-specified conditions or trigger events.",Requirement
+15.b(3),15.b,,"USDA agencies cannot waive session termination requirements systemwide. When there is a mission need to exempt one or more system accounts from implementing session termination, the agency will consider granting a waiver for the specific accounts or devices.",Requirement
+16,,Permitted Actions Without Identification or Authentication,,Domain
+16.a,16,,"USDA agencies will identify and document in SSPs, the actions that users may perform on information systems without requiring user identification and authentication. Actions that may not require identification and authentication include accessing publicly available USDA websites, answering incoming phone calls, replying to text messages on USDA-issued mobile devices, and receiving fax transmissions on networked fax machines or all-in-one printers.",Requirement
+16.b,16,,"USDA agencies will identify in the SSP, those actions exempt from the identification and under certain circumstances, such as in an emergency.",Requirement
+17,,Remote Access,,Domain
+17.a,17,,Remote access is any connection to a USDA information system or component originating from outside of a USDA owned and operated network infrastructure. This includes access for telework and mobile work.,Requirement
+17.b,17,Access to USDA information systems using Government-furnished laptops and mobile devices will meet the requirements for,,Domain
+17.b(1),17.b,,"Domestic travel, in DR 3580-004; and",Requirement
+17.b(2),17.b,,"International travel, in DR 3580-005.",Requirement
+17.c,17,,"Mission Areas, agencies, and staff offices will identify the approved remote access methods through which users may access their information systems.",Requirement
+17.d,17,,"Mission Areas, agencies, and staff offices will establish and document, in the SSP, usage restrictions, configuration and connection requirements, and implementation guidance for the permitted remote access methods.",Requirement
+17.e,17,,"Users accessing USDA public web servers, and other USDA publicly accessible systems, are exempt from remote access requirements.",Requirement
+17.f,17,,"Mission Areas, agencies, and staff offices will ensure that USDA information systems that allow remote access include automated monitoring capabilities. These automated monitoring capabilities must be able to detect and control access attempts by auditing remote access connection activities on a variety of devices.",Requirement
+17.g,17,"Mission Areas, agencies, and staff offices will ensure that remote access methods",,Domain
+17.g(1),17.g,,"Employ NIST FIPS PUB 140-2, Security Requirements for Cryptographic Modules, certified encryption and mutual authentication;",Requirement
+17.g(2),17.g,,Route all remote access sessions through a limited number of USDA Trusted Internet Connection network-access control points;,Requirement
+17.g(3),17.g,,Permit connections to USDA remote client devices only after verifying that the client device has been scanned for malware;,Requirement
+17.g(4),17.g,,Employ an MFA method; and,Requirement
+17.g(5),17.g,,Transmit and transfer data via an encrypted VPN in compliance with DR 3530-007 Encryption Security and Public Key Infrastructure.,Requirement
+17.h,17,,"Mission Areas, agencies, and staff offices will document and set conditions (e.g., VPN, encrypted channel) for the execution of privileged commands and access to security-relevant information via remote access methods.",Requirement
+18,,Wireless Access,,Domain
+18.a,18,,"Prior to any USDA employee accessing wireless technology via a USDA information system, the following authorizations, restrictions, and authentications must be in place:",Domain
+18.a(1),18.a,,"Obtain authorization from the Mission Area Assistant Chief Information Officer (CIO), or designee;",Requirement
+18.a(2),18.a,,"Identify and document usage restrictions, configuration and connection requirements, and implementation guidance; and",Requirement
+18.a(3),18.a,,Only permit wireless access authentication protocols that provide mutual device authentication and protect the confidentiality and integrity of user authentication credentials by implementing encryption technologies.,Requirement
+18.b,18,,"Mission Areas, agencies, and staff offices will identify and explicitly authorize users to independently configure wireless networking capabilities, such as:",Domain
+18.b(1),18.b,,Permitting users to configure their USDA client device to connect to home networks and to peripheral devices; and,Requirement
+18.b(2),18.b,,Authorizing network administrators to configure USDA wireless access points and wireless settings for USDA backbone servers and devices.,Requirement
+18.c,18,,Configure access enforcement mechanisms to prevent unauthorized changes to wireless networking capabilities.,Requirement
+18.d,18,,"Configure USDA client devices with the strongest Bluetooth security and encryption modes supported by the device. This requirement is discussed in NIST SP 800-121, Revision 2, Guide to Bluetooth Security. Also, disable auto pairing functionality.",Requirement
+18.e,18,,"USDA client device configuration will prohibit connections to multiple networks simultaneously (e.g., disable a laptop’s wireless capability when it is connected to a wired network).",Requirement
+19,,Access Control for Mobile Devices and Laptops,"The requirements in this section apply to USDA owned or controlled client devices issued by Mission Areas, agencies, and staff offices. The Use of External Information Systems section of this DR provides access requirements for client devices that are not USDA owned or controlled.",Domain
+19.a,19,"Mission Areas, agencies, and staff offices will",,Domain
+19.a(1),19.a,,"Establish usage restrictions; device identification, integrity, and configuration requirements in accordance with DR 3520-002; authentication and connection requirements; and implementation guidance for each type of laptop and mobile device consistent with DR 3580-004;",Requirement
+19.a(2),19.a,,"Implement anti-malware software and firewalls in accordance with DR 3575-002, System and Information Integrity, including updating anti-malware software and scanning for malware;",Requirement
+19.a(3),19.a,,"Scan for misconfigurations and current and missing software updates and patches per DR 3530-006, Scanning and Remediation of Configuration and Patch Vulnerabilities; and",Requirement
+19.a(4),19.a,,"Disable unauthorized or unnecessary mobile capabilities, including but not limited to Bluetooth, Near Field Communication (NFC), and unauthorized tethering/hotspots.",Requirement
+19.b,19,,"Mission Areas, agencies, and staff offices will validate that all Government-furnished laptops and mobile devices that connect to USDA information systems use encryption.",Requirement
+20,,Use of External Information Systems,,Domain
+20.a,20,,"Requirements in this section do not apply to external information systems that access public interfaces to USDA information systems, such as publicly accessible USDA websites.",Requirement
+20.b,20,,"USDA deems Federal Agency and other Governmental (e.g., state, local, tribal) information systems as external when they do not have an established trust relationship with USDA. Examples include a memorandum of agreement or interconnection security agreement.",Requirement
+20.c,20,,USDA deems all non-Government-furnished information systems as external information systems. Adhere to the requirements in DR 3580-004 prior to allowing access to USDA information systems.,Requirement
+20.d,20,,"USDA agencies will only permit authorized individuals to access an external information system or process, store, or transmit USDA-controlled information when:",Domain
+20.d(1),20.d,,There is an approved information system connection with the external information system provider; or,Requirement
+20.d(2),20.d,,There is a processing agreement with the external information system provider.,Requirement
+20.e,20,,Prohibit the connection of USDA controlled removable media to external information systems.,Requirement
+20.f,20,,Additional guidance about removable media during international travel is prescribed in DR 3580-005.,Requirement
+21,,Information Sharing,,Domain
+21.a,21,Factors to consider when developing information sharing procedures include,,Domain
+21.a(1),21.a,,"Personnel involved in the information sharing process may require training (i.e., for marking, handling, or sharing sensitive information or CUI);",Requirement
+21.a(2),21.a,,"Mission Area, agency, or staff office procedures may require qualified personnel to review or approve information prior to being released;",Requirement
+21.a(3),21.a,,"Mission Area, agency, or staff office procedures may require a signed memorandum of agreement with an external party prior to sharing the information or CUI;",Requirement
+21.a(4),21.a,,The NARA web page CUI Registry: Limited Dissemination Controls provides dissemination principles. Other NARA website references in Appendix C provide training about CUI that may be useful in information sharing procedures.,Requirement
+21.a(5),21.a,,"Mission Area, agency, and staff office procedures will require information systems to:
+(a) Display or print information marks;
+(b) Enforce dual authorization requirements prior to electronically transferring information; or
+(c) Enforce sharing restrictions based on signed agreements.",Requirement
+21.b,21,"Mission Areas, agencies, and staff offices will develop and implement procedures to",,Domain
+21.b(1),21.b,,"Facilitate information sharing by enabling authorized users to determine whether requests for information access meet the criteria for granting that access. That is, authorized users will determine whether information with a restriction such as privileged medical, contract sensitive, or classified can be shared with a person internal or external to USDA; and",Requirement
+21.b(2),21.b,,Implement manual processes or automated mechanisms to help users make information sharing and collaboration decisions.,Requirement
+22,,Publicly Accessible Content,,Domain
+22.a,22,,"Mission Areas, agencies, and staff offices will explicitly designate individuals authorized to post information on publicly accessible USDA information systems.",Requirement
+22.b,22,"Mission Areas, agencies, and staff offices will develop and implement processes to",,Domain
+22.b(1),22.b,,Ensure that only authorized users post information approved for public release;,Requirement
+22.b(2),22.b,,Train authorized users to ensure that publicly accessible information does not contain nonpublic information;,Requirement
+22.b(3),22.b,,Ensure that information intended for public release is reviewed prior to being posted on a publicly accessible information system;,Requirement
+22.b(4),22.b,,Conduct monthly reviews of publicly accessible information systems for nonpublic information; and,Requirement
+22.b(5),22.b,,"Remove nonpublic information from publicly accessible systems when discovered. Maintain a log of the information removed and, if necessary, institute measures to prevent a recurrence.",Requirement
+23,,Roles and Responsibilites,,Domain
+23.a,23,The USDA CIO will,,Domain
+23.a(1),23.a,,Ensure that Departmental policy and delegations of authority for access control are developed and implemented in support of this DR; and,Requirement
+23.a(2),23.a,,Ensure USDA agencies have adequate resources to carry out access control requirements.,Requirement
+23.b,23,The USDA Chief Information Security Officer (CISO) will,,Domain
+23.b(1),23.b,,Ensure the development and maintenance of Departmental access controls in accordance with this DR;,Requirement
+23.b(2),23.b,,"Ensure that the Department and USDA agencies and offices develop, maintain, and comply with policies, procedures, and access control techniques; and",Requirement
+23.b(3),23.b,,"Ensure that Mission Area Assistant CIOs, Assistant Chief Information Security Officers, (ACISOs), and ISSMs receive Federal and Departmental access control requirements and guidance.",Requirement
+23.c,23,Mission Area Assistant CIOs will,,Domain
+23.c(1),23.c,,"Ensure that policies, procedures, guidance, processes, and checklists, as appropriate, are developed and assign responsibilities to support and implement them;",Requirement
+23.c(2),23.c,,Ensure that the resources needed to maintain secure local and remote access capability are included in each USDA agency IT budgets; and,Requirement
+23.c(3),23.c,,"Approve the use of wireless technologies, mobile devices, and accessories for connecting with information systems.",Requirement
+23.d,23,CISOs and ISSMs will,,Domain
+23.d(1),23.d,,"Provide guidance and enforce the policies, procedures, processes, and checklists developed to comply with this policy;",Requirement
+23.d(2),23.d,,Ensure that default credentials be changed prior to being deployed to the USDA network;,Requirement
+23.d(3),23.d,,"Ensure that the access control procedures, processes, and checklists are reviewed and, if necessary, updated;",Requirement
+23.d(4),23.d,,"Ensure that access controls are reviewed, appropriately tested, and when necessary, promptly corrected;",Requirement
+23.d(5),23.d,,Ensure that the security controls to external information systems maintain an acceptable level of risk to information and information systems;,Requirement
+23.d(6),23.d,,Ensure that access control requirements are documented and submitted to the USDA CISO for inclusion in Departmentwide compliance reporting;,Requirement
+23.d(7),23.d,,"Ensure that access control standards including methods, technology, devices, configurations, and tools balance risk and business needs;",Requirement
+23.d(8),23.d,,Advise system owners about the secure implementation of wireless technologies;,Requirement
+23.d(9),23.d,,Ensure that privileged users cannot make unauthorized changes to audit settings; and,Requirement
+23.d(10),23.d,,"Ensure that auditing is enabled, and audit records are created for all account and privilege activities.",Requirement
+23.e,23,System Owners or Account Managers will,,Domain
+23.e(1),23.e,,"Ensure that the processes to create, maintain, revoke, and verify access controls and privileges:
+(a) Implement the security concepts of need-to-know, least privilege, and separation of duties;
+(b) Produce accurate and desired results; and
+(c) Comply with this policy.",Requirement
+23.e(2),23.e,,Maintain information for all applicable system accounts;,Requirement
+23.e(3),23.e,,Ensure account deactivation when individuals no longer require access;,Requirement
+23.e(4),23.e,,"Approve the roles, accounts, groups, and appropriate privileges assigned to each on information systems;",Requirement
+23.e(5),23.e,,"In coordination with Data Stewards, decide who has access to the information system and determine the types of privileges and access rights;",Requirement
+23.e(6),23.e,,Approve any accounts exempt from the automatic disabling function;,Requirement
+23.e(7),23.e,,"Establish criteria for authorizing and reviewing account types, privileges, roles, and account and group memberships;",Requirement
+23.e(8),23.e,,"Ensure that USDA information systems implement appropriate access control mechanisms, including both discretionary and mandatory access controls;",Requirement
+23.e(9),23.e,,Ensure that changes to user access and privileges to information systems are implemented only on approved authorizations;,Requirement
+23.e(10),23.e,,"Ensure that privileged accounts are associated with a specific user, unless a shared system or service account is required and specifically authorized;",Requirement
+23.e(11),23.e,,"Ensure that users, including information system support staff, are trained prior to gaining access to the information system. Training must comply with DR 3545-001, Information Security Awareness (ISA) Program. Examples of training requirements include knowing the appropriate use and capabilities of an application, identifying information sharing requirements, cultivating initial and recurring information security awareness, and adhering to role-based protocols;",Requirement
+23.e(12),23.e,,"Ensure that users formally agree to abide by the system’s rules of behavior and, if necessary, terms of use, prior to gaining information system access; and",Requirement
+23.e(13),23.e,,Ensure that staff involved with access controls are appropriately trained and are authorized to manage access.,Requirement
+23.f,23,Data Stewards will,,Domain
+23.f(1),23.f,,"Provide input to System Owners regarding:
+(a) The roles that have access to information and their privileges; and
+(b) The security requirements and controls needed to protect information where it is processed, stored, or transmitted.",Requirement
+23.f(2),23.f,,"Establish rules for appropriate use and protection of information in information sharing environments and retain the responsibility even when the information is shared with, or provided to, other organizations.",Requirement
+23.g,23,Managers will,,Domain
+23.g(1),23.g,,"Request new, modified, or terminated access for employees and other USDA personnel to information systems; and",Requirement
+23.g(2),23.g,,"Apply the security concepts of need-to-know, least privilege, and separation of duties when requesting the creation or modification of user account accesses and privileges.",Requirement
+23.h,23,CORs will,,Domain
+23.h(1),23.h,,Have an accurate position description for each contract position;,Requirement
+23.h(2),23.h,,Submit the necessary information to initiate or verify a contractor’s background investigation in advance of the contractor’s work or access. The background investigation must be commensurate with the sensitivity described in the position description and the systems and level of access the contractor will require;,Requirement
+23.h(3),23.h,,"Request new, modified, or terminated access for contractor personnel to information systems; and",Requirement
+23.h(4),23.h,,"Apply the security concepts of need-to-know, least privilege, and separation of duties when requesting the creation or modification of user account accesses and privileges.",Requirement
+23.i,23,System and Network Administrators will,,Domain
+23.i(1),23.i,,Implement and maintain access controls in accordance with this DR and any updated guidance from Federal authoritative sources;,Requirement
+23.i(2),23.i,,"Monitor the effectiveness of access controls, take corrective action when appropriate, and submit monitoring reports as required;",Requirement
+23.i(3),23.i,,"Review system audit records for indications of inappropriate usage and report findings to designated organizational officials, as specified in internal procedures; and",Requirement
+23.i(4),23.i,,"Generate and archive documentation upon request, or as established in procedures, to provide evidence of compliance with this policy.",Requirement
+23.j,23,Users will,,Domain
+23.j(1),23.j,,"Have and maintain a current, favorably adjudicated full background investigation per Federal and USDA requirements prior to gaining access to an information system;",Requirement
+23.j(2),23.j,,"Complete annual information security awareness training, complete training for protecting personally identifiable information (if necessary), and sign rules of behavior and an acceptable use agreement;",Requirement
+23.j(3),23.j,,"Complete annual specialized role-based information security training specific to their duties, if designated as having significant security responsibilities;",Requirement
+23.j(4),23.j,,"Review DR 4070-735-001, Employee Responsibilities and Conduct, annually;",Requirement
+23.j(5),23.j,,Notify their supervisor if an access control vulnerability or policy violation is discovered or suspected;,Requirement
+23.j(6),23.j,,Report any suspicious or unusual activity to their supervisor as soon as possible; and,Requirement
+23.j(7),23.j,,"Conduct remote network access securely and in compliance with applicable Departmental, Mission Area, agency, and staff office policies and procedures.",Requirement
+24,,Penalties and Disciplinary Actions for Noncompliance,"USDA policy, procedures, and standards on employee responsibilities and conduct regarding the use of computers and telecommunications equipment are described in DR 4070-735-001, Section 16: Computers. In addition, Section 21: Disciplinary or Adverse Action, states:",Domain
+24.a,24,,Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action; and,Requirement
+24.b,24,,Any disciplinary or adverse action taken will be consistent with applicable law and regulations.,Requirement
+25,,Policy Exceptions,,Domain
+25.a,25,,"All Mission Areas, agencies, and staff offices will conform to this policy.",Requirement
+25.b,25,,"Any Mission Area, agency, or staff office that cannot meet a specific policy requirement must request a policy exception via email. Contact the Office of the Chief Information Officer (OCIO) Cybersecurity and Privacy Operations Center (CPOC) Security Management Division (SMD) Risk Management Branch at POAMProgram@usda.gov. An approved policy exception is an acceptance of risk but does not constitute compliance.",Requirement
+26,,Inquiries,Send any questions or concerns about this DR to OCIO CPOC via CPOC-CyberPolicy@usda.gov.,Requirement
