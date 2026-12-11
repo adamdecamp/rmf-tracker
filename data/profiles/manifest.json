@@ -223,6 +223,21 @@
       "source": "DOE O 205.1D (approved 4-30-2024), DOE's PDF uploaded to the project 2026-12-11, SHA-256 0e47faa681f9d70f04fdad099ae759702e37bee5c11008f2a28039d3ebe25d93; converted by scripts/convert-doe-o205-1d.mjs. Section 4 and Attachments 1 to 4, numbered as in the Order.",
       "license_note": "A DOE directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published in the DOE Directives library. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "Section 4 binds DOE elements; Attachment 1 (CRD) is what contracts flow down to contractors. Check the Directives library for a later change."
+    },
+    {
+      "file": "nnsa-sd205-1.csv",
+      "sha256": "0374e7740d3b7f8454ab2aca6e8b48acdb803f63b20c982f22ceb09ba62a9c3c",
+      "family": "nnsa-sd205-1",
+      "title": "NNSA SD 205.1: Baseline Cybersecurity Program",
+      "publisher": "National Nuclear Security Administration",
+      "edition": "Jul 2017",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2017-07-06",
+      "requirements": 94,
+      "source": "NNSA SD 205.1 (approved 7-6-17), NNSA's PDF uploaded to the project 2026-12-11, SHA-256 92b6ac9f0723eb61ad7b3f4364be6b9702942c45a18e462db8af1ba5de073296; converted by scripts/convert-nnsa-sd205-1.mjs. Section 5 and Attachments A, D and E, numbered as in the directive.",
+      "license_note": "An NNSA supplemental directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published by NNSA. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It supplements DOE O 205.1B, which DOE has since replaced (205.1D is current); check with NNSA for a later SD before relying on it."
     }
   ],
   "references": [
