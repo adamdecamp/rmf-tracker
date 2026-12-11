@@ -1,0 +1,246 @@
+ID,Parent,Title,Text,Type
+3.UNI,,Universal Security Capabilities,,Domain
+3.UNI.BRECO,3.UNI,Backup and Recovery,"Backup and recovery entails keeping copies of configuration and data, as needed, to allow for the quick restoration of service in the event of malicious incidents, system failures, or corruption.
+NIST CSF Mapping: GV.OC, GV.PO, ID.AM, PR.DS, PR.IR, RS.MI, RC.RP",Requirement
+3.UNI.CLMAN,3.UNI,Central Log Management with Analysis,"Central log management with analysis is the collection, storage, and analysis of telemetry, where the collection and storage are designed to facilitate data fusion, and the security analysis aids in discovery and response to malicious activity.
+NIST CSF Mapping: ID.AM, PR.PS, DE.AE, RS.AN",Requirement
+3.UNI.CMANA,3.UNI,Configuration Management,"Configuration management is the implementation of a formal plan for documenting, managing changes to the environment, and monitoring for deviations, preferably automated.
+NIST CSF Mapping: GV.RM, ID.AM, PR.DS, PR.IR",Requirement
+3.UNI.IRPIH,3.UNI,Incident Response Planning and Incident Handling,"Incident response planning and incident handling is the documentation and implementation of a set of instructions, procedures, or technical capabilities to sense and detect, respond to, limit consequences of malicious cyberattacks, and restore the integrity of the network and associated systems.
+NIST CSF Mapping: GV.RM, GV.RR, GV.OV, ID.AM, ID.RA, ID.IM, PR.IR, DE.AE, RS.MA, RS.AN, RS.MI, RC.RP, RS.CO",Requirement
+3.UNI.INVENT,3.UNI,Inventory,"Inventory entails developing, documenting, and maintaining a current inventory of all systems, networks, and components so that only authorized devices are given access, and unauthorized and unmanaged devices are found and restricted from gaining access.
+NIST CSF Mapping: ID.AM, PR.AA, PR.DS, PR.IR",Requirement
+3.UNI.LPRIV,3.UNI,Least Privilege,"Least privilege is a design principle whereby each entity is granted the minimum system resources and authorizations that the entity needs to perform its function.
+NIST CSF Mapping: GV.RR, GV.PO, ID.AM, PR.AA, PR.IR, PR.PS, DE.CM",Requirement
+3.UNI.SADMI,3.UNI,Secure Administration,"Secure administration entails performing administrative tasks in a secure manner, using secure protocols.
+NIST CSF Mapping: DE.CM, RS.AN",Requirement
+3.UNI.SAUTH,3.UNI,Strong Authentication,"Strong authentication verifies the identity of users, devices, or other entities through rigorous means (e.g., multi-factor authentication) before granting access.
+NIST CSF Mapping: GV.SC, ID.AM, PR.AA, PR.IR",Requirement
+3.UNI.TSYNC,3.UNI,Time Synchronization,"Time synchronization is the coordination of system clocks (e.g., servers, workstations, network devices) to minimize the difference between system clock times and enable accurate comparison of timestamps between systems.
+NIST CSF Mapping: PR.PS, DE.CM",Requirement
+3.UNI.VMANG,3.UNI,Vulnerability Management,"Vulnerability management is the practice of proactively working to discover vulnerabilities by including the use of both active and passive means of discovery and by taking action to mitigate discovered vulnerabilities.
+NIST CSF Mapping: GV.RM, ID.RA, ID.IM, PR.IR, DE.CM, DE.AE",Requirement
+3.UNI.PMANA,3.UNI,Patch Management,"Patch management is the identification, acquisition, installation, and verification of patches for products and systems.
+NIST CSF Mapping: GV.SC, ID.AM, PR.AT, PR.PS, DE.CM",Requirement
+3.UNI.AACCO,3.UNI,Auditing and Accounting,"Auditing and accounting includes capturing business records (e.g., logs and other telemetry) making them available for auditing and accounting as required and designing an auditing system that considers insider threat (e.g., separation of duties violation tracking) such that insider abuse or misuse can be detected.
+NIST CSF Mapping: GV.RM, GV.SC, PR.AA, PR.PS, PR.IR",Requirement
+3.UNI.RESIL,3.UNI,Resilience,"Resilience entails ensuring that systems, services, and protections maintain acceptable performance under adverse conditions.
+NIST CSF Mapping: GV.OC, ID.RA, PR.IR",Requirement
+3.UNI.ETINT,3.UNI,Enterprise Threat Intelligence,"Enterprise threat intelligence is the usage of threat intelligence from private or government sources to implement mitigations for the identified risks.
+NIST CSF Mapping: GV.RM, ID.RA, DE.CM, DE.AE",Requirement
+3.UNI.SAWAR,3.UNI,Situational Awareness,"Situational awareness is maintaining effective awareness, both current and historical, across all components.
+NIST CSF Mapping: ID.AM, ID.RA, PR.AT, PR.DS, PR.PS, PR.IR, DE.CM, DE.AE, RC.CO",Requirement
+3.UNI.DTDIS,3.UNI,Dynamic Threat Discovery,"Dynamic threat discovery is the practice of using dynamic approaches (e.g., heuristics, baselining, etc.) to discover new malicious activity.
+NIST CSF Mapping: ID.AM, ID.RA, DE.AE, PR.PS, DE.CM",Requirement
+3.UNI.PEPAR,3.UNI,Policy Enforcement Parity,"Policy enforcement parity entails consistently applying security protections and other policies, independent of the communication mechanism, forwarding path, or endpoints used.
+NIST CSF Mapping: GV.PO, ID.AM, PR.AA, PR.AT",Requirement
+3.UNI.EUSSE,3.UNI,Effective Use of Shared Services,"Effective use of shared services means that shared services are employed, where applicable, and individually tailored and measured to independently validate service conformance, and offer effective protections for tenants against malicious actors, both external as well as internal to the service provider.
+NIST CSF Mapping: GV.SC, ID.AM, ID.IM, ID.RA, PR.AT, RS.CO",Requirement
+3.UNI.IDMRP,3.UNI,"Integrated Desktop, Mobile, and Remote Policies","This entails the definition and enforcement of policies that apply to a given agency entity independent of its location.
+NIST CSF Mapping: GV.PO, ID.AM, PR.AA, PR.DS, PR.PS, PR.IR, DE.CM",Requirement
+3.UNI.UATRA,3.UNI,User Awareness and Training,"User awareness and training entails that all users are informed of their roles and responsibilities, and appropriate cybersecurity education is provisioned to enable users to perform their duties in a secure manner.
+NIST CSF Mapping: GV.SC, GV.RM, GV.RR, PR.AT, RS.CO",Requirement
+3.UNL.SCRMA,3.UNI,Supply Chain Risk Management,"Supply chain risk management involves implementing a systematic process for managing cyber supply chain risk exposures, threats, and vulnerabilities throughout the supply chain. It also involves developing risk response strategies for risks presented by the supplier, the supplied products and services, or the supply chain.
+NIST CSF Mapping: GV.RM, GV.SC, GV.RR, ID.RA, RS.MA",Requirement
+3.UNL.RLMAN,3.UNI,Resource Lifecycle Management,"Resource lifecycle management is the end-to-end process of managing resources from development to operation to retirement, such that resources are provisioned and decommissioned in conjunction with the applications they support.
+NIST CSF Mapping: ID.AM, PR.IR, PR.PS",Requirement
+3.UNL.STEXE,3.UNI,Security Test and Exercise,"Security tests (e.g., penetration testing or red teaming) verify the extent to which a system resists active attempts to compromise its security. Security exercises are simulations of emergencies that validate and identify gaps in plans and procedures.
+NIST CSF Mapping: GV.SC, GV.PO, ID.RA, ID.IM, PR.DS, PR.PS, PR.IR, RS.AN",Requirement
+3.UNL.CMREP,3.UNI,Continuous Monitoring Reporting,"Continuous monitoring reporting entails the maintenance of ongoing awareness of informational security, vulnerabilities, and threats to support organizational risk management decisions.
+NIST CSF Mapping: GV.RR, ID.AM, ID.RA, PR.DS, PR.PS, DE.CM, DE.AE",Requirement
+3.UNL.GPAUD,3.UNI,Governance and Policy Auditing,"Governance and policy auditing entails validating the proper definition, application, and enforcement of agency rules and policies.
+NIST CSF Mapping: GV.RM, GV.SC, GV.RR, GV.OV, ID.IM, PR.PS",Requirement
+3.PEP.FI,,Files PEP Security Capabilities,,Domain
+3.PEP.FI.AMALW,3.PEP.FI,Anti-malware,"Anti-malware protections detect the presence of malicious code and facilitate its quarantine or removal.
+NIST CSF Mapping: PR.DS, PR.PS, PR.IR, DE.CM, DE.AE, RS.MI",Requirement
+3.PEP.FI.CDREC,3.PEP.FI,Content Disarm and Reconstruction,"Content disarm and reconstruction technology detects the presence of unapproved active content and facilitates its removal.
+NIST CSF Mapping: PR.PS, DE.CM, DE.AE",Requirement
+3.PEP.FI.DCHAM,3.PEP.FI,Detonation Chamber,"Detonation chambers facilitate the detection of malicious code using protected and isolated execution environments to analyze the files.
+NIST CSF Mapping: DE.CM, DE.AE, RS.AN, RS.MI",Requirement
+3.PEP.FI.DLPRE,3.PEP.FI,Data Loss Prevention,"Data loss prevention (DLP) technologies detect instances of the exfiltration, either malicious or accidental, of agency data.
+NIST CSF Mapping: ID.AM, PR.DS, PR.IR",Requirement
+3.PEP.EM,,Email PEP Security Capabilities,,Domain
+3.PEP.EM.APPRO,3.PEP.EM,Anti-phishing Protections,"Anti-phishing protections detect instances of phishing and prevent users from accessing them.
+NIST CSF Mapping: PR.AT, PR.IR, DE.CM",Requirement
+3.PEP.EM.ASPRO,3.PEP.EM,Anti-spam Protections,"Anti-spam protections detect and quarantine instances of spam.
+NIST CSF Mapping: PR.IR, PR.DS, DE.CM",Requirement
+3.PEP.EM.ARCHA,3.PEP.EM,Authenticated Received Chain,"Authenticated received chain allows for an intermediary, like a mailing list or forwarding service, to sign its own authentication of the original email, allowing downstream entities to accept the intermediary’s authentication even if the email was changed.
+NIST CSF Mapping: PR.AA, PR.IR",Requirement
+3.PEP.EM.DLPRE,3.PEP.EM,Data Loss Prevention,"DLP technologies detect instances of the exfiltration, either malicious or accidental, of agency data.
+NIST CSF Mapping: ID.AM, PR.DS, PR.IR",Requirement
+3.PEP.EM.DSVIE,3.PEP.EM,Domain Signature Verification for Incoming Email,"Domain signature verification protections authenticate incoming email according to the Domain-based Message Authentication Reporting and Conformance (DMARC) email authentication protocol defined in Request for Comments (RFC) 7489 .
+NIST CSF Mapping: PR.AA, PR.IR",Requirement
+3.PEP.EM.DSOEM,3.PEP.EM,Domain Signatures for Outgoing Email,"Domain signature protections facilitate the authentication of outgoing email by signing the emails and ensuring that external parties may validate the email signatures according to the DMARC email authentication protocol that is defined in RFC 7489.
+NIST CSF Mapping: PR.AA, DE.CM, PR.IR",Requirement
+3.PEP.EM.EETRA,3.PEP.EM,Encryption for Email Transmission,"Email services are configured to use encrypted connections, when possible, for communications between clients and other email servers.
+NIST CSF Mapping: PR.DS, PR.IR",Requirement
+3.PEP.EM.MLPRO,3.PEP.EM,Malicious Link Protections,"Malicious link protections detect malicious links in emails and prevent users from accessing them.
+NIST CSF Mapping: PR.DS, PR.IR, DE.AE, DE.CM",Requirement
+3.PEP.EM.LCTPR,3.PEP.EM,Link Click-through Protections,"Link click-through protections ensure that when a link from an email is clicked, the requester is directed to a protection that verifies the security of the link destination before permitting access.
+NIST CSF Mapping: PR.IR, DE.CM",Requirement
+3.PEP.EM.SDENY,3.PEP.EM,Sender Denylisting,"Sender denylisting protections prevent the reception of email from denylisted senders, domains, or email servers.
+NIST CSF Mapping: PR.AA, PR.DS, DE.CM",Requirement
+3.PEP.EM.PDPRO,3.PEP.EM,Post-Delivery Protections,"Post-delivery protections apply updated email protections to already delivered emails, enabling quarantining and mitigation for emails in mailboxes.
+NIST CSF Mapping: PR.DS, PR.IR. RS.MI",Requirement
+3.PEP.EM.MFPRO,3.PEP.EM,Malicious File Protections,"Malicious file protections detect malicious attachment files in emails and prevent users from accessing them.
+NIST CSF Mapping: PR.IR, DE.CM, DE.AE, RS.AN",Requirement
+3.PEP.EM.AEPRO,3.PEP.EM,Adaptive Email Protections,"Adaptive email protections involve employing risk-based analysis in the application and enforcement of email protections.
+NIST CSF Mapping: GV.RM, GV.RR, ID.RA, RS.AN",Requirement
+3.PEP.EM.ELABE,3.PEP.EM,Email Labeling,"Email labeling is the process of automatically tagging incoming or outgoing email to manage risk.
+NIST CSF Mapping: ID.AM, DE.CM",Requirement
+3.PEP.EM.UTIPP,3.PEP.EM,User Tipping,"User tipping capabilities enable users to report emails, attachments, or links they suspect to be phishing attempts, spam, or otherwise malicious.
+NIST CSF Mapping: RS.CO",Requirement
+3.PEP.EM.CFILT,3.PEP.EM,Content Filtering,"Content filtering protections detect the presence of unapproved content and facilitate its removal or denial of access.
+NIST CSF Mapping: DE.CM, DE.AE, RS.AN",Requirement
+3.PEP.EM.UDSOE,3.PEP.EM,User Digital Signatures for Outgoing Email,"User digital signature protections enable users to digitally sign their emails, allowing external parties to authenticate the email’s sender and its contents.
+NIST CSF Mapping: PR.AA, PR.DS",Requirement
+3.PEP.EM.EOEMA,3.PEP.EM,Encryption for Outgoing Email,"Email encryption protections allow for the encryption of outgoing emails, which limits the visibility of their contents to the intended recipients.
+NIST CSF Mapping: PR.AA, PR.DS",Requirement
+3.PEP.EM.MCQUE,3.PEP.EM,Mail Content Query,"Mail content query enables search and discovery for email across agency mailboxes.
+NIST CSF Mapping: RS.AN",Requirement
+3.PEP.EM.EDRPR,3.PEP.EM,Email Domain Reputation Protections,"Email domain reputation protections entails monitoring an email domain’s reputation and employing policies to help protect the email domain’s reputation.
+NIST CSF Mapping: GV.RM, GV.PO, PR.IR, PR.PS",Requirement
+3.PEP.WE,,Web PEP Security Capabilities,,Domain
+3.PEP.WE.BINSP,3.PEP.WE,Break and Inspect,"Break and Inspect systems, or encryption proxies, terminate encrypted traffic, logging or performing policy enforcement against the plaintext, and re-encrypting the traffic, if applicable, before transmitting to the final destination.
+NIST CSF Mapping: PR.PS, PR.IR, DE.CM",Requirement
+3.PEP.WE.ACMIT,3.PEP.WE,Active Content Mitigation,"Active content mitigation protections detect the presence of unapproved active content and facilitate its removal.
+NIST CSF Mapping: PR.PS, DE.CM, DE.AE",Requirement
+3.PEP.WE.CDENY,3.PEP.WE,Certificate Denylisting,"Certificate denylisting protections prevent communication with entities that use a set of known bad certificates.
+NIST CSF Mapping: PR.PS, DE.CM",Requirement
+3.PEP.WE.CFILT,3.PEP.WE,Content Filtering,"Content filtering protections detect the presence of unapproved content and facilitate its removal or denial of access.
+NIST CSF Mapping: PR.PS, PR.IR, DE.CM, DE.AE",Requirement
+3.PEP.WE.APROX,3.PEP.WE,Authenticated Proxy,"Authenticated proxies require entities to authenticate with the proxy before making use of it, enabling user, group, and location-aware security controls.
+NIST CSF Mapping: PR.AA, PR.IR",Requirement
+3.PEP.WE.DLPRE,3.PEP.WE,Data Loss Prevention,"DLP technologies detect instances of the exfiltration, either malicious or accidental, of agency data.
+NIST CSF Mapping: ID.AM, PR.DS, PR.IR",Requirement
+3.PEP.WE.DRESF,3.PEP.WE,Domain Resolution Filtering,"Domain resolution filtering prevents entities from using unauthorized DNS resolution services over the DNS-over-Hypertext Transfer Protocol Secure (HTTPS), domain resolution protocol.
+NIST CSF Mapping: PR.PS, PR.IR, DE.CM",Requirement
+3.PEP.WE.PCENF,3.PEP.WE,Protocol Compliance Enforcement,"Protocol compliance enforcement technologies ensure that traffic complies with protocol definitions, documented by the Internet Engineering Task Force (IETF) .
+NIST CSF Mapping: PR.PS, PR.IR",Requirement
+3.PEP.WE.DCFIL,3.PEP.WE,Domain Category Filtering,"Domain category filtering technologies allow for classes of domains (e.g., banking, medical) to receive a different set of security protections.
+NIST CSF Mapping: GV.PO, PR.AA, PR.IR",Requirement
+3.PEP.WE.DREPF,3.PEP.WE,Domain Reputation Filtering,"Domain reputation filtering protections are a form of domain denylisting based on a domain’s reputation, as defined by either the agency or an external entity.
+NIST CSF Mapping: PR.IR",Requirement
+3.PEP.WE.BCONT,3.PEP.WE,Bandwidth Control,"Bandwidth control technologies allow for limiting the amount of bandwidth used by different classes of domains.
+NIST CSF Mapping: PR.IR",Requirement
+3.PEP.WE.MCFIL,3.PEP.WE,Malicious Content Filtering,"Malicious content filtering protections detect the presence of malicious content and facilitate its removal.
+NIST CSF Mapping: PR.DS, PR.IR, DE.CM, DE.AE",Requirement
+3.PEP.WE.ACONT,3.PEP.WE,Access Control,"Access control technologies allow an agency to define policies limiting what actions may be performed by connected users and entities.
+NIST CSF Mapping: GV.PO, PR.AA",Requirement
+3.PEP.NE,,Networking PEP Security Capabilities,,Domain
+3.PEP.NE.ACONT,3.PEP.NE,Access Control,"Access control protections prevent the ingest, egress, or transmission of unauthorized network traffic.
+NIST CSF Mapping: PR.AA, PR.IR, DE.CM",Requirement
+3.PEP.NE.IADEN,3.PEP.NE,Internet Address Denylisting,"Internet address denylisting protections prevent the ingest or transiting of traffic received from or destined to a denylisted internet address.
+NIST CSF Mapping: PR.IR, DE.CM",Requirement
+3.PEP.NE.HCONT,3.PEP.NE,Host Containment,"Host containment protections enable a network to revoke or quarantine a host’s access to the network.
+NIST CSF Mapping: PR.AA, PR.IR, PR.PS",Requirement
+3.PEP.NE.NSEGM,3.PEP.NE,Network Segmentation,"Network segmentation separates a given network into subnetworks, facilitating security controls between the subnetworks, and decreasing the attack surface of the network.
+NIST CSF Mapping: DE.CM, ID.RA, PR.AA, PR.IR",Requirement
+3.PEP.NE.MICRO,3.PEP.NE,Micro segmentation,"Microsegmentation divides the network, either physically or virtually, according to the communication needs of application and data workflows, facilitating security controls to protect the data.
+NIST CSF Mapping: PR.AA, PR.DS, PR.IR, PR.PS",Requirement
+3.PEP.NE.RCONT,3.PEP.NE,Resource Containment,"Resource containment protections enable the removal or quarantine of a resource’s access to other resources.
+NIST CSF Mapping: PR.DS, PR.IR. RS.MI",Requirement
+3.PEP.RE,,Resiliency PEP Security Capabilities,,Domain
+3.PEP.RE.DDSPR,3.PEP.RE,Distributed Denial of Service Protections,"Distributed Denial of Service (DDoS) protections mitigate the effects of distributed denial of service attacks.
+NIST CSF Mapping: PR.IR",Requirement
+3.PEP.RE.EEXPS,3.PEP.RE,Elastic Expansion,"Elastic expansion enables agencies to dynamically expand the resources available for services as conditions require.
+NIST CSF Mapping: ID.AM, PR.DS",Requirement
+3.PEP.RE.RDELI,3.PEP.RE,Regional Delivery,"Regional delivery technologies enable the deployment of agency services across geographically diverse locations.
+NIST CSF Mapping: ID.AM, PR.AA, PR.DS",Requirement
+3.PEP.DO,,Domain Name System PEP Security Capabilities,,Domain
+3.PEP.DO.DNSIN,3.PEP.DO,Domain Name Sinkholing,"Domain name sinkholing protections are a form of denylisting that protect clients from accessing malicious domains by responding to DNS queries for those domains.
+NIST CSF Mapping: PR.PS, PR.IR",Requirement
+3.PEP.DO.DNVAC,3.PEP.DO,Domain Name Verification for Agency Clients,"Domain name verification protections ensure that domain name lookups from agency clients, whether for internal or external domains, are validated according to Domain Name System Security Extensions (DNSSEC).
+NIST CSF Mapping: PR.DS, PR.IR",Requirement
+3.PEP.DO.DNVAD,3.PEP.DO,Domain Name Validation for Agency Domains,"Domain name validation protections ensure that all agency domain names are secured using DNSSEC, enabling external entities to validate their resolution the domain names.
+NIST CSF Mapping: PR.DS, PR.IR",Requirement
+3.PEP.DO.DNMON,3.PEP.DO,Domain Name Monitoring,"Domain name monitoring allows agencies to discover the creation of or changes to agency domains.
+NIST CSF Mapping: ID.RA, PR.AA, DE.AE, DE.CM",Requirement
+3.PEP.DO.PDSER,3.PEP.DO,CISA’s Protective DNS Service,"CISA’s Protective DNS Service is a shared service offering that provides domain name sinkholing protections.
+NIST CSF Mapping: PR.DS, PR.IR",Requirement
+3.PEP.IN,,Intrusion Detection PEP Security Capabilities,,Domain
+3.PEP.IN.EDRES,3.PEP.IN,Endpoint Detection and Response,"Endpoint detection and response (EDR) tools combine endpoint and network event data to aid in the detection of malicious activity.
+NIST CSF Mapping: DE.AE, DE.CM, RS.AN",Requirement
+3.PEP.IN.IDPSY,3.PEP.IN,Intrusion Detection and Prevention Systems,"Intrusion detection systems detect and report malicious activity. Intrusion prevention systems attempt to stop the activity.
+NIST CSF Mapping: DE.AE, DE.CM, RS.AN",Requirement
+3.PEP.IN.AACON,3.PEP.IN,Adaptive Access Control,"Adaptive access control technologies factor in additional context, like security risk, operational needs, and other heuristics, when evaluating access control decisions.
+NIST CSF Mapping: PR.AA, DE.CM, PR.IR",Requirement
+3.PEP.IN.DPLAT,3.PEP.IN,Deception Platforms,"Deception platform technologies provide decoy environments, from individual machines to entire networks, that can be used to deflect attacks away from the operational systems supporting agency missions/business functions.
+NIST CSF Mapping: ID.AM, PR.PS, DE.AE, RS.AN",Requirement
+3.PEP.IN.CTLMO,3.PEP.IN,Certificate Transparency Log Monitoring,"Certificate transparency log monitoring allows agencies to discover when new certificates are issued for agency domains.
+NIST CSF Mapping: DE.CM",Requirement
+3.PEP.IN.NDRES,3.PEP.IN,Network Detection and Response,"Network detection and response involves the collection and analysis of network event data to aid in the detection and remediation of malicious activity.
+NIST CSF Mapping: ID.AM, PR.IR, DE.AE, DE.CM, RS.AN",Requirement
+3.PEP.EN,,Enterprise PEP Security Capabilities,,Domain
+3.PEP.EN.SOARE,3.PEP.EN,"Security Orchestration, Automation, and Response","Security Orchestration, Automation, and Response (SOAR) tools define, prioritize, and automate the response to security incidents.
+NIST CSF Mapping: ID.RA, ID.IM, DE.AE, DE.CM, RS.MA, RS.AN, RS.CO",Requirement
+3.PEP.EN.SITDE,3.PEP.EN,Shadow Information Technology Detection,"Shadow information technology (IT) detection systems detect the presence of unauthorized software and systems in use by an agency.
+NIST CSF Mapping: ID.AM, PR.PS, PR.IR, DE.CM",Requirement
+3.PEP.EN.VPNET,3.PEP.EN,Virtual Private Network,"Virtual private network (VPN) solutions provide a secure communications mechanism between networks that may traverse across unprotected or public networks.
+NIST CSF Mapping: PR.AA, PR.DS, PR.IR, PR.PS",Requirement
+3.PEP.EN.ACONT,3.PEP.EN,Application Container,"An application container is a virtualization approach in which applications are isolated to a known set of dependencies, access methods, and interfaces.
+NIST CSF Mapping: ID.AM, PR.AA, PR.DS",Requirement
+3.PEP.EN.RDACC,3.PEP.EN,Remote Desktop Access,"Remote desktop access solutions provide a mechanism for connecting to and controlling a remote physical or virtual computer.
+NIST CSF Mapping: ID.AM, PR.AA, PR.DS",Requirement
+3.PEP.EN.CMONI,3.PEP.EN,Costs Monitoring,"Costs monitoring entails the monitoring of costs incurred by enterprise resources.
+NIST CSF Mapping: ID.AM, PR.IR, PR.PS",Requirement
+3.PEP.UN,,Unified Communications and Collaboration (UCC) PEP Security Capabilities,,Domain
+3.PEP.UN.IVERI,3.PEP.UN,Identity Verification,"Identity verification ensures that access to the virtual meeting is limited to appropriate individuals. Waiting room features, where the meeting host authorizes vetted individuals to join the meeting, can also be utilized.
+NIST CSF Mapping: PR.AA, PR.IR",Requirement
+3.PEP.UN.ECOMM,3.PEP.UN,Encrypted Communication,"Communication between virtual meeting participants and any data exchanged is encrypted at rest and in transit. Some UCC offerings support end-to-end encryption, where encryption is performed on the clients and can only be decrypted by the other authenticated participants and cannot be decrypted by the UCC vendor.
+NIST CSF Mapping: PR.DS, PR.PS",Requirement
+3.PEP.UN.CTERM,3.PEP.UN,Connection Termination,"Connection termination mechanisms ensure the meeting host can positively control participation through inactivity timeouts, on-demand prompts, unique access codes for each meeting, host participant eviction, and even meeting duration limits.
+NIST CSF Mapping: GV.PO, PR.AA, PR.IR, PR.AT",Requirement
+3.PEP.UN.DLPRE,3.PEP.UN,Data Loss Prevention,"Mechanisms should be implemented to control the sharing of information between UCC participants, intentional or incidental. This may be integrated into additional agency DLP technologies and can include keyword matching, attachment file type or existence prohibitions, attachment size limitations, or even audio/visual filters.
+NIST CSF Mapping: ID.AM, PR.DS, PR.IR",Requirement
+3.PEP.UN.APPRO,3.PEP.UN,Anti-phishing Protections,"Anti-phishing protections detect instances of phishing and prevent users from accessing them.
+NIST CSF Mapping: PR.AT, PR.IR, DE.CM",Requirement
+3.PEP.UN.MLPRO,3.PEP.UN,Malicious Link Protections,"Malicious link protections detect malicious links in communications and prevent users from accessing them.
+NIST CSF Mapping: PR.AT, PR.IR, DE.CM",Requirement
+3.PEP.UN.LCTPR,3.PEP.UN,Link Click-through Protections,"Link click-through protections ensure that when a link in communications is clicked, the requester is directed to a protection that verifies the security of the link destination before permitting access.
+NIST CSF Mapping: PR.IR, DE.CM",Requirement
+3.PEP.UN.MFPRO,3.PEP.UN,Malicious File Protections,"Malicious file protections detect malicious files in communications and prevent users from accessing them.
+NIST CSF Mapping: PR.AT, DE.CM, DE.AE, RS.AN",Requirement
+3.PEP.DA,,Data Protection PEP Security Capabilities,,Domain
+3.PEP.DA.ACONT,3.PEP.DA,Access Control,"Access control technologies allow an agency to define policies concerning the allowable activities of users and entities to data and resources.
+NIST CSF Mapping: GV.PO, GV.RR, GV.SC, ID.RA, PR.AA, PR.IR, PR.DS, PR.PS, DE.CM",Requirement
+3.PEP.DA.PDRES,3.PEP.DA,Protections for Data at Rest,"Data protection at rest aims to secure data stored on any device or storage medium.
+NIST CSF Mapping: PR.DS, PR.PS, PR.IR",Requirement
+3.PEP.DA.PDTRA,3.PEP.DA,Protections for Data in Transit,"Data protection in transit, or data in motion, aims to secure data that is actively moving from one location to another, such as across the internet or through a private enterprise network.
+NIST CSF Mapping: PR.DS, PR.IR",Requirement
+3.PEP.DA.DLPRE,3.PEP.DA,Data Loss Prevention,"DLP technologies detect instances of the exfiltration, either malicious or accidental, of agency data.
+NIST CSF Mapping: ID.AM, PR.DS, PR.IR",Requirement
+3.PEP.DA.DAUTE,3.PEP.DA,Data Access and Use Telemetry,"This entails identifying agency sensitive data stored, processed, or transmitted including those located at a service provider and enforcing detailed logging for access or changes to sensitive data.
+NIST CSF Mapping: GV.OC, GV.RM, ID.AM, PR.AA, PR.DS, PR.IR, PR.PS, DE.AE, DE.CM",Requirement
+3.PEP.DA.DLABE,3.PEP.DA,Data Labeling,"Data labeling is the process of tagging data by categories to protect and control the use of data and identifying a level of risk associated with the data.
+NIST CSF Mapping: ID.AM, PR.AA, PR.DS, DE.CM",Requirement
+3.PEP.DA.DINVE,3.PEP.DA,Data Inventory,"Data inventory entails developing, documenting, and maintaining a current inventory of agency data.
+NIST CSF Mapping: GV.OC, ID.AM, PR.DS, PR.IR, DE.CM, RC.RP",Requirement
+3.PEP.SE,,Services PEP Security Capabilities,,Domain
+3.PEP.SE.ACMIT,3.PEP.SE,Active Content Mitigation,"Active content mitigation protections detect the presence of unapproved active content and facilitate its removal.
+NIST CSF Mapping: DE.AE, DE.CM",Requirement
+3.PEP.SE.DLPRE,3.PEP.SE,Data Loss Prevention,"DLP technologies detect instances of the exfiltration, either malicious or accidental, of agency data.
+NIST CSF Mapping: ID.AM, PR.DS, PR.IR",Requirement
+3.PEP.SE.PCENF,3.PEP.SE,Protocol Compliance Enforcement,"Protocol compliance enforcement technologies ensure that traffic complies with protocol definitions, documented by the Internet Engineering Task Force (IETF).
+NIST CSF Mapping: PR.PS, PR.IR",Requirement
+3.PEP.SE.MCFIL,3.PEP.SE,Malicious Content Filtering,"Malicious content filtering protections detect the presence of malicious content and facilitate its removal.
+NIST CSF Mapping: DE.AE, DE.CM, PR.IR, RS.AN",Requirement
+3.PEP.SE.ACONT,3.PEP.SE,Access Control,"Access control technologies allow an agency to define policies limiting what actions may be performed by connected users and entities.
+NIST CSF Mapping: GV.PO, PR.AA",Requirement
+3.PEP.ID,,Identity PEP Security Capabilities,,Domain
+3.PEP.ID.AAUTH,3.PEP.ID,Adaptive Authentication,"Adaptive authentication aligns the strength of the user or entity authentication mechanisms to the level of risk associated with the requested authorization.
+NIST CSF Mapping: GV.RR, PR.AA, PR.IR",Requirement
+3.PEP.ID.SIDEN,3.PEP.ID,Service Identity,"Service identity ensures that users and entities can authenticate the identities of agency services.
+NIST CSF Mapping: ID.AM, PR.AA, PR.IR",Requirement
+3.PEP.ID.EINVE,3.PEP.ID,Entitlement Inventory,"Entitlement inventory entails developing, documenting, and maintaining a current inventory of user and entity permissions and authorizations to agency resources.
+NIST CSF Mapping: GV.SC, ID.AM, PR.AA, PR.IR",Requirement
+3.PEP.ID.SMANA,3.PEP.ID,Secrets Management,"Secrets management entails developing and using a formal process to securely track and manage digital authentication credentials, including certificates, passwords, and API keys.
+NIST CSF Mapping: GV.PO, GV.SC, ID.AM, PR.AA, PR.DS, PR.IR",Requirement
+3.PEP.ID.BBASE,3.PEP.ID,Behavioral Baselining,"Behavioral baselining is capturing information about user and entity behavior to enable dynamic threat discovery and facilitate vulnerability management.
+NIST CSF Mapping: ID.RA, DE.CM, RS.AN",Requirement
+3.PEP.ID.EIAMA,3.PEP.ID,Enterprise Identity and Access Management,"Enterprise ICAM entails maintaining visibility into agency identities across agency environments and managing changes to those identities through a formal (preferably automated) process.
+NIST CSF Mapping: GV.RR, ID.AM, ID.IM, PR.AA. PR.IR",Requirement
+3.PEP.ID.MAUTH,3.PEP.ID,Multi-factor Authentication,"MFA entails using two or more factors to verify user or entity identity.
+NIST CSF Mapping: PR.AA, PR.DS, PR.IR",Requirement
+3.PEP.ID.CAUTH,3.PEP.ID,Continuous Authentication,"Continuous authentication entails validating and re-authenticating identity through the lifecycle of entity interactions.
+NIST CSF Mapping: PR.AA, PR.DS, PR.IR, DE.CM",Requirement

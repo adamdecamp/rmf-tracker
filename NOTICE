@@ -44,6 +44,13 @@ protection in the United States (17 U.S.C. 105).
     Army Publishing Directorate, converted to RAMP's profile import format
     (Chapters 1 to 6, numbered as in the regulation; text unchanged).
 
+  data/profiles/cisa-tic-3-scc-3-3.csv
+    CISA Trusted Internet Connections (TIC) 3.0 Security Capabilities Catalog,
+    Version 3.3 (September 2026), a U.S. Government work published by the
+    Cybersecurity and Infrastructure Security Agency (TLP:CLEAR), converted to
+    RAMP's profile import format from the PDF (capability tables, IDs as printed;
+    text unchanged).
+
   data/profiles/cms-is2p2.csv
     CMS Information Systems Security and Privacy Policy (IS2P2), as last
     reviewed July 2, 2026, a U.S. Government work published by the Centers

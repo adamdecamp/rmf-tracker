@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 51);
+  assert.equal(manifest.profiles.length, 52);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -642,6 +642,18 @@ test("CJIS Security Policy 6.1 (Requirements Companion Document): one requiremen
   assert.match(by.get("SC-13")!.text, /^a\. Determine the use of encryption/, "ID printed at the foot of the page");
   assert.match(by.get("SA-15(3)")!.text, /^Ver 6\.0 Location: SA-15\(1\)\n/);
   assert.match(by.get("3.2.2(3)")!.text, /Responsibility for the management and control of security requirements for information systems which process, CJI;\na\. Set and enforce/, "overprinted lines back in their row");
+});
+
+test("CISA TIC 3.0 Security Capabilities Catalog 3.3: capabilities by table, with their CSF mapping", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("cisa-tic-3-scc-3-3.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 116);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 13);
+  assert.equal(by.get("3.UNI.BRECO")!.title, "Backup and Recovery");
+  assert.equal(by.get("3.UNI.BRECO")!.text, "Backup and recovery entails keeping copies of configuration and data, as needed, to allow for the quick restoration of service in the event of malicious incidents, system failures, or corruption.\nNIST CSF Mapping: GV.OC, GV.PO, ID.AM, PR.DS, PR.IR, RS.MI, RC.RP");
+  assert.equal(by.get("3.UNL.SCRMA")!.parent_ref, "3.UNI", "printed 3.UNL, kept");
+  assert.equal(by.get("3.PEP.EM.EDRPR")!.parent_ref, "3.PEP.EM", "printed with a space");
+  assert.equal(by.get("3.PEP.UN")!.title, "Unified Communications and Collaboration (UCC) PEP Security Capabilities");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

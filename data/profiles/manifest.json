@@ -763,6 +763,21 @@
       "license_note": "An FBI CJIS Division document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; each row's Audit / Sanction Date, Priority and cloud matrix cells are kept as lines under their column headings).",
       "caveat": "The Requirements Companion Document, not the Security Policy itself: it lists the policy's shall statements, so the policy's other text (definitions, discussion, appendices) isn't included. IDs are as printed, spaces included (AU-3 (1), IA-5 (1)). On page 4 the document prints part of 3.2.2(3) item 3 over items a. and b.; the overprinted words are given back to item 3 by their baselines, so item 3 reads \"… which process, CJI;\" and item a. ends \"access to\", as printed. Version 5.9.1 is not bundled.",
       "sha256": "b157dfb544dcb09b7d0fe261c576ff661963220b186b92bd05a256ff3e009675"
+    },
+    {
+      "file": "cisa-tic-3-scc-3-3.csv",
+      "family": "cisa-tic-3",
+      "title": "CISA TIC 3.0 Security Capabilities Catalog 3.3",
+      "publisher": "Cybersecurity and Infrastructure Security Agency",
+      "edition": "Security Capabilities Catalog 3.3 (Sep 2026)",
+      "kind": "Guidance",
+      "content": "Openly licensed",
+      "effective_from": "2026-09-01",
+      "requirements": 116,
+      "source": "CISA Trusted Internet Connections 3.0, TIC Core Guidance Volume 3: Security Capabilities Catalog, Version 3.3 (September 2026), TLP:CLEAR, published on cisa.gov; cisa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 e2efd5b1574958a43504b1f0b714d3ed55028dd1c0c12b33921d6f6facd0afa9) by scripts/convert-tic-scc.mjs. The capability tables of Section 4 (Tables 3 to 15), one heading per table, IDs as printed (3.UNI.BRECO).",
+      "license_note": "A CISA publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), marked TLP:CLEAR (may be shared without restriction). Converted to RAMP's import format (layout only; each capability's NIST CSF Mapping cell is kept as a line under its column heading).",
+      "caveat": "Only the Security Capabilities Catalog; the other TIC 3.0 core guidance (Program Guidebook, Reference Architecture, Use Case and Overlay Handbooks) and the use cases aren't included. Five Universal capabilities are printed 3.UNL.* rather than 3.UNI.* (likely a typo); they keep the printed IDs, under the 3.UNI heading, and \"3 UNL.SCRMA\" and \"3.PE P.EM.EDRPR\" are given without their stray spaces. The NIST CSF Mapping is CISA's, as printed (CSF 2.0 categories). Table 2 (security objectives), the prose and Appendix A are left out.",
+      "sha256": "01c35f9b2eb9eb2bac9006011bc779dc19722349b4b61505f7422a471881638e"
     }
   ],
   "references": [
