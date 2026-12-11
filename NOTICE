@@ -101,6 +101,12 @@ protection in the United States (17 U.S.C. 105).
     converted to RAMP's profile import format from the PDF (sections 1.0 to 7.0;
     text unchanged).
 
+  data/profiles/doc-spaa-handbook-v1.1.csv
+    "Security and Privacy Assessment & Authorization (SPA&A) Handbook," Version 1.1
+    (January 2025), a U.S. Government work, converted to RAMP's profile import
+    format from the PDF (sections 1 to 5; text unchanged apart from listed
+    spacing fixes where footnote marks were left out).
+
   data/profiles/dod-8140.csv
     DoD Directive 8140.01, "Cyberspace Workforce Management" (October 5, 2020), and
     DoD Manual 8140.03, "Cyberspace Workforce Qualification and Management Program"
