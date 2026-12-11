@@ -8,7 +8,7 @@ import { user } from "./fixtures.ts";
 test("bundled profiles load through the ordinary import, once, by administrators only", () => {
   const admin = user({ admin: true }), viewer = user();
   const b = bundledProfiles();
-  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true], ["dod-cmmc-l2-guide", "2.13", true], ["dod-cmmc-l1-guide", "2.13", true], ["doe-c2m2", "2.1", true], ["doe-o205-1", "205.1D", true], ["nnsa-sd205-1", "Jul 2017", true]]);
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true], ["dod-cmmc-l2-guide", "2.13", true], ["dod-cmmc-l1-guide", "2.13", true], ["doe-c2m2", "2.1", true], ["doe-o205-1", "205.1D", true], ["nnsa-sd205-1", "Jul 2017", true], ["nist-ai-rmf", "1.0", true], ["hipaa-security-rule", "Nov 2020", true], ["cui-32cfr2002", "Dec 2016", true], ["nispom-32cfr117", "Aug 2021", true], ["dfars-252.204-7012", "May 2024", true], ["glba-safeguards", "FTC May 2024", true], ["section-508", "Mar 2018", true], ["irs-pub-1075", "Rev. 11-2021", true], ["eu-gdpr", "2016/679", true], ["eu-nis2", "2022/2555", true], ["eu-dora", "2022/2554", true], ["dos-12-fam-600", "CT:DS-449", true], ["army-ar-25-2", "Apr 2019 (rev. Feb 2023)", true], ["va-6500", "Sep 2026", true], ["nasa-npr-2810", "Rev. F (Change 1)", true], ["cms-is2p2", "Reviewed Jul 2026", true], ["eo-14028", "May 2021 (as issued)", true], ["omb-m-22-09", "Jan 2022", true], ["omb-a-130", "Jul 2016", true]]);
   assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
   const r = loadBundled(admin, "nist-csf", "2.0");
   assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
@@ -143,4 +143,118 @@ test("NNSA SD 205.1 loads its 94 requirements", () => {
   const admin = user({ admin: true });
   const pid = loadBundled(admin, "nnsa-sd205-1", "Jul 2017").id;
   assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 94);
+});
+
+test("NIST AI RMF 1.0 loads its 72 subcategories", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "nist-ai-rmf", "1.0").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 72);
+});
+
+test("HIPAA Security Rule loads its 89 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "hipaa-security-rule", "Nov 2020").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 89);
+});
+
+test("CUI Program (32 CFR 2002) loads its 244 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "cui-32cfr2002", "Dec 2016").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 244);
+});
+
+test("NISPOM (32 CFR 117) loads its 1101 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "nispom-32cfr117", "Aug 2021").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 1101);
+});
+
+test("DFARS 252.204-7012 loads its 30 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "dfars-252.204-7012", "May 2024").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 30);
+});
+
+test("FTC Safeguards Rule (16 CFR 314) loads its 52 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "glba-safeguards", "FTC May 2024").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 52);
+});
+
+test("Section 508 standards loads its 143 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "section-508", "Mar 2018").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 143);
+});
+
+test("IRS Publication 1075 loads its 376 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "irs-pub-1075", "Rev. 11-2021").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 376);
+});
+
+test("EU GDPR loads its 388 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "eu-gdpr", "2016/679").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 388);
+});
+
+test("EU NIS2 Directive loads its 198 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "eu-nis2", "2022/2555").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 198);
+});
+
+test("EU DORA loads its 266 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "eu-dora", "2022/2554").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 266);
+});
+
+test("12 FAM 600 loads its 169 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "dos-12-fam-600", "CT:DS-449").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 169);
+});
+
+test("AR 25-2 loads its 345 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "army-ar-25-2", "Apr 2019 (rev. Feb 2023)").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 345);
+});
+
+test("VA Directive 6500 loads its 340 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "va-6500", "Sep 2026").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 340);
+});
+
+test("NPR 2810.1F loads its 178 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "nasa-npr-2810", "Rev. F (Change 1)").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 178);
+});
+
+test("CMS IS2P2 loads its 264 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "cms-is2p2", "Reviewed Jul 2026").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 264);
+});
+
+test("EO 14028 loads its 132 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "eo-14028", "May 2021 (as issued)").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 132);
+});
+
+test("OMB M-22-09 loads its 43 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "omb-m-22-09", "Jan 2022").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 43);
+});
+
+test("OMB A-130 loads its 372 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "omb-a-130", "Jul 2016").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 372);
 });

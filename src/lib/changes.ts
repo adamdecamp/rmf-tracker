@@ -44,7 +44,17 @@ export function analyzeChange(u: User, systemId: number, id: number, a: { securi
   if (p) throw new Error(p);
   run("UPDATE change_requests SET security_impact = ?, analysis = ?, affected_controls = ?, reauth_required = ?, analyzed_by = ?, analyzed_at = datetime('now'), status = CASE WHEN status = 'Proposed' THEN 'Analyzed' ELSE status END, updated_at = datetime('now') WHERE id = ?",
     a.security_impact, a.analysis.slice(0, 8000), a.affected_controls.slice(0, 1000), a.reauth_required ? 1 : 0, u.id, id);
-  audit(u, "Analyzed change (CM-4)", { system: systemId, entity: "change", id, details: { impact: a.security_impact, controls: affectedControls(a.affected_controls), reauth: a.reauth_required || undefined } });
+  // An emergency change implemented before its analysis queued nothing for reassessment then: queue what the analysis names now.
+  const queued = c.status === "Implemented" ? queueReassessment(systemId, id, affectedControls(a.affected_controls)) : 0;
+  audit(u, "Analyzed change (CM-4)", { system: systemId, entity: "change", id, details: { impact: a.security_impact, controls: affectedControls(a.affected_controls), reauth: a.reauth_required || undefined, ...(queued ? { reassessment_queued: queued } : {}) } });
+}
+
+/** Mark the system's included controls among `ids` (bare IDs) for reassessment after this change; returns how many. */
+function queueReassessment(systemId: number, changeId: number, ids: string[]) {
+  const rev = get<{ control_rev: string }>("SELECT control_rev FROM systems WHERE id = ?", systemId)?.control_rev ?? "rev5";
+  let n = 0;
+  for (const b of ids) n += Number(run("UPDATE system_controls SET reassess_change_id = ? WHERE system_id = ? AND control_id = ? AND included = 1", changeId, systemId, withRev(rev, b)).changes);
+  return n;
 }
 
 /** Change board (or AO) decision (CM-3). */

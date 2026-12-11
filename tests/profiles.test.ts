@@ -72,12 +72,14 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
     ["eu-gdpr", "EU", "Law or regulation"], ["ccpa-cpra", "California", "Law or regulation"], ["nist-ai-rmf", "NIST", "Control framework"],
     ["eu-nis2", "EU", "Law or regulation"], ["eu-dora", "EU", "Law or regulation"],
   ];
+  // Entries that have since been bundled, with the edition bundled.
+  const BUNDLED_SINCE: Record<string, string> = { "nist-ai-rmf": "1.0", "hipaa-security-rule": "Nov 2020", "cui-32cfr2002": "Dec 2016", "nispom-32cfr117": "Aug 2021", "dfars-252.204-7012": "May 2024", "glba-safeguards": "FTC May 2024", "section-508": "Mar 2018", "irs-pub-1075": "Rev. 11-2021", "eu-gdpr": "2016/679", "eu-nis2": "2022/2555", "eu-dora": "2022/2554", "dos-12-fam-600": "CT:DS-449", "army-ar-25-2": "Apr 2019 (rev. Feb 2023)", "va-6500": "Sep 2026", "nasa-npr-2810": "Rev. F (Change 1)", "cms-is2p2": "Reviewed Jul 2026", "eo-14028": "May 2021 (as issued)", "omb-m-22-09": "Jan 2022", "omb-a-130": "Jul 2016" };
   for (const [f, issuer, kind] of expect) {
     const k = KNOWN_FAMILIES.find((x) => x.family === f);
     assert.ok(k, f);
-    assert.deepEqual([k.issuer, k.kind, k.priority, k.bundled], [issuer, kind, "Optional", undefined], f);
+    assert.deepEqual([k.issuer, k.kind, k.priority, k.bundled], [issuer, kind, "Optional", BUNDLED_SINCE[f]], f);
   }
-  // Catalog entries only: none claims bundled content, and none overlaps a framework built in elsewhere.
+  // Catalog entries only (apart from those since bundled): none other claims bundled content, and none overlaps a framework built in elsewhere.
   for (const f of ["nist-sp800-53", "nist-sp800-171", "cmmc", "fedramp", "cnssi-1253", "dhs-4300a-cc", "cms-ars", "doe-o-205.1"]) assert.equal(fams.includes(f), false, f);
 });
 

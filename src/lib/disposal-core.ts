@@ -9,6 +9,7 @@ export type DisposalFacts = {
   disnApproval: string;          // ATC, IATC or "" (registration profile)
   cssp: string;                  // CSSP the system is aligned to, or ""
   inheritors: string[];          // systems still inheriting controls from this one (common control provider)
+  connectors?: string[];         // integration connectors still enabled for this system
 };
 export type DisposalItem = { id: string; title: string; done: boolean; detail: string; path: string };
 
@@ -28,6 +29,8 @@ export function disposalChecklist(f: DisposalFacts): DisposalItem[] {
     f.openPoam ? `${n(f.openPoam, "item")} still open.` : "No POA&M item is open.", "poam");
   add("directives", "Open security directives answered", !f.openDirectives,
     f.openDirectives ? `${n(f.openDirectives, "directive")} still open for this system.` : "No directive is open for this system.", "/directives");
+  if (f.connectors?.length) add("connectors", "Integration connectors turned off", false,
+    `Still enabled: ${list(f.connectors)}. Turn them off and revoke the accounts or API keys they use in those tools; nothing more is imported once the system is decommissioned.`, "/integrations/connectors");
   if (f.disnApproval) add("disn", "DISA told the DISN connection is ending", false, `The registration records an ${f.disnApproval}; ask DISA to terminate the connection approval and update the SNAP or SGS record.`, "prepare#registration");
   if (f.cssp) add("cssp", "CSSP told the system is being retired", false, `Aligned to ${f.cssp}; end the alignment so monitoring stops cleanly.`, "prepare#registration");
   return out;

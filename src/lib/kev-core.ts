@@ -1,6 +1,7 @@
 // CISA Known Exploited Vulnerabilities (KEV) catalog (BOD 22-01): parse the catalog (JSON or CSV) and match scan
 // findings' CVEs to it. Pure.
 import { parseCsv } from "./table-core.ts";
+import { isDate } from "./accred-core.ts";
 
 export const KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
 
@@ -9,7 +10,7 @@ export type Catalog = { version: string; released: string | null; entries: KevEn
 
 const CVE = /^CVE-\d{4}-\d{4,}$/;
 export const normCve = (v: string) => { const c = v.trim().toUpperCase(); return CVE.test(c) ? c : null; };
-const day = (v: unknown) => { const m = String(v ?? "").trim().match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : null; };
+const day = (v: unknown) => { const m = String(v ?? "").trim().match(/^(\d{4}-\d{2}-\d{2})/); return m && isDate(m[1]) ? m[1] : null; };
 
 function entry(r: Record<string, unknown>): KevEntry | null {
   const cve = normCve(String(r.cveID ?? r.cveId ?? ""));

@@ -5,11 +5,16 @@
 // not-satisfied (reason pass, fail, other). Built for exchange with GRC tools (docs/GRC-SYNC-DESIGN.md): every import is a
 // plan, records keep the other tool's UUID, and nothing that needs an approval in RAMP is applied without one.
 
+import { isDate } from "./accred-core.ts";
+
 type J = Record<string, unknown>;
 const obj = (v: unknown): J => (v && typeof v === "object" && !Array.isArray(v) ? (v as J) : {});
 const arr = (v: unknown): J[] => (Array.isArray(v) ? v.map(obj) : []);
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-const day = (v: unknown) => { const m = str(v).match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : null; };
+/** The calendar day an OSCAL date or date-time names; null for anything that isn't a real date (2026-02-30). */
+const day = (v: unknown) => { const m = str(v).match(/^(\d{4}-\d{2}-\d{2})/); return m && isDate(m[1]) ? m[1] : null; };
+/** The first of each UUID: a second item with the same UUID would be imported twice and then match neither on update. */
+const firstByUuid = <T extends { uuid: string }>(xs: T[]) => { const seen = new Set<string>(); return xs.filter((x) => !seen.has(x.uuid) && !!seen.add(x.uuid)); };
 const prop = (o: J, name: string) => str(arr(o.props).find((p) => str(p.name).toLowerCase() === name)?.value);
 /** "AC-2(1)", "ac-2.1", "ac-2_obj.a" → "ac-2.1" / "ac-2"; "" when not a control id. */
 export function controlFrom(v: string): string {
@@ -72,6 +77,9 @@ export function parsePoam(json: unknown): ParsedPoam {
       remarks: str(it.remarks), ownId: own && /^\d+$/.test(str(own.value)) ? Number(str(own.value)) : null,
     };
   }).filter((i) => i.uuid && i.title);
+  const unique = firstByUuid(items);
+  if (unique.length < items.length) warnings.push(`${items.length - unique.length} item(s) repeat a UUID used earlier in the file; only the first of each is read.`);
+  items.splice(0, items.length, ...unique);
   if (!items.length) warnings.push("The file has no POA&M items with a UUID and a title.");
   if (unknownStatus) warnings.push(`${unknownStatus} item(s) have a risk status outside OSCAL's list; their status is left as it is here (new items start Open).`);
   if (dangling) warnings.push(`${dangling} item(s) point at a risk the file doesn't contain; their status, severity and due date come only from what is there.`);
@@ -148,6 +156,9 @@ export function parseAr(json: unknown): ParsedAr {
     }
     return { uuid: str(r.uuid), title: (str(r.title) || "Imported assessment").slice(0, 300), description: str(r.description), start: day(r.start), end: day(r.end), findings, skipped };
   }).filter((r) => r.uuid);
+  const unique = firstByUuid(results);
+  if (unique.length < results.length) warnings.push(`${results.length - unique.length} result(s) repeat a UUID used earlier in the file; only the first of each is read.`);
+  results.splice(0, results.length, ...unique);
   if (!results.length) warnings.push("The file has no results with a UUID.");
   if (noTarget) warnings.push(`${noTarget} finding(s) don't target a control objective or statement with a satisfied / not-satisfied state, and are left out.`);
   return { title: str(md.title), oscalVersion: str(md["oscal-version"]), results, warnings };

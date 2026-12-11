@@ -1166,6 +1166,8 @@ export async function deleteArtifact(fd: FormData) {
 export async function recordDecision(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["AO"], "render an authorization decision");
+    // A decision would overwrite the Decommissioned status and move the system back to Monitor.
+    if (getSystem(id)!.disposed_at) throw new Error("This system is decommissioned, so it can't be authorized.");
     const decision = s(fd, "decision");
     if (!DECISIONS.includes(decision as never)) throw new Error("Choose a decision.");
     const w = activeWorkflow(id, "authorization");
@@ -1219,8 +1221,11 @@ export async function changeAction(fd: FormData) {
 export async function disposeSystem(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SO", "AO"], "decommission the system");
-    if (s(fd, "confirm") !== getSystem(id)!.name) throw new Error("Type the system name exactly to confirm decommissioning.");
-    run("UPDATE systems SET disposed_at = datetime('now'), lifecycle = 'Disposed', ato_status = 'Decommissioned' WHERE id = ?", id);
+    const sys = getSystem(id)!;
+    // The form is hidden once decommissioned; a second submit (another tab, a resend) would move the recorded date.
+    if (sys.disposed_at) throw new Error(`This system was already decommissioned on ${sys.disposed_at.slice(0, 10)}.`);
+    if (s(fd, "confirm") !== sys.name) throw new Error("Type the system name exactly to confirm decommissioning.");
+    run("UPDATE systems SET disposed_at = datetime('now'), lifecycle = 'Disposed', ato_status = 'Decommissioned' WHERE id = ? AND disposed_at IS NULL", id);
     setTask(id, "M-7", "Complete", u.id, s(fd, "notes"));
     audit(u, "Decommissioned system (M-7)", { system: id, details: { notes: s(fd, "notes") } });
   });

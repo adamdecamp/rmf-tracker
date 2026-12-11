@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 16);
+  assert.equal(manifest.profiles.length, 35);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -253,6 +253,218 @@ test("NNSA SD 205.1: Section 5, the CRD and Attachments D and E, numbered as in 
   assert.equal(by.get("CRD 8.a")!.title, "Senior Site Contractor Manager");
   assert.equal(by.get("ATD 4")!.title, "Cybersecurity Alerts");
   assert.ok(r.every((x) => !/7-6-17|AT[A-F]-\d/.test(x.text)), "no running headers");
+});
+
+test("NIST AI RMF 1.0: the Core's four functions, 19 categories and 72 subcategories under NIST's IDs", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nist-ai-rmf-1.0.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["GOVERN", "MAP", "MEASURE", "MANAGE"]);
+  const req = r.filter((x) => x.kind === "Requirement");
+  assert.equal(req.length, 72);
+  assert.deepEqual(["GOVERN ", "MAP ", "MEASURE ", "MANAGE "].map((p) => [r.filter((x) => x.kind === "Domain" && x.ref.startsWith(p)).length, req.filter((x) => x.ref.startsWith(p)).length]), [[6, 19], [5, 18], [4, 22], [4, 13]]);
+  assert.ok(req.every((x) => by.get(x.parent_ref)?.kind === "Domain"));
+  assert.equal(by.get("GOVERN 1.2")!.text, "The characteristics of trustworthy AI are integrated into organizational policies, processes, procedures, and practices.", "a word split at a line end is joined");
+  assert.match(by.get("MEASURE 4.3")!.text, /field data about context-relevant risks/, "a compound split at its hyphen keeps it");
+  assert.match(by.get("MANAGE 1")!.text, /^AI risks based on assessments and other analytical output from the MAP and MEASURE functions are prioritized/);
+  assert.ok(r.every((x) => !/Continued on next page|NIST AI 100-1|Page \d+/.test(x.text)), "no running headers or footers");
+});
+
+test("HIPAA Security Rule: 45 CFR 164.302 to 164.316 under their CFR citations, with each specification's marking", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("hipaa-security-rule.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["164.302", "164.306", "164.308", "164.310", "164.312", "164.314", "164.316"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 89);
+  assert.deepEqual([by.get("164.308(a)(1)(ii)(A)")!.title, by.get("164.308(a)(1)(ii)(A)")!.parent_ref], ["Risk analysis (Required)", "164.308(a)(1)(ii)"]);
+  assert.equal(by.get("164.312(a)(2)(iii)")!.title, "Automatic logoff (Addressable)");
+  assert.equal(by.get("164.308(a)(1)(i)")!.text, "Implement policies and procedures to prevent, detect, contain, and correct security violations.");
+  // "(b)(1) Standard: Documentation. (i) Maintain …" and "Implementation specifications (Required)—(i) …" open sub-paragraphs mid-line.
+  assert.equal(by.get("164.316(b)(1)")!.title, "Standard: Documentation");
+  assert.match(by.get("164.316(b)(1)(i)")!.text, /^Maintain the policies and procedures/);
+  assert.equal(by.get("164.314(a)(2)(i)")!.title, "Business associate contracts");
+  assert.equal(by.get("164.314(a)(2)(i)(C)")!.kind, "Requirement");
+  assert.ok(!by.has("164.304") && !by.has("164.318"), "definitions and compliance dates are left out");
+});
+
+test("CUI Program: 32 CFR Part 2002 by subpart, under CFR citations, without the definitions", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("cui-32cfr2002.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => [x.ref, x.title]), [["Subpart A", "General Information"], ["Subpart B", "Key Elements of the CUI Program"], ["Subpart C", "CUI Program Management"]]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 244);
+  assert.equal(by.get("2002.14")!.parent_ref, "Subpart B");
+  assert.equal(by.get("2002.16(a)(6)")!.title, "Agreement content");
+  // "(i) Packages and parcels containing CUI. (1) …" follows "(h)(4)": a lettered paragraph, not (h)(4)(i).
+  assert.deepEqual([by.get("2002.20(i)")!.title, by.get("2002.20(i)(1)")!.parent_ref], ["Packages and parcels containing CUI", "2002.20(i)"]);
+  assert.ok(!by.has("2002.4") && !by.has("2002.4(a)"), "definitions are left out");
+});
+
+test("NISPOM: 32 CFR 117.1 to 117.24 under CFR citations, without the definitions, tables kept as text", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nispom-32cfr117.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 23);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 1101);
+  assert.ok(!by.has("117.3"), "definitions are left out");
+  assert.equal(by.get("117.18")!.title, "Information system security");
+  assert.equal(by.get("117.8(c)(1)")!.title, "Adverse information");
+  // (h) has sub-paragraphs (i) and (ii) with no (1); the (i) after them is the next lettered paragraph.
+  assert.deepEqual([by.get("117.9(h)(ii)")!.parent_ref, by.get("117.9(i)")!.title], ["117.9(h)", "Multiple facility organizations"]);
+  assert.match(by.get("117.9(g)(4)")!.text, /\nTable 1 to Paragraph \(g\)\(4\) Temporary Exclusion Resolutions\nType of affirmation \| /);
+});
+
+test("DFARS 252.204-7012: the clause's paragraphs (a) to (m) under their citations", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dfars-252.204-7012.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual([r[0].ref, r[0].title], ["252.204-7012", "Safeguarding Covered Defense Information and Cyber Incident Reporting"]);
+  assert.deepEqual(r.filter((x) => x.parent_ref === "252.204-7012").map((x) => x.ref.slice(12)), [..."abcdefghijklm"].map((c) => `(${c})`));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 30);
+  assert.equal(by.get("252.204-7012(c)(1)(ii)")!.text, "Rapidly report cyber incidents to DoD at https://dibnet.dod.mil.");
+  assert.ok(r.every((x) => !/End of clause/.test(x.text)));
+});
+
+test("FTC Safeguards Rule: 16 CFR 314.1 and 314.3 to 314.6, with the program elements (a) to (j)", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("glba-ftc-safeguards-16cfr314.csv", dir), "utf8"))).reqs;
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["314.1", "314.3", "314.4", "314.5", "314.6"]);
+  assert.deepEqual(r.filter((x) => x.parent_ref === "314.4").map((x) => x.ref), [..."abcdefghij"].map((c) => `314.4(${c})`));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 52);
+  assert.match(r.find((x) => x.ref === "314.4(a)")!.text, /^Designate a qualified individual/);
+});
+
+test("Section 508: 508 Chapters 1 and 2 and Chapters 3 to 7 under the Standards' own numbers", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("section-508.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["508 Chapter 1", "508 Chapter 2", "Chapter 3", "Chapter 4", "Chapter 5", "Chapter 6", "Chapter 7"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 143);
+  assert.deepEqual([by.get("502.3.1")!.title, by.get("502.3.1")!.parent_ref, by.get("502.3")!.kind], ["Object Information", "502.3", "Domain"]);
+  assert.match(by.get("E205.4")!.text, /^Electronic content shall conform to Level A and Level AA Success Criteria/);
+  assert.ok(!by.has("E103"), "definitions are left out");
+  assert.ok(r.every((x) => !/^C\d{3}/.test(x.ref)), "the Section 255 guidelines are left out");
+});
+
+test("IRS Publication 1075: Section 4's 20 families, 186 controls and 190 enhancements under the IRS's designations", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("irs-pub1075.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 20);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 376);
+  assert.equal(r.filter((x) => / CE-\d+$/.test(x.ref)).length, 190);
+  assert.deepEqual([by.get("4.15")!.title, by.get("SC-21")!.parent_ref], ["Personally Identifiable Information Processing and Transparency", "4.18"]);
+  assert.deepEqual([by.get("AC-2 CE-1")!.title, by.get("AC-2 CE-1")!.parent_ref], ["Automated System Account Management", "AC-2"]);
+  assert.match(by.get("AC-2")!.text, /\nh\. Notify account managers and designated agency official within:\n1\. 24 hours when accounts are no longer required;/);
+  assert.match(by.get("AC-6")!.text, /\n\(IRS-Defined\): Prohibit accounts with administrative privileges/);
+  assert.ok(r.every((x) => !/Control Enhancements|\f/.test(x.text)));
+});
+
+test("EU GDPR: chapters, sections and articles 1 to 99 without Article 4, paragraphs numbered as in the Regulation", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("eu-gdpr.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 11);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 388);
+  assert.deepEqual([by.get("Article 32")!.title, by.get("Article 32")!.parent_ref, by.get("Chapter IV Section 2")!.title], ["Security of processing", "Chapter IV Section 2", "Security of personal data"]);
+  assert.match(by.get("Article 5(1)")!.text, /^Personal data shall be:\n\(a\) processed lawfully, fairly and in a transparent manner/);
+  assert.equal(by.get("Article 99(2)")!.text, "It shall apply from 25 May 2018.");
+  assert.ok(!by.has("Article 4"), "definitions are left out");
+});
+
+test("EU NIS2: Chapters I to IX and articles 1 to 46 without Article 6", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("eu-nis2.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 9);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 198);
+  assert.equal(by.get("Article 21")!.title, "Cybersecurity risk-management measures");
+  assert.match(by.get("Article 21(2)")!.text, /\n\(a\) policies on risk analysis and information system security;/);
+  assert.ok(!by.has("Article 6"), "definitions are left out");
+});
+
+test("EU DORA: Chapters I to IX and articles 1 to 64 without Article 3", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("eu-dora.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 9);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 266);
+  assert.equal(by.get("Article 6")!.title, "ICT risk management framework");
+  assert.match(by.get("Article 6(1)")!.text, /^Financial entities shall have a sound, comprehensive and well-documented ICT risk management framework/);
+  assert.match(by.get("Article 64")!.text, /It shall apply from 17 January 2025\.$/);
+  assert.ok(!by.has("Article 3"), "definitions are left out");
+});
+
+test("12 FAM 600: subchapters 610 to 650 and 670 under FAM citations", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dos-12fam600.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["12 FAM 610", "12 FAM 620", "12 FAM 630", "12 FAM 640", "12 FAM 650", "12 FAM 670"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 169);
+  assert.deepEqual([by.get("12 FAM 632.1-4(B)")!.title, by.get("12 FAM 632.1-4(B)")!.parent_ref], ["Password Controls", "12 FAM 632.1-4"]);
+  assert.match(by.get("12 FAM 632.1-4(B)")!.text, /^a\. System managers must initially assign each new user a unique user ID/);
+  assert.equal(by.get("12 FAM 613.6")!.title, "Regional and Post Security Officers", "a number split across tags is joined");
+  assert.ok(!by.has("12 FAM 615") && r.every((x) => !/^\(CT:/.test(x.text) && !/UNCLASSIFIED \(U\)/.test(x.text)));
+});
+
+test("AR 25-2: Chapters 1 to 6, paragraphs and lettered subparagraphs as the regulation numbers them", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("army-ar25-2.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), [1, 2, 3, 4, 5, 6].map((n) => `Chapter ${n}`));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 345);
+  assert.deepEqual([by.get("2–1c")!.parent_ref, by.get("2–1")!.kind], ["2–1", "Domain"]);
+  assert.match(by.get("2–1c")!.text, /^Ensure that all personnel—\n\(1\) Are appropriately cleared/);
+  assert.match(by.get("2–2")!.text, /In addition to the responsibilities in paragraph 2 – 1, the ASA \(ALT\) will/, "a link rejoins its paragraph");
+  assert.ok(r.every((x) => !/\b(accord-ance|sys-tem)\b/.test(x.text)), "words split at line ends are rejoined");
+});
+
+test("VA Directive 6500: Sections B and C numbered as the directive numbers them", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("va-6500.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["B", "C"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 340);
+  assert.deepEqual(["B.5", "B.6", "B.7", "B.8", "B.9", "B.10"].map((id) => by.get(id)!.title), ["Govern Function", "Identify Function", "Protect Function", "Detect Function", "Respond Function", "Recover Function"]);
+  assert.equal(by.get("B.5.a.i")!.parent_ref, "B.5.a");
+  assert.match(by.get("B.5.a.iv")!.text, /to be met:\nA\. Information resources are trustworthy;\nB\. /);
+  assert.equal(by.get("C.4.aa")!.parent_ref, "C.4", "lists past z run aa, ab …");
+});
+
+test("NPR 2810.1F: Chapters 1 to 6, numbered paragraphs as requirements", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nasa-npr2810-1f.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Introduction", "Identify Function", "Protect Function", "Detect Function", "Respond Function", "Recover Function"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 178);
+  assert.deepEqual([by.get("2.1")!.parent_ref, by.get("2.1.2.1")!.parent_ref, by.get("2.1.2")!.title], ["Chapter 2", "2.1.2", "Asset Management"]);
+  assert.match(by.get("2.1.2.2")!.text, /^An ISO shall:\na\. Ensure that information system components/);
+  assert.equal(by.get("3.4.9")!.kind, "Requirement");
+});
+
+test("CMS IS2P2: policy statements under CMS's own IDs", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("cms-is2p2.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 27);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 264);
+  assert.deepEqual([by.get("AC-1.1")!.parent_ref, by.get("AC-1")!.parent_ref, by.get("AC")!.title], ["AC-1", "AC", "Access Control (AC)"]);
+  assert.match(by.get("CP-1.3.2")!.text, /^Alternate storage sites:\nBe separated/, "an ID run into a list item starts its statement");
+  assert.equal(by.get("PT-1-1-1")!.parent_ref, "PT-1-1", "IDs kept as written");
+});
+
+test("EO 14028: sections and paragraphs numbered as in the order", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("eo-14028.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), [1, 2, 3, 4, 5, 6, 7, 8, 9, 11].map((n) => `Sec. ${n}`));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 132);
+  assert.equal(by.get("Sec. 1")!.kind, "Requirement");
+  assert.deepEqual([by.get("Sec. 5(i)(ii)")!.parent_ref, by.get("Sec. 5(j)")!.parent_ref], ["Sec. 5(i)", "Sec. 5"], "(i) the letter and (i) the numeral are told apart");
+  assert.equal(by.get("Sec. 4(e)(i)(A)")!.parent_ref, "Sec. 4(e)(i)");
+});
+
+test("OMB M-22-09: Section III's pillars, Actions and discussion", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("omb-m-22-09.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => x.parent_ref === "III").map((x) => x.title), ["Identity", "Devices", "Networks", "Applications and Workloads", "Data", "OMB Policy Alignment"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 43);
+  assert.match(by.get("III.A Action 2")!.text, /^Agencies must use strong MFA throughout their enterprise\.\n• MFA must be enforced at the application layer/);
+  assert.deepEqual([by.get("III.B.1")!.title, by.get("III.B.1")!.parent_ref], ["Inventorying assets", "III.B"]);
+  assert.ok(r.every((x) => !/[a-z][.,]\d/.test(x.text)), "footnote marks are left out");
+});
+
+test("OMB A-130: the circular and its appendixes, numbered as in the circular", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("omb-a-130.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 372);
+  assert.deepEqual([by.get("5.a.1")!.title, by.get("5.a.1.a.i")!.parent_ref, by.get("5.i")!.title], ["Strategic Planning", "5.a.1.a", "Leveraging the Evolving Internet"]);
+  assert.match(by.get("5.a.1.a.i")!.text, /^Maintain an inventory of the agency’s major information systems, information holdings/, "footnote marks are left out");
+  assert.deepEqual([by.get("Appendix I 4.e")!.parent_ref, by.get("Appendix II 3.a")!.parent_ref], ["Appendix I 4", "Appendix II 3"]);
+  assert.ok(!by.has("10"), "definitions are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

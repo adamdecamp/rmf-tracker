@@ -462,7 +462,7 @@ Beyond the bundled NIST SP 800-53, SP 800-171 and CMMC content, RAMP holds other
 
 ## What is and isn't included
 
-Sixteen profiles are bundled, because their licenses allow it: the **NIST CSF 2.0** Core (a U.S. Government work; 6 Functions, 22 Categories, 106 Subcategories), **OWASP ASVS 5.0.0** (CC BY-SA 4.0; 17 chapters, 345 requirements with their levels) **NIST SP 800-172** and **SP 800-172A**, the **NIST SSDF 1.1** (SP 800-218), **NIST SP 800-137A**, **NIST SP 800-190**, **NIST SP 800-210**, **NIST SP 800-161 Rev. 1** and **NIST SP 800-146** (U.S. Government works; see below), **DOE C2M2 2.1** (released by DOE with unlimited Government rights and authorization for others; see below), **DOE O 205.1D** and **NNSA SD 205.1** (U.S. Government works; see below), the **DoD CMMC Assessment Guides for Levels 1 and 2** (see below) and **DHS 4300A 13.3** (see below). They are converted from the publishers' official files (NIST's CPRT exports, the ASVS release CSV, NIST's SP 800-137A Element Catalog workbook, NIST's PDFs of SP 800-172A, SP 800-190, SP 800-210, SP 800-161 Rev. 1 and SP 800-146, DoD's PDF of the CMMC Level 1 Assessment Guide and a text extract of its Level 2 guide, DOE's PDFs of C2M2 and DOE O 205.1D, NNSA's PDF of SD 205.1, and DHS's PDF of the directive) by `scripts/convert-profiles.mjs`, `scripts/convert-nist-cprt.mjs`, `scripts/convert-nist-sp800-137a.ts`, `scripts/convert-nist-sp800-172a.mjs`, `scripts/convert-nist-sp800-190.mjs`, `scripts/convert-nist-sp800-210.mjs`, `scripts/convert-nist-sp800-161r1.mjs`, `scripts/convert-nist-sp800-146.mjs`, `scripts/convert-cmmc-assessment-guide.mjs`, `scripts/convert-doe-c2m2.mjs`, `scripts/convert-doe-o205-1d.mjs`, `scripts/convert-nnsa-sd205-1.mjs` and `scripts/convert-dhs-4300a.mjs`, kept in `data/profiles` with a manifest of their sources and hashes, and attributed in NOTICE. Nothing is loaded by itself: an administrator chooses **Load bundled** on the Framework profiles page, which is an ordinary import (the file is checked against its recorded hash first), and works offline. ISO/IEC 27001, the AICPA Trust Services Criteria (SOC 2), CIS Controls and Benchmarks, PCI DSS, the HITRUST CSF, ISA/IEC 62443 and the other ISO standards are copyrighted by their publishers, so each needs your licensed copy imported. The Framework profiles page lists every profile the app is set up for, its kind, its license terms in outline, and **Awaiting content** until an edition is imported. Check the publisher's current terms before importing.
+Thirty-five profiles are bundled, because their licenses allow it: the **NIST CSF 2.0** Core (a U.S. Government work; 6 Functions, 22 Categories, 106 Subcategories), **OWASP ASVS 5.0.0** (CC BY-SA 4.0; 17 chapters, 345 requirements with their levels) **NIST SP 800-172** and **SP 800-172A**, the **NIST SSDF 1.1** (SP 800-218), **NIST SP 800-137A**, **NIST SP 800-190**, **NIST SP 800-210**, **NIST SP 800-161 Rev. 1** and **NIST SP 800-146** (U.S. Government works; see below), **DOE C2M2 2.1** (released by DOE with unlimited Government rights and authorization for others; see below), **DOE O 205.1D** and **NNSA SD 205.1** (U.S. Government works; see below), the **NIST AI RMF 1.0** (a U.S. Government work; see below), the **HIPAA Security Rule** (a U.S. regulation; see below),, the **CUI Program rule** (32 CFR Part 2002; a U.S. regulation; see below),, the **NISPOM** (32 CFR Part 117; a U.S. regulation; see below),, **DFARS 252.204-7012** (a U.S. regulation; see below),, the **FTC Safeguards Rule** (16 CFR Part 314, under GLBA; a U.S. regulation; see below),, the **Revised Section 508 Standards** (a U.S. regulation; see below),, **IRS Publication 1075** (a U.S. Government work; see below),, the **EU GDPR** (EU legislation, reused with acknowledgement; see below),, the **EU NIS2 Directive** (EU legislation; see below),, the **EU Digital Operational Resilience Act** (EU legislation; see below),, **12 FAM 600** (a U.S. Government work; see below),, **Army Regulation 25-2** (a U.S. Government work; see below),, **VA Enterprise Directive 6500** (a U.S. Government work; see below),, **NASA NPR 2810.1F** (a U.S. Government work; see below),, the **CMS IS2P2** (a U.S. Government work; see below),, **Executive Order 14028** (a U.S. Government work; see below),, **OMB M-22-09** (a U.S. Government work; see below),, **OMB Circular A-130** (a U.S. Government work; see below),, the **DoD CMMC Assessment Guides for Levels 1 and 2** (see below) and **DHS 4300A 13.3** (see below). They are converted from the publishers' official files (NIST's CPRT exports, the ASVS release CSV, NIST's SP 800-137A Element Catalog workbook, NIST's PDFs of SP 800-172A, SP 800-190, SP 800-210, SP 800-161 Rev. 1 and SP 800-146, DoD's PDF of the CMMC Level 1 Assessment Guide and a text extract of its Level 2 guide, DOE's PDFs of C2M2 and DOE O 205.1D, NNSA's PDF of SD 205.1, NIST's PDF of NIST AI 100-1, the eCFR's XML of 45 CFR Part 164 Subpart C, the eCFR's XML of 32 CFR Part 2002, the eCFR's XML of 32 CFR Part 117, the eCFR's XML of DFARS 252.204-7012, the eCFR's XML of 16 CFR Part 314, the eCFR's XML of 36 CFR Part 1194, the IRS's PDF of Publication 1075, the Publications Office's XHTML of the GDPR, the Publications Office's XHTML of NIS2, the Publications Office's XHTML of DORA, the Foreign Affairs Manual's pages of 12 FAM 600, the Army Publishing Directorate's PDF of AR 25-2, the VA Enterprise Policy Hub's page for Directive 6500, NASA's NODIS PDF of NPR 2810.1F, CMS's IS2P2 web page, the Federal Register's XML of Executive Order 14028, OMB's PDF of M-22-09, OMB's PDF of Circular A-130, and DHS's PDF of the directive) by `scripts/convert-profiles.mjs`, `scripts/convert-nist-cprt.mjs`, `scripts/convert-nist-sp800-137a.ts`, `scripts/convert-nist-sp800-172a.mjs`, `scripts/convert-nist-sp800-190.mjs`, `scripts/convert-nist-sp800-210.mjs`, `scripts/convert-nist-sp800-161r1.mjs`, `scripts/convert-nist-sp800-146.mjs`, `scripts/convert-cmmc-assessment-guide.mjs`, `scripts/convert-doe-c2m2.mjs`, `scripts/convert-doe-o205-1d.mjs`, `scripts/convert-nnsa-sd205-1.mjs`, `scripts/convert-nist-ai-rmf.mjs`, `scripts/convert-ecfr.mjs`, `scripts/convert-section-508.mjs`, `scripts/convert-irs-pub1075.mjs`, `scripts/convert-eurlex.mjs`, `scripts/convert-dos-12fam600.mjs`, `scripts/convert-army-ar25-2.mjs`, `scripts/convert-va-6500.mjs`, `scripts/convert-nasa-npr2810.mjs`, `scripts/convert-cms-is2p2.mjs`, `scripts/convert-eo14028.mjs`, `scripts/convert-omb-m22-09.mjs`, `scripts/convert-omb-a130.mjs` and `scripts/convert-dhs-4300a.mjs`, kept in `data/profiles` with a manifest of their sources and hashes, and attributed in NOTICE. Nothing is loaded by itself: an administrator chooses **Load bundled** on the Framework profiles page, which is an ordinary import (the file is checked against its recorded hash first), and works offline. ISO/IEC 27001, the AICPA Trust Services Criteria (SOC 2), CIS Controls and Benchmarks, PCI DSS, the HITRUST CSF, ISA/IEC 62443 and the other ISO standards are copyrighted by their publishers, so each needs your licensed copy imported. The Framework profiles page lists every profile the app is set up for, its kind, its license terms in outline, and **Awaiting content** until an edition is imported. Check the publisher's current terms before importing.
 
 ### NIST SP 800-172
 
@@ -544,6 +544,139 @@ The **Cybersecurity Capability Maturity Model (C2M2), Version 2.1** (June 2022),
 - **Checks:** the converter stops unless every list is numbered or lettered in order, no running header is left in the text, and the counts above match.
 - **Not included:** Sections 1 to 4 and 6 to 9 (purpose, cancellation, applicability, background, responsibilities), Attachments B (the FedRAMP memorandum), C (the table of DOE information groups and CNSS 1253 impact levels) and F (INFOCON procedures), and the appendixes.
 - **Age:** this issue supplements DOE O 205.1B, which DOE has replaced (205.1D, bundled above, is current). Check with NNSA for a later supplemental directive before relying on it.
+
+### NIST AI RMF 1.0
+
+**NIST AI 100-1, Artificial Intelligence Risk Management Framework (AI RMF 1.0)** (January 2023) is NIST's voluntary framework for managing the risks of AI systems. Kind: **Control framework**. It is converted from NIST's PDF by `scripts/convert-nist-ai-rmf.mjs`, which reads the Core's tables by position (the PDF is untagged).
+- **Contents:** the Core: the four functions (GOVERN, MAP, MEASURE, MANAGE) and their 19 categories as headings, each category with its statement, and the 72 subcategories as requirements, under NIST's IDs (GOVERN 1.1 …).
+- **Checks:** the converter stops unless each function has the categories and subcategories NIST lists (6 and 19, 5 and 18, 4 and 22, 4 and 13), numbered in order. A word split at a line end is joined, and a compound split at its hyphen ("context-specific") keeps it.
+- **Not included:** Part 1 (framing risk and the trustworthiness characteristics), the AI RMF Profiles section and the appendixes. NIST's Playbook, with suggested actions for each subcategory, and the profiles built on the framework (such as the Generative AI Profile, NIST AI 600-1) are separate.
+
+### HIPAA Security Rule
+
+**45 CFR Part 164, Subpart C, Security Standards for the Protection of Electronic Protected Health Information** (the HIPAA Security Rule) is HHS's regulation for covered entities and business associates. Kind: **Law or regulation**. It is converted from the eCFR's XML by `scripts/convert-ecfr.mjs`, which reads the CFR's paragraph numbering through `scripts/ecfr-text.mjs`.
+- **Contents:** sections 164.302 and 164.306 to 164.316. Each section and each paragraph with sub-paragraphs is a heading, and each paragraph without any is a requirement, under its CFR citation (164.308(a)(1)(ii)(A) …): 89 requirements. A standard's or implementation specification's italic heading is its title, so "Risk analysis (Required)" and "Automatic logoff (Addressable)" keep the Rule's own marking.
+- **Checks:** the converter stops unless each paragraph continues the numbering of the one before it, every letter and digit of every paragraph lands in the profile, no section holds content it would drop (a table is kept as text, one line per row, and a footnote as a note), and the counts match.
+- **Not included:** the definitions (164.304), the compliance dates (164.318), Appendix A, the Breach Notification Rule (Subpart D) and the Privacy Rule. The eCFR is not the official legal edition; check it for a later amendment, since HHS proposed changes to the Rule in January 2025.
+
+### CUI Program (32 CFR Part 2002)
+
+**32 CFR Part 2002, Controlled Unclassified Information** is ISOO's rule for the executive branch CUI Program. Kind: **Law or regulation**. It is converted from the eCFR's XML by `scripts/convert-ecfr.mjs`, as the HIPAA Security Rule is.
+- **Contents:** Subparts A (General Information), B (Key Elements of the CUI Program) and C (CUI Program Management) as headings, then each section, under its CFR citation: 244 requirements. A table in a section is kept as text, one line per row.
+- **Checks:** as for the HIPAA Security Rule, with the row and requirement counts set for this part.
+- **Not included:** the definitions (2002.4) and the CUI Registry, which NARA keeps separately. RAMP already checks the rule's Moderate confidentiality floor (2002.14) at registration; this profile adds the rule's text, not a new check.
+
+### NISPOM (32 CFR Part 117)
+
+**32 CFR Part 117, National Industrial Security Program Operating Manual** is DoD's rule for cleared contractors protecting classified information. Kind: **Law or regulation**. It is converted from the eCFR's XML by `scripts/convert-ecfr.mjs`, as the HIPAA Security Rule is.
+- **Contents:** each section from 117.1 to 117.24, under its CFR citation: 1,101 requirements, including 117.18 (Information system security) and the reporting requirements of 117.8. A table (for example Table 1 to paragraph 117.9(g)(4)) is kept as text, one line per row, under the paragraph it follows.
+- **Checks:** as for the HIPAA Security Rule, with the row and requirement counts set for this part.
+- **Not included:** the acronyms and definitions (117.3). The DAAPM and other CSA guidance are separate entries.
+
+### DFARS 252.204-7012
+
+**DFARS 252.204-7012, Safeguarding Covered Defense Information and Cyber Incident Reporting** (clause dated May 2024) is the DoD contract clause for covered defense information. Kind: **Law or regulation**. It is converted from the eCFR's XML by `scripts/convert-ecfr.mjs`, which reads the clause the section quotes in full.
+- **Contents:** the clause's paragraphs (a) Definitions to (m) Subcontracts under their citations (252.204-7012(c)(1)(ii) …): 30 requirements. The definitions stay as the text of paragraph (a).
+- **Checks:** as for the HIPAA Security Rule, with the row and requirement counts set for this clause.
+- **Not included:** the related clauses (252.204-7019, -7020 and -7021, the CMMC clause). Paragraph (b)(2) requires NIST SP 800-171, which RAMP has built in. Which clause date applies is set by the contract.
+
+### FTC Safeguards Rule (GLBA, 16 CFR Part 314)
+
+**16 CFR Part 314, Standards for Safeguarding Customer Information** is the FTC's rule under the Gramm-Leach-Bliley Act. It is bundled under the GLBA Safeguards entry as edition "FTC May 2024", because each financial regulator has its own rule and the FTC's is the one in the eCFR as a standalone part. Kind: **Law or regulation**. It is converted from the eCFR's XML by `scripts/convert-ecfr.mjs`, as the HIPAA Security Rule is.
+- **Contents:** sections 314.1 and 314.3 to 314.6 under their CFR citations: 52 requirements, including the elements of an information security program in 314.4 (a) to (j).
+- **Checks:** as for the HIPAA Security Rule, with the row and requirement counts set for this part.
+- **Not included:** the definitions (314.2), the Act itself, and other regulators' rules (such as the Interagency Guidelines for banks).
+
+### Section 508 (36 CFR Part 1194)
+
+The **Revised 508 Standards** (Appendices A and C to 36 CFR Part 1194) are the U.S. Access Board's accessibility requirements for federal information and communication technology. Kind: **Law or regulation**. They are converted from the eCFR's XML by `scripts/convert-section-508.mjs`, because the Standards number their provisions E205.4, 502.3.1 and so on rather than as CFR paragraphs.
+- **Contents:** 508 Chapters 1 and 2 (application and scoping) and Chapters 3 to 7 (functional performance criteria, hardware, software, support documentation, referenced standards). Each chapter and section is a heading, each numbered provision is a requirement under the provision it extends: 143 requirements. A provision's exceptions stay in its text, and a table is kept as text.
+- **Checks:** the converter stops unless every provision's parent exists and its number continues the one before it, every letter and digit used lands in the profile, and the counts match.
+- **Not included:** the definitions (E103), the Section 255 guidelines (Appendix B), the original 2000 standards (Appendix D), and WCAG 2.0, which E205.4 and E207.2 incorporate by reference (W3C's text).
+
+### IRS Publication 1075
+
+**IRS Publication 1075 (Rev. 11-2021), Tax Information Security Guidelines for Federal, State and Local Agencies** sets the safeguards for agencies that receive federal tax information (FTI). Kind: **Agency policy**. Section 4.0 is converted from the IRS's PDF by `scripts/convert-irs-pub1075.mjs`.
+- **Contents:** the 20 control families (4.1 Access Control … 4.20 Supply Chain Risk Management) as headings, 186 controls as requirements (AC-2 …) and 190 control enhancements under their controls with the publication's own designation (AC-2 CE-1 …): 376 requirements. A paragraph marked "(IRS-Defined)" stays in its control's text, as does Supplemental Guidance after the item it explains.
+- **Checks:** the converter stops unless there are 20 families in order, each family's controls are in order, every control and enhancement has a title, every non-blank line of Section 4 is read, and the counts match.
+- **Not included:** Sections 1 to 3 (the safeguarding program, record keeping, reporting and the like) and the exhibits. The identifiers follow SP 800-53's, but this profile adds no crosswalk of its own.
+
+### EU GDPR (Regulation (EU) 2016/679)
+
+The **General Data Protection Regulation** is converted from the Publications Office's XHTML of the Official Journal text by `scripts/convert-eurlex.mjs`. Kind: **Law or regulation**. EU legislation may be reused provided the source is acknowledged; NOTICE does so.
+- **Contents:** the chapters and their sections as headings, then each article. An article with numbered paragraphs is a heading over them (Article 32 over Article 32(1) …); one without is a requirement itself: 388 requirements. A paragraph's points ((a), (i)) stay in its text, one per line.
+- **Checks:** the converter stops unless articles run 1 to 99 without a gap, each paragraph's number matches the document's own paragraph id, every letter and digit of every article lands in the profile, and the counts match.
+- **Not included:** the recitals, the definitions (Article 4), footnotes and the corrigenda published since 2016. Only the Official Journal text is authentic.
+
+### EU NIS2 Directive (Directive (EU) 2022/2555)
+
+The **NIS2 Directive** is converted from the Publications Office's XHTML by `scripts/convert-eurlex.mjs`, as the GDPR is. Kind: **Law or regulation**.
+- **Contents:** Chapters I to IX and articles 1 to 46, with numbered paragraphs as requirements: 198 requirements, including the cybersecurity risk-management measures of Article 21 and the reporting obligations of Article 23.
+- **Checks:** as for the GDPR, with the counts set for this act.
+- **Not included:** the recitals, the definitions (Article 6), the annexes listing the sectors in scope, footnotes and the implementing acts. A directive is transposed into national law, which is what binds an entity.
+
+### EU DORA (Regulation (EU) 2022/2554)
+
+The **Digital Operational Resilience Act** for the financial sector is converted from the Publications Office's XHTML by `scripts/convert-eurlex.mjs`, as the GDPR is. Kind: **Law or regulation**.
+- **Contents:** Chapters I to IX and their sections, and articles 1 to 64, with numbered paragraphs as requirements: 266 requirements, including the ICT risk management framework (Chapter II) and ICT-related incident reporting (Chapter III).
+- **Checks:** as for the GDPR, with the counts set for this act. Articles that amend other Regulations quote those Regulations' numbered paragraphs; only the article's own paragraphs are counted.
+- **Not included:** the recitals, the definitions (Article 3), footnotes, and the regulatory and implementing technical standards adopted under DORA.
+
+### 12 FAM 600 (Department of State)
+
+**12 FAM 600, Information Security Technology** is the State Department's information security chapter of the Foreign Affairs Manual. Kind: **Agency policy**. It is converted from the FAM's subchapter pages on fam.state.gov by `scripts/convert-dos-12fam600.mjs`, which reads the FAM's paragraph styles for each heading level.
+- **Contents:** subchapters 610 (roles and responsibilities), 620 (unclassified systems), 630 (classified systems), 640 (connectivity), 650 (acquisition) and 670 (facial recognition technology) as headings, then each section under its FAM citation (12 FAM 632.1-4(B) …): 169 requirements, with each section's lettered and numbered paragraphs in its text.
+- **Checks:** the converter stops unless every citation sits under the one before it, citations are unique, every letter and digit of every paragraph used lands in the profile, and the counts match.
+- **Not included:** 12 FAM 660 ("Unavailable" on the public site), 12 FAM 680 (unassigned), the placeholders for unassigned numbers, the transmittal lines, and the related handbooks (12 FAH-10, 12 FAH-11).
+
+### Army Regulation 25-2
+
+**AR 25-2, Information Management: Army Cybersecurity** (4 April 2019, with the administrative revision of 16 February 2023) is the Army's cybersecurity regulation. Kind: **Agency policy**. It is converted from the Army Publishing Directorate's PDF by `scripts/convert-army-ar25-2.mjs`, which reads the PDF's tags so the two columns don't interleave.
+- **Contents:** Chapters 1 to 6 as headings, then each numbered paragraph (2–1 …), which is a heading over its lettered subparagraphs (2–1a …) or a requirement with none: 345 requirements. A subparagraph's (1), (a) … stay in its text, one per line.
+- **Checks:** the converter stops unless chapters and paragraphs run in order, each paragraph's lettered subparagraphs run a, b, c …, every paragraph of Chapters 1 to 6 lands in the profile, and the counts match. A word split at a line end is rejoined the way the regulation writes it elsewhere.
+- **Not included:** the appendixes, the glossary, the figures and the DA pamphlets in the 25-2 series.
+
+### VA Enterprise Directive 6500
+
+**VA Enterprise Directive 6500, VA Cybersecurity Program** (effective 22 September 2026) is the VA's cybersecurity program directive, reorganized around the six CSF 2.0 Functions. Kind: **Agency policy**. The VA publishes it as a web page on its Enterprise Policy Hub, not as a PDF; `scripts/convert-va-6500.mjs` reads the page's numbered lists.
+- **Contents:** Section B (Policy), with the Govern to Recover Functions (B.5 to B.10) as headings over their outcome categories (B.5.a Organizational Context …), and Section C (Responsibilities), one heading per role over its duties: 340 requirements, numbered as the page numbers them (B.5.a.i, C.4.aa). A fourth-level list (A., B. …) stays in its item's text, one per line.
+- **Checks:** the converter stops unless every letter and digit of Sections B and C lands in the profile, IDs are unique and the counts match.
+- **Not included:** Section A (Purpose), the references and definitions, and VA Handbook 6500 and the rest of the 6500 series. This edition replaces the February 2021 Directive 6500 and Directive 6517.
+
+### NASA NPR 2810.1F
+
+**NPR 2810.1F, Security of Information and Information Systems** (effective 3 January 2022, with Change 1 of 4 September 2024) is NASA's procedural requirements for information security, organized by the CSF Functions. Kind: **Agency policy**. It is converted from the NODIS Library PDF by `scripts/convert-nasa-npr2810.mjs`, which reads the text by line (the PDF has no tags).
+- **Contents:** Chapters 1 to 6 as headings, then sections (2.1 Asset Management …) and subsections (2.1.2 …) as headings over the numbered paragraphs (2.1.2.1 …), which are the requirements: 178 in all. A paragraph's lettered lists stay in its text, one per line. Subsection 3.4.9, whose text isn't numbered, is a requirement of its own.
+- **Checks:** the converter stops unless every number follows the one before it, every letter and digit of Chapters 1 to 6 lands in the profile, and the counts match.
+- **Not included:** the preface, the appendixes and the ITS handbooks. The NPR expires on 3 January 2027.
+
+### CMS IS2P2
+
+**The CMS Information Systems Security and Privacy Policy (IS2P2)** is CMS's security and privacy policy, published as a web page (last reviewed 2 July 2026). Kind: **Agency policy**. `scripts/convert-cms-is2p2.mjs` reads the page.
+- **Contents:** one heading per policy area: the CMS policies (CMS-EMP, CMS-RMF, CMS-SDLC, CMS-CLD, CMS-EMAIL), High Value Assets (CMS-HVA), Federal Taxpayer Information (CMS-FTI) and the 20 control families (AC … SR). Under each are the policy statements under CMS's own IDs (AC-1, AC-1.1 …): 264 requirements. A statement with statements under it is a heading over them. Text without an ID stays with a statement: a lead-in ending in a colon with the statement the following IDs sit under, other paragraphs and list items with the statement before them.
+- **Checks:** the converter stops unless each ID follows the one before it, every letter and digit of the areas lands in the profile once and the counts match. The page numbers two PT statements twice (PT-1-1-5, PT-1-2); the second of each stays in the text of the first.
+- **Not included:** the roles and responsibilities, the program summary and the areas with no statements. The control requirements themselves are the CMS ARS, built in as baselines. The page has no approval date, so the profile has no effective date.
+
+### Executive Order 14028
+
+**Executive Order 14028, Improving the Nation's Cybersecurity** (12 May 2021, 86 FR 26633) is bundled as issued. Kind: **Law or regulation**. It is converted from the Federal Register issue XML on govinfo by `scripts/convert-eo14028.mjs`.
+- **Contents:** Sections 1 to 9 and 11 as headings, with their paragraphs as the order numbers them (Sec. 3(b)(i), Sec. 4(e)(i)(A)): 132 requirements. Section 1 (Policy) has no numbered paragraphs, so it is a requirement itself. The Federal Register marks each paragraph's level by indent, which is how the converter tells (i) the letter from (i) the numeral.
+- **Checks:** the converter stops unless each level's designators run in order, every letter and digit of the order lands in the profile and the counts match.
+- **Not included:** Section 10 (Definitions). Later orders (EO 14144, as amended by EO 14306) build on it, and several OMB memoranda that implemented it have been rescinded; the caveat says so.
+
+### OMB M-22-09
+
+**OMB Memorandum M-22-09, Moving the U.S. Government Toward Zero Trust Cybersecurity Principles** (26 January 2022) is the Federal zero trust strategy. Kind: **Agency policy**. It is converted from OMB's PDF by `scripts/convert-omb-m22-09.mjs`, which reads the PDF's tags so footnotes and footnote marks stay out of the text.
+- **Contents:** Section III as a heading whose text is its introduction and the five strategic goals. Under it, one heading per pillar (III.A Identity … III.E Data), whose text is the pillar's Vision, over its numbered Actions (III.A Action 1 …) and its numbered discussion subsections (III.A.1 Enterprise-wide identity systems …), then III.F OMB Policy Alignment over its four subsections: 43 requirements.
+- **Checks:** the converter stops unless the pillars run A to F, each list's numbers run in order, every letter of Section III's body lands in the profile in order, and the counts match.
+- **Not included:** Sections I and II, the footnotes, and the appendixes (references, and the task matrix that restates the actions with deadlines). The FY 2024 deadlines have passed; the caveat says so.
+
+### OMB Circular A-130
+
+**OMB Circular No. A-130, Managing Information as a Strategic Resource** (28 July 2016) is the government-wide policy for federal information resources; Appendix I covers information security programs and Appendix II PII. Kind: **Agency policy**. It is converted from OMB's tagged PDF by `scripts/convert-omb-a130.mjs`, which leaves out footnotes and footnote marks and rejoins paragraphs the tags or a page break split.
+- **Contents:** the circular's numbered text in its own numbering, dotted (5.a.1.a.i), with Appendix I and Appendix II items prefixed (Appendix I 4.e.1): 372 requirements. An item with items under it is a heading; one with none is a requirement. An item that opens with a short title (1) Strategic Planning) takes it as its title.
+- **Checks:** the converter stops unless each level's numbers run in order, every letter and digit of the body lands in the profile, and the counts match. Where "i." could be the next letter or a first numeral, the one set at the indent of the items it would follow wins.
+- **Not included:** Section 10 (Definitions), Appendix I's References and the footnotes.
 
 ### NIST SP 800-146
 

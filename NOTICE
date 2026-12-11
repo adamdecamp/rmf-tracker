@@ -38,6 +38,100 @@ protection in the United States (17 U.S.C. 105).
     scripts/convert-cmmc-scoping-guide.mjs (its sections, Table 2 and its
     footnote, text unchanged; Table 1 left out).
 
+  data/profiles/army-ar25-2.csv
+    Army Regulation 25-2, Army Cybersecurity (4 April 2019, administrative
+    revision of 16 February 2023), a U.S. Government work published by the
+    Army Publishing Directorate, converted to RAMP's profile import format
+    (Chapters 1 to 6, numbered as in the regulation; text unchanged).
+
+  data/profiles/cms-is2p2.csv
+    CMS Information Systems Security and Privacy Policy (IS2P2), as last
+    reviewed July 2, 2026, a U.S. Government work published by the Centers
+    for Medicare & Medicaid Services, converted to RAMP's profile import
+    format (the policy statements under CMS's own IDs; text unchanged).
+
+  data/profiles/cui-32cfr2002.csv
+    32 CFR Part 2002, Controlled Unclassified Information (eCFR, up to date
+    as of 2026-12-09), a U.S. federal regulation, converted to RAMP's
+    profile import format (Subparts A to C without the definitions in
+    2002.4, numbered as in the CFR; text unchanged).
+
+  data/profiles/dfars-252.204-7012.csv
+    DFARS 252.204-7012 (48 CFR 252.204-7012), Safeguarding Covered Defense
+    Information and Cyber Incident Reporting (MAY 2024; eCFR, up to date as
+    of 2026-12-09), a U.S. federal regulation, converted to RAMP's profile
+    import format (the clause's paragraphs, numbered as in the clause; text
+    unchanged).
+
+  data/profiles/dos-12fam600.csv
+    12 FAM 600, Information Security Technology, of the Department of
+    State's Foreign Affairs Manual (fam.state.gov, through transmittal
+    CT:DS-449 of 08-15-2025), a U.S. Government work, converted to RAMP's
+    profile import format (subchapters 610 to 650 and 670, numbered as in
+    the FAM; text unchanged).
+
+  data/profiles/eo-14028.csv
+    Executive Order 14028 of May 12, 2021, Improving the Nation's
+    Cybersecurity (86 FR 26633), a Presidential document published in the
+    Federal Register, converted to RAMP's profile import format (Sections 1
+    to 9 and 11, numbered as in the order; text unchanged).
+
+  data/profiles/eu-dora.csv
+    Regulation (EU) 2022/2554 (Digital Operational Resilience Act), OJ L
+    333, 27.12.2022, © European Union, https://eur-lex.europa.eu, reused
+    under Commission Decision 2011/833/EU, converted to RAMP's profile
+    import format (the enacting terms without Article 3, numbered as in the
+    Regulation; text unchanged). Only the Official Journal text is
+    authentic.
+
+  data/profiles/eu-gdpr.csv
+    Regulation (EU) 2016/679 (General Data Protection Regulation), OJ L 119,
+    4.5.2016, © European Union, https://eur-lex.europa.eu, reused under
+    Commission Decision 2011/833/EU, converted to RAMP's profile import
+    format (the enacting terms without Article 4, numbered as in the
+    Regulation; text unchanged). Only the Official Journal text is
+    authentic.
+
+  data/profiles/eu-nis2.csv
+    Directive (EU) 2022/2555 (NIS2 Directive), OJ L 333, 27.12.2022,
+    © European Union, https://eur-lex.europa.eu, reused under Commission
+    Decision 2011/833/EU, converted to RAMP's profile import format (the
+    enacting terms without Article 6, numbered as in the Directive; text
+    unchanged). Only the Official Journal text is authentic.
+
+  data/profiles/glba-ftc-safeguards-16cfr314.csv
+    16 CFR Part 314, Standards for Safeguarding Customer Information (the
+    FTC Safeguards Rule; eCFR, up to date as of 2026-12-09), a U.S. federal
+    regulation, converted to RAMP's profile import format (sections 314.1
+    and 314.3 to 314.6, numbered as in the CFR; text unchanged).
+
+  data/profiles/hipaa-security-rule.csv
+    45 CFR Part 164, Subpart C, the HIPAA Security Rule (eCFR, up to date
+    as of 2026-12-09), a U.S. federal regulation, converted to RAMP's
+    profile import format (sections 164.302 and 164.306 to 164.316,
+    numbered as in the CFR; text unchanged).
+
+  data/profiles/irs-pub1075.csv
+    IRS Publication 1075 (Rev. 11-2021), Tax Information Security
+    Guidelines for Federal, State and Local Agencies, a U.S. Government
+    work published by the IRS, converted to RAMP's profile import format
+    (Section 4.0's controls and control enhancements, under the
+    publication's own designations; text unchanged).
+
+  data/profiles/nasa-npr2810-1f.csv
+    NASA Procedural Requirements NPR 2810.1F, Security of Information and
+    Information Systems (January 3, 2022, with Change 1 of September 4, 2024),
+    a U.S. Government work published in NASA's NODIS Library, converted to
+    RAMP's profile import format (Chapters 1 to 6, numbered as in the NPR;
+    text unchanged).
+
+  data/profiles/nispom-32cfr117.csv
+    32 CFR Part 117, National Industrial Security Program Operating Manual
+    (eCFR, up to date as of 2026-12-09), a U.S. federal regulation,
+    converted to RAMP's profile import format (sections 117.1 to 117.24
+    without the definitions in 117.3, numbered as in the CFR; text
+    unchanged).
+
   data/profiles/nist-csf-2.0.csv
     The NIST Cybersecurity Framework (CSF) 2.0 Core (NIST CSWP 29, February
     2024), converted to RAMP's profile import format from NIST's Cybersecurity
@@ -147,6 +241,12 @@ protection in the United States (17 U.S.C. 105).
     and Attachments A, D and E, numbered as in the directive; text
     unchanged).
 
+  data/profiles/nist-ai-rmf-1.0.csv
+    NIST AI 100-1, Artificial Intelligence Risk Management Framework (AI RMF
+    1.0) (January 2023), a U.S. Government work published by NIST, converted
+    to RAMP's profile import format (the Core's functions, categories and
+    subcategories; text unchanged).
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,
@@ -169,6 +269,20 @@ protection in the United States (17 U.S.C. 105).
 
 This product also bundles a third-party work under its own license:
 
+  data/profiles/omb-a-130.csv
+    OMB Circular No. A-130, Managing Information as a Strategic Resource
+    (July 28, 2016), with Appendixes I and II, a U.S. Government work
+    published by the Office of Management and Budget, converted to RAMP's
+    profile import format (numbered as in the circular; text unchanged,
+    footnotes left out).
+
+  data/profiles/omb-m-22-09.csv
+    OMB Memorandum M-22-09, Moving the U.S. Government Toward Zero Trust
+    Cybersecurity Principles (January 26, 2022), a U.S. Government work
+    published by the Office of Management and Budget, converted to RAMP's
+    profile import format (Section III, numbered as in the memorandum; text
+    unchanged, footnotes left out).
+
   data/profiles/owasp-asvs-5.0.0.csv
     OWASP Application Security Verification Standard 5.0.0, Copyright the
     OWASP Foundation, https://github.com/OWASP/ASVS, licensed under the
@@ -177,6 +291,19 @@ This product also bundles a third-party work under its own license:
     Changes: rearranged into RAMP's profile import format (chapters and
     sections as headings, each requirement titled with its level); the
     requirement text is unchanged. This file remains under CC BY-SA 4.0.
+
+  data/profiles/section-508.csv
+    The Revised Section 508 Standards, 36 CFR Part 1194 Appendices A and C
+    (eCFR, up to date as of 2026-12-09), a U.S. federal regulation of the
+    U.S. Access Board, converted to RAMP's profile import format (508
+    Chapters 1 and 2 and Chapters 3 to 7 without the definitions in E103,
+    numbered as in the Standards; text unchanged).
+
+  data/profiles/va-6500.csv
+    VA Enterprise Directive 6500, VA Cybersecurity Program (September 22,
+    2026), a U.S. Government work published by the Department of Veterans
+    Affairs on its Enterprise Policy Hub, converted to RAMP's profile import
+    format (Sections B and C, numbered as in the directive; text unchanged).
 
 Inclusion of this data does not imply endorsement by NIST, DISA, NSA,
 the OWASP Foundation, the Department of Homeland Security, CMS or the

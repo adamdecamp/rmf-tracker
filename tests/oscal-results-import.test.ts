@@ -106,3 +106,25 @@ test("OSCAL POA&M in NIST's example shape: facets for likelihood, impact and ris
   const plan = poamPlan(p.items, [{ id: 1, weakness: "Facets", description: "", control_id: null, severity: "Moderate", likelihood: null, impact: "Low", status: "Open", scheduled_completion: null, remediation_plan: "", ext_id: "i1" }], "fill", () => "x");
   assert.deepEqual(plan[0].changes.map((c) => [c.field, c.to]), [["likelihood", "Moderate"]], "fill keeps the impact set here");
 });
+
+test("OSCAL imports: impossible dates are dropped, and a repeated UUID is read once", () => {
+  const doc = { "plan-of-action-and-milestones": { metadata: {},
+    risks: [{ uuid: "r1", title: "R", status: "open", deadline: "2027-02-30T00:00:00Z", remediations: [{ tasks: [{ title: "M", timing: { "on-date": { date: "2026-13-01" } } }] }] }],
+    "poam-items": [
+      { uuid: "dup", title: "First", "related-risks": [{ "risk-uuid": "r1" }] },
+      { uuid: "dup", title: "Second" },
+      { uuid: "other", title: "Other" },
+    ] } };
+  const p = parsePoam(doc);
+  assert.deepEqual(p.items.map((i) => i.title), ["First", "Other"]);
+  assert.equal(p.items[0].deadline, null);
+  assert.deepEqual(p.items[0].milestones, [{ title: "M", date: null }]);
+  assert.ok(p.warnings.some((w) => /1 item\(s\) repeat a UUID/.test(w)));
+
+  const ar = parseAr({ "assessment-results": { metadata: {}, results: [
+    { uuid: "a", title: "One", start: "2026-04-31T00:00:00Z", end: "2026-05-01" },
+    { uuid: "a", title: "Again" },
+  ] } });
+  assert.deepEqual(ar.results.map((r) => [r.title, r.start, r.end]), [["One", null, "2026-05-01"]]);
+  assert.ok(ar.warnings.some((w) => /1 result\(s\) repeat a UUID/.test(w)));
+});

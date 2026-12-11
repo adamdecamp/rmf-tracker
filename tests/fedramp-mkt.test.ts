@@ -37,3 +37,8 @@ test("provider check: authorized, below the system's impact, not authorized, not
   const nf = mktCheck("FR9999", undefined, true, "Low", at);
   assert.equal(nf.state, "Not found"); assert.match(nf.text, /isn't in the loaded Marketplace data .* check the ID/);
 });
+
+test("an impossible authorization date is left blank", () => {
+  const m = parseMarketplace(JSON.stringify({ data: { Products: [{ id: "F1", auth_date: "2025-02-30" }, { id: "F2", auth_date: "2025-02-28T00:00:00Z" }] } }));
+  assert.deepEqual(m.products.map((p) => p.authDate), [null, "2025-02-28"]);
+});
