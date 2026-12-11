@@ -675,9 +675,21 @@ Requirement-to-requirement mappings between two loaded profile editions come fro
 
 NIST's CSF 2.0 informative references (below) are bundled and work the same way for CSF 2.0.
 
+## Catalog entries for federal, agency, industry and international frameworks
+
+The Framework profiles page also lists frameworks that aren't loaded and aren't bundled, so an administrator can import the issuer's official text or a licensed copy under a stable family key. Each entry has the issuer's name, its kind and a license note, and nothing else: no requirement text, revision, URL or SP 800-53 mapping. The edition and effective dates come with the import. **Issued by** filters the list by issuer (DoD, Army, DON, USMC, DAF, DHS, VA, IRS, CMS, OMB, CISA, NIST and the rest).
+
+- **Federal and DoD:** DFARS 252.204-7012, FISMA, DCSA's DAAPM, NISPOM (32 CFR 117), the FBI CJIS Security Policy, DoDI 8500.01, the DoD Cloud Computing SRG, DoDI 5200.48, DoDM 5200.01, DoDI 8582.01 and the DoD 8140 series.
+- **Federal-wide:** OMB Circular A-130, OMB M-22-09, M-21-31 and M-22-18, EO 14028, FIPS 201, the CUI Program (32 CFR 2002), CISA TIC 3.0 and Section 508.
+- **Military departments and NSA:** AR 25-2, SECNAVINST 5239.3 / SECNAV M-5239.3, MCO 5239.2, DAFI 17-101 and NSA CSfC capability packages.
+- **Civilian agencies:** VA 6500, IRS Publication 1075, Treasury TD P 85-01, CMS IS2P2, CMS MARS-E, State's 12 FAM 600 and NASA NPR 2810.1.
+- **Industry, privacy, international and AI:** ISO/IEC 27002, COBIT, ITIL, the HIPAA Security Rule with HITECH, SOX IT general controls, GLBA safeguards, NERC CIP, the GDPR, the CCPA as amended by the CPRA, the NIST AI RMF, NIS2 and DORA.
+
+These are profiles, not SP 800-53 baselines or overlays. An agency supplement written around 800-53 (IRS Publication 1075, VA 6500 and the like) can be selected on the **Select** step only once its control list is built in from the agency's own file, as DHS 4300A Attachment CC and CMS ARS are. Several of these documents carry distribution limits; the license note says to check before importing.
+
 ## Adding a profile the app doesn't list
 
-Import it the same way with its own family key and kind. To add it to the list of known profiles (so the page shows it as awaiting content), add an entry to `KNOWN_FAMILIES` in `src/lib/profiles-core.ts` with its publisher, kind and license note, and a line to the test in `tests/profiles.test.ts`.
+Import it the same way with its own family key and kind. To add it to the list of known profiles (so the page shows it as awaiting content), add an entry to `KNOWN_FAMILIES` in `src/lib/profiles-core.ts` with its publisher, issuer (a code from `ISSUING_ORGS`; add one there if needed), kind and license note, and a line to the test in `tests/profiles.test.ts`.
 
 ## CSF 2.0 informative references
 

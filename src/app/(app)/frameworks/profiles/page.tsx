@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { profiles, profileCoverage, awaitingReview, bundledProfiles, KNOWN_FAMILIES, PROFILE_KINDS, CONTENT_ORIGINS } from "@/lib/profiles";
+import { profiles, profileCoverage, awaitingReview, bundledProfiles, KNOWN_FAMILIES, ISSUING_ORGS, familiesByIssuer, PROFILE_KINDS, CONTENT_ORIGINS } from "@/lib/profiles";
 import { profileAction } from "@/app/actions";
 import { Back, Chip, Field, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
@@ -16,6 +16,8 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
   for (const p of list) fams.set(p.family, [...(fams.get(p.family) ?? []), p]);
   const waiting = awaitingReview().length;
   const back = "/frameworks/profiles";
+  const issuer = (ISSUING_ORGS as readonly string[]).includes(sp.issuer ?? "") ? sp.issuer : "";
+  const known = familiesByIssuer(issuer);
   return (
     <>
       <div className="head"><div><h1>Framework profiles</h1><div className="sub">Commercial and other frameworks beyond the bundled NIST SP 800-53, 800-171 and CMMC content: one entry per edition, mapped to the <Link href="/control-library">shared control library</Link>. <Link href="/frameworks/profiles/applicability">Applicability</Link>: which apply to each system. <Link href="/frameworks/profiles/crosswalks">Crosswalks</Link>: your mappings between two profiles. <Link href="/frameworks/profiles/posture">Posture</Link>: what applies and how each system stands. <Link href="/frameworks/profiles/review-rules">Review rules</Link>: whether completing an assessment needs a second person, per system.</div></div></div>
@@ -49,11 +51,15 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
       <div className="card tight">
         <h2 style={{ padding: "12px 16px 0" }}>Profiles this app is set up for</h2>
         <p className="small mut" style={{ padding: "0 16px" }}>Most of these aren't bundled: their text belongs to their publishers, so each needs your licensed copy or the publisher's official file imported. Some are bundled because their licenses allow it (NIST's and DHS's publications, U.S. Government works, and OWASP ASVS 5.0.0, CC BY-SA 4.0); an administrator loads them here, as an ordinary import. A profile shows as loaded only once an edition is imported.</p>
+        <form method="get" className="row" style={{ padding: "0 16px" }}>
+          <label className="f">Issued by<KeyedSelect name="issuer" defaultValue={issuer}><option value="">All issuers</option>{ISSUING_ORGS.map((o) => <option key={o}>{o}</option>)}</KeyedSelect></label>
+          <button className="auto" style={{ marginBottom: 10 }}>Show</button>
+        </form>
         <div className="tw"><table>
           <thead><tr><th scope="col">Profile</th><th scope="col">Kind</th><th scope="col">Priority</th><th scope="col">Content and license</th><th scope="col">Loaded</th></tr></thead>
-          <tbody>{KNOWN_FAMILIES.map((k) => { const eds = fams.get(k.family) ?? []; return (
+          <tbody>{known.map((k) => { const eds = fams.get(k.family) ?? []; return (
             <tr key={k.family}>
-              <td>{k.title}<div className="small mut">{k.publisher} · <span className="mono">{k.family}</span></div></td>
+              <td>{k.title}<div className="small mut">{k.publisher} · {k.issuer} · <span className="mono">{k.family}</span></div></td>
               <td className="small">{k.kind}</td>
               <td className="small">{k.priority}</td>
               <td className="small">{k.license}{k.notes && <div className="mut">{k.notes}</div>}</td>
