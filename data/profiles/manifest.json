@@ -463,6 +463,21 @@
       "license_note": "A U.S. Government work (NASA), not subject to copyright in the United States (17 U.S.C. 105), published openly in the NASA Online Directives Information System. Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The NPR expires January 3, 2027; check NODIS for its replacement. The preface, the appendixes (definitions, acronyms, requirements matrices, references) and the ITS handbooks (ITS-HBK-2810) that implement it are left out.",
       "sha256": "ee16ac4c6fa9baccc53f02b902a44e3f4ad97cb7efd1c075d6513b15511bf45c"
+    },
+    {
+      "file": "cms-is2p2.csv",
+      "family": "cms-is2p2",
+      "title": "CMS Information Systems Security and Privacy Policy (IS2P2)",
+      "publisher": "Centers for Medicare & Medicaid Services",
+      "edition": "Reviewed Jul 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "",
+      "requirements": 264,
+      "source": "CMS Information Systems Security & Privacy Policy (IS2P2), as published on the CMS Information Security and Privacy Program site at https://security.cms.gov/policy-guidance/cms-information-systems-security-and-privacy-policy-is2p2 (Last Reviewed 7/2/2026), saved 2026-12-11, SHA-256 f4c1c550b6bcc9798843fe0c602ffb61c9fc41481718218837b04c50e7aa6de5; converted by scripts/convert-cms-is2p2.mjs. The policy statements of the Integrated Policies, Program Specific Requirements and Control Families sections, under CMS's own IDs.",
+      "license_note": "A U.S. Government work (Centers for Medicare & Medicaid Services), not subject to copyright in the United States (17 U.S.C. 105), published openly by CMS. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "The page gives no approval date, so no effective date is set; the edition is the page's last review. Two PT statements are numbered twice on the page (PT-1-1-5, PT-1-2); the second of each stays in the text of the first. The roles and responsibilities and the program summary are left out, and the control requirements themselves are in the CMS ARS. Check the CMS site for a later revision.",
+      "sha256": "1863378494f388b481e217206f76b534bcf5f1ed945581dbee5050aea22b49e3"
     }
   ],
   "references": [

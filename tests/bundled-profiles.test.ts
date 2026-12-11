@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 31);
+  assert.equal(manifest.profiles.length, 32);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -425,6 +425,16 @@ test("NPR 2810.1F: Chapters 1 to 6, numbered paragraphs as requirements", () => 
   assert.deepEqual([by.get("2.1")!.parent_ref, by.get("2.1.2.1")!.parent_ref, by.get("2.1.2")!.title], ["Chapter 2", "2.1.2", "Asset Management"]);
   assert.match(by.get("2.1.2.2")!.text, /^An ISO shall:\na\. Ensure that information system components/);
   assert.equal(by.get("3.4.9")!.kind, "Requirement");
+});
+
+test("CMS IS2P2: policy statements under CMS's own IDs", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("cms-is2p2.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => !x.parent_ref).length, 27);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 264);
+  assert.deepEqual([by.get("AC-1.1")!.parent_ref, by.get("AC-1")!.parent_ref, by.get("AC")!.title], ["AC-1", "AC", "Access Control (AC)"]);
+  assert.match(by.get("CP-1.3.2")!.text, /^Alternate storage sites:\nBe separated/, "an ID run into a list item starts its statement");
+  assert.equal(by.get("PT-1-1-1")!.parent_ref, "PT-1-1", "IDs kept as written");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

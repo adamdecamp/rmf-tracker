@@ -44,6 +44,12 @@ protection in the United States (17 U.S.C. 105).
     Army Publishing Directorate, converted to RAMP's profile import format
     (Chapters 1 to 6, numbered as in the regulation; text unchanged).
 
+  data/profiles/cms-is2p2.csv
+    CMS Information Systems Security and Privacy Policy (IS2P2), as last
+    reviewed July 2, 2026, a U.S. Government work published by the Centers
+    for Medicare & Medicaid Services, converted to RAMP's profile import
+    format (the policy statements under CMS's own IDs; text unchanged).
+
   data/profiles/cui-32cfr2002.csv
     32 CFR Part 2002, Controlled Unclassified Information (eCFR, up to date
     as of 2026-12-09), a U.S. federal regulation, converted to RAMP's
