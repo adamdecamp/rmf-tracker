@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 20 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 21 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -253,7 +253,7 @@ Loaded as profiles from licensed or official content. 20 are bundled because the
 | ISO/IEC 27018 | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
 | ISO 22301 | Management system standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
 | ISO/IEC 42001 | Management system standard | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
-| DFARS 252.204-7012: Safeguarding Covered Defense Information and Cyber Incident Reporting | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DFARS 252.204-7012: Safeguarding Covered Defense Information and Cyber Incident Reporting | Law or regulation | Optional | Implemented and verified (edition May 2024 bundled) | A U.S. Government work; import the issuer's official text. |
 | FISMA: Federal Information Security Modernization Act | Law or regulation | Optional | Awaiting licensed or official framework content | A U.S. statute, not subject to copyright. |
 | DCSA Assessment and Authorization Process Manual (DAAPM) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
 | NISPOM: National Industrial Security Program Operating Manual (32 CFR Part 117) | Law or regulation | Optional | Implemented and verified (edition Aug 2021 bundled) | A U.S. regulation (eCFR), not subject to copyright. |

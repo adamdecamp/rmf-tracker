@@ -90,7 +90,25 @@ function simulate(stack, ds, next) {
 }
 
 // ---- Sections ----
-const SKIP = new Set(["CITA", "AUTH", "SOURCE", "SECAUTH", "EDNOTE", "EFFDNOT", "APPRO", "NOTE", "HEAD"]);
+const SKIP = new Set(["CITA", "AUTH", "SOURCE", "SECAUTH", "EDNOTE", "EFFDNOT", "APPRO", "NOTE", "HEAD", "HD1", "HD3"]);
+
+// Paragraphs in order; a table becomes one line per row, cells joined with " | "; a footnote is kept as text; an
+// extract (a clause quoted in full, as DFARS prescribes them) is read through, its own heading (HD1) and "(End of
+// clause)" (HD3) left out.
+function elements(body, els, other) {
+  const elRe = /<([A-Z0-9]+)(\s[^>]*)?>([\s\S]*?)<\/\1>/g;
+  let e;
+  while ((e = elRe.exec(body))) {
+    if (e[1] === "P" || e[1] === "FP") els.push(e[3]);
+    else if (e[1] === "EXTRACT") elements(e[3], els, other);
+    else if (e[1] === "DIV" && /<TABLE/.test(e[3])) {
+      const cap = /<CAPTION>([\s\S]*?)<\/CAPTION>/.exec(e[3]);
+      const lines = [cap ? strip(cap[1]) : "", ...[...e[3].matchAll(/<TR[^>]*>([\s\S]*?)<\/TR>/g)].map((r) => [...r[1].matchAll(/<T[HD][^>]*>([\s\S]*?)<\/T[HD]>/g)].map((c) => strip(c[1])).join(" | "))].filter((l) => l.replace(/[\s|]/g, ""));
+      els.push({ table: lines });
+    } else if (e[1] === "FTNT") els.push({ note: [...e[3].matchAll(/<P[^>]*>([\s\S]*?)<\/P>/g)].map((x) => strip(x[1])).join(" ") });
+    else if (!SKIP.has(e[1])) other.add(e[1]);
+  }
+}
 
 /** Every section (DIV8) in the XML, with its subpart (DIV6) and the order of its elements. */
 export function sections(xml) {
@@ -104,26 +122,15 @@ export function sections(xml) {
     const sub = subs.filter((s) => s.at < m.index).pop() ?? null;
     const body = m[2];
     const head = strip((/<HEAD>([\s\S]*?)<\/HEAD>/.exec(body) ?? ["", ""])[1]);
-    // Paragraphs in order; a table becomes one line per row, cells joined with " | "; a footnote is kept as text.
     const els = [], other = new Set();
-    const elRe = /<([A-Z0-9]+)(\s[^>]*)?>([\s\S]*?)<\/\1>/g;
-    let e;
-    while ((e = elRe.exec(body))) {
-      if (e[1] === "P" || e[1] === "FP") els.push(e[3]);
-      else if (e[1] === "DIV" && /<TABLE/.test(e[3])) {
-        const cap = /<CAPTION>([\s\S]*?)<\/CAPTION>/.exec(e[3]);
-        const lines = [cap ? strip(cap[1]) : "", ...[...e[3].matchAll(/<TR[^>]*>([\s\S]*?)<\/TR>/g)].map((r) => [...r[1].matchAll(/<T[HD][^>]*>([\s\S]*?)<\/T[HD]>/g)].map((c) => strip(c[1])).join(" | "))].filter((l) => l.replace(/[\s|]/g, ""));
-        els.push({ table: lines });
-      } else if (e[1] === "FTNT") els.push({ note: [...e[3].matchAll(/<P[^>]*>([\s\S]*?)<\/P>/g)].map((x) => strip(x[1])).join(" ") });
-      else if (!SKIP.has(e[1])) other.add(e[1]);
-    }
+    elements(body, els, other);
     out.push({ n: m[1], head, subpart: sub, els, other: [...other] });
   }
   return out;
 }
 
-/** The section's heading without its "§ 164.308" number: "Administrative safeguards". */
-export const sectionTitle = (s) => s.head.replace(/^§+\s*[\d.]+[-\d.]*\s*/, "").replace(/\.$/, "").trim();
+/** The section's heading without its number ("§ 164.308", "252.204-7012"): "Administrative safeguards". */
+export const sectionTitle = (s) => s.head.replace(/^§*\s*[\d.]+(-\d+)?\s+/, "").replace(/\.$/, "").trim();
 
 /** The section's paragraph tree: { intro, nodes: [{ id, title, text, children }] }. */
 export function tree(sec, problems) {

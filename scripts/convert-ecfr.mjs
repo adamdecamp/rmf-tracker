@@ -49,6 +49,15 @@ export const FAMILIES = {
     sections: ["117.1", "117.2", "117.4", "117.5", "117.6", "117.7", "117.8", "117.9", "117.10", "117.11", "117.12", "117.13", "117.14", "117.15", "117.16", "117.17", "117.18", "117.19", "117.20", "117.21", "117.22", "117.23", "117.24"],
     counts: { rows: 1474, requirements: 1101 },
   },
+  "dfars-252.204-7012": {
+    file: "dfars-252.204-7012.csv",
+    title: 48,
+    query: "section=252.204-7012",
+    citation: "48 CFR 252.204-7012",
+    // The section prescribes the clause and quotes it in full; the clause's paragraphs (a) to (m) are the profile.
+    sections: ["252.204-7012"],
+    counts: { rows: 41, requirements: 30 },
+  },
 };
 
 const main = () => {
