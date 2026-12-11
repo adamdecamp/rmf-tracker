@@ -208,6 +208,21 @@
       "source": "C2M2 Version 2.1 (June 2022), DOE's PDF uploaded to the project 2026-12-11, SHA-256 3593e35448b917ec21f855b78fc6b3182e0d35658684c172200c8d3445f19515; converted by scripts/convert-doe-c2m2.mjs. Section 6: domains, objectives and practices with their MILs.",
       "license_note": "© 2022 Carnegie Mellon University, released and maintained by DOE. The U.S. Government has unlimited rights to use, modify, reproduce and disclose this version and authorizes others to do the same (C2M2 v2.1 Notice). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "Practices are titled with their maturity indicator level; a domain reaches MIL2 or MIL3 only when every practice at and below that level is performed."
+    },
+    {
+      "file": "doe-o205-1d.csv",
+      "sha256": "bcf457f5e2c6a1141921d2e598dcea60bb86559fa7b81eb355e5516c5811d164",
+      "family": "doe-o205-1",
+      "title": "DOE O 205.1D: Department of Energy Cybersecurity Program",
+      "publisher": "U.S. Department of Energy",
+      "edition": "205.1D",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2024-04-30",
+      "requirements": 158,
+      "source": "DOE O 205.1D (approved 4-30-2024), DOE's PDF uploaded to the project 2026-12-11, SHA-256 0e47faa681f9d70f04fdad099ae759702e37bee5c11008f2a28039d3ebe25d93; converted by scripts/convert-doe-o205-1d.mjs. Section 4 and Attachments 1 to 4, numbered as in the Order.",
+      "license_note": "A DOE directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published in the DOE Directives library. Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Section 4 binds DOE elements; Attachment 1 (CRD) is what contracts flow down to contractors. Check the Directives library for a later change."
     }
   ],
   "references": [

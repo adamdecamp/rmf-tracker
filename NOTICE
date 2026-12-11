@@ -134,6 +134,12 @@ protection in the United States (17 U.S.C. 105).
     RAMP's profile import format (its domains, objectives and practices,
     text unchanged). C2M2 is furnished "as is", without warranty.
 
+  data/profiles/doe-o205-1d.csv
+    DOE O 205.1D, Department of Energy Cybersecurity Program (approved
+    4-30-2024), a U.S. Government work published by the U.S. Department of
+    Energy, converted to RAMP's profile import format (Section 4 and
+    Attachments 1 to 4, numbered as in the Order; text unchanged).
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,

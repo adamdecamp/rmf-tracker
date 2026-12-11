@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 14);
+  assert.equal(manifest.profiles.length, 15);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -217,6 +217,25 @@ test("DOE C2M2 2.1: 10 domains, their objectives, and 356 practices titled by MI
   assert.equal(by.get("THREAT-3")!.title, "Management Activities for the THREAT domain", "an objective heading with no full stop");
   assert.equal(by.get("THREAT-3a")!.title, "MIL2");
   assert.equal(by.get("RESPONSE-1b")!.title, "MIL2", "a level printed as MIL 2");
+});
+
+test("DOE O 205.1D: Section 4 by CSF function, the CRD and Attachments 2 to 4, numbered as in the Order", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("doe-o205-1d.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["4", "CRD", "VDP", "NSS", "PED"]);
+  assert.deepEqual(r.filter((x) => x.parent_ref === "4").map((x) => x.title), ["Govern", "Identify", "Protect", "Detect", "Respond", "Recover"]);
+  assert.deepEqual(r.filter((x) => x.parent_ref === "CRD 1").map((x) => x.title), ["Govern", "Identify", "Protect", "Detect", "Respond", "Recover"]);
+  const req = r.filter((x) => x.kind === "Requirement");
+  assert.equal(req.length, 158);
+  assert.deepEqual(["4.", "CRD ", "VDP ", "NSS ", "PED "].map((p) => req.filter((x) => x.ref.startsWith(p)).length), [91, 24, 21, 19, 3]);
+  assert.ok(req.every((x) => by.get(x.parent_ref)?.kind === "Domain"));
+  assert.equal(by.get("4.b(1)")!.title, "Asset Management");
+  assert.equal(by.get("4.b(1)(a)")!.title, "Endpoints");
+  assert.match(by.get("4.b(1)(a)")!.text, /^1 Ongoing, reliable, and accurate asset inventories must be created/);
+  assert.match(by.get("4.b(1)(d)")!.text, /\na Inventories\.\ni\. FISMA Systems and status\./, "sub-items one per line with the Order's markers");
+  assert.match(by.get("CRD 1.a(4)")!.text, /^Management and Operating \(M&O\) must appoint an Information Systems Security Officers \(ISSO\)/);
+  assert.equal(by.get("PED 1.a(3)")!.parent_ref, "PED 1.a", "Attachment 4 numbers from (3), as the Order does");
+  assert.ok(r.every((x) => !/4-30-2024|Page \d+-\d+/.test(x.text)), "no running headers");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
