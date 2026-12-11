@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 27);
+  assert.equal(manifest.profiles.length, 28);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -382,6 +382,17 @@ test("EU DORA: Chapters I to IX and articles 1 to 64 without Article 3", () => {
   assert.match(by.get("Article 6(1)")!.text, /^Financial entities shall have a sound, comprehensive and well-documented ICT risk management framework/);
   assert.match(by.get("Article 64")!.text, /It shall apply from 17 January 2025\.$/);
   assert.ok(!by.has("Article 3"), "definitions are left out");
+});
+
+test("12 FAM 600: subchapters 610 to 650 and 670 under FAM citations", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dos-12fam600.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["12 FAM 610", "12 FAM 620", "12 FAM 630", "12 FAM 640", "12 FAM 650", "12 FAM 670"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 169);
+  assert.deepEqual([by.get("12 FAM 632.1-4(B)")!.title, by.get("12 FAM 632.1-4(B)")!.parent_ref], ["Password Controls", "12 FAM 632.1-4"]);
+  assert.match(by.get("12 FAM 632.1-4(B)")!.text, /^a\. System managers must initially assign each new user a unique user ID/);
+  assert.equal(by.get("12 FAM 613.6")!.title, "Regional and Post Security Officers", "a number split across tags is joined");
+  assert.ok(!by.has("12 FAM 615") && r.every((x) => !/^\(CT:/.test(x.text) && !/UNCLASSIFIED \(U\)/.test(x.text)));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

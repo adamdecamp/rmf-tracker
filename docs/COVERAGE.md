@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 27 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 28 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -283,7 +283,7 @@ Loaded as profiles from licensed or official content. 27 are bundled because the
 | Treasury TD P 85-01: Treasury Information Technology Security Program | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
 | CMS Information Systems Security and Privacy Policy (IS2P2) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | CMS MARS-E: Minimum Acceptable Risk Standards for Exchanges | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
-| 12 FAM 600: Information Security Technology (Department of State) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| 12 FAM 600: Information Security Technology (Department of State) | Agency policy | Optional | Implemented and verified (edition CT:DS-449 bundled) | A U.S. Government work; import the issuer's official text. |
 | NASA NPR 2810.1: Security of Information and Information Systems | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | ISO/IEC 27002 | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISO; import your purchased copy. |
 | COBIT | Control framework | Optional | Awaiting licensed or official framework content | Copyrighted by ISACA; import your licensed copy. |
