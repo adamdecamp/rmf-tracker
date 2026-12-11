@@ -8,7 +8,7 @@ import { user } from "./fixtures.ts";
 test("bundled profiles load through the ordinary import, once, by administrators only", () => {
   const admin = user({ admin: true }), viewer = user();
   const b = bundledProfiles();
-  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true], ["dod-cmmc-l2-guide", "2.13", true], ["dod-cmmc-l1-guide", "2.13", true], ["doe-c2m2", "2.1", true], ["doe-o205-1", "205.1D", true], ["nnsa-sd205-1", "Jul 2017", true], ["nist-ai-rmf", "1.0", true]]);
+  assert.deepEqual(b.map((x) => [x.family, x.edition, x.intact]), [["nist-csf", "2.0", true], ["owasp-asvs", "5.0.0", true], ["dhs-4300a", "13.3", true], ["nist-sp800-146", "May 2012", true], ["nist-sp800-172", "Feb 2021", true], ["nist-sp800-172a", "Mar 2022", true], ["nist-ssdf", "1.1", true], ["nist-sp800-137a", "May 2020", true], ["nist-sp800-190", "Sep 2017", true], ["nist-sp800-210", "Jul 2020", true], ["nist-sp800-161", "Rev. 1 Upd. 1", true], ["dod-cmmc-l2-guide", "2.13", true], ["dod-cmmc-l1-guide", "2.13", true], ["doe-c2m2", "2.1", true], ["doe-o205-1", "205.1D", true], ["nnsa-sd205-1", "Jul 2017", true], ["nist-ai-rmf", "1.0", true], ["hipaa-security-rule", "Nov 2020", true]]);
   assert.throws(() => loadBundled(viewer, "nist-csf", "2.0"), /Only an administrator/);
   const r = loadBundled(admin, "nist-csf", "2.0");
   assert.equal(profileReqs(r.id).filter((x) => x.kind === "Requirement").length, 106);
@@ -149,4 +149,10 @@ test("NIST AI RMF 1.0 loads its 72 subcategories", () => {
   const admin = user({ admin: true });
   const pid = loadBundled(admin, "nist-ai-rmf", "1.0").id;
   assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 72);
+});
+
+test("HIPAA Security Rule loads its 89 requirements", () => {
+  const admin = user({ admin: true });
+  const pid = loadBundled(admin, "hipaa-security-rule", "Nov 2020").id;
+  assert.equal(profileReqs(pid).filter((x) => x.kind === "Requirement").length, 89);
 });

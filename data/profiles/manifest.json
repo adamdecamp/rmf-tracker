@@ -253,6 +253,21 @@
       "source": "NIST AI 100-1, Artificial Intelligence Risk Management Framework (AI RMF 1.0), January 2023, PDF from nvlpubs.nist.gov downloaded 2026-12-11, SHA-256 7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1; converted by scripts/convert-nist-ai-rmf.mjs. The Core (Tables 1 to 4): 4 functions, 19 categories and 72 subcategories, numbered as NIST numbers them.",
       "license_note": "A U.S. Government work (NIST), not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "The AI RMF is voluntary. NIST's Playbook (suggested actions per subcategory) and the profiles built on it, such as the Generative AI Profile (NIST AI 600-1), are separate and not included."
+    },
+    {
+      "file": "hipaa-security-rule.csv",
+      "family": "hipaa-security-rule",
+      "title": "HIPAA Security Rule (45 CFR Part 164, Subpart C)",
+      "publisher": "U.S. Department of Health and Human Services",
+      "edition": "Nov 2020",
+      "kind": "Law or regulation",
+      "content": "Openly licensed",
+      "effective_from": "2020-11-24",
+      "requirements": 89,
+      "source": "45 CFR Part 164, Subpart C, Security Standards for the Protection of Electronic Protected Health Information, eCFR XML (up to date as of 2026-12-09) from the eCFR versioner API (www.ecfr.gov/api/versioner/v1/full/2026-12-09/title-45.xml?part=164&subpart=C) downloaded 2026-12-11, SHA-256 de60dfe5fd8c031ca9ba8189b20dadc8540eaac84f78c367c1355fb24540595c; converted by scripts/convert-ecfr.mjs. Sections 164.302 and 164.306 to 164.316, numbered as the CFR numbers them. The edition is the latest amendment date the eCFR records for these sections (164.314, 2020-11-24).",
+      "license_note": "A U.S. federal regulation, not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "The eCFR is an editorial compilation, not the official legal edition of the CFR. Definitions (164.304), the 2005 and 2006 compliance dates (164.318) and Appendix A (a matrix of the standards) are left out, as are the Privacy Rule, the Breach Notification Rule (Subpart D) and HITECH's other provisions. HHS proposed changes to the Security Rule in January 2025; check the eCFR for a later amendment.",
+      "sha256": "28cd9e7a068cfafac154dbb34927618fe38420c26ba9c5b887ce328baee7c85a"
     }
   ],
   "references": [
