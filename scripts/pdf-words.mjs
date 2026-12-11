@@ -8,7 +8,7 @@
 //
 // tableRows(pages, opts) reads requirement tables: on each page, after a header line that holds opts.headerWord
 // ("Req"), the header's words are merged into column headings, and each column's left edge is placed in the blank
-// gutter between its heading and the column before, found from the table's own words. A table runs to a "Table N"
+// gutter before the first text that starts near its heading, found from the table's own words. A table runs to a "Table N"
 // caption, a numbered section heading or the foot of the page; it goes on on a later page only under a repeated
 // header. Footnotes at the foot of a page are left out, and so are their marks in
 // the table (listed in rows.marks). A row starts at a line whose first column holds a requirement ID (opts.id) and runs to the next one; the
@@ -30,7 +30,7 @@ export function pdfWords(file) {
     // Superscript numbers (a number raised 1.5 to 5 points over a word it touches) join that word's line, marked sup.
     for (const w of words) {
       if (!/^\d{1,2}$/.test(w.t)) continue;
-      const by = words.find((p) => p !== w && !/^\d{1,2}$/.test(p.t) && (Math.abs(p.x2 - w.x) < 1.5 || Math.abs(w.x2 - p.x) < 3) && p.y2 - w.y2 >= 1.5 && p.y2 - w.y2 <= 5);
+      const by = words.find((p) => p !== w && !/^\d{1,2}$/.test(p.t) && (Math.abs(p.x2 - w.x) < 1.5 || (p.x >= w.x2 && p.x - w.x2 < 6)) && p.y2 - w.y2 >= 1.5 && p.y2 - w.y2 <= 5);
       if (by) { w.sup = true; w.on = by; }
     }
     const lines = [];
@@ -96,20 +96,25 @@ export function tableRows(pages, opts) {
       const prose = (l) => !isId(l.words[0].t) && !/^(?:\d+|[A-Z0-9]+-)$/.test(l.words[0].t) && l.words[0].x < cols[0].x2;
       while (e < lines.length && !isStop(lines[e], cols[0].x2 + 5) && !isHeaderLine(lines[e]) && !prose(lines[e])) e++;
       const body = lines.slice(b + 1, e);
-      // Gutters: between each two headings, the last blank run (no body word over it) that starts before the right
-      // heading does (a column's text starts at or left of its heading, which may be centred).
+      // Gutters: between each two headings, the first blank run 4 points wide or more (no body word over it) after which
+      // text starts between the end of the left heading and the end of the right one (headings may be centred over their
+      // text); where none does, the column is empty on this page and its gutter is the last blank run before the next
+      // heading.
       // The ID column ends after its widest ID (the description's heading is centred, so its text starts well left of it).
       const ids = body.map((l) => l.words[0]).filter((w) => isId(w.t));
       const edges = [-Infinity, Math.max(cols[0].x2, ...ids.map((w) => w.x2)) + 1];
       for (let k = 2; k < cols.length; k++) {
-        const lo = cols[k - 1].x, hi = cols[k].x2;
+        const lo = cols[k - 1].x, hi = cols[k + 1]?.x ?? pg.width;
         const spans = body.flatMap((l) => l.words).filter((w) => w.x2 > lo && w.x < hi).map((w) => [w.x, w.x2]).sort((p, q) => p[0] - q[0]);
-        let best = null, at = lo;
+        let best = null, empty = null, last = null, at = lo;
         for (const [x, x2] of [...spans, [hi, hi]]) {
-          if (x > at && at < cols[k].x + 0.5) best = { d: Math.max(0, cols[k].x - x), at: (at + x) / 2 };
+          if (x > at) last = { at: (at + x) / 2 };
+          if (!best && x - at >= 4 && x >= cols[k - 1].x2 && x <= cols[k].x2) best = { at: (at + x) / 2 };
+          if (x > at && x === hi) empty = { at: (at + x) / 2 };
           at = Math.max(at, x2);
         }
-        if (!best || best.d > 40) throw new Error(`Page ${pg.page}: no gutter before column "${cols[k].label}".`);
+        best ??= empty ?? last;
+        if (!best) throw new Error(`Page ${pg.page}: no gutter before column "${cols[k].label}".`);
         edges.push(best.at);
       }
       edges.push(Infinity);

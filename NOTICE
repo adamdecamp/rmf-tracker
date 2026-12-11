@@ -333,6 +333,12 @@ This product also bundles a third-party work under its own license:
     text extract of the PDF (requirement tables of Sections 11 to 15, IDs as
     printed; text unchanged).
 
+  data/profiles/nsa-csfc-msc-cp-1-3.csv
+    NSA Commercial Solutions for Classified (CSfC) Multi-Site Connectivity
+    Capability Package 1.3.0 (March 27, 2026), a U.S. Government work published
+    by the National Security Agency, converted to RAMP's profile import format
+    from the PDF (requirement tables, IDs as printed; text unchanged).
+
   data/profiles/nsa-csfc-skm-annex-3-0.csv
     NSA Commercial Solutions for Classified (CSfC) Symmetric Key Management
     Requirements Annex 3.0.0 (March 27, 2026), a U.S. Government work published

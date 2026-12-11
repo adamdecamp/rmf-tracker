@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 47);
+  assert.equal(manifest.profiles.length, 48);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -596,6 +596,16 @@ test("CSfC WIDS/WIPS Annex 2.0.0: requirement tables by digraph, with their colu
   assert.deepEqual([by.get("WIDS-EU-7")!.parent_ref, by.get("WIDS-EU-7")!.text], ["ED", "Withdrawn"], "printed EU, under ED");
   assert.equal(by.get("CL")!.title, "WIDS Cellular (CL) Requirements");
   assert.match(by.get("WIDS-CL-1")!.text, /\nThreshold\/Objective: O\nAlternative: Optional$/);
+});
+
+test("CSfC MSC CP 1.3.0: requirement tables by digraph, with their columns", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nsa-csfc-msc-cp-1-3.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 214);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 13);
+  assert.equal(by.get("MSC-SR-24")!.text, "All solution components (Firewalls, VPN Gateways, Authentication Servers, etc) must use software and firmware signing algorithms in Table 2.\nThreshold/Objective: O\nAlternative: Optional", "a one-letter cell read apart from the description");
+  assert.equal(by.get("MSC-PS-4")!.text, "Requirement has been relocated to the CSfC Key Management Requirements Annex.");
+  assert.match(by.get("MSC-SR-14")!.text, /data in transit \.\n/, "footnote mark left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
