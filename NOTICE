@@ -530,6 +530,11 @@ This product also bundles a third-party work under its own license:
     converted to RAMP's profile import format from the PDF (sections 1 to 9;
     text unchanged).
 
+  data/profiles/usda-dr-3540-005.csv
+    USDA Departmental Regulation DR 3540-005, Cybersecurity Risk Management Framework (June 23, 2026), a U.S. Government work,
+    converted to RAMP's profile import format from the PDF (sections 1 to 9;
+    text unchanged).
+
   data/profiles/usda-dr-3575-004.csv
     USDA Departmental Regulation DR 3575-004, Information Technology Security Baselines and Security Control Tailoring (November 21, 2023), a U.S. Government work,
     converted to RAMP's profile import format from the PDF (sections 1 to 9;

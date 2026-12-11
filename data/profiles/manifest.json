@@ -1123,6 +1123,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on May 30, 2028. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "7c358fb6a1076cfaef6f43603260860ea66832822a9ca01b3d1d0f7994b7a5fd"
+    },
+    {
+      "file": "usda-dr-3540-005.csv",
+      "family": "usda-dr-3540-005",
+      "title": "USDA DR 3540-005: Cybersecurity Risk Management Framework",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Jun 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-06-23",
+      "requirements": 163,
+      "source": "USDA Departmental Regulation DR 3540-005, Cybersecurity Risk Management Framework, dated June 23, 2026, expiration date June 23, 2031, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 7f89ad906a33df2c70bcd595c7f253f66b5a138c925a5d6020e08139e8e1b143) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on June 23, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "3bd557e3e34c1c0c73c2140de10ab227c044c8138f282a825dec41e7914882e7"
     }
   ],
   "references": [
