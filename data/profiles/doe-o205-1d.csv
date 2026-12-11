@@ -1,0 +1,406 @@
+ID,Parent,Title,Text,Type
+4,,Requirements,"The DOE Cybersecurity Program is a shared, distributed enterprise risk management approach to protect DOE information systems. It complies with the Federal Information Security Modernization Act of 2014 (FISMA 2014) and aligns with Office of Management and Budget (OMB) Circular A-130, Managing Information as a Strategic Resource, the National Institute of Standards and Technology (NIST) Risk Management Framework (RMF) of NIST Special Publication (SP) 800-37, Risk Management Framework for Information Systems and Organizations: A System Life Cycle Approach for Security and Privacy, and the NIST Framework for Improving Critical Infrastructure Cybersecurity – abbreviated as Cybersecurity Framework (CSF).
+The DOE Cybersecurity Program is defined by the core cybersecurity functions that are based on the NIST CSF. Collectively, these functions enable DOE to provide mission and operational resilience under any cybersecurity situation or condition and allow us to act collectively, consistently, and effectively in our own defense.
+The DOE Cybersecurity Program approaches implementation of cybersecurity requirements in a manner commensurate with impact to mission, national security, risk, and magnitude of harm. Risks include the results from unauthorized access, use, disclosure, disruption, modification, or destruction of information collected or maintained by or on behalf of the DOE, or the information systems used or operated by DOE or by a DOE contractor or other organization on behalf of DOE. It also confirms authorities and assigns responsibilities for protecting information and information systems that store, process, or transmit DOE electronic information from cyber intrusions and addresses both information technology (IT) and OT systems, as well as the Internet of Things (IoT).
+The DOE Cybersecurity Program empowers Heads of Departmental Elements (HDEs) and provides them with the flexibility to tailor and implement cybersecurity risk mitigation controls in consideration of threats and harms, acceptable risks, mission needs, and environmental and operational factors. Risk management will be performed in accordance with other DOE Directives, as applicable.
+In addition to complying with the Department's Cybersecurity Program Requirements stated herein, DEs must observe requirements stated as law, obligation, and/or government-wide policy stemming from governance bodies external to the department, such as other Federal Agencies, Congress, or the White House, in particular for categories of information systems requiring specialized controls or reporting as listed below. Where required by law, policy, or Departmental Directive, DEs must document and implement compliance approaches stemming from these requirements in the applicable Cybersecurity Program Plan (CSPP). For Power Marketing Administration (PMA) information systems that meet the criteria for North American Electric Reliability Corporation (NERC) governance, DEs/Sites must comply with the Critical Infrastructure Protection standards.
+Additionally, the DOE Cybersecurity Program sets the framework to protect its National Security Systems (NSS) with the requirements of the Committee for National Security Systems (CNSS). DOE classified systems are designated as NSS. Requirements for NSS are specifically identified within this Order.",Domain
+4.a,4,Govern,,Domain
+4.a(1),4.a,"To implement the DOE Cybersecurity Program, the following must be developed and maintained",,Domain
+4.a(1)(a),4.a(1),,"Enterprise Cybersecurity Program Plan (E-CSPP), which is the responsibility of the DOE Chief Information Security Officer (CISO) to manage, in consultation with the DOE Chief Information Officer (CIO) and in coordination with HDEs. The E-CSPP must address the NIST RMF steps and the CSF from the Department’s overall organizational perspective.
+1 An E-CSPP must be implemented and executed by DOE Chief Information Security Officer (CISO) and address this Order, in accordance with the Federal laws, regulations, directives, policies, standards, and guides pertaining to cybersecurity.
+2 The E-CSPP must be reviewed and updated annually or if a major change occurs within the environment.
+3 The E-CSPP must address the exception and exemption processes for information security controls.",Requirement
+4.a(1)(b),4.a(1),,"Departmental Element Cybersecurity Program Plans (DE-CSPPs), which must cover all DE systems and IT and OT assets. Consolidated, combined, or subordinate CSPPs may be used as needed to address organizational structures, shared service arrangements, and mission requirements. DE-CSPPs must address the CSF alignment and the RMF steps from their organizational, mission/business, and system perspectives.
+1 Each DE must be covered by a CSPP or implement a CSPP by adopting another DE’s CSPP based on organizational structure, shared services, or mission needs. DE-CSPPs must address this Order.
+2 The DE-CSPP needs to be reviewed annually and updated based on E-CSPP updates.
+3 The DE-CSPP must also address:
+a Zero Trust Architecture (ZTA) Implementation
+i. Each DE must develop a ZTA Implementation Plan based on the Office of the Chief Information Officer’s (OCIO’s) Improving Cybersecurity: Guide to Implement Zero Trust Architecture. The Plan must be updated annually.
+b Cloud Security.
+i. Each DE must address security requirements for cloud computing and use of Federal Risk and Authorization Management Program (FedRAMP) processes and tools, as applicable in accordance with Federal laws, regulations, directives, policies, standards, and guides pertaining to cybersecurity, as well as interrelated DOE issuances, directives, policies, and procedures.
+c Security Operations Center (SOC) Implementation and Maintenance.
+i. Each DE with a SOC must develop a SOC Plan that documents their SOC implementation and maintenance efforts. The plan must be updated annually.
+d The DE-CSPP must address the exception and exemption processes for information security controls.",Requirement
+4.a(2),4.a,Measures of Performance,,Domain
+4.a(2)(a),4.a(2),,Establish cybersecurity performance metrics in addition to the baseline metrics defined by OCIO that measure mission outcomes.,Requirement
+4.a(2)(b),4.a(2),,"Implement processes for collecting and reporting cybersecurity data and metrics required by Federal law, regulation, or policy.",Requirement
+4.a(2)(c),4.a(2),,"Define processes with applicable Contracting Officers (COs) to evaluate contractor programs, management, and assurance systems, for effectiveness of performance, consistent with DOE O 226.1, Implementation of Department of Energy Oversight Policy, and related contract terms and conditions.",Requirement
+4.a(2)(d),4.a(2),,Establish processes for Plan of Action and Milestones (POA&M) tracking and reporting cybersecurity weaknesses identified for information systems that integrate with continuous monitoring and risk management processes.,Requirement
+4.a(3),4.a,Exception and Exemption Process for Information Security Controls,The Process must be documented in the site’s CSPP and allow:,Domain
+4.a(3)(a),4.a(3),,A waiver to be obtained from the Authorizing Official (AO) for any exceptions to allow access to specific resources and/or sites or exemptions from requirements in its entirety;,Requirement
+4.a(3)(b),4.a(3),,DEs to inherit controls from OCIO as applicable; and,Requirement
+4.a(3)(c),4.a(3),,DEs to manage a repository for any exceptions and exemptions.,Requirement
+4.a(4),4.a,Warning Banner,"DOE, NNSA, NSS, and Federal unclassified systems must display a system use notification (e.g., Warning Banner) at login and require users to electronically acknowledge the warning (such as clicking on ""OK"" or ""I agree"" button to proceed). The Warning Banner must cover the following in substance:",Domain
+4.a(4)(a),4.a(4),,"That by using the account or the information system, or connecting any devices to the information system, the user acknowledges, understands, and consents to certain identified actions;",Requirement
+4.a(4)(b),4.a(4),,"The user acknowledges, understands, and consents to the fact that the user has no reasonable expectation of privacy regarding communications or data transiting or stored on the information system or devices connected to the information system;",Requirement
+4.a(4)(c),4.a(4),,"The user acknowledges, understands, and consents to the fact that at any time and for any official purpose, the government may monitor, intercept, record, and search any communications or data transiting or stored on the information system or devices connected to the information system;",Requirement
+4.a(4)(d),4.a(4),,"The user acknowledges, understands and consents to the fact that any communications or data transiting or stored on the information system or devices connected to the information system may be used or disclosed for any official purpose, including to law enforcement or other government agencies, as deemed appropriate by DOE, or as mandated by law.",Requirement
+4.a(4)(e),4.a(4),,"In addition to the minimum requirements set forth above it is recommended that usage banners, policies, and user agreements collectively will provide, in some form, for the following:
+1 The user acknowledges, understands, and agrees to be bound by requirements for use of government information systems;
+2 The user acknowledges, understands, and consents to the fact that unauthorized or improper use of Government information systems may result in limitations placed on the use of Government information systems, disciplinary or adverse actions, including termination of employment, criminal penalties, and or financial liability for the cost of such improper use;
+3 The user will appropriately access, manage, and safeguard any federal records and information stored within this system, including controlled unclassified information (CUI).
+4 To the extent the user has any questions concerning use of government information systems, the user will consult with their supervisor or other appropriate person; and
+5 To the extent the usage banners satisfy the above provisions, such banners will be deemed to comply with DOE O 470.5, Insider Threat Program",Requirement
+4.b,4,Identify,,Domain
+4.b(1),4.b,Asset Management,,Domain
+4.b(1)(a),4.b(1),Endpoints,"1 Ongoing, reliable, and accurate asset inventories must be created and maintained to include both IT and OT hardware and software. Endpoints must abide by the requirements in Binding Operational Directive (BOD) 23-01, Improving Asset Visibility and Vulnerability Detection on Federal Networks.",Requirement
+4.b(1)(b),4.b(1),Software,"1 All software subject to the requirements of OMB Memorandum (M) 22-18, Enhancing the Security of the Software Supply Chain through Secure Software Development Practices, and OMB M 21-30, Protecting Critical Software Through Enhanced Security Measures, must be identified and inventoried.",Requirement
+4.b(1)(c),4.b(1),High Value Assets (HVA),"1 HVAs must comply with requirements detailed in OMB M 19-03, Strengthening the Cybersecurity of Federal Agencies by Enhancing the High Value Asset Program. This includes developing, maintaining, and regularly updating HVA inventory lists, at a minimum, on an annual basis.",Requirement
+4.b(1)(d),4.b(1),DOE Cybersecurity Data Repository,"1 A DOE Cybersecurity Data Repository must be established and maintained for key cybersecurity information. The Data Repository facilitates enterprise visibility and bi-directional information flows on key items for effective cybersecurity operations. The repository must be updated with input from personnel outside of the program element, and include the following items:
+a Inventories.
+i. FISMA Systems and status. Name of FISMA System, applicable identification for enhanced controls, and AO contact information.
+ii. Internet-facing Internet Protocol addresses and websites.
+iii. Financial systems.
+iv. Unclassified and Classified NSS.
+b Cybersecurity Posture.
+i. DE/Site POA&Ms for:
+• HVAs - Updates for any open items.
+• Issues that cannot be closed in less than 30 days or require significant resources to close.
+• Issues for Oversight Audits and Assessments including DOE Enterprise Assessments (EA), Government Accountability Office (GAO) and Office of Inspector General (OIG).
+ii. DE/Site Cybersecurity Risk Register.
+iii. DE/Site current and target NIST CSF Profiles.
+c Names and Contact Information.
+i. DE/Site individuals for cybersecurity incident response, coordination and notification covering normal business hours and non-business hours.
+ii. DE/Site CIO, CISO, Information Systems Security Managers/Information Security Site Managers, System Owners (SO), or individuals performing similar functions.
+iii. DE/Site AO.
+iv. DE/Site designated representatives for routine cybersecurity data collection and reporting.
+d Identification of systems that are HVAs.
+e Identification of systems that contain CUI.",Requirement
+4.b(2),4.b,Business Environment,,Domain
+4.b(2)(a),4.b(2),,"Establish and maintain a Cyber Supply Chain Risk Management (C-SCRM) program that is a cooperative effort among procurement, cybersecurity, legal, IT operations, system stakeholders, and risk management officials.",Requirement
+4.b(2)(b),4.b(2),,"Per Presidential Policy Directive (PPD)-21, Critical Infrastructure Security and Resilience, DOE is to collaborate with the Nuclear Regulatory Commission (NRC), as appropriate, on strengthening critical infrastructure security and resilience.",Requirement
+4.b(3),4.b,Risk Assessment,,Domain
+4.b(3)(a),4.b(3),,"DEs must update the:
+1 Cybersecurity Risk Register on a quarterly basis; and
+2 Current and Target NIST CSF Profiles on an annual basis.",Requirement
+4.b(3)(b),4.b(3),,"Every DOE system must have POA&Ms developed, implemented, and tracked for status reporting if an issue is found.",Requirement
+4.b(3)(c),4.b(3),Threat Awareness Program,"1 The OCIO must create procedures to share common threats, vulnerabilities, and incident-related information with the appropriate organizations.
+2 The OCIO must identify sources of cyber threat information and a process for sharing the information, as appropriate.
+3 Threats, vulnerabilities, likelihoods, and impacts must be appropriately identified and considered to assess cybersecurity and/or supply chain risks.
+4 Both internal and external threats must be identified and documented.
+5 Joint management of the DOE enterprise cybersecurity threat assessment with the Office of Intelligence and Counterintelligence (IN) and in coordination with DEs. Technical Threat assessments must include input from the Office of Environment, Health, Safety and Security (EHSS) and the NNSA per the CNSS and other policies for threats to information systems from technical means such as technical surveillance countermeasures (TSCM) and TEMPEST.",Requirement
+4.b(4),4.b,Risk Management Strategy,,Domain
+4.b(4)(a),4.b(4),,"A framework for establishing acceptable risk in the context of mission performance and assurance must be developed in accordance with OMB Circular A-123, Management’s Responsibility for Enterprise Risk Management and Internal Control, and other applicable guidance.",Requirement
+4.b(4)(b),4.b(4),,Incorporate a methodology and model for contractors for graded oversight that is based on risk and the contractor’s past performance in risk management and tailored to meet mission needs.,Requirement
+4.b(4)(c),4.b(4),,Must provide flexibility to tailor cybersecurity protections based on risk assessments to cost-effectively reduce information security risks to an acceptable level.,Requirement
+4.b(4)(d),4.b(4),,Must utilize a partnership approach that includes the AO and consultations with the Mission and SO in establishing acceptable risks.,Requirement
+4.b(4)(e),4.b(4),Enterprise Cybersecurity Risk Management,"1 Enterprise Risk Management policies and processes implemented must:
+a Manage the level of risk.
+b Provide support for making informed enterprise-level cybersecurity risk decisions.
+c Manage organization-wide cybersecurity risk assessment that include aggregation of system-level risk assessments.",Requirement
+4.b(4)(f),4.b(4),,"The DOE OCIO will establish, maintain, and document the standards for delegation of AOs across the organization and will reserve the right to rescind AO delegations in violation of documented standards.
+1 DOE OCIO will maintain a repository of documented standards as they relate to AO delegation.",Requirement
+4.b(4)(g),4.b(4),Assessment and Authorization (A&A) Process,"1 The A&A process verifies that DOE systems, including cloud and externally-hosted systems, are FISMA-compliant.
+2 Must address management of common controls for any systems that fall under the sites’ purview.
+3 Must have processes for establishing, maintaining, and terminating written agreements as applicable for interconnection of system(s), revision when significant changes occur, and review on a defined risk-based periodicity.
+4 Appropriate Program Authority (APO/Continued Service Agreement (CSA)/Officially Designated Federal Security Authority (ODFSA)/Contracting Officer Representative (COR)) must accept unmitigated residual risk, in writing, in accordance with Intelligence Community Directive (ICD) 702, Technical Security and Signals Countermeasures (TSSC), and DOE O 470.6, Technical Security Program (TSCM, TEMPEST, Protected Distribution System (PDS), and Wireless Network Security (WiSEC)).
+5 Existing systems retain authorization to operate until reauthorization is required (e.g., the systems have passed the authorization expiration date or because of significant security changes in the security requirements of the information system). For contractors to fully assess the CRD the DE-CSPPs must be in place before requesting an assessment of effects.
+6 Authorizations can be granted either with, or without, restrictions or limitations.
+a Authorizations with conditions (e.g., conditional Authorizations to Operate (ATOs)) should allow for sufficient time to allow the conditions to be satisfied.
+b Once the conditions are satisfied, a new unrestricted ATO will be granted for the remainder of the specific A&A process’ ATO length.
+7 Extension of a current ATO system will not exceed one year (365 days) and may only be requested under one of the conditions listed below. The system must continue to maintain its A&A documentation (e.g., System Security Plan, Contingency Plan, POA&Ms). All actions to satisfy the conditions below must be completed within the extension period (e.g., no longer than 12 months).
+a Transitioning to ongoing authorization;
+b Planning for disposal;
+c Consolidating into another system with an ATO. The scope of consolidation shall be approved by the AO and in consultation with the DE/Site CISO prior to submitting the ATO extension request;
+d Transitioning into a cloud environment with an ATO. The scope of the transition into the cloud environment shall be approved by the AO and in consultation with the DE/Site CISO prior to submitting the ATO extension request;
+e Re-competing the system’s contract;
+f Completing the upgrade/replacement of major infrastructure components; or
+g Completing the system’s security assessment has been delayed due to contract issues.
+8 Systems containing personally identifiable information (PII) must also follow requirements as specified in DOE O 206.1, Department of Energy Privacy Program.
+9 Abide by the Federal Risk and Authorization Management Program (FedRAMP) Authorization Act per H.R. 7776, National Defense Authorization Act for Fiscal Year 2023, and subsequent OMB guidance applicable to the Act, and the DOE FedRAMP Agency Authorization Process.
+10 No procurement for cloud products/services shall be completed without having obtained a valid ATO/authorization to use (ATU) granted by an AO in accordance with review of the FedRAMP provisional authorization.
+11 Records contained in an information system must be managed in electronic format in accordance with an authorized federal records schedule and DOE O 243.1, Records Management Program.",Requirement
+4.b(5),4.b,Cyber Supply Chain Risk Management (C-SCRM),,Domain
+4.b(5)(a),4.b(5),,"For third-party suppliers, audits requirements must include a review of the provider's system and organization controls 2 Type 2 report, validating their assertion of maintaining minimum security controls to protect the information systems and data. If such reports are restricted due to the sensitivity of their nature, at a minimum, a review of the vendor's system and organization controls 3 report should be done before initiating the vendor's services.",Requirement
+4.b(5)(b),4.b(5),,"For third-party suppliers, must ensure a provision is included in the contract agreement that protects from a Vendor-lock-in, preventing leaving, migrating, or transferring to an alternate provider, in the case of a dispute or due to a technical or non-technical constraint.",Requirement
+4.b(5)(c),4.b(5),,"All Federal Information Processing Standard (FIPS) 199 High, Moderate, and Low Impact systems must manage risks to their supply chain in accordance with NIST SP 800-161, Cybersecurity Supply Chain Risk Management Practices for Systems and Organizations, including assessing supply chain risk from suppliers and third-party partners.",Requirement
+4.b(5)(d),4.b(5),,"Must require appropriate personnel to assess a supplier’s and third-party partner’s supply chain before acquisition as part of contract requirements and as necessary thereafter. Assessments may consist of audits, tests, or other forms of evaluation as deemed necessary.",Requirement
+4.b(5)(e),4.b(5),,"For Critical Software, must abide by the critical software requirements per OMB M 21-30.",Requirement
+4.b(5)(f),4.b(5),,"For Software Supply Chain Security, must abide by the software supply chain security requirements per Executive Order (EO) 14028, OMB M 22-18, and OMB M 23-16.",Requirement
+4.c,4,Protect,,Domain
+4.c(1),4.c,Identity Management and Access Control,,Domain
+4.c(1)(a),4.c(1),,"The enterprise architecture must move towards ZTA and an end state where every distinct application is run inside of its own perimeter (or is itself its own perimeter) and is treated as internet accessible.
+1 Enforce and manage zero trust principles for both the cloud and on-premises environments.",Requirement
+4.c(1)(b),4.c(1),,Centralized identity management systems must be employed for users that can be integrated into applications and common platforms.,Requirement
+4.c(1)(c),4.c(1),,"Strong phishing-resistant Multi-Factor Authentication (MFA) must be used throughout the Department.
+1 Phishing-resistant MFA must be enforced on all networks, applications, endpoints, and systems.
+2 For DOE staff, contractors, and partners, phishing-resistant MFA is required to access DOE-hosted accounts. DOE systems must discontinue support for authentication methods that fail to resist phishing, including protocols that register phone numbers for Short Message Service (SMS) or voice calls, supply one-time codes, or receive push notifications.
+3 Phishing-resistant MFA shall be used when implementing any cloud service, application, or tool, and when accessing any cloud system via a network.
+4 When authentication is required for public users, phishing-resistant MFA must be an option available on public-facing systems.
+5 Password policies must not require use of special characters or regular rotation once phishing-resistant MFA is implemented and mandatory for that system.
+6 When authorizing users to access resources, refer to OMB M 22-09, Moving the U.S. Government Toward Zero Trust Cybersecurity Principles.
+7 Mobile devices access to systems must be authorized and managed to ensure they are approved and are securely configured. See Attachment 4 Portable Electronic Device Security.
+8 For foreign national access to systems, refer to DOE O 142.3, Unclassified Foreign National Access Program.
+9 Must require all network users to log onto the network with a two-factor Personal Identity Verification (PIV) card or other phishing-resistant credential meeting the NIST requirements for Identity Assurance Level 3 (IAL3) and Authenticator Assurance Level 3 (AAL3).
+10 Federal system endpoints must be covered by an intrusion prevention system (IPS), anti-exploitation capabilities, and an antivirus (AV) solution that provides file reputation services that check suspicious files against continuously updated malware information in near real-time.",Requirement
+4.c(1)(d),4.c(1),Network Environment,"1 Must resolve Domain Name System (DNS) queries using encrypted DNS wherever it is technically supported. Additionally, all DOE sites operating DNS resolvers must use DNS protection capabilities provided by the Cybersecurity and Infrastructure Security Agency (CISA).
+2 Must enforce Hypertext Transfer Protocol Secure (HTTPS) for all web and application program interface (API) traffic in their environment. Must work with CISA to preload .gov domains into web browsers as only accessible over HTTPS.
+3 All websites and/or internet-facing services connecting to the cloud-based service must meet the criteria for establishing secure connections as stated in the OMB M 15-13, Policy to Require Secure Connections across Federal Websites and Web Services, which specifies all connectivity must be HTTPS-only and implement HTTP Strict Transport Security (HSTS).",Requirement
+4.c(1)(e),4.c(1),Application Workload,"1 Must operate dedicated application security testing programs.
+2 Must utilize high-quality firms specializing in application security for independent third-party evaluation.
+3 Must provide any non-.gov hostnames being used to CISA and General Services Administration (GSA).
+4 Work towards employing immutable workloads when deploying services, especially in cloud-based infrastructure.",Requirement
+4.c(1)(f),4.c(1),Remote Access and Telework Security,"1 All remote access must be authenticated via two-factor authentication (e.g., PIV, YubiKey, Fast IDentity Online (FIDO)) where one of the factors is provided by a device separate from the computer gaining access.
+2 Use agency-approved tools, including but not limited to chat and video conferencing platforms, within DOE, as applicable.
+3 Only use agency-approved methods to share files within DOE, maintaining awareness of distribution and dissemination, even when utilizing agency-approved platforms.
+4 Must follow NIST SP 800-63, Digital Identity Guidelines, to ensure a remote connection is automatically logged off after 12 hours.
+5 Must use only PIV cards that have been safeguarded and not left unattended without being secured.
+6 Access to DOE resources is restricted to approved government-furnished equipment (GFE) or other approved solutions, such as virtual desktop infrastructure (VDI). There should be no direct access to DOE resources outside of GFE or other approved solutions.",Requirement
+4.c(1)(g),4.c(1),Least Privilege,"1 Systems must be configured so that every program and every user of the system operates using the least set of privileges necessary.
+2 System role assignments must be reviewed to validate compliance with principles of least privilege.",Requirement
+4.c(1)(h),4.c(1),Selection of Security and Privacy Controls,"1 Select appropriate and applicable security and privacy controls for IT and OT systems, including for systems maintained within security enclaves, outlined in NIST SP 800-53.
+a Security controls are administrative, management, operational, assurance, and technical elements established to safeguard the protection needs of an organization or system.
+2 The selection of security controls for the system or enclave should be a risk-based assessment tailored to comply with applicable laws, regulations, organizational policies, and processing requirements.",Requirement
+4.c(1)(i),4.c(1),Foreign National Access to Systems,"Controlled access by foreign nations to DOE information systems, including information systems or networks operated by contractors under DOE contracts, must prevent unauthorized (intentional or unintentional) access, disclosure, destruction, or modification to the information or the information system.",Requirement
+4.c(2),4.c,Awareness and Training,,Domain
+4.c(2)(a),4.c(2),Workforce Management,"Must abide by requirements detailed in DOE O 360.1, Federal Employee Training. Further cybersecurity program training requirements are listed below.
+1 AO Workforce Requirements:
+a Must require selection of AOs and Authorizing Official Designated Representatives (AODRs) that are experienced, are eligible to obtain national security clearances as appropriate, and have cybersecurity-relevant training or experience.
+b Must require that AOs receive initial training on the role and risk-management responsibilities of an AO and refresher training at a specified periodicity.
+c AOs (or their delegate, i.e., AODR) must complete the DOE AO training within 60 days of assignment to the position and annually thereafter for the duration of their designation. Upon completion, each AO (or AODR) will receive completion certification from DOE OCIO.
+d All AOs must be Federal employees.
+2 General initial and annual refresher training must be completed for unprivileged and privileged users.
+3 Curriculum is developed and maintained that addresses initial, refresher, and continuing professional development training utilizing NIST’s National Initiative for Cybersecurity Education (NICE) work-role based training and development for federal cyber professionals.
+4 Specific, role-based training must be provided. This can include:
+a CIO, CISO, and AO roles.
+b Privacy roles for managing PII.
+5 An active anti-phishing program must be in place. Phishing exercises must be held no less than on a quarterly basis.",Requirement
+4.c(3),4.c,Data Security,,Domain
+4.c(3)(a),4.c(3),Data,"1 If technically feasible, all data, including on cloud-based systems, must be encrypted at rest and in transit to the maximum extent possible. Data at backup locations and redundant sites must also be encrypted where feasible.
+2 CUI should be prioritized for additional protections. As technology becomes available, DEs and local sites should utilize automated data categorization to identify CUI and automate responses to unauthorized access.
+3 Inventory active cryptographic systems, with a focus on HVAs and high impact systems, as outlined in OMB M 23-02, Migrating to Post-Quantum Cryptography.
+4 To support security operations activities, configure information systems to log, as applicable, all relevant events (examples include but are not limited to Virtual Private Network (VPN), firewall, intrusion detection/prevention systems, network, Endpoint Detection and Response (EDR), and antivirus events).",Requirement
+4.c(4),4.c,Information Protection Processes and Procedures,,Domain
+4.c(4)(a),4.c(4),Information Operations Condition (INFOCON),"1 The DOE CISO must assess the situation and recommend the proper INFOCON level, based on evaluation of all relevant factors.",Requirement
+4.c(4)(b),4.c(4),Insider Threat Program (ITP),"The ITP is overseen by the Designated Senior Official of the Office of Environment, Health, Safety and Security (EHSS). Must abide by the ITP requirements, which are outlined in DOE O 470.5.",Requirement
+4.c(4)(c),4.c(4),Vulnerability Disclosure Program (VDP),"Attachment 2 sets forth requirements and handling procedures for the Department’s VDP.
+1 A VDP must be implemented in alignment with OMB M 20-32, Improving Vulnerability Identification, Management, and Remediation, and BOD 20-01, Develop and Publish a Vulnerability Disclosure Policy, and formalize a mechanism to receive information from external third parties about potential security vulnerabilities on public facing and internet-accessible DOE systems and websites.
+2 Triage and assessment processes must be established for reported vulnerabilities by external third parties.
+3 Maintain communication with external third parties on reported vulnerabilities.
+4 Track reported vulnerabilities in alignment with risk management and incident reporting metrics and processes.",Requirement
+4.c(4)(d),4.c(4),Social Media Security,"1 Per Department of Homeland Security (DHS) BOD 18-01, Enhance Email and Web Security, all publicly accessible DOE websites and DOE web services shall be configured to:
+a Provide service through a secure connection (HTTPS only, with HSTS). Secure Sockets Layer (SSL)v2 and SSLv3 shall be disabled on all web servers. Triple Data Encryption Standard (3DES) and Rivest Cipher 4 (RC4) ciphers shall be disabled on web servers and web-based interfaces. These requirements apply to all web-based interfaces, including internally accessible web portals and web-based service interfaces.
+b Identify and provide a list of agency second-level domains that can be HSTS preloaded, for which HTTPS will be enforced for all subdomains. This shall be performed annually.
+c Prevent or restrict the posting of DOE documents to unapproved or other non-governmental websites.",Requirement
+4.c(4)(e),4.c(4),Vulnerability & Configuration Management,"1 All DOE entities must have established procedures for coordinating responses and reporting for all CISA directed BODs, Emergency Directives (ED), or CISA directed data calls.
+2 BOD 19-02, Vulnerability Remediation Requirements for Internet-Accessible Systems, must be utilized for informing DOE organizations of identified issues and coordinating responses including POA&Ms, false positives, and close outs.
+3 Inform DOE organizations of catalog updates, coordinate with sites on issues/concerns, and report on site completion of patching and/or mitigations as described in BOD 22-01, Reducing the Significant Risk of Known Exploited Vulnerabilities.
+4 Monitor the DOE Continuous Diagnostics and Monitoring (CDM) dashboard, addressing deltas in reporting in CDM versus manual reporting, and coordinating with organizations on any/all outstanding issues as outlined in BOD 23-01.",Requirement
+4.c(5),4.c,Maintenance,,Domain
+4.c(5)(a),4.c(5),,"Maintenance and repair of DOE assets (on-site or remote) must be performed and logged, with approved and controlled tools in a manner that prevents unauthorized access (in accordance with the System Security Plan).",Requirement
+4.c(6),4.c,Protective Technology,,Domain
+4.c(6)(a),4.c(6),,"Safeguard portable electronic devices, including removable media, and ensure it is used in a secure manner. Further detailed guidance on portable electronic devices is outlined in Attachment 4.",Requirement
+4.c(6)(b),4.c(6),,"The requirements for security auditing/logging as defined in OMB M 21-31, Improving the Federal Government’s Investigative and Remediation Capabilities Related to Cybersecurity Incidents, must be implemented on DOE systems.",Requirement
+4.d,4,Detect,,Domain
+4.d(1),4.d,Anomalies and Events,,Domain
+4.d(1)(a),4.d(1),,"Anomalous activity should be detected, and the potential impact of events understood.
+1 A baseline of network operations and expected data flows for users and systems shall be established and managed.
+2 Detected events should be analyzed to understand attack targets and methods.
+3 Event data should be collected and correlated from multiple sources and sensors.
+4 Impact of events should be determined.
+5 Incident alert thresholds should be established.",Requirement
+4.d(2),4.d,Security and Privacy Monitoring,,Domain
+4.d(2)(a),4.d(2),Continuous System Monitoring,"1 Establish and implement a CDM tool that reports to the DOE CDM dashboard and CISA CDM dashboard.
+2 Intrusion detection/prevention systems must be implemented.",Requirement
+4.d(2)(b),4.d(2),Continuous User Monitoring,1 Implement continuous monitoring of users to maintain situational awareness and identify cybersecurity events.,Requirement
+4.d(2)(c),4.d(2),Visibility and Analytics,"1 Require penetration testing on applicable information systems.
+2 Require red team and blue team exercises to be conducted on a frequent basis.
+a Determine systems that need red team and blue team exercises and define the appropriate level of frequency for conducting these exercises.
+b Conduct these exercises and provide reporting to the AO.",Requirement
+4.d(2)(d),4.d(2),EDR,1 Implement an EDR solution on all endpoints to increase visibility necessary to respond to cybersecurity threats.,Requirement
+4.d(3),4.d,Detection Processes,,Domain
+4.d(3)(a),4.d(3),,Must maintain and test detection processes and procedures to ensure awareness of anomalous events.,Requirement
+4.d(3)(b),4.d(3),,Must define roles and responsibilities for detection personnel to ensure they understand and perform their assigned actions and communicate detected event information to appropriate personnel.,Requirement
+4.d(3)(c),4.d(3),,Systems must comply with Federal and DOE detection and monitoring requirements as specified in NIST SP 800-53.,Requirement
+4.d(3)(d),4.d(3),,Detection process testing must be included during annual incident response testing.,Requirement
+4.d(3)(e),4.d(3),,"Detection processes must be reviewed and updated annually or when significant changes occur, or problems are encountered with detection activities.",Requirement
+4.d(3)(f),4.d(3),,"As technology becomes available and is prioritized for implementation in the DE, deploy capabilities such as Data Loss Prevention (DLP) to discover sensitive content and block its exfiltration from the control of the enterprise.",Requirement
+4.e,4,Respond,,Domain
+4.e(1),4.e,Response Planning,,Domain
+4.e(1)(a),4.e(1),Event and Incident Response,"1 All information systems must have contingency plans and incident response plans and they must be tested annually.
+2 DOE CISO ensures there is participation in annual Department-wide cybersecurity incident response exercises.",Requirement
+4.e(1)(b),4.e(1),Incident Handling and Reporting,"1 Report incidents to OCIO-operated Integrated Joint Cybersecurity Coordination Center (iJC3) in accordance with the following:
+a Federal Agency incident reporting requirements from OMB and the DHS/CISA, as well as DOE-required reporting guidelines.
+b Classified information and incident handling procedures in Department Directives, including DOE O 470.4, Safeguards and Security Program.
+2 Must define a process for incident reporting that at a minimum adheres to iJC3 reporting requirements, including all cybersecurity incidents involving information or information systems, including privacy breaches, under DOE or DOE contractor control to be identified, mitigated, categorized, and reported to the iJC3 in accordance with iJC3 procedures and guidance.
+3 Must define a process for incident reporting that requires all cybersecurity incidents involving NSS and the loss or unauthorized disclosure of classified information under DOE or DOE contractor control to be identified, mitigated, categorized, and reported to the Officially Designated Federal Security Authority and the Information Assurance Response Center (IARC) in accordance with IARC procedures, including the requirements from DOE O 470.4.
+a Incidents involving the loss or unauthorized disclosure of CUI under DOE or DOE contractor control must follow iJC3 (IARC for NNSA) procedures.
+4 Must immediately report suspected and/or verified loss of possession, control or physical compromise of Communication Security (COMSEC)/Controlled Cryptographic Items (CCI), actual or suspected technical penetrations (TSCM), and hazards (TEMPEST) to the COMSEC Central Office of Record per CNSS guidance.",Requirement
+4.e(1)(c),4.e(1),Malware,"1 Manage the risk posed by exposure to malware (e.g., viruses, root kits, ransomware, worms) by ensuring incident response plans delineate actions that must be taken in the event of a malware attack. Such actions must at a minimum address detection and analysis activities, how to triage and rebuild systems, and documenting lessons learned.",Requirement
+4.e(2),4.e,Communications,,Domain
+4.e(2)(a),4.e(2),Major Incident Reporting,"1 Major incident reporting must abide by the OMB reporting requirements.
+2 PII data breach reporting is governed by the breach reporting requirements per OMB M 20-04, Fiscal Year 2019-2020 Guidance on Federal Information Security and Privacy Management Requirements, and DOE O 206.1.
+3 Coordinate incident reporting with the Headquarters Emergency Operations Center (EOC), in accordance with DOE O 151.1, Comprehensive Emergency Management System.",Requirement
+4.e(2)(b),4.e(2),,"Users must immediately report suspected vulnerabilities, security violations, and security incidents to iJC3.",Requirement
+4.e(2)(c),4.e(2),,"All incidents involving the loss or theft of DOE hardware, software, and/or information in physical form must be reported immediately to iJC3.",Requirement
+4.e(2)(d),4.e(2),,"OCIO will coordinate with the Office of the General Counsel (GC) to determine the necessity, appropriate process, and means for repairing DOE’s reputation after an incident.",Requirement
+4.e(2)(e),4.e(2),,"For bidirectional reporting, communications, and collaboration between iJC3 and DEs on cybersecurity incidents, the following must be implemented:
+1 Maintain a DOE cyber incident dashboard and periodic reporting for leadership, management, cybersecurity professionals, and information resource management operators;
+2 Ensure periodic status reporting to governing bodies;
+3 Follow formal processes to share lessons learned with DOE to increase situational awareness and improve DOE’s collective cybersecurity posture; and
+4 Implement processes, platforms, and tools for sharing of cybersecurity threat data within the Department and with relevant Federal Agencies.",Requirement
+4.e(3),4.e,Analysis,,Domain
+4.e(3)(a),4.e(3),,Notifications/alerts from detection systems need to be investigated.,Requirement
+4.e(3)(b),4.e(3),,"Determine the impact of an incident in coordination with other personnel/organizations, as appropriate, during the investigation.",Requirement
+4.e(3)(c),4.e(3),,Perform forensics analysis of incidents to support investigations and categorize incidents.,Requirement
+4.e(3)(d),4.e(3),,Establish a vulnerability management process for identifying vulnerabilities via internal testing/scanning.,Requirement
+4.e(3)(e),4.e(3),,Ensure TSCM personnel are granted access to DOE networks in performance of authorized activities.,Requirement
+4.e(4),4.e,Mitigation,,Domain
+4.e(4)(a),4.e(4),,"Incident response coordination will be executed by iJC3 and system personnel to prevent expansion of an event, mitigate its effects, and resolve the incident.",Requirement
+4.e(4)(b),4.e(4),,"System vulnerabilities must be:
+1 Remediated or mitigated in accordance with timeframes specified in each DE’s respective CSPPs.
+2 Included in a POA&M; or
+3 Included in an Acceptance of Risk Letter.",Requirement
+4.e(5),4.e,Improvements,,Domain
+4.e(5)(a),4.e(5),,Incident response plans must be updated based on lessons learned during incident response or plan testing.,Requirement
+4.e(5)(b),4.e(5),,"Contingency plans must be updated based on lessons learned during responses to disasters, other events invoking the contingency plan or plan testing.",Requirement
+4.e(5)(c),4.e(5),,"Incident response strategies must be reviewed and updated, if necessary, at least annually to address system/organizational changes and problems or issues encountered while responding to incidents or plan testing.",Requirement
+4.e(5)(d),4.e(5),,Leverage automation and orchestration to improve security response. Employ methods to advance automation of security monitoring and enforcement.,Requirement
+4.f,4,Recover,,Domain
+4.f(1),4.f,Recovery Planning,,Domain
+4.f(1)(a),4.f(1),,Recovery plans should be part of a system’s contingency planning process and tested as part of the annual cybersecurity incident response exercise. Recovery processes and procedures are executed and maintained to ensure restoration of systems or assets affected by cybersecurity incidents.,Requirement
+4.f(1)(b),4.f(1),Contingency Planning,"1 Establish, maintain, and effectively implement contingency plans and continuity of operations planning for emergency response, alternate processing and storage sites, backup operations, and post-disaster recovery for DOE information systems to ensure the availability of critical IT and OT resources and continuity of operations in emergency situations;
+a All continuity of operations (COOP) systems must adhere to the requirements of this Order. Contingency Planning must align with continuity planning and the Department’s COOP to better inform risk analysis and risk mitigation and ensure restoring of IT services in accordance with the biennial Business Process Analysis (BPA) and follow on Business Impact Analysis (BIA) of systems, including consideration of those providing or supporting Primary and Mission Essential Functions (PMEFs/MEFs), in accordance with DOE O 150.1, Continuity Programs.
+2 Identify and maintain essential records dealing with emergency operations and the legal and financial rights of DOE and persons directly affected by DOE actions; and
+3 Complete testing of and training on critical information systems which feed continuity operations in accordance with DOE O 150.1 and in coordination with the Office of Primary Interest for that Order, the Office of Emergency Management (NA-40).",Requirement
+4.f(1)(c),4.f(1),,"Restoration activities must be coordinated with internal and external parties (e.g., coordinating centers, Internet Service Providers (ISP), owners of attacked systems, victims, other computer security incident response teams (CSIRTs), and vendors).
+1 For PII/protected health information (PHI) victim notification, refer to DOE O 206.1.",Requirement
+4.f(2),4.f,Improvements,,Domain
+4.f(2)(a),4.f(2),,"As part of a system’s contingency planning processes, ensure recovery planning and processes are improved by incorporating lessons learned into future activities.",Requirement
+4.f(3),4.f,Communications,,Domain
+4.f(3)(a),4.f(3),,"Recovery activities must be communicated, in accordance with the CISA Cybersecurity Incident & Vulnerability Response Playbooks.",Requirement
+4.f(3)(b),4.f(3),Communication Security (COMSEC) Materials,"1 COMSEC materials and safeguarding requirements to include equipment, installation, reporting, audits, inspections, and training must be handled in accordance with the direction of the DOE COMSEC Central Office of Record (COR).
+2 Coordination and any deviations involving COMSEC requirements must come from the DOE COMSEC COR to the appropriate National Authority.
+3 Must follow COMSEC requirements/activities as outlined in DOE O 470.6 and coordinate with EHSS regarding Telecommunication and COMSEC activities.
+4 The DOE CIO will maintain COMSEC materials and safeguarding requirements to include equipment, installation, reporting, audits, inspections, and training.",Requirement
+CRD,,Attachment 1: Contractor Requirements Document (CRD),"Regardless of the performer of the work, the contractor is responsible for complying with the requirements of this CRD. The contractor is responsible for flowing down the requirements of this CRD to subcontractors at any tier to the extent necessary to ensure the contractor’s compliance with the requirements. Government owned-contractor operated (GO-CO) systems are subject to DOE CRD standards and requirements.
+In addition to the requirements set forth in this CRD, contractors are responsible for complying with the Attachments (Vulnerability Disclosure Program (VDP) Policy and Handling Procedures, National Security Systems (NSS), Portable Electronic Device Security) to DOE O 205.1D, referenced in and made a part of this CRD, which provides information and requirements applicable to contracts in which this CRD is inserted. All applicable guidance and requirements from Executive Orders (EOs), Committee on National Security Systems (CNSS) Issuances, Office of Management and Budget (OMB) Memorandums, Binding Operational Directives (BODs), and National Institute of Standards and Technology (NIST) Publications are to be followed in accordance with DOE O 226.1, Implementation of Department of Energy Oversight Policy.
+External references and policies must follow Departmental Element (DE)/Contracting Officer (CO) and contractor assurance mechanism or process before compliance is mandated, regarding new or changes in external references and policies.",Domain
+CRD 1,CRD,General Requirements,The contractor must:,Domain
+CRD 1.a,CRD 1,Govern,,Domain
+CRD 1.a(1),CRD 1.a,,Establish a Cybersecurity Program Plan (CSPP) that is consistent with the requirements provided by the applicable Departmental Element guidance.,Requirement
+CRD 1.a(2),CRD 1.a,,"Incorporate Federal initiatives as directed by the Contracting Officer (CO) where mission appropriate, or where required in the E-CSPP and/or DE-CSPP.",Requirement
+CRD 1.a(3),CRD 1.a,,Abide by E-CSPP and/or DE-CSPPs through contracting processes described in this Order or by inheritance/adoption of E-CSPP and/or DE-CSPP for Federal sites.,Requirement
+CRD 1.a(4),CRD 1.a,,Management and Operating (M&O) must appoint an Information Systems Security Officers (ISSO) for a contractor-operated information system.,Requirement
+CRD 1.b,CRD 1,Identify,,Domain
+CRD 1.b(1),CRD 1.b,,Provide and maintain key cybersecurity information for the DOE Data Repository as requested.,Requirement
+CRD 1.b(2),CRD 1.b,,"In coordination with local sites, comply with DHS CISA BODs and EDs as applicable, to include BOD 23-01, Improving Asset Visibility and Vulnerability Detection on Federal Networks.",Requirement
+CRD 1.b(3),CRD 1.b,,Abide by High Value Assets (HVA) requirements as detailed in OMB M 19-03.,Requirement
+CRD 1.b(4),CRD 1.b,,"Ensure all information systems operate within the processes defined and approved by the Federal Authorizing Official, and that all systems maintain a documented acceptable level of risk pursuant to (1) the agreed-on risk profile defined by Site and Federal management, (2) approved oversight and assurance systems, and (3) approved ATO prior to operating.",Requirement
+CRD 1.b(5),CRD 1.b,,"Ensure records contained in an information system are managed in electronic format in accordance with an authorized federal records schedule and DOE O 243.1, Records Management Program.",Requirement
+CRD 1.b(6),CRD 1.b,,"Assess and manage risk within their environment, in the context of acceptable mission risk set collaboratively with the Federal Site Manager.",Requirement
+CRD 1.c,CRD 1,Protect,,Domain
+CRD 1.c(1),CRD 1.c,,Establish and maintain a zero-trust architecture (ZTA) plan in alignment with the DOE enterprise and network.,Requirement
+CRD 1.c(2),CRD 1.c,,Ensure all contractors and subcontractors with cybersecurity responsibilities for overseeing and managing federal information and information systems and networks are appropriately trained and capable of performing their specified roles.,Requirement
+CRD 1.c(3),CRD 1.c,,Support protection and maintenance of DOE data and systems in accordance with the applicable E-CSSP and/or DE-CSPP.,Requirement
+CRD 1.c(4),CRD 1.c,,Establish and maintain a process to support VDP for vulnerabilities reported to in-scope DOE websites and systems.,Requirement
+CRD 1.c(5),CRD 1.c,,Must ensure that security specifications and requirements are included in procurements of IT and OT systems and components.,Requirement
+CRD 1.c(6),CRD 1.c,,"Ensure all contractors and subcontractors have policies that address supply chain management, System Development Life Cycle (SDLC) and Software Bill of Materials as noted in NIST SP 800-161.",Requirement
+CRD 1.d,CRD 1,Detect,,Domain
+CRD 1.d(1),CRD 1.d,,Establish a process to ensure that users acknowledge and consent to privacy and monitoring policies.,Requirement
+CRD 1.d(2),CRD 1.d,,Establish and manage a baseline of network operations and expected data flows for detecting any anomalous activity and ensure the potential impact of events is understood.,Requirement
+CRD 1.e,CRD 1,Respond,,Domain
+CRD 1.e(1),CRD 1.e,,Establish and maintain an effective Assurance System that provides metrics of the overall performance and appropriate transparency to federal oversight at the local DE/Site level regarding cybersecurity risk management and overall performance.,Requirement
+CRD 1.e(2),CRD 1.e,,Establish and maintain an Incident Management Handling and Reporting Capability that is consistent with the contractor requirements contained within the applicable E-CSPP and/or DE-CSPP.,Requirement
+CRD 1.f,CRD 1,Recover,,Domain
+CRD 1.f(1),CRD 1.f,,Develop and manage recovery processes and procedures to ensure restoration of systems or assets affected by cybersecurity incidents. The developed recovery processes must be tested annually or if a major change occurs within the environment.,Requirement
+CRD 1.f(2),CRD 1.f,,Implement contingency planning and continuity of operations for contractor-ran systems on behalf of federal oversight at the local level.,Requirement
+CRD 1.f(3),CRD 1.f,,"Implement contingency planning and continuity of operations for emergency response in accordance with DOE O 150.1, Continuity Programs.",Requirement
+CRD 1.f(4),CRD 1.f,,Implement contingency planning and continuity of operations for HVAs.,Requirement
+VDP,,Attachment 2: Vulnerability Disclosure Program Policy and Handling Procedures,"This Attachment provides information and/or requirements associated with DOE O 205.1D as well as information and/or requirements applicable to contracts in which the associated CRD (Attachment 1 to DOE O 205.1D) is inserted.
+This Vulnerability Disclosure Program: Requirements and Handling Procedures supports the Department of Energy’s (DOE) Cybersecurity Program and meets the requirements of the Office of Management and Budget (OMB) Memorandum (M) 20-32, Improving Vulnerability Identification, Management, and Remediation and the Department of Homeland Security (DHS) Cybersecurity and Infrastructure Security Agency (CISA) Binding Operational Directive (BOD) 20-01, Develop and Publish a Vulnerability Disclosure Policy. This Attachment will enhance the cybersecurity posture of the DOE through the development of a formal mechanism to receive information from members of the public acting in good faith (hereafter referred to as Reporters) about potential security vulnerabilities on DOE websites, systems, or digital services that are within scope of this program or are internet-accessible through a publicly routed internet protocol (IP) address or a hostname that resolves publicly in Domain Name System (DNS) to such an address. This includes DOE web-based forms, web-based applications, and digital services.
+A Reporter is defined as any person or entity external to the Department, who or which in good faith submits a security vulnerability or vulnerabilities to the Department consistent with this Attachment. The handling procedures provided herein codify the DOE’s process for receiving, evaluating, and remediating potential vulnerabilities, facilitate transparency and communication between DOE and the public, and set out minimum requirements for Departmental Elements, program offices, and associated sites.",Domain
+VDP 1,VDP,Requirements,,Domain
+VDP 1.a,VDP 1,Scope,"Office of the Chief Information Officer (OCIO), in alignment with applicable laws and directives, will determine the overall scope of this Attachment and will work with Heads of Departmental Elements (HDEs) to determine which systems and services are under their purview. The scope of the Attachment shall progressively expand such that:",Domain
+VDP 1.a(1),VDP 1.a,,"At the issuance of this Attachment, the DOE OCIO has identified at least one DOE website, system, or digital service produced for public use or that is internet-accessible to be in-scope.",Requirement
+VDP 1.a(2),VDP 1.a,,"At the issuance of this Attachment, all newly launched and produced DOE websites, systems, or digital services intended for public use or made internet-accessible hereafter will be considered in-scope under the Attachment.",Requirement
+VDP 1.a(3),VDP 1.a,,"Within 270 calendar days after the issuance of this Attachment, and within every 90 calendar days thereafter, the scope of this Attachment will increase by at least one DOE website, system, or digital service intended for public use or made internet-accessible.",Requirement
+VDP 1.a(4),VDP 1.a,,"At two years after the issuance of this Attachment, all DOE produced websites, systems, or digital services intended for public use or made internet-accessible will be in-scope of this Attachment.",Requirement
+VDP 1.b,VDP 1,Out of Scope Systems and Services,"The following websites, systems, and services are excluded from the testing provisions and legal protections afforded to Reporters within this Attachment. If Reporters are uncertain of whether a website, system, or digital service is in-scope of this Attachment, it is recommended that they contact the designated security point of contact to confirm.",Domain
+VDP 1.b(1),VDP 1.b,,"National Security Systems (NSS), the definition for a National Security System, along with other applicable terms used in the National Security Community, are found in CNSSI 4009, Information Assurance Glossary.",Requirement
+VDP 1.b(2),VDP 1.b,,"Websites, systems, and digital services owned by Third Party Service Providers. The DOE uses third-party services to assist the Department in communicating or interacting with the public. These services may be completed using separate websites, systems, and digital services or may be embedded in DOE produced websites, systems, and digital services. DOE information maintained and operated by Third Party Service Providers, or websites, systems, and digital services owned by Third Party Service Providers but operated or controlled by the Department are subject to the provider’s privacy policies. Testing of such websites, systems, or digital services is not protected under this Attachment.",Requirement
+VDP 1.b(3),VDP 1.b,,"Non-Public Facing or non-Internet-accessible websites, systems, and digital services.",Requirement
+VDP 1.c,VDP 1,Policy,"The Department’s Vulnerability Disclosure Program serves to enhance the resiliency of the Department’s internet-accessible systems and services by providing an authorized disclosure process for Reporters to report potential security vulnerabilities or issues. Reporters who make a good-faith effort to follow this Attachment and its corresponding rules of engagement enable the DOE to reduce risk to its infrastructure by incentivizing coordinated disclosure to remediate vulnerabilities with expediency. A security vulnerability means any attribute of hardware, software, process, or procedure that could enable or facilitate the defeat of a security control. Controls can be viewed as descriptions of the safeguards and protection capabilities appropriate for achieving the particular security and privacy objectives of the organization and reflecting the protection needs of organizational stakeholders. The following actions are required to facilitate the intake, review, and remediation of reported security vulnerabilities and ensure communication between the Department and Reporters.",Domain
+VDP 1.c(1),VDP 1.c,Process to Submit a Vulnerability Report,"(a) A Reporter may submit an identified potential vulnerability or vulnerabilities to the Department via doe.responsibledisclosure.com. Information submitted via this portal will be encrypted in transit and at rest, and anonymized to protect the identity of the Reporter;
+(b) The Reporter must accept the terms and conditions before submitting a security vulnerability. All submissions will be subject to relevant federal disclosure statutes including 5 U.S.C. § 552, Public information; agency rules, opinions, orders, records, and proceedings, although the anonymity of the report will be protected as required by this Attachment and Federal law. Following acceptance of the terms and conditions, the Reporter will provide detailed information about the security vulnerability to enable DOE to replicate the discovery of the vulnerability, including all relevant details such as product(s), version(s), and configuration setting(s);
+(c) The iJC3 will validate the credibility of all reported security vulnerability submissions using the Common Vulnerability Scoring System (CVSS) or other approved methodology and prioritize for remediation action as necessary. Validation may entail collaboration with the Reporter to obtain additional information necessary to analyze the reported security vulnerability. The Reporter will not be required to produce or share any personally identifiable information (PII) during this process; and
+(d) Reporters are encouraged to assess the potential impact of the vulnerability they are submitting via Common Vulnerability Scoring System (CVSS) or other similar methodology in order to ensure that only high-impact vulnerabilities are disclosed.",Requirement
+VDP 1.c(2),VDP 1.c,,"The following types of research testing methods are prohibited from being used in good-faith to identify potential security vulnerabilities on DOE internet-accessible systems and services within scope of this Attachment and are in violation of the Department's Vulnerability Disclosure Program:
+(a) No security testing is authorized on industrial control systems (ICS) managed by DOE, but reports of information security concerns on ICS are accepted and will be elevated for remediation as required.
+(b) Denial of Service testing.
+(c) Physical or social engineering (e.g., phishing).
+(d) Methods that disrupt system operation or result in the modification or destruction of data.
+(e) Exploitation of a vulnerability beyond the minimal amount of testing required to prove that a vulnerability exists or to identify an indicator related to a vulnerability.
+(f) Any other activity that would not reasonably be considered prudent given the terms, conditions, and intent of this Attachment.",Requirement
+VDP 1.c(3),VDP 1.c,,"In addition, Reporters shall not:
+(a) Conduct data exfiltration.
+(b) Intentionally compromise the privacy, safety, intellectual property (IP), or other commercial or financial interests of any DOE employee, contractor, or DOE-associated entity.
+(c) Intentionally compromise any Controlled Unclassified Information (CUI), including PII and IP, or Official Use Only (OUO) information.
+(d) Retain or transmit any information, including PII or IP, belonging to the Department.
+(e) Request monetary compensation for time, materials, expenses, and effort (e.g., a bounty) or a property interest of any type or kind for any security vulnerabilities that they may discover.",Requirement
+VDP 1.c(4),VDP 1.c,,"The Department will acknowledge Reporter receipt of each vulnerability within three business days of submission. Acknowledgement to the Reporter may be, but is not limited to, a notice published on a Department-approved website/portal indicating the status of the submitted vulnerability. The Reporter may also choose to remain anonymous. The Department will be as transparent as possible about what steps it is taking during the remediation process.",Requirement
+VDP 1.c(5),VDP 1.c,,DOE requests that Reporters not publicly disclose a security vulnerability or vulnerabilities prior to the time-limited response period as determined by DOE.,Requirement
+VDP 1.c(6),VDP 1.c,,The Department will not recommend or pursue legal action against anyone for a security-reporting activity that the Department concludes represents a good-faith effort to follow the Attachment and will deem that activity authorized.,Requirement
+VDP 1.d,VDP 1,Publication of Vulnerability Disclosure Program,"At the issuance of this directive, DOE will publish the Attachment as a web page in plain text or HTML.",Requirement
+VDP 1.e,VDP 1,Security File,"At the issuance of this Attachment, DOE will create a security.txt file at the doe.gov domain.",Requirement
+VDP 2,VDP,Vulnerability Disclosure Handling Procedures,,Domain
+VDP 2.a,VDP 2,The following handling procedures are requirements to support the effective implementation of this Attachment,,Domain
+VDP 2.a(1),VDP 2.a,Receipt and Tracking,"All reported vulnerabilities will be tracked to conclusion using the following steps:
+(a) Vulnerability reports will be tracked from when a report is first received up to its resolution via the vulnerability disclosure portal;
+(b) Vulnerability reports will be available to system owners within 48 hours of submission, and a channel will be established for the system owners to communicate with vulnerability Reporters, as appropriate;
+(c) When a vulnerability report is submitted via the vulnerability disclosure portal, it will be triaged by iJC3 based on the potential impact to system confidentiality, integrity, or availability and assigned a score based on the CVSS or other accepted methodology; and
+(d) Reports of vulnerabilities requiring remediation will be transmitted to the appropriate system or service owner via the iJC3.",Requirement
+VDP 2.a(2),VDP 2.a,Remediation,"Upon receipt of a verified vulnerability from the iJC3, the system or service owner will remediate the vulnerability and document actions taken or provide documentation of risk acceptance. The owner should then determine if this verified vulnerability has ever been previously exploited or if there have been prior attempts to exploit this vulnerability. DOE will adhere to DHS-published timelines for vulnerability remediation, as applicable.",Requirement
+VDP 2.a(3),VDP 2.a,Incident Investigation and Remediation,"If an investigation determines that a vulnerability reported via the Vulnerability Disclosure Program was exploited prior to its discovery, an incident report will be opened. Such an incident will be remediated by the system or service owner or supporting incident response team and reported to iJC3 according to the established iJC3 incident reporting requirement.",Requirement
+VDP 2.a(4),VDP 2.a,Out of Scope Systems and Services,"If a report is submitted for systems and services that are out of scope, the response to the Reporter should acknowledge the report and inform them that the report falls outside of the scope as described in the Attachment.",Requirement
+VDP 2.a(5),VDP 2.a,Communication,"Receipt of each submission will be acknowledged within three business days. Acknowledgement may be, but is not limited to, a notice published on a Department-approved website that identifies the Reporter by name or handle and details the date and time of their submission. Alternatively, the Reporter may elect to remain anonymous in which case the Reporter will not be identified. The following communication procedures will apply for submitted vulnerabilities:
+(a) Initial assessment of each vulnerability report will be completed within seven business days from initial submission. The verification team will be responsible for completing the initial assessment of each vulnerability.
+(b) Resolution of credible security vulnerabilities, including notification to the Reporter, will occur on a timely basis from initial submission.
+(c) Credible reports of newly discovered or not publicly known vulnerabilities on agency systems that use commercial software or services that affect or are likely to affect other parties in government or industry, as well as vulnerabilities requiring inter-agency support, will be reported immediately to the Cybersecurity and Infrastructure Security Agency.",Requirement
+VDP 2.a(6),VDP 2.a,Compliance and Noncompliance with Attachment,"The Department will not take civil action or bring a complaint to law enforcement for unintentional, good faith violations of this Attachment. If legal action is taken by a third party against a Reporter who complied with the Attachment and the corresponding Rules of Engagement, the Department will take appropriate measures to show that the Reporter’s actions were in compliance with the Attachment. It is recommended that Reporters should first contact the iJC3 before testing any internet-accessible system that may be out of the Attachment’s scope.",Requirement
+NSS,,Attachment 3: National Security Systems (NSS),This Attachment provides information and/or requirements associated with DOE O 205.1D as well as information and/or requirements applicable to contracts in the associated CRD (Attachment 1 to DOE O 205.1D) regarding the protection and safeguarding of National Security Systems.,Domain
+NSS 1,NSS,Requirements,,Domain
+NSS 1.a,NSS 1,Identifying and Designating NSS,,Domain
+NSS 1.a(1),NSS 1.a,,All DOE IT and OT that is designated as an NSS must comply with requirements of Committee on National Security Systems (CNSS) and Intelligence Community Directives (ICDs) where applicable.,Requirement
+NSS 1.a(2),NSS 1.a,,"Must have processes for designating the appropriate information classification levels to classified NSS (if applicable) from Executive Order 13526 and Title 10 Code of Federal Regulations (CFR) Part 1045 (Confidential, Secret and Top Secret) and determine potential impacts of Low, Moderate and High per CNSSI 1253, Security Categorization and Control Selection for National Security Systems.",Requirement
+NSS 1.a(3),NSS 1.a,,"Deployment requirement(s) for Cross Domain Solution (CDS) by contractor should be handled with due care to protect sensitive contractor data; operational realities; and unnecessary exposure of information systems, components, and data. Ensure inventory and maintenance of NSS systems and CDS deployments.",Requirement
+NSS 1.a(4),NSS 1.a,,"NIST SP 800-59, Guideline for Identifying an Information System as a National Security System, must be used as guidance for National Security Systems.",Requirement
+NSS 1.b,NSS 1,Procuring NSS,,Domain
+NSS 1.b(1),NSS 1.b,,Ensure that security specifications are included in procurements of components for NSSs.,Requirement
+NSS 1.b(2),NSS 1.b,,"Warranty clauses must be established for security specifications in procurements of components for NSSs of such duration and coverage sufficient to protect the public interest, after considering items such as risks, complexity of components, and cost (if any).",Requirement
+NSS 1.c,NSS 1,Safeguarding NSS,,Domain
+NSS 1.c(1),NSS 1.c,,"Implement multifactor authentication and encryption for NSS data-at-rest and data-in-transit. In those instances where the head of an agency determines the agency is unable to implement these measures, the head of the agency shall authorize an exception pursuant to the process provided in section 3 of National Security Memorandum (NSM)-8, Improving the Cybersecurity of National Security, Department of Defense, and Intelligence Community Systems.",Requirement
+NSS 1.c(2),NSS 1.c,,"To ensure widespread cryptographic interoperability among NSS, use NSA‑approved, public standards-based cryptographic protocols. If mission-unique requirements preclude the use of public standards-based cryptographic protocols, NSA-approved mission unique protocols may be used. New systems shall not be authorized to operate that do not use approved encryption algorithms and implementations.",Requirement
+NSS 1.c(3),NSS 1.c,,"As stated in the Requirements section of this order, observe the requirements stated as law, obligation, and/or government-wide policy stemming from governance bodies external to the department, such as other Federal Agencies, Congress, or the White House, including but not limited to the Federal Information Security Modernization Act of 2014 (FISMA), Executive Order (EO 14028), and Binding Operational Directives (BODs).",Requirement
+NSS 1.c(4),NSS 1.c,,"Protect Restricted Data (RD), Formerly Restricted Data (FRD) and Trans-classified Foreign Nuclear Information (TFNI) on NSS consistent with DOE O 471.6, Information Security; DOE O 475.2, Identifying Classified Information; and DOE O 452.8, Control of Nuclear Weapon Data.",Requirement
+NSS 1.d,NSS 1,Coordinating and Reporting,,Domain
+NSS 1.d(1),NSS 1.d,,Must define a process for supporting reports based on National Manager’s request on the overall cybersecurity posture of DOE’s NSS. This process must involve the designated Departmental Element point of contact.,Requirement
+NSS 1.d(2),NSS 1.d,,"Follow all Emergency Directives and National Manager BODs issued by National Manager to take any lawful action with respect to the operation of that NSS, as defined in NSM-8, including such systems used or operated by another entity on behalf of DOE, for the purpose of protecting the NSS from, or mitigating, the threat, vulnerability, or risk.",Requirement
+NSS 1.d(3),NSS 1.d,,"Upon detection of a known or suspected compromise or otherwise unauthorized access to NSS, report such compromise or unauthorized access through the designated Departmental Element point of contact to the National Manager.",Requirement
+NSS 1.d(4),NSS 1.d,,"Must define a process for incident reporting that requires all cybersecurity incidents involving NSS and the loss or unauthorized disclosure of classified information under DOE or DOE contractor control to be identified, mitigated, categorized, and reported to the Officially Designated Federal Security Authority and the IARC in accordance with IARC procedures, including the requirements from DOE O 470.4, Safeguards and Security Program.",Requirement
+NSS 1.e,NSS 1,Governance,,Domain
+NSS 1.e(1),NSS 1.e,,Ensure DE-CSPPs include adoption and use of cloud technology and ZTA.,Requirement
+NSS 1.e(2),NSS 1.e,,Implement DOE classified data protection levels as defined in their respective DE-CSPPs or applicable system (network) owner/operator requirements and governance. Contractors with NSS must apply the classification markings in the electronic environment as described in the applicable DE-CSPPs.,Requirement
+NSS 1.e(3),NSS 1.e,,"For Sensitive Compartmented Information systems, DEs must comply with ICDs. The DOE Office of Intelligence and Counterintelligence (IN) approves operation of these information systems.",Requirement
+NSS 1.f,NSS 1,Equivalencies and Exemptions,,Domain
+NSS 1.f(1),NSS 1.f,,"Requests for equivalencies and for exemptions from CNSS requirements must follow those processes, as amplified by direction within the applicable DE-CSPP.",Requirement
+NSS 1.f(2),NSS 1.f,,The Chief Information Officer (CIO) shall retain internal records regarding system exceptions sufficiently detailed to perform effective and timely identification and mitigation of any cybersecurity issues that may impact these systems.,Requirement
+PED,,Attachment 4: Portable Electronic Device Security,This Attachment provides information and/or requirements associated with DOE O 205.1D as well as information and/or requirements applicable to contracts in the associated CRD (Attachment 1 to DOE O 205.1D) regarding the management and safeguarding of portable electronic devices. Departmental Elements (DEs) are required to address the following requirements in their Departmental Element Cybersecurity Program Plans (DE-CSPPs) using a risk and performance-based approach. Sites must work with their DE counterparts to (i) identify requirements that align with their local risk assessments and (ii) adopt or adjust those identified requirements in their corresponding CSPP.,Domain
+PED 1,PED,Portable Electronic Device Management Procedures,Appropriate device management procedures and oversight processes must be documented and implemented that address:,Domain
+PED 1.a,PED 1,General Procedures for Portable Electronic Devices that Store or Access DOE Information,,Domain
+PED 1.a(3),PED 1.a,,"DE-CSPPs and Site Cybersecurity Plans must adopt a risk-based approach towards the protection of DOE information from unauthorized access. The use of Government Furnished Equipment (GFE), by the Agency or by a Contractor in the performance of a service under a contract with the Agency, that includes the storage of or access to DOE information, must be governed by a set of enforceable controls, policies, and procedures that provide adequate protections. These protections must:
+(a) Align with National Institute of Standards and Technology (NIST) Special Publication (SP) 800-53 control requirements mapped to the categorization introduced in Federal Information Processing Standards (FIPS) 199;
+(b) Derive from local risk assessments that address threats which may compromise the confidentiality, availability, or integrity of DOE information;
+(c) Allow for policies that adopt a graded risk-based approach towards DOE information storage such that hardware controls scale with the level of sensitive information permitted on the GFE, based on local risk assessments that are informed by the mission of the site;
+(d) Encourage configurations at either the level of the DOE GFE endpoints or at the level of a DOE-owned system that minimizes the risks of using removable media drives on GFE endpoints, based on the categories of information permitted for storage and access on the GFE;
+(e) Develop guidance that describes the use of DOE GFE portable devices for incidental non-organizational/personal use to prevent the compromise of DOE Information;
+(f) Establish requirements for the encryption of portable GFE devices, including the use of FIPS compliant encryption where indicated.
+(g) Require GFE inventory and reporting processes consistent with applicable Property Management requirements.",Requirement
+PED 1.b,PED 1,Procedures for Portable Devices for Foreign Travel,,Domain
+PED 1.b(4),PED 1.b,,"Following the requirements defined in this Order, risk management plans addressing GFE use on foreign travel must be implemented by the Heads of Departmental Elements (HDE). Sites must implement the procedures as laid out in their respective CSPP. DEs that issue GFEs must establish travel procedures to include the following considerations:
+(a) Establish a foreign travel pre-departure briefing and risk assessment determination for staff visiting sensitive countries in scope of the approved travel. The briefing should provide guidance on GFE storage and connectivity, as well as reporting procedures for lost devices.
+(b) Apply controls that ensure the confidentiality, integrity, and availability of DOE information, regardless of whether GFE or a Personal Device is in use during travel.
+(c) Establish risk-based requirements for the use of loaner devices on international travel, based on information about the risks associated with specific countries as determined by the Department of State.",Requirement
+PED 2,PED,Bring Your Own Device (BYOD),,Domain
+PED 2.a,PED 2,,"If a personal device is used by an employee of the Agency or by a Contractor in the performance of a service under a contract with the Agency, it must be governed by a set of enforceable controls, policies, and procedures that address threats which may compromise the confidentiality, availability, or integrity of DOE Information. Policies and controls must be implemented that adopt a graded risk-based approach towards DOE Information storage such that hardware controls scale with the categories level of sensitive information permitted on the device, based on local risk assessments that are informed by the mission of the site.",Requirement
