@@ -304,7 +304,7 @@ Loaded as profiles from licensed or official content. 63 are bundled because the
 | NASA NPD 2810.1 | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | NASA ITS-HBK 2810 handbooks | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | USDA DR 3500 series | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
-| USDA DR 3575-004: Security Baselines and Control Tailoring | Agency policy | Optional | Implemented and verified (edition Nov 2023 bundled) | A U.S. Government work; import the issuer's official text. Verify: Confirm the regulation's number and title. |
+| USDA DR 3575-004: Information Technology Security Baselines and Security Control Tailoring | Agency policy | Optional | Implemented and verified (edition Nov 2023 bundled) | A U.S. Government work; import the issuer's official text. |
 | DOT Order 1351.37 | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | DOT Departmental Cybersecurity Compendium | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | DOC Enterprise Cybersecurity Policy (ECP) | Agency policy | Optional | Implemented and verified (edition Version 1.1 (Sep 2022) bundled) | A U.S. Government work; import the issuer's official text. |
