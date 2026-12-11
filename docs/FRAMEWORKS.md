@@ -884,7 +884,7 @@ The **DOC Enterprise Cybersecurity Policy (ECP)** (U.S. Department of Commerce, 
 
 ### USDA DR 3505-005: Cybersecurity Incident Management
 
-**USDA Departmental Regulation DR 3505-005, Cybersecurity Incident Management** (U.S. Department of Agriculture, Office of the CIO; November 30, 2018). It expired on November 30, 2023 by its own date; USDA had not published a replacement in the copy supplied. Kind: **Agency policy**, catalog entry `usda-dr-3505-005` (issuer USDA; `usda-dr-3500` stays the umbrella for the series). usda.gov refuses downloads from the build environment, so it is converted from the PDF, supplied by the user, by `scripts/convert-usda-dr.mjs`.
+**USDA Departmental Regulation DR 3505-005, Cybersecurity Incident Management** (U.S. Department of Agriculture, Office of the CIO; November 30, 2018). It expired on November 30, 2023 by its own date; check usda.gov for a replacement or extension. Kind: **Agency policy**, catalog entry `usda-dr-3505-005` (issuer USDA; `usda-dr-3500` stays the umbrella for the series). usda.gov refuses downloads from the build environment, so it is converted from the PDF, supplied by the user, by `scripts/convert-usda-dr.mjs`.
 - **Contents:** sections 1 to 9 as numbered, titled as in the table of contents. Lettered paragraphs are requirements (5.a). Where one has numbered items, those items are the requirements (6.a(1)) and the paragraph is their heading. Deeper sub-items stay in the text, one per line: 197 requirements.
 - **Checks:** the converter stops unless the cover's number, subject and dates match, the sections match the table of contents, every list runs in order, and the requirement count matches.
 - **Not included:** the cover, table of contents and appendixes.
