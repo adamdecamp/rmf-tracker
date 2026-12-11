@@ -147,6 +147,12 @@ protection in the United States (17 U.S.C. 105).
     and Attachments A, D and E, numbered as in the directive; text
     unchanged).
 
+  data/profiles/nist-ai-rmf-1.0.csv
+    NIST AI 100-1, Artificial Intelligence Risk Management Framework (AI RMF
+    1.0) (January 2023), a U.S. Government work published by NIST, converted
+    to RAMP's profile import format (the Core's functions, categories and
+    subcategories; text unchanged).
+
   data/profiles/nist-sp800-146.csv
     NIST Special Publication 800-146, Cloud Computing Synopsis and
     Recommendations (May 2012), a U.S. Government work published by NIST,

@@ -75,9 +75,9 @@ test("catalog entries for the federal, DoD, agency, industry, privacy and AI fra
   for (const [f, issuer, kind] of expect) {
     const k = KNOWN_FAMILIES.find((x) => x.family === f);
     assert.ok(k, f);
-    assert.deepEqual([k.issuer, k.kind, k.priority, k.bundled], [issuer, kind, "Optional", undefined], f);
+    assert.deepEqual([k.issuer, k.kind, k.priority, k.bundled], [issuer, kind, "Optional", f === "nist-ai-rmf" ? "1.0" : undefined], f);
   }
-  // Catalog entries only: none claims bundled content, and none overlaps a framework built in elsewhere.
+  // Catalog entries only (the AI RMF has since been bundled): none other claims bundled content, and none overlaps a framework built in elsewhere.
   for (const f of ["nist-sp800-53", "nist-sp800-171", "cmmc", "fedramp", "cnssi-1253", "dhs-4300a-cc", "cms-ars", "doe-o-205.1"]) assert.equal(fams.includes(f), false, f);
 });
 
