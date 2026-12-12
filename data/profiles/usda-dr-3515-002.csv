@@ -1,0 +1,112 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,"This Departmental Regulation (DR) establishes the United States Department of Agriculture (USDA) privacy policy, provides the impetus and foundations for the Privacy Program, and guides the development of associated processes and procedures.",Requirement
+1.b,1,,"It is USDA policy to comply with Federal requirements to establish, implement, and support a Departmental Privacy Program and associated program plans to continually manage risks to privacy data, Personally Identifiable Information (PII), and USDA’s information resources.",Requirement
+1.c,1,,"This directive establishes USDA policy and compliance with the E-Government Act of 2002, as amended, 44 United States Code (U.S.C.) § 3501; the Confidential Information Protection and Statistical Efficiency Act of 2002, 44 U.S.C. § 3501; the Privacy Act of 1974, 5 U.S.C. § 552 (as amended); the Clinger-Cohen Act of 1996, 40 U.S.C. 11101 et seq.; and Office of Management and Budget (OMB) policies and guidance.",Requirement
+2,,Special Instructions/Cancellations,,Domain
+2.a,2,,"This policy supersedes Departmental Manual (DM) 3515-000, Privacy Requirements, dated February 17, 2005.",Requirement
+2.b,2,,This policy is effective immediately and remains in effect until superseded or expired.,Requirement
+2.c,2,,"All USDA Mission Areas, agencies, and staff offices will align their policies and procedures with this DR within 6 months of the publication date.",Requirement
+2.d,2,,"The term “USDA personnel” means USDA employees, contractors, affiliates, interns, fellows, and volunteers who work for, on behalf of, USDA, and whose work is overseen by USDA employees.",Requirement
+3,,Scope,"This policy applies to all USDA Mission Areas, agencies, and staff offices and USDA personnel working for, or on behalf of, USDA regarding the collection, use, maintenance, disclosure, deletion, destruction, or dissemination of PII, in transit and at rest, for official purposes and regarding any other activity that impacts the privacy of individuals, as determined by the USDA Senior Agency Official for Privacy (SAOP).",Requirement
+4,,Background,"The legal rights of individuals are guaranteed and must be protected regarding the collection, use, maintenance, disclosure, deletion, destruction, or dissemination of PII in compliance with Federal laws, regulations, and policies. This DR provides direction and guidance to Mission Areas, agencies, and staff offices for implementing those requirements.",Requirement
+5,,Policy,,Domain
+5.a,5,,"The Department will comply with OMB memoranda M-01-05, Guidance on Inter-Agency Sharing of Personal Data – Protecting Personal Privacy; M-03-22, OMB Guidance for Implementing the Privacy Provisions of the E-Government Act of 2002; M-05-08, Designation of Senior Agency Officials for Privacy; M-11-02, Sharing Data While Protecting Privacy; and M-16-24, Role and Designation of Senior Agency Officials for Privacy.",Requirement
+5.b,5,,"The Department will comply with OMB Circulars A-108, Federal Agency Responsibilities for Review, Reporting, and Publication under the Privacy Act, and A-130, Managing Information as a Strategic Resource, Appendix II: Responsibilities for Managing Personally Identifiable Information, which include the Fair Information Practice Principles, as guidelines for USDA’s privacy policy.",Requirement
+5.c,5,,"The Department will comply with OMB specific guidance on Privacy management and control requirements, to include the safeguarding of PII, in accordance with OMB memoranda.",Requirement
+5.d,5,,"USDA Mission Areas, agencies, and staff offices will coordinate with the Chief Privacy Officer (CPO), or designee, when developing and implementing privacy policy and procedures to ensure they are consistent with Federal laws, regulations, guidance, and Departmental policy.",Requirement
+5.e,5,,"USDA Mission Areas, agencies, and staff offices will ensure all personnel have received privacy training, and provide support to Departmental leadership on privacy-related matters, data gathering, reporting requirements, and privacy-related investigations and incident reporting.",Requirement
+5.f,5,,"USDA Mission Areas, agencies, and staff offices , through their Privacy Officers, Privacy Act Officers, Privacy Analysts, and other Privacy Points of Contact (PPOC), will coordinate with the CPO, or designee, to ensure that their processes and procedures follow USDA privacy policy and standards; thereby enhancing the overall consistency of privacy protections across USDA.",Requirement
+5.g,5,,"All privacy policies and associated procedures and controls will be reviewed annually and updated, if necessary, within 1 year of the issuance of changes in Federal law, regulations, and OMB and National Institute of Standards and Technology (NIST) guidance.",Requirement
+5.h,5,,"USDA Mission Areas, agencies, and staff offices may develop privacy policies, processes, and procedures that meet, or exceed corresponding Departmental policy requirements if needed, to further enhance Departmental privacy policy. However, those policies, processes, and procedures will neither contradict, nor be less stringent than, Departmental policy requirements.",Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,The Secretary of Agriculture will,,Domain
+6.a(1),6.a,,"Ensure that all PII and information systems within which PII is stored, processed, or transits, are protected in compliance with all Federal requirements;",Requirement
+6.a(2),6.a,,"Ensure that privacy and PII management processes are integrated into USDA’s strategic, operational, budgetary, and acquisition planning processes;",Requirement
+6.a(3),6.a,,"Be accountable for managing the cybersecurity risks to PII maintained by USDA, in both electronic and hard-copy format;",Requirement
+6.a(4),6.a,,"Designate a senior official at the Deputy Assistant Secretary or equivalent level who serves in a central leadership position, that has the necessary skills, knowledge,
+and expertise to lead, direct, and carry out the privacy-related functions described in law and OMB policies, as the SAOP; and",Requirement
+6.a(5),6.a,,Delegate the necessary authority to the SAOP to carry out all assigned duties.,Requirement
+6.b,6,The USDA CIO will,,Domain
+6.b(1),6.b,,Serve as the USDA SAOP;,Requirement
+6.b(2),6.b,,Serve as the Department’s official point of contact on all matters related to privacy in the Federal Government;,Requirement
+6.b(3),6.b,,Govern the USDA Privacy Program;,Requirement
+6.b(4),6.b,,"Review and approve USDA’s privacy policy and procedures to ensure they are comprehensive, current, and compliant with applicable privacy laws and Federal guidance;",Requirement
+6.b(5),6.b,,"Be responsible for the overall management of the Department’s Privacy Program portfolio, to include budget management;",Requirement
+6.b(6),6.b,,Chair the Data Integrity Board (DIB);,Requirement
+6.b(7),6.b,,"Coordinate with the USDA Chief Information Security Officer (CISO) to provide guidance regarding information technology and technology-related programs to develop and implement policies and procedures to safeguard PII used or maintained by the Department, in accordance with Federal law and policy;",Requirement
+6.b(8),6.b,,"Coordinate with the Director, Office of Contracting and Procurement, serving as the Senior Procurement Executive, to ensure that contract provisions related to assisting with a breach and breach notifications are uniform and consistently included in agency contracts;",Requirement
+6.b(9),6.b,,"Coordinate with the Assistant Secretary for Civil Rights on privacy issues related to civil rights and civil liberties arising from Departmental activities, such as collections, privacy violations, PII security incidents, development of policy, procedures, and contract language, as required;",Requirement
+6.b(10),6.b,,Ensure all USDA personnel receive appropriate training and education regarding their privacy protection responsibilities;,Requirement
+6.b(11),6.b,,"Ensure Departmental preparedness for and responding to an incident or breach, to include development, implementation, and testing of a breach response plan;",Requirement
+6.b(12),6.b,,"Ensure Departmental, Mission Area, agency, and staff office incident management and breach response plans and procedures are developed, disseminated, fully implemented, and periodically tested (with test results and artifacts documented, analyzed to identify weaknesses, and retained for audit and investigation purposes);",Requirement
+6.b(13),6.b,,Represent USDA at the Federal Privacy Council;,Requirement
+6.b(14),6.b,,"Ensure Departmental development and evaluation of legislative, regulatory, and related policies address privacy issues and involve privacy collaborations, as needed;",Requirement
+6.b(15),6.b,,"Review, approve, and maintain a list of all Departmental information systems that process, store, collect PII, or facilitate the transfer of PII between information systems;",Requirement
+6.b(16),6.b,,"Ensure that Federal statutory and regulatory reporting requirements, OMB guidelines, USDA Departmental directives, and other applicable guidance have been met;",Requirement
+6.b(17),6.b,,Submit applicable reports as required on the USDA Privacy Program; and,Requirement
+6.b(18),6.b,,Designate and appoint the USDA CPO.,Requirement
+6.c,6,The USDA CPO will,,Domain
+6.c(1),6.c,,"Establish, coordinate implementation, and ensure compliance with USDA Departmental privacy policy and supplemental guidance. The CPO establishes the privacy policy, subject to review and approval by the CISO, and SAOP;",Requirement
+6.c(2),6.c,,"Evaluate Departmental directives, rulemakings, technologies, policies, procedures, guidelines, programs, projects, and systems (including pilot activities), whether proposed or operational, for potential privacy impacts and advise USDA leadership and Mission Area, agency, and staff office heads on implementing corresponding privacy protections, providing approval as appropriate;",Requirement
+6.c(3),6.c,,"Coordinate with Mission Area, agency, and staff office heads, Privacy Officers, Privacy Act Officers, Privacy Analysts, and other Mission Area, agency, and staff office heads PPOCs to ensure that the Department follows USDA privacy policies, OMB memoranda, applicable privacy laws, and Federal Governmentwide privacy policies regarding protecting PII;",Requirement
+6.c(4),6.c,,"Chair the USDA Privacy Council meetings and ensure adherence to the Privacy Council Charter, forthcoming;",Requirement
+6.c(5),6.c,,"Serve as the DIB Secretary and ensure adherence to DIB Charter, forthcoming;",Requirement
+6.c(6),6.c,,"Process privacy complaints from organizations and individuals regarding Departmental activities and ensuring redress is provided, as appropriate;",Requirement
+6.c(7),6.c,,Review privacy incidents or matters relating to possible violations of privacy arising from the administration of any Department program or operations;,Requirement
+6.c(8),6.c,,"Ensure that the Department’s privacy reports are transmitted to OMB and Congress, as applicable;",Requirement
+6.c(9),6.c,,"Provide technical assistance to system and program managers, as needed, in the development of privacy documentation; and",Requirement
+6.c(10),6.c,,"Coordinate with the USDA CIO, the USDA CISO, and the Director of the Office of Homeland Security (OHS) to provide guidance regarding information technology and technology-related programs to develop and implement policies and procedures to safeguard PII used or maintained by the Department in accordance with Federal law and policy.",Requirement
+6.d,6,The USDA CISO will,,Domain
+6.d(1),6.d,,Review and approve Departmental directives and waivers related to privacy protection administration;,Requirement
+6.d(2),6.d,,Ensure the annual Information Security Awareness and Training incorporates provisions for protecting privacy and privacy information;,Requirement
+6.d(3),6.d,,Ensure privacy documentation reviews for Privacy Threshold Analysis (PTA) and Privacy Impact Assessment (PIA) are incorporated into the security assessment and authorization process;,Requirement
+6.d(4),6.d,,"Collaborate with CPO on PII practices involving information system security to include, but not limited to, PII breaches, system reviews to include privacy and security controls, and compliance; and",Requirement
+6.d(5),6.d,,"Formulate budget allocations and provide staffing resources for privacy personnel and the CPO, supporting the Departmental Privacy Office.",Requirement
+6.e,6,"The Director, Office of Contracting and Procurement, will",,Domain
+6.e(1),6.e,,Coordinate with the SAOP to ensure that contract provisions related to assisting with a breach and breach notifications are uniform and consistently included in agency contracts.,Requirement
+6.f,6,The Assistant Secretary for Civil Rights will,,Domain
+6.f(1),6.f,,"Coordinate with the SAOP on privacy issues related to civil rights and civil liberties arising from Departmental activities, such as collections, privacy violations, PII security incidents, development of policy, procedures, and contract language, as required.",Requirement
+6.g,6,Mission Area Assistant CIOs will,,Domain
+6.g(1),6.g,,"Ensure all USDA personnel protect PII, regardless of format or media type;",Requirement
+6.g(2),6.g,,Ensure all USDA personnel are familiar with and adhere to USDA privacy directives;,Requirement
+6.g(3),6.g,,Ensure completion of the required privacy compliance documentation in a timely manner;,Requirement
+6.g(4),6.g,,Ensure all information necessary to meet the Department’s reporting requirements regarding privacy-related USDA activities is provided to the CPO in a timely manner;,Requirement
+6.g(5),6.g,,"Assist the CPO in reviewing USDA activities related to privacy protections, ensuring they are fully integrated into operations, that privacy incidents and privacy complaints are being addressed, and that an avenue for redress is provided, as appropriate;",Requirement
+6.g(6),6.g,,"Provide financial resources and other support for their respective Mission Area, agency, and staff office component Privacy Officers, Privacy Act Officers, Privacy Analysts, and other PPOCs to ensure effective implementation of all aspects of USDA privacy policy;",Requirement
+6.g(7),6.g,,"Ensure that Mission Area, agency, and staff office contracts for activities that involve PII or otherwise impact the privacy of individuals include appropriate language requiring that Departmental contractors follow USDA privacy policy and this directive; and",Requirement
+6.g(8),6.g,,"Ensure Mission Area, agency, and staff office personnel are informed and aware of the Departmental breach notification procedures as outlined in the USDA Incident Response Plan (IRP), forthcoming.",Requirement
+6.h,6,"Mission Area, Agency, and Staff Office System and Program Managers will",,Domain
+6.h(1),6.h,,"Be knowledgeable and follow the Departmental breach notification procedures as outlined in the USDA Incident Response Plan (IRP), forthcoming;",Requirement
+6.h(2),6.h,,"Prepare and submit privacy documentation for approval to the USDA CPO, including any new or altered data to be collected such as changes to PTA and PIA documents;",Requirement
+6.h(3),6.h,,Prepare and submit System of Records Notice (SORN) and supplementary documentation to the USDA CPO for review;,Requirement
+6.h(4),6.h,,Actively reduce the collection of Social Security Numbers or Taxpayer Identification Numbers unless stipulated by law and done in support of conducting USDA business;,Requirement
+6.h(5),6.h,,Ensure compliance with other USDA privacy policies and the Privacy Policy Statement; and,Requirement
+6.h(6),6.h,,"Prepare and submit Computer Matching Agreement (CMA) and supplementary documentation to the USDA CPO for review, in accordance with DR 3450-001, Computer Matching Program Involving Personally Identifiable Information.",Requirement
+6.i,6,"Privacy Officers, Privacy Act Officers, Privacy Analysts, and other PPOCs will",,Domain
+6.i(1),6.i,,"Maintain documentation regarding system compliance with information privacy laws, Federal regulations, and Departmental directives;",Requirement
+6.i(2),6.i,,"Develop, review, and revise system PTA, PIA, SORN, CMAs, Cost Benefit Analyses, and Memoranda of Understanding as applicable to the Departmental Privacy Program for compliance with Federal regulations and applicable laws and guidance;",Requirement
+6.i(3),6.i,,"Review all systems annually to ensure system modifications or revisions involving PII are reflected in the current version of the CMA, SORN, and PIA documents;",Requirement
+6.i(4),6.i,,Complete the annual USDA Protecting Personally Identifiable Information training course in AgLearn or a vendor-provided course that has been approved by the CPO; and,Requirement
+6.i(5),6.i,,"Ensure that Mission Areas, agencies, and staff offices review and update their system or application privacy documentation each fiscal year.",Requirement
+6.j,6,All USDA Personnel will,,Domain
+6.j(1),6.j,,"Inform individuals from whom they collect information as to why the information is needed, how it will be used, and the reasons it may be disclosed;",Requirement
+6.j(2),6.j,,Take PII training or approved alternative to ensure PII awareness;,Requirement
+6.j(3),6.j,,"Ensure that information about individuals is used only for the stated reasons, unless they receive the individual’s consent to disclose the information;",Requirement
+6.j(4),6.j,,"Ensure that information about individuals is accurate, relevant, and up-to-date;",Requirement
+6.j(5),6.j,,"Maintain appropriate administrative, technical, and physical safeguards to protect the security and confidentiality of PII; and",Requirement
+6.j(6),6.j,,"Comply with the policies outlined in this directive to safeguard PII information from unauthorized disclosure and immediately report damaged, lost, or stolen USDA PII data to the Department’s security incident response team as defined in the USDA Incident Response Plan (IRP), forthcoming.",Requirement
+7,,Penalties and Disciplinary Actions for Non-Compliance,"Under the Privacy Act of 1974, a person can be prosecuted for asking for or taking information under false pretenses. Knowingly and willingly giving someone else’s PII to
+anyone who is not entitled to it is also a violation. Failure to comply with the Privacy Act of 1974 can result in a misdemeanor criminal charge, as well as a fine of up to $5,000 for each offense.",Domain
+7.a,7,,"DM 3300-026, Planning and Managing Wireless Technologies, Sections 5f, 5g, and 5h, set forth USDA’s policies and standards on employee responsibilities and conduct relative to the use of wireless technologies.",Requirement
+7.b,7,,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16, sets forth the USDA’s policies, procedures, and standards on employee responsibilities and conduct relative to the use of computers and telecommunications equipment, with further delineation provided in DR 3300-001, Telecommunications & Internet Services and Use.",Requirement
+7.c,7,"DR 4070-735-001, Section 21, Disciplinary or Adverse Action, states",,Domain
+7.c(1),7.c,,A violation of any of the responsibilities and conduct standards contained in the above directive may be cause for disciplinary or adverse action; and,Requirement
+7.c(2),7.c,,Disciplinary or adverse action will be affected in accordance with applicable law and regulations.,Requirement
+7.d,7,,"Department Personnel Manual, Chapter 751, Discipline, Appendix A, USDA Guide for Disciplinary Penalties, sets forth penalties for the unauthorized disclosure or use of (or failure to safeguard) information protected by the Privacy Act of 1974 or other official, sensitive, or confidential information, may be cause for disciplinary action from letter of reprimand to removal.",Requirement
+8,,Policy Exceptions,All USDA personnel are required to conform to this policy.,Domain
+8.a,8,,"All Mission Areas, agencies, and staff offices are required to conform to this policy. There is no waiver from compliance with the provisions of the Privacy Act of 1974, as amended. However, if a specific policy requirement, not affiliated with the provisions of the Privacy Act of 1974, cannot be met as explicitly stated in this DR, a waiver must be requested. Note that an approved waiver does not result in compliance with policy. Requests for waivers:",Domain
+8.a(1),8.a,,Are an acknowledgement of non-compliance with policy and that an acceptable plan to remediate the weakness has been provided and will be implemented; and,Requirement
+8.a(2),8.a,,"Must be documented as indicated in the standard operating procedure (SOP) issued by the Compliance and Policy Branch, CAPE-SOP-003, Plan of Action and Milestones Management Standard Operating Procedure, Revision 1.1.",Requirement
+8.b,8,,"Policy waiver request memorandum will be addressed to the USDA CISO and submitted to ISC.Outreach@usda.gov for review and decision. Unless otherwise specified, approved policy waivers must be reviewed and renewed every fiscal year.",Requirement
+9,,Inquiries,All questions regarding this DR should be directed to the USDA Privacy mailbox at USDAPrivacy@usda.gov.,Requirement
