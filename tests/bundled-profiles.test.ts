@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 58);
+  assert.equal(manifest.profiles.length, 59);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -733,6 +733,19 @@ test("EBSA Cybersecurity Program Best Practices (2024): the twelve practices", (
   assert.match(by.get("1")!.text, /\n• Restore normal operations and services\.\nEstablish strong security policies/);
   assert.match(by.get("1")!.text, /\n18\. Encryption to protect all sensitive information transmitted and at rest\.$/);
   assert.match(by.get("5")!.text, /\n» Deploy phishing-resistant Multi-Factor Authentication \(MFA\) if possible\n/);
+});
+
+test("MCO 5239.2B (Nov 2015): paragraphs 1 to 6 and Appendix A", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("mco-5239-2b.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 216);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["1", "2", "3", "4", "5", "6", "A"]);
+  assert.equal(by.get("4.a")!.title, "Commander’s Intent and Concept of Operations");
+  assert.equal(by.get("4.a.(3).(e)")!.title, "Commander, MARFORCYBER shall");
+  assert.equal(by.get("4.a.(3).(o)")!.title, "Prohibited Activities");
+  assert.match(by.get("4.a.(3).(o)")!.text, /\n4\. Users will not participate in, install, configure, or use unauthorized peer-to-peer \(P2P\) technologies\.\n/);
+  assert.equal(by.get("A.2.(1)")!.parent_ref, "A.2");
+  assert.equal(by.get("2")!.text, "MCO 5239.2A, MARADMIN 333/08");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
