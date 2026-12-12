@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 79);
+  assert.equal(manifest.profiles.length, 80);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -922,6 +922,14 @@ test("USDA DR 3571-001 (Oct 2026): sections and requirements", () => {
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 145);
   assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions and Cancellations", "Background", "Emergency Operations in Context", "Policy", "Roles and Responsibilities", "Penalties and Disciplinary Actions for Noncompliance", "Policy Exceptions", "Inquiries"]);
   assert.ok(by.get("5.a")!.text.startsWith("An ISCP documents procedures to assess the nature and scope "));
+});
+
+test("USDA DR 3575-002 (Jun 2026): sections and requirements", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("usda-dr-3575-002.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 106);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions/Cancellations", "Background", "Policy", "Roles And Responsibilities", "Penalties And Disciplinary Actions For Noncompliance", "Policy Exceptions", "Inquiries"]);
+  assert.ok(by.get("5.a")!.text.startsWith("Mission Areas, agencies, and staff offices will set, impleme"));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
