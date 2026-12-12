@@ -913,6 +913,21 @@
       "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "The document prints only the month (September 2022), so the effective date is the 1st; it says it is effective on final approval and issuance. Section 1.6: it replaces the DOC IT Security Baseline Policy (ITSBP) 1.0 but leaves the ITSBP's C and D annexes in effect until Standards and Handbooks supersede them. Footnotes, the table of contents and Appendixes A to C (authorities, acronyms, glossary) are left out.",
       "sha256": "87a03414ec4ff4d26cfa20a53e1f4edef0e032f8895dd6175f658c6322690fe9"
+    },
+    {
+      "file": "ed-acsd-ocio-004.csv",
+      "family": "ed-acsd-ocio-004",
+      "title": "ACSD-OCIO-004: Cybersecurity Policy",
+      "publisher": "U.S. Department of Education",
+      "edition": "Apr 2019 (rev. Jan 2023)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2019-04-12",
+      "requirements": 154,
+      "source": "U.S. Department of Education Departmental Directive ACSD-OCIO-004, Cybersecurity Policy (Administrative Communications System), approved 04/12/2019, superseding Handbook OCIO-01 (January 18, 2017), with technical changes of 01/21/2022 and 01/12/2023 (renumbered under the new ACS numbering; no substantive changes). ed.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 618d3167055a0dbe04ed462c1561c33d3e290e7711d5a5d6a2a81f04fbbbdf3a) by scripts/convert-ed-acsd-ocio-004.mjs. Sections I to V, with Section V's roles and their lettered responsibilities numbered as printed (V.C.1.a).",
+      "license_note": "A Department of Education directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "Sections I to IV are one requirement each; Section V's responsibilities are the requirements, under their roles. Text is as printed, typos included (IV: \"citizenship is requited\"; V.A.2 refers to \"item a. above\"). Figure 1 (an image) is kept by its caption only. The footnotes and Appendix A (authorities) are left out. ED's CIO Cybersecurity Instructions and Standards that implement the policy are not included.",
+      "sha256": "a262bca3e95d8dd65e6fe5482cae062a1fa146c5602e2ce7c86c2a2f924324e3"
     }
   ],
   "references": [
