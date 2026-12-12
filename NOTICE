@@ -70,6 +70,12 @@ protection in the United States (17 U.S.C. 105).
     import format (the clause's paragraphs, numbered as in the clause; text
     unchanged).
 
+  data/profiles/dhs-4300b-102-v10.1.csv
+    "DHS National Security Systems: Control Guidance," DHS Instruction
+    4300B.102, Version 10.1 (November 2018), a U.S. Government work, converted to
+    RAMP's profile import format from a PDF copy (sections 1.0 to 6.13 and the
+    section 7.0 control table).
+
   data/profiles/doc-cui-policy-2019.csv
     "Controlled Unclassified Information (CUI) Policy", OPBM-NP-18-0001 (Aug 2019), a U.S. Government work,
     converted to RAMP's profile import format from the PDF (sections 1 to 13;
