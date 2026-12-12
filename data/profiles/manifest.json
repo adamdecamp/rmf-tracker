@@ -1363,6 +1363,21 @@
       "license_note": "A Department of Homeland Security publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). It carries no distribution or handling marking. Converted to RAMP's import format (layout only).",
       "caveat": "This copy is not from dhs.gov: it was attached to a contract solicitation, and DHS doesn't publish the instruction. It is Version 10.1 of November 2018, built on NIST SP 800-53 Revision 4 and CNSSI 1253 of that time, so check with DHS for a later version. Each row's text is its control text, then the Cybersecurity Framework subcategories its ID cell lists, then its Supplemental Policy Guidance, then the impact columns marked X (\"C: H, M, L; I: …\", the table's own letters); bold italics and purple highlighting aren't kept. The eight privacy families (AP, AR, DI, DM, IP, SE, TR, UL) have one title page, so they sit under one heading, \"Privacy Controls\". As printed: there is no section 6.9 (the paragraphs after 6.8 are kept in 6.8), and footnotes 1 and 2 are left out.",
       "sha256": "54ac2c14f2f128ea0777e119c01f27cac42bf3c4c5955978c40c1e5077d88e4a"
+    },
+    {
+      "file": "cisa-hva-overlay-v2.0.csv",
+      "family": "cisa-hva-overlay",
+      "title": "CISA High Value Asset (HVA) Control Overlay",
+      "publisher": "Cybersecurity and Infrastructure Security Agency",
+      "edition": "Version 2.0 (Jan 2021)",
+      "kind": "Control framework",
+      "content": "Openly licensed",
+      "effective_from": "",
+      "requirements": 126,
+      "source": "\"High Value Asset Control Overlay,\" Version 2.0, January 2021, Cybersecurity and Infrastructure Security Agency (published at https://www.cisa.gov/sites/default/files/publications/HVA%20Control%20Overlay%20v2.0_0.pdf). cisa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-12 (SHA-256 e6e3a899c3a1e9bc85df60b45bd9b9c07df6facced48b481e263821e2e3ac931) by scripts/convert-cisa-hva-overlay.mjs. The High Value Asset Controls and Enterprise Controls sections, one requirement per control.",
+      "license_note": "A CISA publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
+      "caveat": "Every page carries the footer \"For Official Use Only – High Value Asset Control Overlay\", but CISA posts the document publicly on cisa.gov (its page is marked as archived content). Check with CISA's HVA PMO for current guidance. Each control's text is its table, one field per line (Control Selection Rationale, Control Direction with its \"Item\" lines, Discussion, Related Controls, References, CSF Function Mapping). IDs are as printed, with the space before an enhancement number taken out (the PDF prints both \"AC-2 (2)\" and \"AC-6(7)\"), and PL-10's heading, printed \"PL-1O\", is read as PL-10, as Appendix 2 lists it. Titles are Appendix 2's, as printed: for CA-6(1), IR-4(10) (\"Incident Handing\"), SC-7(14) and SR-5(2) they differ slightly from the body's headings. SC-5(1) has no Control Direction in the PDF. Not included: the introduction and summary sections, the footnotes and Appendixes 1 to 3.",
+      "sha256": "1dd4ca29e8f683736fd84a6e08dff7fabdbacb4c131988c454977e16095a9156"
     }
   ],
   "references": [
