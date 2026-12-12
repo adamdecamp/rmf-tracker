@@ -838,6 +838,21 @@
       "license_note": "DoD issuances, U.S. Government works not subject to copyright in the United States (17 U.S.C. 105), cleared for public release. Converted to RAMP's import format (layout only).",
       "caveat": "The directive and the manual only; DoDI 8140.02 (identification, tracking and reporting of cyberspace workforce requirements) is not included. Sections 1 to 2 of the directive and 1 to 5 of the manual; glossaries and references are left out. DoDM 8140.03 Figure 1 is a picture: only its caption is kept (in 3.1.d). One spacing fix, listed in the converter: \"Billet Held- Primary.\" keeps the space the manual prints in the two lines after it.",
       "sha256": "8888cba9ffbb33f28924f8e145cf9014c38e1340abe06128d5086adb17586d62"
+    },
+    {
+      "file": "dodi-8500-01.csv",
+      "family": "dodi-8500.01",
+      "title": "DoDI 8500.01: Cybersecurity",
+      "publisher": "DoD",
+      "edition": "Mar 2014 (Change 1, Oct 2019)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2019-10-07",
+      "requirements": 302,
+      "source": "DoD Instruction 8500.01, \"Cybersecurity\" (March 14, 2014, Incorporating Change 1, Effective October 7, 2019; DoD CIO), cleared for public release on the DoD Issuances Website (esd.whs.mil/DD). esd.whs.mil refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 dcd841591922810dca230a708825aaf9cd7e7efd60a2b325e5d114b131926e80) by scripts/convert-dodi-8500-01.mjs. The instruction's paragraphs 1 to 8, Enclosure 2 (E2.1.a …) and Enclosure 3 (E3.2.a.(1) …) by their printed numbers.",
+      "license_note": "A DoD issuance, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), cleared for public release. Converted to RAMP's import format (layout only).",
+      "caveat": "Enclosure IDs are the enclosure's number before the printed paragraph number (E3.2.a is paragraph 2.a of Enclosure 3). Enclosure 1 (References) and the glossary are left out. Figures 1 and 2 are diagrams: only their captions are kept, in E3.2.b and E3.9.a. Paragraph titles are as printed (DIRECTOR, DISA; ISOs of DoD IT).",
+      "sha256": "f3e2a3ba4e47d2f9f2a8cb155f4b3391102baded256f16cdae7b6dfa47661295"
     }
   ],
   "references": [

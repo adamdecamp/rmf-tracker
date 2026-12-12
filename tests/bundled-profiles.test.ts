@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 56);
+  assert.equal(manifest.profiles.length, 57);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -708,6 +708,20 @@ test("DoD 8140 series: DoDD 8140.01 and DoDM 8140.03", () => {
   assert.equal(by.get("8140.03 3.2.b.(1).(a).3")!.parent_ref, "8140.03 3.2.b.(1).(a)");
   assert.match(by.get("8140.03 3.2.b.(1).(a).3")!.text, /can be verified\.\na\. For these purposes, demonstration of continuous work/);
   assert.match(by.get("8140.03 3.1.d")!.text, /\nFigure 1\. Sample Work Role Qualification Matrix$/);
+});
+
+test("DoDI 8500.01 (Change 1, 2019): paragraphs 1 to 8 and Enclosures 2 and 3", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dodi-8500-01.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 302);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["1", "2", "3", "4", "5", "6", "7", "8", "E2", "E3"]);
+  assert.equal(by.get("3.a")!.title, "Risk Management");
+  assert.equal(by.get("E2.2")!.title, "DIRECTOR, DISA");
+  assert.equal(by.get("E3.17")!.title, "ISOs of DoD IT");
+  assert.equal(by.get("E3.9.a.(1)")!.title, "Information Systems");
+  assert.match(by.get("E2.1.e")!.text, /^Coordinates with the Under Secretary of Defense for Personnel and Readiness \(USD\(P&R\)\) to:\n\(1\) Ensure personnel identity policies/);
+  assert.match(by.get("E3.2.b")!.text, /\nFigure 1\. Three-Tiered Approach to Risk Management\n\(1\) Risk management at Tier 1/);
+  assert.match(by.get("E2.9.i")!.text, /configuration of IA- and IA-enabled/, "the space kept before \"and\"");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

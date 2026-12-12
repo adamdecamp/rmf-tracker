@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 56 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 57 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -268,7 +268,7 @@ Loaded as profiles from licensed or official content. 56 are bundled because the
 | CISA Trusted Internet Connections (TIC) 3.0 | Guidance | Optional | Implemented and verified (edition Security Capabilities Catalog 3.3 (Sep 2026) bundled) | A U.S. Government work; import the issuer's official text. |
 | CISA High Value Asset (HVA) Control Overlay | Control framework | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | Section 508: ICT Accessibility Standards | Law or regulation | Optional | Implemented and verified (edition Mar 2018 bundled) | A U.S. Government work, not subject to copyright. |
-| DoDI 8500.01: Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DoDI 8500.01: Cybersecurity | Agency policy | Optional | Implemented and verified (edition Mar 2014 (Change 1, Oct 2019) bundled) | A U.S. Government work; import the issuer's official text. |
 | DoD Cloud Computing Security Requirements Guide | Agency policy | Optional | Implemented and verified (edition CSP SRG V1R7 (Jun 2026) bundled) | A U.S. Government work; import the issuer's official text. |
 | DoDI 5200.48: Controlled Unclassified Information (CUI) | Agency policy | Optional | Implemented and verified (edition Mar 2020 bundled) | A U.S. Government work; import the issuer's official text. |
 | DoDM 5200.01: DoD Information Security Program | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
