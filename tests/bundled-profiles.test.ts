@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 72);
+  assert.equal(manifest.profiles.length, 73);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -866,6 +866,14 @@ test("USDA DR 3530-006 (Jul 2026): sections and requirements", () => {
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 152);
   assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions/Cancellations", "Background", "Policy", "Roles And Responsibilities", "Penalties and Disciplinary Actions for Noncompliance", "Policy Exceptions", "Inquiries"]);
   assert.ok(by.get("5.a(1)")!.text.startsWith("Security practices are mandatory for systems throughout thei"));
+});
+
+test("USDA DR 3530-007 (Aug 2024): sections and requirements", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("usda-dr-3530-007.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 101);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions/Cancellations", "Background", "Policy", "Roles and Responsibilities", "Penalties and Disciplinary Actions for Noncompliance", "Policy Exceptions", "Inquiries"]);
+  assert.ok(by.get("5.a")!.text.startsWith("USDA conforms to NIST encryption standards and criteria for "));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
