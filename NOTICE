@@ -69,6 +69,12 @@ protection in the United States (17 U.S.C. 105).
     profile import format (Subparts A to C without the definitions in
     2002.4, numbered as in the CFR; text unchanged).
 
+  data/profiles/dafi-17-101.csv
+    Air Force Instruction 17-101, "Risk Management Framework (RMF) for Air Force
+    Information Technology (IT)" (6 February 2020), a U.S. Government work with no
+    releasability restrictions, converted to RAMP's profile import format from the
+    PDF (chapters 1 to 9; text unchanged).
+
   data/profiles/dfars-252.204-7012.csv
     DFARS 252.204-7012 (48 CFR 252.204-7012), Safeguarding Covered Defense
     Information and Cyber Incident Reporting (MAY 2024; eCFR, up to date as
