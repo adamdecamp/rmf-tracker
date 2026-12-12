@@ -613,6 +613,21 @@
       "license_note": "A DOJ order, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on justice.gov. Converted to RAMP's import format (layout only; text unchanged apart from word spacing in the OCR layer, listed in the converter).",
       "caveat": "Converted from OCR text of a scan, corrected by the user; check wording against the signed Order before relying on it. Leaves out the definitions, acronyms, Appendix A (authorities) and footnotes. Under II.A.1 the Order starts a second i. to iii. list (internal, remote and public access); it stays in II.A.1's text. The DOJ Cybersecurity Standard and control matrixes the Order cites aren't included.",
       "sha256": "b056e2f4e76ac6390370cd03df90a0eb1900a2919614aadcf22ecdc356ec9eae"
+    },
+    {
+      "file": "nsa-csfc-ma-cp-2-8.csv",
+      "family": "nsa-csfc-ma-cp",
+      "title": "NSA CSfC Mobile Access Capability Package 2.8.0",
+      "publisher": "National Security Agency",
+      "edition": "MA CP 2.8.0 (Mar 2026)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-03-27",
+      "requirements": 415,
+      "source": "NSA Commercial Solutions for Classified (CSfC) Mobile Access Capability Package, Version 2.8.0 (27 March 2026), published on nsa.gov as U_Mobile_Access_Capability_Package_v2_8_0.pdf; nsa.gov refuses downloads from the build environment, so this is converted from a plain-text extract of that PDF supplied by the user on 2026-12-11 (SHA-256 of the extract 90f58191ff9d7591bc6ae0144fbf609b0e5acd478f7ebf63ac7953943a9d2c45) by scripts/convert-csfc-ma-cp.mjs. The requirement tables of Sections 11 to 15 (Tables 11, 12 and 21 to 42), grouped by requirement digraph, IDs as printed (MA-PS-1).",
+      "license_note": "An NSA capability package, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Capabilities, Threshold/Objective and Alternative cells are kept as lines under their column headings).",
+      "caveat": "Converted from a text extract, not the PDF; check against the PDF on nsa.gov. Only the Mobile Access CP; the other capability packages and the CSfC annexes (Key Management, Continuous Monitoring, Test) that many requirements point to aren't included. The algorithm tables (13 to 20), the prose and Appendix E (Tactical Implementation Overlay) are left out.",
+      "sha256": "f152182c74d18595552d6307640de9c822e9d11588c05cfb048f2d8aab8b536c"
     }
   ],
   "references": [

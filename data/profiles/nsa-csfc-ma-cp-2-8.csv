@@ -1,0 +1,1295 @@
+ID,Parent,Title,Text,Type
+PS,,Product Selection Requirements,,Domain
+MA-PS-1,PS,,"The products used for the Inner VPN Gateway must be chosen from the list of IPsec VPN Gateways on the CSfC Components List.
+Capabilities: VI
+Threshold/Objective: T=O",Requirement
+MA-PS-2,PS,,"The products used for any Outer VPN Gateway must be chosen from the list of IPsec VPN Gateways on the CSfC Components List.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PS-3,PS,,"The products used for any Inner VPN Client must be chosen from the list of IPsec VPN Clients on the CSfC Components List.
+Capabilities: VE
+Threshold/Objective: T=O",Requirement
+MA-PS-4,PS,,"The products used for any Outer VPN Client must be chosen from the list of IPsec VPN Clients on the CSfC Components List.
+Capabilities: TE, VE
+Threshold/Objective: T=O",Requirement
+MA-PS-5,PS,,Requirement relocated to CSfC Key Management Requirements Annex.,Requirement
+MA-PS-6,PS,,"If using a MDF EUD, the EUDs must be chosen from the list of Mobile Platforms on the CSfC Components List.
+Capabilities: VE, TE
+Threshold/Objective: T=O
+Alternative: Composed EUD: MAPS-33 and MA-PS-34; or Virtual EUD: MA-PS-34 and MA-PS35; or CDS EUD: MA-PS-37 and MA-PS38",Requirement
+MA-PS-7,PS,,"Intrusion Prevention Systems (IPS) must be chosen from the list of IPS on the CSfC Components List.
+Capabilities: VI, TI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-PS-8,PS,,"Products used for the TLS Client must be chosen from the TLS Client sections (i.e., TLS Software Applications, Email Clients, Web Browsers, etc.) of the CSfC Components List.
+Capabilities: TE
+Threshold/Objective: T=O",Requirement
+MA-PS-9,PS,,"Products used for the SRTP Client must be chosen from the list of VoIP Applications on the CSfC Components List.
+Capabilities: TE
+Threshold/Objective: T=O",Requirement
+MA-PS-10,PS,,"If the solution is using a TLS-Protected Server, it must be chosen from the list of TLS-Protected Servers on the CSfC Components List.
+Capabilities: TI
+Threshold/Objective: T=O",Requirement
+MA-PS-11,PS,,"If the solution is using a ESC, it must be chosen from the list of ESC on the CSfC Components List.
+Capabilities: TI
+Threshold/Objective: T=O",Requirement
+MA-PS-12,PS,,"If the solution is using a SRTP Endpoint, it must be chosen from the list of SRTP endpoints on the CSfC Components List.
+Capabilities: TI
+Threshold/Objective: T=O",Requirement
+MA-PS-13,PS,,"Products used for the Outer Firewall, Gray Firewall, and Inner Firewall must be chosen from the list of Stateful Traffic Filtering Firewalls (TFFW) on the CSfC Components List.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PS-14,PS,,"If the solution is using a MDM, it must be chosen from the list of MDMs on the CSfC Components List.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PS-15,PS,,Withdrawn,Requirement
+MA-PS-16,PS,,"The Outer VPN Gateway and Inner Encryption endpoints must either come from different manufacturers, where neither manufacturer is a subsidiary of the other, or be different products from the same manufacturer, where NSA has determined that the products meet the CSfC criteria for implementation independence.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PS-17,PS,,"The Outer Firewall, Outer VPN Gateway, Gray Firewall, Inner Encryption Component, and Inner Firewall must use physically separate components, such that no component is used for more than one function (see Figure 1).
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PS-18,PS,,"The Outer VPN Gateway and the Inner Encryption endpoints must not use the same Operating System. Differences between Service Packs (SP) and version numbers for a particular vendor’s OS do not provide adequate diversity.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PS-19,PS,,Requirement relocated to CSfC Key Management Requirements Annex.,Requirement
+MA-PS-20,PS,,"The Gray Network Firewall and the Inner Encryption endpoints must either come from different manufacturers, where neither manufacturer is a subsidiary of the other, or be different products from the same manufacturer, where NSA has determined that the products meet the CSfC criteria for implementation independence.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PS-21,PS,,"The EUD’s Outer VPN Component and Inner Encryption Components must either come from different manufacturers, where neither manufacturer is a subsidiary of the other, or be different products from the same manufacturer, where NSA has determined that the products meet the CSfC criteria for implementation independence.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-PS-22,PS,,Requirement relocated to CSfC Key Management Requirements Annex.,Requirement
+MA-PS-23,PS,,"The cryptographic libraries used by the Outer VPN Component and the Inner Encryption Components must either come from different manufacturers, where neither manufacturer is a subsidiary of the other, or be different products from the same manufacturer, where NSA has determined that the products meet the CSfC criteria for implementation independence.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-PS-24,PS,,"Each component that is selected from the CSfC Components List must go through a Product Supply Chain Threat Assessment to determine the appropriate mitigations for the intended application of the component per the organization’s AO-approved Product Supply Chain Threat Assessment process (see CNSSD 505 SCRM for additional guidance).
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-PS-25,PS,,"Products selected from the CSfC Components List must be configured to use the NIAP-certified evaluated configuration.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-PS-26,PS,,"If the solution supports multiple security levels, the authentication server must be chosen from the list of authentication servers on the CSfC Components List.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-PS-27,PS,,"If the solution uses a Dedicated Outer VPN as part of an EUD, it must be chosen from the list of IPsec VPN Gateways or IPsec VPN Clients on the CSfC Components List.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-PS-28,PS,,Withdrawn,Requirement
+MA-PS-29,PS,,"Black Network Enterprise PKI is prohibited from being used as the Outer or Inner Tunnel CA.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-PS-30,PS,,"Black Firewall products used for the RD must be chosen from the list of Stateful Traffic Filtering Firewalls (TFFW) on the CSfC Components List.
+Capabilities: VE, TE, HI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-PS-31,PS,,"All products used for Solution Components (e.g., the Inner VPN Gateway, Outer VPN Gateway, Inner VPN Client, Outer VPN, Inner and Outer CAs, Intrusion Prevention Systems (IPS), Outer Firewall, Gray Firewall, Inner Firewall, and Mobile Platform EUDs) that contain a Trusted Platform Module (TPM) must provide a Platform Certificate compliant with the latest version of the Trusted Computing Group (TCG) Platform Certificate Profile and a corresponding CA certificate chain. The Platform Certificate must contain components for, at a minimum, the Chassis, Baseboard, CPU(s), RAM, Disk(s), and NIC(s). Component details must include, at minimum, the manufacturer name, model number, serial number for each component. For products that are compliant with the UEFI specification the platform certificate must be stored in the UEFI partition at location /boot/tcg/cert/platform.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-PS-32,PS,,"All products used for Solution Components (e.g., the Inner VPN Gateway, Outer VPN Gateway, Inner VPN Client, Outer VPN, Inner and Outer CAs, Intrusion Prevention Systems (IPS), Outer Firewall, Gray Firewall, Inner Firewall, and Mobile Platform EUDs) must provide a Reference Integrity Manifest (RIM) Bundle compliant with the latest version of the TCG Reference Integrity Manifest (RIM) Information Model and a corresponding CA certificate chain. For products with a TPM and comply with the UEFI specification must provide a RIM Bundle that is additionally compliant with the latest version of the TCG PC Client Reference Integrity Manifest (RIM) specification and the PC Client Firmware Integrity Measurement (FIM) specification.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-PS-33,PS,,"If using a composed EUD, the EUD's Operating System must be chosen from the list of Operating System on the CSfC Components List.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MDF EUD: MA-PS-6 Virtual EUD: MA-PS-35; or CDS EUD: MA-PS-38",Requirement
+MA-PS-34,PS,,"If using a composed EUD, the EUD’s Hardware Platform must be chosen from the list of Hardware Platforms on the CSfC Components List.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MDF EUD: MA-PS-6 CDS EUD: MA-PS-37",Requirement
+MA-PS-35,PS,,"If using a virtualized EUD, the EUD’s Hypervisor used must be chosen from the list of Client Virtualization Systems on the CSfC Components List.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MDF EUD: MA-PS-6 Composed EUD: MAPS-33; or CDS EUD: MA-PS-38",Requirement
+MA-PS-36,PS,,"The EUD must have a Dedicated Security Component chosen from the list of Dedicated Security Components on the CSfC Components List.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-PS-37,PS,,"If using an Access CDS EUD, the EUD’s Hardware Platform must be validated as part of an Access CDS listed on the CDS Baseline.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MDF EUD: MA-PS-6 Composed and Virtual EUD: MAPS-34",Requirement
+MA-PS-38,PS,,"If using an Access CDS EUD, the EUD’s Operating System used must be validated as part of an Access CDS listed on the CDS Baseline.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MDF EUD: MA-PS-6 Composed EUD: MAPS-33; or Virtual EUD: MA-PS-35",Requirement
+MA-PS-39,PS,,"The products used for the SWFDE layer must be chosen from the list of SWFDEs on the CSfC Components List.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MA-PS-40",Requirement
+MA-PS-40,PS,,"The products used for the HWFDE layer must be chosen from the list of HWFDEs on the CSfC Components List.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MA-PS-39",Requirement
+SR,,Overall Solution Requirements,,Domain
+MA-SR-1,SR,,"Network services provided by control plane protocols (such as DNS and NTP) must be located on the inside network (i.e., Gray Network for the Outer VPN Gateway and Red Network for the Inner Encryption Endpoints).
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-SR-2,SR,,"The time of day on Inner Encryption Endpoints, Inner Firewall, and Red Management Services must be synchronized to a time source located in the Red Network.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-SR-3,SR,,"The time of day on the Outer VPN Gateway, Gray Firewall, and Gray Management Services must be synchronized to a time source located in the Gray Management network.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-SR-4,SR,,"Default accounts, passwords, community strings, and other default access control mechanisms for all components must be changed or removed.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-SR-5,SR,,"All components must be properly configured in accordance with local policy and applicable U.S. Government guidance. In the event of conflict between the requirements in this CP and local policy, this CP takes precedence.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-SR-6,SR,,"Solution components must receive virus signature updates as required by the local agency policy and the AO.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-SR-7,SR,,"The only approved physical paths leaving the Red Network must be through a MA solution in accordance with this CP or via an AO-approved solution for protecting data in transit.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-SR-8,SR,,"When multiple Inner Encryption Components are placed between the Gray Firewall and Inner Firewall, they must be placed in parallel.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-SR-9,SR,,"Inner Encryption Components must not perform switching or routing for other Encryption Components.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-SR-10,SR,,"Infrastructure components must only be configured over an interface dedicated for management.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-SR-11,SR,,"DNS lookup services on network devices must be disabled.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-SR-12,SR,,"DNS server addresses on infrastructure devices must be specified or DNS services must be disabled.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-SR-13,SR,,"Automatic remote boot-time configuration services must be disabled (e.g., automatic configuration via Trivial File Transfer Protocol on boot).
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-SR-14,SR,,"All Infrastructure components must implement a password/authentication with entropy of at least 112 bits.
+Capabilities: All
+Threshold/Objective: T
+Alternative: MA-SR-15",Requirement
+MA-SR-15,SR,,"All infrastructure components must use an authentication service on their respective network/domain in order to access the Infrastructure component of the respective network/domain.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-SR-14",Requirement
+MA-SR-16,SR,,"All solution components (Firewalls, TLS Protected Servers, VPN Gateways, Authentication Servers, and EUDs) must use software and firmware signing algorithms in Table 13.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CR,,Inner and Outer VPN Component Configuration Requirements,,Domain
+MA-CR-1,CR,,"The proposals offered by the Outer and Inner VPN Components in the course of establishing the IKE Security Association and the ESP SA for Inner and Outer Tunnels must be configured to only offer algorithm suite(s) containing the CNSA algorithms listed in Table 14.
+Capabilities: All
+Threshold/Objective: T
+Alternative: MA-CR-17, MA-CR-18, and MA-CR19",Requirement
+MA-CR-2,CR,,"Default, self-signed, or proprietary device certificates, which are frequently preinstalled by the vendor, for any Outer and Inner VPN Component, must not be used for establishing SAs.
+Capabilities: All
+Threshold/Objective: T
+Alternative: MA-CR-3",Requirement
+MA-CR-3,CR,,"Default, self-signed, or proprietary device certificates, which are frequently preinstalled by the vendor, for any Outer and Inner VPN Component, must be removed.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-CR-2",Requirement
+MA-CR-4,CR,,"Unique device certificates must be loaded onto the Outer and Inner VPN Gateway along with the corresponding Certification Authority certificates.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-CR-5,CR,,"A device certificate must be used for each Outer and Inner VPN Component authentication during IKE.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-CR-6,CR,,"Authentication performed by Outer and Inner VPN Gateways must include a check that device certificates are valid and not revoked. This check may use a CRL or OCSP responder.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-CR-7,CR,,"Outer and Inner VPN Component authentication with device certificates must include a check that certificates are not expired.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-CR-8,CR,,Withdrawn,Requirement
+MA-CR-9,CR,,"All IPsec connections must use IETF standards, IKE implementations (RFC 7296).
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-CR-10,CR,,Withdrawn,Requirement
+MA-CR-11,CR,,"All Outer and Inner VPN Components must use Cipher Block Chaining for ESP encryption with a HMAC for integrity.
+Capabilities: All
+Threshold/Objective: T
+Alternative: MA-CR-12",Requirement
+MA-CR-12,CR,,"All Outer and Inner VPN Components must use Galois Counter Mode for ESP encryption.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-CR-11",Requirement
+MA-CR-13,CR,,"All Outer and Inner VPN Components must set the IKE SA lifetime to at most 24 hours.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-CR-14,CR,,"All Outer and Inner VPN Components must set the ESP SA lifetime to at most 8 hours.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-CR-15,CR,,"All VPN Components must re-authenticate the identity of the VPN Component at the other end of the established tunnel before rekeying the IKE SA.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-CR-16,CR,,"All Outer and Inner VPN Components must use Galois Counter Mode for IKE encryption.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-CR-17,CR,,"All IPsec connections must use IETF standards compliant with IKE implementations as specified in Commercial National Security Algorithm (CNSA) Suite 2.0 Profile for IPsec (draft-guthrie-cnsa2-ipsec-profile) including RFC 9370, RFC 9242, and RFC 7383.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-CR-1",Requirement
+MA-CR-18,CR,,"All IPsec connections must use multiple key exchanges with an initial IKEv2 SA key exchange and an intermediate IKEv2 key exchange: • IKE_SA_INIT: The IKEv2 SA key exchange performed in IKE_SA_INIT must use a CNSA 1.0 key establishment algorithm (as specified in Table 14). • IKE_INTERMEDIATE: The IKEv2 SA key establishment performed in the IKE_INTERMEDIATE exchange must use ML-KEM-1024 (as specified in Table 15).
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-CR-1",Requirement
+MA-CR-19,CR,,"The VPN Components must use algorithms from the algorithm suite in Table 15 for all IPsec VPN tunnels, with the exception of the IKE_SA_INIT exchange.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-CR-1",Requirement
+IR,,Inner VPN Components Requirements,,Domain
+MA-IR-1,IR,,"The Inner VPN Component must use Tunnel Mode IPsec or Transport Mode IPsec using an associated IP tunneling protocol (e.g., Transport Mode IPsec with GRE).
+Capabilities: VI
+Threshold/Objective: T=O",Requirement
+MA-IR-2,IR,,"The packet size for packets leaving the external interface of the Inner VPN Component must be configured to reduce packet fragmentation and limit performance degradation. This requires proper configuration of the Maximum Transmission Unit (MTU) (for IPv4) or Path MTU (PMTU) (for IPv6) and should consider Black Network and Outer VPN Component MTU/PMTU values to achieve this.
+Capabilities: VI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-IR-3,IR,,"The Inner VPN Gateway must not allow any packets received on an interface connected to a Red Network to bypass encryption and be forwarded out through an interface connected to a Gray Network.
+Capabilities: V
+Threshold/Objective: T
+Alternative: MA-IR-6",Requirement
+MA-IR-4,IR,,"The Inner VPN Client of EUDs must encrypt all traffic, with the exception of traffic necessary for the EUD to connect to the physical network (e.g., DHCP) and locate the Inner VPN Gateway (i.e., DNS lookup of the VPN Component’s IP address), in accordance with this CP.
+Capabilities: VE
+Threshold/Objective: T=O",Requirement
+MA-IR-5,IR,,"The Inner VPN Component must not allow any packets received on an interface connected to a Gray Network to bypass decryption and be forwarded out through an interface connected to a Red Network.
+Capabilities: V
+Threshold/Objective: T
+Alternative: MA-IR-7",Requirement
+MA-IR-6,IR,,"The Inner VPN Gateway must use MAC policy to not allow any packets received on an interface connected to a Red Network to bypass encryption and be forwarded out through an interface connected to a Gray Network.
+Capabilities: V
+Threshold/Objective: O
+Alternative: MA-IR-3",Requirement
+MA-IR-7,IR,,"The Inner VPN Component must use MAC policy to not allow any packets received on an interface connected to a Gray Network to bypass decryption and be forwarded out through an interface connected to a Red Network.
+Capabilities: V
+Threshold/Objective: O
+Alternative: MA-IR-5",Requirement
+OR,,Outer VPN Component Requirements,,Domain
+MA-OR-1,OR,,"Outer VPN Components must use Tunnel Mode IPsec.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-OR-2,OR,,"Outer VPN Components must not permit splittunneling.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-OR-3,OR,,"The Outer VPN Component must not allow any packets received on an interface connected to a Gray Network to bypass encryption and be forwarded out through an interface connected to a Black Network.
+Capabilities: All
+Threshold/Objective: T
+Alternative: MA-OR-11",Requirement
+MA-OR-4,OR,,"All traffic received by the Outer VPN Component on an interface connected to a Gray Network, with the exception of control plane traffic not prohibited in the CP, must have already been encrypted once.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-OR-5,OR,,"The Outer VPN Client of EUDs must encrypt all traffic, with the exception of traffic necessary for the EUD to connect to the physical network (e.g., DHCP) in accordance with this CP (see Section 4.2.4).
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-OR-6,OR,,"If one or more virtual machines are used to separate Outer and Inner VPN Clients on an EUD then the Outer VPN Client must not run on the host operating system.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-OR-7,OR,,"The Outer VPN Component must not allow any packets received on an interface connected to a Black Network to bypass decryption.
+Capabilities: All
+Threshold/Objective: T
+Alternative: MA-OR-12",Requirement
+MA-OR-8,OR,,Withdrawn,Requirement
+MA-OR-9,OR,,"The Outer VPN Gateways must not use routing protocols (e.g., OSPF, BGP).
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-OR-10,OR,,"If a Dedicated Outer VPN is used it must be dedicated to a single security level and only provide the Outer layer of IPsec to Computing Devices connecting to a Red Network of the same security level.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-OR-11,OR,,"The Outer VPN Component must use MAC Policy to not allow any packets received on an interface connected to a Gray Network to bypass encryption and be forwarded out through an interface connected to a Black Network.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-OR-3",Requirement
+MA-OR-12,OR,,"The Outer VPN Component must use MAC policy to not allow any packets received on an interface connected to a Black Network to bypass decryption.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-OR-7",Requirement
+MS,,Multiple Security Level Requirements,,Domain
+MA-MS-1,MS,,"The solution must include an authentication server in the Gray Management Network.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-2,MS,,"A unique device certificate must be loaded on the authentication server along with the corresponding CA (signing) certificate.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-3,MS,,"The EUD must establish an EAP-TLS session with the Outer VPN Gateway within IKE to exchange credentials.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-4,MS,,"The Outer VPN Gateway must act as an EAP passthrough and forward authentication packet between the EUD and authentication server.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-5,MS,,"Upon successful authentication the authentication server must send an Access Accept Radius or Diameter packet to the Outer VPN Gateway including an attribute for which network the EUD is associated.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-6,MS,,"The Outer VPN Gateway must use unique physical internal interfaces for each enclave of the solution (i.e., VLAN trunking of multiple enclaves is not permitted).
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-7,MS,,"The Outer VPN Gateway must route EUD traffic over the appropriate interface and network based on the attribute provided by the authentication server in the Access Accept RADIUS or Diameter packet.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-8,MS,,"The Outer VPN Gateway must assign a Firewall ACL to EUDs based on the attribute information provided by the authentication server.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-9,MS,,"The EUD and Outer VPN Gateway must use approved algorithms from Table 14 and process for key exchange.
+Capabilities: MS
+Threshold/Objective: T
+Alternative: MA-MS-14",Requirement
+MA-MS-10,MS,,"The EUD and authentication server must use X.509 device certificates for mutual authentication.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-11,MS,,"The EUD and Outer VPN Gateway must only use TLS Cipher Suites selected from Table 16 for encryption.
+Capabilities: MS
+Threshold/Objective: T
+Alternative: MA-MS-15",Requirement
+MA-MS-12,MS,,Withdrawn,Requirement
+MA-MS-13,MS,,"Gray Network components must be physically protected to the level of the highest classified network.
+Capabilities: MS
+Threshold/Objective: T=O",Requirement
+MA-MS-14,MS,,"The EUD and Outer VPN Gateway must use approved algorithms from Table 15 and process for key establishment.
+Capabilities: MS
+Threshold/Objective: O
+Alternative: MA-MS-9",Requirement
+MA-MS-15,MS,,"The EUD and Outer VPN Gateway must only use TLS Cipher Suites selected from Table 17 for encryption.
+Capabilities: MS
+Threshold/Objective: O
+Alternative: MA-MS-11",Requirement
+TE,,TLS-Protected Server & SRTP Endpoint Requirements,,Domain
+MA-TE-1,TE,,"TLS Components must use TLS 1.2 or later.
+Capabilities: T
+Threshold/Objective: T
+Alternative: MA-TE-11",Requirement
+MA-TE-2,TE,,"TLS Solution Infrastructure components must terminate the Inner layer of encryption originating from TLS EUDs.
+Capabilities: TI
+Threshold/Objective: T=O",Requirement
+MA-TE-3,TE,,"TLS Solution Infrastructure components must use X.509 device certificates for mutual authentication with TLS EUDs.
+Capabilities: TI
+Threshold/Objective: T=O",Requirement
+MA-TE-4,TE,,"Default, self-signed, or proprietary certificates, which are frequently preinstalled by the vendor, for the TLS Component must be disabled.
+Capabilities: T
+Threshold/Objective: T
+Alternative: MA-TE-5",Requirement
+MA-TE-5,TE,,"Default, self-signed, or proprietary certificates, which are frequently preinstalled by the vendor, for the TLS Component must be removed.
+Capabilities: T
+Threshold/Objective: O
+Alternative: MA-TE-4",Requirement
+MA-TE-6,TE,,"Unique device certificates must be loaded onto TLS Components along with the corresponding Certification Authority certificates.
+Capabilities: T
+Threshold/Objective: T=O",Requirement
+MA-TE-7,TE,,"TLS Components must be configured to only offer algorithm suite(s) containing the CNSA 1.0 algorithms listed in Table 16.
+Capabilities: T
+Threshold/Objective: T
+Alternative: MA-TE-12",Requirement
+MA-TE-8,TE,,Withdrawn,Requirement
+MA-TE-9,TE,,"SRTP Components must be configured to only offer algorithm suite(s) containing the CNSA 1.0 algorithms listed in Table 19.
+Capabilities: T
+Threshold/Objective: T
+Alternative: MA-TE-13",Requirement
+MA-TE-10,TE,,"TLS Solution Infrastructure components must not allow any packets received on an interface connected to a Gray Network to bypass decryption and be forwarded out through an interface connected to a Red Network.
+Capabilities: TI
+Threshold/Objective: T=O",Requirement
+MA-TE-11,TE,,"TLS Components must use TLS 1.3 or later.
+Capabilities: T
+Threshold/Objective: O
+Alternative: MA-TE-1",Requirement
+MA-TE-12,TE,,"TLS Components must be configured to only offer algorithm suite(s) containing the CNSA 2.0 algorithms listed in Table 17.
+Capabilities: T
+Threshold/Objective: O
+Alternative: MA-TE-7",Requirement
+MA-TE-13,TE,,"SRTP Components must be configured to only offer algorithm suite(s) containing the CNSA 2.0 algorithms listed in Table 20.
+Capabilities: T
+Threshold/Objective: O
+Alternative: MA-TE-9",Requirement
+RD,,Retransmission Device Requirements,,Domain
+MA-RD-1,RD,,"An EUD must only connect to RDs authorized by a Government AO.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-2,RD,,"An RD must provide EUDs with connectivity to the MA Solution infrastructure via any Black Network using Wi-Fi or an Ethernet cable.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-RD-3,RD,,"If the RD is configured to be a Wi-Fi access point, the Wi-Fi network must implement WPA2 PSK.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-RD-4,RD,,"An RD must not be used to protect Gray data between an Outer VPN Gateway and EUD.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-5,RD,,"Withdrawn, covered in the CSfC Key Management Requirements Annex.",Requirement
+MA-RD-6,RD,,"An RD must only permit connections to devices on a Media Access Control Allowlist.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-RD-7,RD,,"If the RD is configured as a Wi-Fi access point, then the PSK must not be displayed on the RD.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-RD-8,RD,,"If the RD is configured as a Wi-Fi access point, then the Service Set Identifier (SSID) must not be displayed on the RD.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-RD-9,RD,,"If the RD is configured as a Wi-Fi access point, then the Media Access Control address of connected devices must not be displayed on the RD.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-RD-10,RD,,"The Administrator password must not be displayed on the RD.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-11,RD,,"The RD must display the number of currently connected devices.
+Capabilities: VE, TE, HI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-RD-12,RD,,"If the RD is configured to be a Wi-Fi access point, then Wi-Fi Protected Setup (WPS) must be disabled.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-RD-13,RD,,"The RD must be administered using HTTPS.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O
+Alternative: MA-RD-31 or MA-RD-32",Requirement
+MA-RD-14,RD,,"The RD must require authentication with Administrator credentials to make changes to RD settings.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-15,RD,,"The RD default Administrator credentials must be changed during provisioning.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-16,RD,,"The RD must be configured to allow the fewest number of EUDs required for the mission.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-17,RD,,"If the RD is used by more than one EUD and the RD is configured as a Wi-Fi access point, then traffic of multiple EUDs sharing the RD must be separated (commonly referred to as Wi-Fi Privacy Separation or Access Point Isolation).
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-RD-18,RD,,"If the RD is configured as a Wi-Fi access point, then the RD must disable broadcasting of the Service Set Identifier.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-RD-19,RD,,"The RD must only permit charging on USB ports and interfaces.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-RD-20,RD,,"The RD must not permit connected EUDs to access files stored on the RD.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-21,RD,,"The RD must require Administrator authentication prior to downloading logs or configuration files.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-22,RD,,"The RD must only allow firmware updates signed by the RD manufacturer.
+Capabilities: VE, TE, HI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-RD-23,RD,,"The RD must prevent the ability to boot into recovery mode.
+Capabilities: VE, TE, HI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-RD-24,RD,,"The RD must require user or Administrator authentication prior to updating firmware.
+Capabilities: VE, TE, HI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-RD-25,RD,,"Withdrawn, covered in the CSfC Key Management Requirements Annex.",Requirement
+MA-RD-26,RD,,Withdrawn,Requirement
+MA-RD-27,RD,,"If the RD is configured to be a Wi-Fi access point, the Wi-Fi network must only use cipher suites selected from the ""Confidentiality (Encryption) (Threshold)” row of Table 18.
+Capabilities: VE, TE
+Threshold/Objective: T
+Alternative: MA-RD-28",Requirement
+MA-RD-28,RD,,"If the RD is configured to be a Wi-Fi access point, the Wi-Fi network must only use cipher suites selected from the ""Confidentiality (Encryption) (Objective)” row of Table 18.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: MA-RD-27",Requirement
+MA-RD-29,RD,,"If the RD is connected to a Black Network which requires user interaction (e.g., captive portal wireless, 802.1X user authentication) the EUD must not be used to provide any input.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-30,RD,,"Initial provisioning of the RD occurs in a physically secure area.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O",Requirement
+MA-RD-31,RD,,"The RD must be administered using a hard-wired connection.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O
+Alternative: MA-RD-13 or",Requirement
+MA-RD-32,RD,,"MA-RD-32 The RD must be administered using a wireless connection in a physically secure area.
+Capabilities: VE, TE, HI
+Threshold/Objective: T=O
+Alternative: MA-RD-13 or MA-RD-31",Requirement
+HI,,Enhanced Hardware Isolation Requirements,,Domain
+MA-HI-1,HI,,"The RD must provide EUDs with connectivity to the MA Solution infrastructure via any Black Network using a hard-wired connection such as Ethernet or Ethernet over USB.
+Capabilities: HI
+Threshold/Objective: T=O",Requirement
+MA-HI-2,HI,,"The RD must not use Wi-Fi on the internal side for connection to EUDs.
+Capabilities: HI
+Threshold/Objective: T=O",Requirement
+MA-HI-3,HI,,"Wi-Fi must be disabled on the EUD.
+Capabilities: HI
+Threshold/Objective: T=O",Requirement
+MA-HI-4,HI,,"The RD must only permit connections to devices on a Media Access Control Allowlist.
+Capabilities: HI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-HI-5,HI,,"The RD must have separate ports for charging and for tethering to the EUD.
+Capabilities: HI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-HI-6,HI,,"The RD must be connected via a wired connection on the internal side.
+Capabilities: HI
+Threshold/Objective: T=O",Requirement
+MA-HI-7,HI,,"The RD must implement a firewall either software or hardware.
+Capabilities: HI
+Threshold/Objective: T=O",Requirement
+MA-HI-8,HI,,"The RD must strip and replace the Data-Link Layer protocol headers between the RD and the EUD.
+Capabilities: HI
+Threshold/Objective: T=O",Requirement
+MA-HI-9,HI,,"The chip providing connectivity on the external side must be physically separate from the main processor.
+Capabilities: HI
+Threshold/Objective: T=O",Requirement
+MA-HI-10,HI,,"The RD must be managed over a wired connection.
+Capabilities: HI
+Threshold/Objective: T=O",Requirement
+MA-HI-11,HI,,"For management of the RD, mutual authentication between the RD and the admin device must be required.
+Capabilities: HI
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-HI-12,HI,,"The RD firewall must be configured to only allow traffic needed for the outer layer of encryption as determined by the AO.
+Capabilities: HI
+Threshold/Objective: T=O",Requirement
+WC,,Connectivity to Dedicated Outer VPN Requirements,,Domain
+MA-WC-1,WC,,"A Computing Device must only connect to a Dedicated Outer VPN authorized as part of the MA CP solution.
+Capabilities: WC
+Threshold/Objective: T=O",Requirement
+MA-WC-2,WC,,Withdrawn,Requirement
+MA-WC-3,WC,,Withdrawn,Requirement
+MA-WC-4,WC,,Withdrawn,Requirement
+MA-WC-5,WC,,Withdrawn,Requirement
+MA-WC-6,WC,,Withdrawn,Requirement
+MA-WC-7,WC,,Withdrawn,Requirement
+MA-WC-8,WC,,Withdrawn,Requirement
+MA-WC-9,WC,,Withdrawn,Requirement
+MA-WC-10,WC,,Withdrawn,Requirement
+MA-WC-11,WC,,Withdrawn,Requirement
+MA-WC-12,WC,,Withdrawn,Requirement
+MA-WC-13,WC,,"The Dedicated Outer VPN must be managed over a wired interface.
+Capabilities: WC
+Threshold/Objective: T=O",Requirement
+MA-WC-14,WC,,"The Dedicated Outer VPN must comply with all requirements in Tables 21 and 23.
+Capabilities: WC
+Threshold/Objective: T=O",Requirement
+MA-WC-15,WC,,Withdrawn,Requirement
+MA-WC-16,WC,,"Withdrawn
+Capabilities: WC
+Threshold/Objective: T=O",Requirement
+MA-WC-17,WC,,"All EUDs must connect to Dedicated Outer VPN devices with a wired connection.
+Capabilities: WC
+Threshold/Objective: T=O",Requirement
+MA-WC-18,WC,,"Wi-Fi must be disabled on the EUD.
+Capabilities: WC
+Threshold/Objective: T=O",Requirement
+MA-WC-19,WC,,"A Dedicated Outer VPN must only connect to a Computing Device authorized as part of the MA CP solution.
+Capabilities: WC
+Threshold/Objective: T=O",Requirement
+EU,,End User Device Requirements,,Domain
+MA-EU-1,EU,,"EUDs that do not implement an NSA-approved DAR solution and allow a user to store classified information on the EUD must be treated as classified at all times. (See Section 4.3.1).
+Capabilities: TE, VE
+Threshold/Objective: T=O",Requirement
+MA-EU-2,EU,,"EUDs that implement an NSA-approved DAR solution (e.g., Data at Rest CP) must comply with the handling requirements specified for the DAR solution, and may use USB for approved DAR purposes.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-3,EU,,"Thin EUDs which prohibit a user from storing classified information must be treated as unclassified, or a higher classification level as determined by the AO, when powered down.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-4,EU,,"The Outer VPN Client private key store must be separate from the private key store for the Inner VPN Client.
+Capabilities: VE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-5,EU,,"The Inner and Outer VPN Clients on the EUD must be implemented on separate IP stacks. Implementations of IPv4 and IPv6 on the same operating system are considered to be part of the same IP stack.
+Capabilities: VE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-6,EU,,"If the EUD is not remotely administered, then it must only be updated and rekeyed through reprovisioning.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-7,EU,,"The EUD must not allow split-tunneling.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-8,EU,,"Withdrawn, covered in the CSfC Key Management Requirements Annex.",Requirement
+MA-EU-9,EU,,"Withdrawn, covered in the CSfC Key Management Requirements Annex.",Requirement
+MA-EU-10,EU,,"An EUD must be de-authorized from the network and submitted for Forensic Analysis if suspected of being compromised.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-11,EU,,"An EUD must be destroyed if it has been determined to be compromised through Forensic Analysis.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-12,EU,,"Users of EUDs must successfully authenticate themselves to the services they access on the Red Network using an AO-approved method.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-13,EU,,"Red Network services must not transmit any classified data to EUDs until user authentication succeeds.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-14,EU,,Withdrawn,Requirement
+MA-EU-15,EU,,"All EUD Users must sign an organization-defined user agreement before being authorized to use an EUD.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-16,EU,,"All EUD Users must receive an organizationdeveloped training course for operating an EUD prior to use.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-17,EU,,"At a minimum, the organization-defined user agreement must include each of the following: • Consent to monitoring • Operations Security guidance • Required physical protections to employ when operating and storing the EUD • Restrictions for when, where, and under what conditions the EUD may be used • Responsibility for reporting security incidents • Verification of Information Assurance (IA) Training • Verification of appropriate clearance • Justification for Access • Requester information and organization • Account Expiration Date • User Responsibilities
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-18,EU,,"EUDs must be dedicated for use solely in the MA solution, and not used to access any resources on networks other than the Red Network it communicates with through the two layers of encryption.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-19,EU,,"EUDs must be remotely administered.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-20,EU,,"The EUD must disable all transmitted Global Positioning System (GPS) and location services except Enhanced 9-1-1 (E911) or those authorized by the AO.
+Capabilities: VE, TE
+Threshold/Objective: T
+Alternative: MA-EU-60",Requirement
+MA-EU-21,EU,,"The EUD must disable Firmware-Over-the-Air (FOTA) updates from the cellular carrier.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-22,EU,,"The EUD must disable all wireless interfaces (e.g., Bluetooth, NFC, Cellular, 802.11) that do not pass through the Outer VPN component.
+Capabilities: VE, TE
+Threshold/Objective: T
+Alternative: MA-EU-61",Requirement
+MA-EU-23,EU,,"The EUD must disable processing of incoming cellular services including voice messaging services that do not pass through the VPN client.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-24,EU,,"All EUDs must have their certificates revoked and resident image removed prior to disposal.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-25,EU,,"Passwords for user to device (EUD selected from Mobile Platform section of CSfC Components List) authentication must be a minimum of six alphanumeric case sensitive characters.
+Capabilities: VE, TE
+Threshold/Objective: T
+Alternative: MA-EU-65",Requirement
+MA-EU-26,EU,,Withdrawn,Requirement
+MA-EU-27,EU,,"For a VPN EUD that uses a Dedicated Outer VPN, the Dedicated Outer VPN must be the Outer layer of encryption and the VPN client on the Computing Device will be the Inner Layer of encryption.
+Capabilities: VE
+Threshold/Objective: T=O",Requirement
+MA-EU-28,EU,,Withdrawn,Requirement
+MA-EU-29,EU,,"If the EUD is using a Dedicated Outer VPN, the communication between the EUD and the Dedicated Outer VPN must be through a wired connection (e.g., Ethernet).
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-30,EU,,Withdrawn,Requirement
+MA-EU-31,EU,,"If the EUD uses a Dedicated Outer VPN to connect over the Black Transport Network, the Dedicated Outer VPN must be used to establish the Outer layer of encryption.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-32,EU,,"If an NSA-approved DAR solution is not implemented on the MDF EUD, the EUD must have the native platform of DAR protection enabled.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-33,EU,,"EUDs must use a unique X.509 v3 device certificate, signed by the Outer CA, for mutual authentication with Outer VPN Gateways.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-34,EU,,"TLS EUDs must use a unique X.509 v3 device certificate or user certificate, signed by the inner CA, for mutual authentication with TLS-Protected Servers.
+Capabilities: TE
+Threshold/Objective: T=O",Requirement
+MA-EU-35,EU,,"VPN EUDs must use a unique X.509 v3 device certificate, signed by the Inner CA, for mutual authentication with Inner VPN Gateways.
+Capabilities: VE
+Threshold/Objective: T=O",Requirement
+MA-EU-36,EU,,Withdrawn,Requirement
+MA-EU-37,EU,,"EUDs must be configured for all IP traffic, with the exception of IKE, network address configuration, time synchronization, and name resolution traffic required to establish the IPsec tunnel, to flow through the outer IPsec VPN Client.
+Capabilities: VE, TE
+Threshold/Objective: T
+Alternative: MA-EU-38",Requirement
+MA-EU-38,EU,,"EUDs must be configured for all IP traffic, with the exception of IKE, to flow through the outer IPsec VPN Client.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: MA-EU-37",Requirement
+MA-EU-39,EU,,"The EUD user account password lifetime must be less than 181 days.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-40,EU,,"The EUD screen must lock after three minutes or less of inactivity.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-41,EU,,"The EUD must perform a wipe of all protected data after 10 or less authentication failures.
+Capabilities: VE, TE
+Threshold/Objective: T=O
+Alternative: MA-EU-77",Requirement
+MA-EU-42,EU,,"VPN protection must be enabled across the EUD.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-43,EU,,"A security policy (e.g., MAC policy, MDM policy) must be configured on the EUD specific to each permitted RD and/or Government Private Wireless Network and/or Government Private Wired Network.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-44,EU,,"During provisioning, all unnecessary keys must be destroyed from the EUD secure key storage.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-45,EU,,"During provisioning, all unnecessary X.509 certificates must be removed from the EUD Trust Anchor Database.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: MA-EU-68",Requirement
+MA-EU-46,EU,,"All display notifications must be disabled while in a locked state.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-47,EU,,"USB mass storage mode must be disabled on the EUDs.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-48,EU,,"USB data transfer must be disabled on the EUDs for all purposes except Ethernet over USB.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-49,EU,,"Prior to updating the Application Processor system software, the system software digital signature must be verified by the EUD.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-50,EU,,"Prior to installing new applications, the application digital signature must be verified.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-51,EU,,"The EUD must connect to the Black Network through a Government Private Wireless Network, Government Private Cellular Network, Government Private Wired, Dedicated Outer VPN, or RD.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-52,EU,,"If the EUD is using a physically attached RD, the Computing Device must use Ethernet or Ethernet over USB.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-53,EU,,"If EUDs use Government Private Wireless Networks for Black Transport, the Government Private Wireless Network must be accredited by a Government AO.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-54,EU,,"The end user must only be able to access the applications that are necessary for the EUDs intended purpose.
+Capabilities: VE, TE
+Threshold/Objective: T
+Alternative: MA-EU-62",Requirement
+MA-EU-55,EU,,"The end user must not be able to change security relevant settings on the EUD.
+Capabilities: VE, TE
+Threshold/Objective: T
+Alternative: MA-EU-63",Requirement
+MA-EU-56,EU,,"The EUD must not be able to directly access the Black Transport Network. All traffic must pass through the Outer VPN tunnel.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-57,EU,,"USB debugging capabilities must be disabled on the EUDs.
+Capabilities: VE, TE
+Threshold/Objective: T
+Alternative: MA-EU-64",Requirement
+MA-EU-58,EU,,"All EUDs must display a consent prompt that requires users to accept prior to using the device.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-59,EU,,"An EUD must implement a MAC policy.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-60,EU,,"The EUD must use MAC policy to disable all transmitted Global Positioning System (GPS) and location services except Enhanced 9-1-1 (E911) or those authorized by the AO.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: MA-EU-20",Requirement
+MA-EU-61,EU,,"The EUD must use MAC policy to disable all wireless interfaces (e.g., Bluetooth, NFC, Cellular, 802.11) that do not pass through the Outer VPN component.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: MA-EU-22",Requirement
+MA-EU-62,EU,,"MAC policy must limit applications to only those necessary for the EUDs intended purpose.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: MA-EU-54",Requirement
+MA-EU-63,EU,,"The EUD must use MAC policy to prevent end users from changing security relevant settings on the EUD.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: MA-EU-55",Requirement
+MA-EU-64,EU,,"MAC policy must disable USB debugging capabilities on the EUD.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: MA-EU-57",Requirement
+MA-EU-65,EU,,"Passwords for user to device (EUD selected from Mobile Platform section of CSfC Components List) authentication must be a minimum of 14 alphanumeric case sensitive characters.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: MA-EU-25",Requirement
+MA-EU-66,EU,,"EUD must not use other Computing Devices as a source of power for charging.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-67,EU,,"EUDs must prohibit the use of removable media through configuration, policy, or physical modification.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-68,EU,,"During provisioning, all unnecessary X.509 certificates must be disabled from the EUD Trust Anchor Database.
+Capabilities: VE, TE
+Threshold/Objective: T
+Alternative: MA-EU-45",Requirement
+MA-EU-69,EU,,"If the EUD is using a physically attached Dedicated Outer VPN the Computing Device must use Ethernet or Ethernet over USB.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-70,EU,,"SIM card must be removed from EUD.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-71,EU,,"ESIM must be disabled in the EUD.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-72,EU,,"EUD must implement the Basic Input/Output System (BIOS) security guidelines specified in NIST SP 800-147.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-73,EU,,"The BIOS/Unified Extensible Firmware Interface (UEFI) must be configured to require a password before continuing the boot process.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-74,EU,,"The EUD must have the BIOS/UEFI administrator password enabled with an entropy of at least 112 bits.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-75,EU,,"The EUD must only allow authorized boot types as determined by the AO.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-76,EU,,"The EUD must be deployed with anti-tamper technologies. (e.g., Bags, Tape).
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-EU-77,EU,,"Security policy must administratively lock the account of the EUD user after three consecutive authentication failures. (Administrator intervention is required to unlock).
+Capabilities: VE
+Threshold/Objective: T=O
+Alternative: MA-EU-41",Requirement
+MA-EU-78,EU,,"The EUD must be re-booted periodically as required by the local agency policy and the AO.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-EU-79,EU,,"The EUD must implement MFA requirements, for Physical EUD authentication, as described in Table 38.
+Capabilities: VE, TE
+Threshold/Objective: T=O
+Alternative: MA-EU-80 or MA-EU81",Requirement
+MA-EU-80,EU,,"The EUD must implement MFA requirements, for Inner Encryption Component authentication, as described in Table 38.
+Capabilities: VE, TE
+Threshold/Objective: T=O
+Alternative: MA-EU-79 or MA-EU81",Requirement
+MA-EU-81,EU,,"The EUD must implement MFA requirements, for Virtual Desktop Infrastructure (VDI), as described in Table 38.
+Capabilities: VE, TE
+Threshold/Objective: T=O
+Alternative: MA-EU-79 or MA-EU80",Requirement
+MA-EU-82,EU,,"If an NSA-approved DAR solution is not implemented on the Composed EUD, the Composed EUD must have a layer of Software Full Disk Encryption or Hardware Full Disk Encryption enabled.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+VZ,,Enhanced Virtualization Requirements,,Domain
+MA-VZ-1,VZ,,"The EUD and virtualization architecture must be able to securely isolate hardware components so that only authorized domains can access required components.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-2,VZ,,"The virtualization software must have the ability to create virtual TPMs (vTPMs).
+Capabilities: VZ
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-VZ-3,VZ,,"Each VM in this solution must perform a boot integrity check via a vTPM.
+Capabilities: VZ
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-VZ-4,VZ,,"The Wi-Fi drivers and hardware on the underlying host EUD must only be accessible to the Wi-Fi domain. The other domains (Inner VPN, Outer VPN, and User VM) must not have access to the Wi-Fi drivers and hardware.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-5,VZ,,"The end user may have persistent access to the User Domain, but may be granted temporary access to other domains for the purpose of authentication only.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-6,VZ,,"The hypervisor must allow the configuration of the virtual network infrastructure to other domains within the EUD to support the secure connections between each domain.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-7,VZ,,"The Inner VPN, Outer VPN, and the external Wi-Fi connections must all be implemented on separate IP stacks by using separate domains for each connection on the EUD.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-8,VZ,,"Rekeying of each domains’ certificates and associated private keys must be done through reprovisioning prior to the expiration of keys.
+Capabilities: VZ
+Threshold/Objective: T
+Alternative: MA-VZ-9",Requirement
+MA-VZ-9,VZ,,"Rekeying of a domain’s certificates and associated private keys must be done over the MA solution network prior to expiration of keys.
+Capabilities: VZ
+Threshold/Objective: O
+Alternative: MA-VZ-8",Requirement
+MA-VZ-10,VZ,,"All domains must have their certificates revoked and resident image removed prior to disposal.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-11,VZ,,"If an NSA-approved DAR Solution is not implemented on the user domain, the native platform DAR protection must be enabled.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-12,VZ,,"The Outer VPN domain must use a unique X.509 v3 device certificate, signed by the Outer CA, for mutual authentication with Outer VPN Gateways.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-13,VZ,,"The Inner VPN domain must use a unique X.509 v3 device certificate, signed by the Inner CA, for mutual authentication with Inner VPN Gateways.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-14,VZ,,"The User domain password lifetime must be less than 181 days.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-15,VZ,,"The end user must not be able to change security relevant settings on any of the domains.
+Capabilities: VZ
+Threshold/Objective: T
+Alternative: MA-VZ-17",Requirement
+MA-VZ-16,VZ,,"User domain must display a consent prompt that requires user to accept prior to using the device.
+Capabilities: VZ
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-VZ-17,VZ,,"The User domain must use MAC policy to prevent end users from changing security relevant settings.
+Capabilities: VZ
+Threshold/Objective: O
+Alternative: MA-VZ-15",Requirement
+MA-VZ-18,VZ,,"Passwords for User domain authentication must be a minimum of 14 alpha-numeric case-sensitive characters.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-19,VZ,,"All domains must generate logs and send to a central SIEM in the enterprise network of the same classification label.
+Capabilities: VZ
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-VZ-20,VZ,,"The hypervisor must be configured with an administrative password if administrative access is possible after provisioning.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-21,VZ,,"The End User must not be able to change any administrative settings in the hypervisor.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-22,VZ,,"The End User must not be able to create nor remove virtual machines on the EUD.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-23,VZ,,"The hypervisor must not allow any of the domains to access any cellular technologies that are integrated into an EUD unless explicitly allowed for a solution that uses a Government owned private cellular network.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+MA-VZ-24,VZ,,"The user domain virtual/physical disk must be encrypted. This can be accomplished either by the hypervisor or by the OS running in the user domain.
+Capabilities: VZ
+Threshold/Objective: T=O",Requirement
+PF,,Port Filtering Solution Components Requirements,,Domain
+MA-PF-1,PF,,"All components within the solution must have all network interfaces restricted to the smallest address ranges, ports, and protocols possible.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-PF-2,PF,,"All Components within the solution must have all unused network interfaces disabled.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-PF-3,PF,,"Solution Components must only allow HTTP traffic from authorized CDPs or OCSP responders.
+Capabilities: C
+Threshold/Objective: T=O",Requirement
+MA-PF-4,PF,,"For the Outer VPN Gateway interface connected to a Black Network, traffic filtering rules must be applied to both inbound and outbound traffic, such that only IKE, ESP, and control plane protocols (as defined in this CP) approved by organizationdefined policy are allowed.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-PF-5,PF,,"For the Inner VPN Gateway interface connected to a Gray Network, traffic filtering rules must be applied to both inbound and outbound traffic, such that only IKE, ESP, and management and control plane protocols (as defined in this CP) approved by organization-defined policy are allowed.
+Capabilities: VI
+Threshold/Objective: T=O",Requirement
+MA-PF-6,PF,,"The Inner Firewall must implement an ACL which only permits ingress/egress traffic from/to Inner Encryption endpoints.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-PF-7,PF,,"Any service or feature that allows an Outer VPN Gateway or an EUD to contact a third-party server (such as one maintained by the manufacturer) must be dropped.
+Capabilities: All
+Threshold/Objective: T
+Alternative: MA-PF-8",Requirement
+MA-PF-8,PF,,"Any service or feature that allows an Outer VPN Gateway or an EUD to contact a third-party server (such as one maintained by the manufacturer) must be disabled.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-PF-7",Requirement
+MA-PF-9,PF,,"Multicast messages received on any interfaces of the Outer VPN Gateway, Gray Firewall, and Inner encryption components must be dropped.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PF-10,PF,,"For solutions using IPv4, the Outer VPN Gateway must drop all packets that use IP options.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-PF-11,PF,,"For solutions using IPv4, the Outer VPN Gateway must only accept packets with Transmission Control Protocol (TCP), User Data Protocol (UDP), ESP, or ICMP in the IPv4 Protocol field and drop all other packets.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-PF-12,PF,,"For solutions using IPv6, the Outer VPN Gateway must only accept packets with ESP, TCP, UDP, or ICMPv6 in the IPv6 Next Header field and drop all other packets.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-PF-13,PF,,"For all Outer Firewall interfaces, traffic filtering rules must be applied to both inbound and outbound traffic, such that only IKE, ESP, and control plane protocols (as defined in this CP) approved by organization-defined policy are allowed.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PF-14,PF,,"EUDs consisting of a single Computing Device must prohibit ingress and egress of Certificate Revocation traffic (e.g., OCSP queries, HTTP GET to CDPs) on the Black Interface.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-PF-15,PF,,"EUDs consisting of a single computing device must prohibit ingress and egress of Name Resolution traffic (e.g., DNS query/response) on the Black Interface.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-PF-16,PF,,"EUDs consisting of a single computing device must prohibit ingress and egress of NTP traffic on the Black Interface.
+Capabilities: VE, TE
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-PF-17,PF,,Withdrawn,Requirement
+MA-PF-18,PF,,"Management plane traffic must only be initiated from the Gray administrative work stations with the exception of logging or authentication traffic which may be initiated from Outer VPN components.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PF-19,PF,,"The Gray Firewall must only permit EUDs traffic to the Inner Encryption Component associated with the appropriate classification level.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-PF-20,PF,,"EUDs must prohibit ingress and egress of routing protocols.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+CD,,Configuration Change Detection Requirements,,Domain
+MA-CD-0,CD,,"Must meet all requirements defined in the CSfC Continuous Monitoring Annex that apply to the MA CP.
+Capabilities: ALL
+Threshold/Objective: T=O",Requirement
+DM,,Device Management Requirements,,Domain
+MA-DM-1,DM,,"Administration workstations must be dedicated for the purposes given in the CP and must be physically separated from workstations used to manage nonCSfC solutions.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-DM-2,DM,,"The Inner Encryption endpoints must be managed from the Red Network and the Outer VPN Gateway and Gray Firewall must be managed from the Gray Network.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-DM-3,DM,,"The Red Management Network must be used exclusively for all management of Inner Encryption endpoints and solution components within the Red Network.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-DM-4,DM,,"The Gray Management Network must be used exclusively for all management of the Outer Encryption Component, Gray Firewall, and solution components within the Gray Network.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-DM-5,DM,,"The Gray Management Network must not be directly connected to Non-Secure Internet Protocol Router Network (NIPRNet) or any other Unclassified Network not dedicated to the administration of CSfC solutions.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-DM-6,DM,,"All administration of solution components must be performed from an administration workstation remotely using an NSA approved solution (e.g., CP or Type 1 encryptor) or by managing the solution components locally.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-DM-7,DM,,"SAs must authenticate to solution components before performing administrative functions.
+Capabilities: All
+Threshold/Objective: T
+Alternative: MA-DM-8",Requirement
+MA-DM-8,DM,,"SAs must authenticate to solution components with CNSA-compliant certificates before performing administrative functions remotely.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-DM-7",Requirement
+MA-DM-9,DM,,"SAs must establish a security policy for EUDs per the implementing organization’s local policy to include procedures for continuous physical control.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-DM-10,DM,,Withdrawn,Requirement
+MA-DM-11,DM,,"SAs must initiate CSRs for solution components as part of their initial keying within the solution.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-DM-12,DM,,"Devices must use Enrollment over Secure Transport (EST) as detailed in IETF RFC 7030 for certificate management.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-DM-13,DM,,"The same administration workstation must not be used to manage Inner Encryption Components and the Outer VPN Gateway.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-DM-14,DM,,Withdrawn,Requirement
+MA-DM-15,DM,,Withdrawn,Requirement
+MA-DM-16,DM,,Withdrawn,Requirement
+MA-DM-17,DM,,Withdrawn,Requirement
+MA-DM-18,DM,,Withdrawn,Requirement
+MA-DM-19,DM,,"The CSfC solution owner must identify authorized SAs to initiate certificate requests.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-DM-20,DM,,"Authentication of SAs must be enforced by either procedural or technical controls.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-DM-21,DM,,"The Gray Management and Gray Data Networks must be separated by the Gray Firewall using unique physical interfaces and stateful traffic filtering rules (e.g., ACLs).
+Capabilities: All
+Threshold/Objective: T
+Alternative: MA-DM-22",Requirement
+MA-DM-22,DM,,"The Gray Management and Gray Data Networks must be separated by the Gray Firewall using unique physical interfaces and with at least two separate VRFs for the Gray Data Network and Gray Management Network.
+Capabilities: All
+Threshold/Objective: O
+Alternative: MA-DM-21",Requirement
+CM,,Continuous Monitoring Requirements,,Domain
+MA-CM-0,CM,,"Must meet all requirements defined in the CSFC Continuous Monitoring Annex that apply to the MA CP.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+WIDS,,WIDS/WIPS Requirements,,Domain
+MA-WIDS-0,WIDS,,"Must meet all requirements defined in the CSfC Wireless Intrusion Detection System (WIDS)/ Wireless Intrusion Prevention System (WIPS) Annex that apply to the MA CP for government private wireless.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+AU,,Auditing Requirements,,Domain
+MA-AU-0,AU,,"Must meet all requirements defined in the CSfC Continuous Monitoring Annex that apply to the MA CP.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+KM,,Key Management Requirements,,Domain
+MA-KM-0,KM,,"Must meet all requirements defined in the CSfC Key Management Requirements Annex that apply to the MA CP.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MFA,,Multi-Factor Authentication Use Case Requirements,,Domain
+MA-MFA-1,MFA,,"A second factor of authentication, such as a token or smartcard, must be implemented for logging into a Physical EUD in a user’s possession.
+Capabilities: TE, VE
+Threshold/Objective: T=O
+Alternative: MA-MFA-2 or MA-MFA-3",Requirement
+MA-MFA-2,MFA,,"A second factor of authentication, such as a token or smartcard, must be implemented for an EUD to authenticate to the Inner Encryption Component.
+Capabilities: TI, VI
+Threshold/Objective: T=O
+Alternative: MA-MFA-1 or",Requirement
+MA-MFA-3,MFA,,"MA-MFA-3 A second factor of authentication, such as a token or smartcard, must be implemented for a user to authenticate into a Red VDI Environment user session.
+Capabilities: TE, VE
+Threshold/Objective: T=O
+Alternative: MA-MFA-1 or MA-MFA-2",Requirement
+MA-MFA-4,MFA,,"The second factor of authentication must be a physically separate device from the EUD.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-MFA-5,MFA,,"The second factor of authentication must not be used as a replacement for the primary authentication method.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-MFA-6,MFA,,"The second factor of authentication must implement a user generated password and a token generated one-time password.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MA-MFA-14",Requirement
+MA-MFA-7,MFA,,"The management server for the second factor of authentication must be located in the ‘Red Management Services’ network or the ‘Red’ network.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MA-MFA-14",Requirement
+MA-MFA-8,MFA,,"The token generated one-time password must implement a time-based algorithm.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MA-MFA-14",Requirement
+MA-MFA-9,MFA,,"In the event of loss of continuous physical control, the token must be considered compromised, reported to the AO/Delegated Approval Authority (DAA), and must not be reused.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-MFA-10,MFA,,"If the second factor of authentication’s seed file is compromised, all tokens are considered compromised and must be replaced.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MA-MFA-14",Requirement
+MA-MFA-11,MFA,,"During procurement, the vendor must not be permitted to store backups of seed files.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MA-MFA-14",Requirement
+MA-MFA-12,MFA,,"All seed files must be encrypted during transport.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MA-MFA-14",Requirement
+MA-MFA-13,MFA,,"Authentication tokens must be physically secured in a separate storage container from the EUD.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-MFA-14,MFA,,"The second factor of authentication must implement a user generated password and a PKI based smart card.
+Capabilities: All
+Threshold/Objective: T=O
+Alternative: MA-MFA-6 MA-MFA-7 MA-MFA-8 MA-MFA-10 MA-MFA-11 MA-MFA-12",Requirement
+GD,,Use and Handling of Solutions Requirements,,Domain
+MA-GD-1,GD,,"All solution infrastructure components, with the exception of the Outer Firewall, must be physically protected as classified devices, and classified at the level of the Red Network.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-GD-2,GD,,"Only authorized and appropriately cleared (or escorted) administrators and security personnel must have physical access to the solution infrastructure components.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-GD-3,GD,,"Only authorized and appropriately cleared users, administrators, and security personnel must have physical access to EUDs when in a classified state.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-GD-4,GD,,"All components of the solution must be disposed of as classified devices, unless declassified using AOapproved procedures.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-5,GD,,"EUDs using an NSA-approved DAR solution must be disposed of in accordance with the disposal requirements for the DAR solution.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-GD-6,GD,,"All EUDs must have their certificates revoked prior to disposal.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-GD-7,GD,,"Users must periodically inspect the physical attributes of EUDs for signs of tampering or other unauthorized changes.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-GD-8,GD,,"Acquisition and procurement documentation must not include information concerning the purpose of the equipment.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-9,GD,,"The solution owner must allow, and fully cooperate with, NSA or its authorized agent to perform an IA compliance audit (including, but not limited to: inspection, testing, observation, interviewing) of the solution implementation to ensure it meets the latest version of the MA CP.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-10,GD,,"The AO will ensure that a compliance audit must be conducted every year against the latest version of the MA CP as part of the annual solution reregistration process.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-11,GD,,"Results of the compliance audit must be provided to, and reviewed by, the AO.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-12,GD,,"Customers interested in registering their solution against the MA CP must register with NSA and receive approval prior to operating the solution.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-13,GD,,"The implementing organization must complete and submit a MA CP requirements compliance matrix to their respective AO.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-14,GD,,"Registration and re-registration against the MA CP must include submission of MA CP registration forms and compliance matrix to NSA.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-15,GD,,"When a new approved version of the MA CP is published by NSA, the AO must ensure compliance against this new CP within 6 months.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-16,GD,,"Solution implementation information, which was provided to NSA during solution registration, must be updated annually (in accordance with Section 15.3) as part of an annual solution re-registration process.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-17,GD,,Requirement relocated to CSfC Continuous Monitoring Annex.,Requirement
+MA-GD-18,GD,,Requirement relocated to CSfC Continuous Monitoring Annex.,Requirement
+MA-GD-19,GD,,Requirement relocated to CSfC Continuous Monitoring Annex.,Requirement
+MA-GD-20,GD,,Requirement relocated to CSfC Continuous Monitoring Annex.,Requirement
+MA-GD-21,GD,,Requirement relocated to CSfC Continuous Monitoring Annex.,Requirement
+MA-GD-22,GD,,Requirement relocated to CSfC Continuous Monitoring Annex.,Requirement
+MA-GD-23,GD,,Requirement relocated to CSfC Continuous Monitoring Annex.,Requirement
+MA-GD-24,GD,,Requirement relocated to CSfC Continuous Monitoring Annex.,Requirement
+MA-GD-25,GD,,"Strong passwords must be used that comply with the requirements of the AO.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-26,GD,,"The implementing organization must test and subsequently apply security critical patches to all components in the solution in accordance with local policy and this CP.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-27,GD,,"Local policy must dictate how the Security Administrator will install patches to solution components.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-28,GD,,"Solution components must comply with local TEMPEST policy.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-29,GD,,"Software, settings, keys, and all other configuration data persistently stored on EUDs must be handled as controlled unclassified information or higher classification as designated by the AO.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-30,GD,,"All hardware components must be tracked through an AO-approved inventory management process that identifies each component as part of a CSfC Solution.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-31,GD,,"Users must maintain continuous physical control of the EUD as defined by local policy.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-GD-32,GD,,"A baseline configuration for all components must be maintained by the Security Administrator and be available to the Auditor.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-GD-33,GD,,"The implementing organization or solution owner must validate the TCG Platform Certificate using the certificate path provided for each product obtained for the solution. The validation must include certificate validation (including validation of the holder certificate) and component information checking. The minimum components to check are the Chassis, Baseboard, CPU(s), RAM, Disk(s), and NIC(s). The Platform Certificate must be collected and checked against the product by a third-party Verifier prior to allowing the connection to the Black, Gray, or Red Networks.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-GD-34,GD,,"The implementing organization or solution owner must validate the Reference Integrity Manifest using the certificate path provided for each product obtained for the solution. In addition, each individual product must have a TPM Quote collected and checked against the RIM Bundle by a third-party Verifier prior to allowing the connect to the Black, Gray, or Red Networks.
+Capabilities: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MA-GD-35,GD,,"If a CDS is being leveraged within the solution, then it must adhere with all applicable organizational policy and be on the NCDSMO CDS Baseline. (For example: DoD customers must also adhere to DoDI 8540.01 and the DISN Connection Process Guide).
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+RP,,Incident Reporting Requirements,,Domain
+MA-RP-1,RP,,"Solution owners must report confirmed incidents meeting the criteria in MA-RP-3 through MA-RP-16 within 24 hours of detection via Joint Incident Management System (JIMS) or contacting NSA as specified in the CSfC Registration Letter issued for the solution.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-2,RP,,"At a minimum, the organization must provide the following information when reporting security incidents: • CSfC Registration Number • Point of Contact (POC) name, phone, email • Alternate POC name, phone, email • Classification level of affected solution • Name of affected network(s) • Affected component(s) manufacturer/vendor • Affected component(s) model number • Affected component(s) version number • Date and time of incident • Description of incident • Description of remediation activities • Is Technical Support from NSA requested? (Yes/No)
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-3,RP,,"Solution owners must report a security failure in any of the CSfC solution components.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-4,RP,,"Solution owners must report any evidence of a compromise or spillage of classified data caused by a failure of the CSfC Solution.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-5,RP,,"For all Gray Network interfaces, solution owners must report any malicious inbound and outbound traffic.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-6,RP,,"Solution owners must report any evidence of an unauthorized device/user gaining access to the classified network via the solution.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-7,RP,,"Solution owners must report if a solution component sends traffic with an unauthorized destination address.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-8,RP,,"Solution owners must report any malicious configuration changes to the components.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-9,RP,,"Solution owners must report any unauthorized escalation of privileges to any of the CSfC solution components.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-10,RP,,"Solution owners must report if two or more simultaneous VPN connections from different IP addresses are established using the same EUD device certificate.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-11,RP,,"Solution owners must report any evidence of malicious physical tampering with solution components.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-12,RP,,"Solution owners must report any evidence that one or both of the layers of the solution failed to protect the data.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-13,RP,,"Solution owners must report any significant degradation of services provided by the solution excluding connectivity issues associated with the Black Network.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RP-14,RP,,"Solution owners must report malicious discrepancies in the number of VPN connections established by Outer VPN Gateways.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-RP-15,RP,,"Solution owners must report malicious discrepancies in the number of VPN connections established by the Inner VPN Gateway.
+Capabilities: VI
+Threshold/Objective: T=O",Requirement
+MA-RP-16,RP,,"Solution owners must report malicious discrepancies in the number of TLS connections established by the TLS-Protected Server.
+Capabilities: TI
+Threshold/Objective: T=O",Requirement
+RB,,Role-Based Personnel Requirements,,Domain
+MA-RB-1,RB,,"The SA, Auditor, EUD User, and Integrators must be cleared to the highest level of data protected by the solution. Black Network Administrators may be cleared at the Black Network classification level.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RB-2,RB,,"The SA and Auditor roles must be performed by different people.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RB-3,RB,,"All SAs, EUD Users, and Auditors must meet local IA training requirements.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RB-4,RB,,Requirement relocated to Key Management Requirements Annex.,Requirement
+MA-RB-5,RB,,"Upon discovering an EUD is lost or stolen, an EUD User must immediately report the incident to their SA and any other reporting channels as dictated by organizational policy dictated by the AO.
+Capabilities: VE, TE
+Threshold/Objective: T=O",Requirement
+MA-RB-6,RB,,Requirement relocated to Key Management Requirements Annex.,Requirement
+MA-RB-7,RB,,"The Security Administrator(s) for the Inner Encryption endpoints and supporting components on Red Networks must be different individuals from the SA(s) for the Outer VPN Gateway and supporting components on Gray Networks.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-RB-8,RB,,"The SAs must periodically inspect the physical attributes of infrastructure hardware for signs of tampering or other unauthorized changes.
+Capabilities: VI, TI
+Threshold/Objective: T=O",Requirement
+MA-RB-9,RB,,"The Auditor must review all log alerts and dashboards specified in this CP at least once a day.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RB-10,RB,,"SAs must initiate the certificate revocation process prior to disposal of any solution component.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+MA-RB-11,RB,,"Auditing of the Outer and Inner Tunnel CA operations must be performed by individuals who were not involved in the development of the CP and CPS, or integration of the MA solution.
+Capabilities: All
+Threshold/Objective: T=O",Requirement
+TR,,Test Requirement,,Domain
+MA-TR-0,TR,,"The organization implementing the CP must perform all tests listed in the MA CP Test Annex and maintain artifacts of the testing results.
+Threshold/Objective: T=O",Requirement

@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 41 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 42 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -279,6 +279,7 @@ Loaded as profiles from licensed or official content. 41 are bundled because the
 | MCO 5239.2: Marine Corps Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | DAFI 17-101: Risk Management Framework for Department of the Air Force Information Technology | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | NSA Commercial Solutions for Classified (CSfC) Capability Packages | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| NSA CSfC Mobile Access Capability Package | Agency policy | Optional | Implemented and verified (edition MA CP 2.8.0 (Mar 2026) bundled) | A U.S. Government work; import the issuer's official text. |
 | VA Enterprise Directive 6500: VA Cybersecurity Program | Agency policy | Optional | Implemented and verified (edition Sep 2026 bundled) | A U.S. Government work; import the issuer's official text. |
 | VA Handbook 6500: Risk Management Framework for VA Information Systems | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | VA Handbook 6500.6: Contract Security | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |

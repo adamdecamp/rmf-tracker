@@ -136,3 +136,13 @@ test("mapping sheet: relationship from the list, rationale always, limitations u
   assert.ok(bad.errors.some((e) => /needs a rationale/.test(e)));
   assert.ok(bad.errors.some((e) => /appears twice/.test(e)));
 });
+
+test("NSA CSfC: one catalog entry per capability package or annex, beside the umbrella entry", () => {
+  const k = (f: string) => KNOWN_FAMILIES.find((x) => x.family === f)!;
+  // Each bundled package or annex, with the edition bundled.
+  const CSFC_BUNDLED: Record<string, string> = { "nsa-csfc-ma-cp": "MA CP 2.8.0 (Mar 2026)" };
+  assert.equal(k("nsa-csfc").bundled, undefined, "the umbrella entry keeps its key and holds no content");
+  const csfc = KNOWN_FAMILIES.filter((x) => x.family.startsWith("nsa-csfc-"));
+  assert.deepEqual(csfc.map((x) => x.family).sort(), Object.keys(CSFC_BUNDLED).sort());
+  for (const x of csfc) assert.deepEqual([x.issuer, x.kind, x.priority, x.bundled], ["NSA", "Agency policy", "Optional", CSFC_BUNDLED[x.family]], x.family);
+});

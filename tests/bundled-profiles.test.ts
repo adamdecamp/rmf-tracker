@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 41);
+  assert.equal(manifest.profiles.length, 42);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -525,6 +525,17 @@ test("DOJ Order 0904: Sections I to III in the Order's numbering", () => {
   assert.deepEqual(r.filter((x) => x.parent_ref === "II.A.1").map((x) => x.ref), ["II.A.1.i", "II.A.1.ii", "II.A.1.iii", "II.A.1.iv"]);
   assert.match(by.get("II.A.1")!.text, /\ni\. Internal access\n/, "the second list stays in the text");
   assert.doesNotMatch(by.get("I")!.text, /FISMA\.4/, "footnote numbers are left out");
+});
+
+test("CSfC MA CP 2.8.0: requirement tables by digraph, with their columns", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nsa-csfc-ma-cp-2-8.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 415);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 24);
+  assert.equal(by.get("MA-PS-1")!.parent_ref, "PS");
+  assert.equal(by.get("PS")!.title, "Product Selection Requirements");
+  assert.equal(by.get("MA-RD-13")!.text, "The RD must be administered using HTTPS.\nCapabilities: VE, TE, HI\nThreshold/Objective: T=O\nAlternative: MA-RD-31 or MA-RD-32");
+  assert.equal(by.get("MA-TE-1")!.text, "TLS Components must use TLS 1.2 or later.\nCapabilities: T\nThreshold/Objective: T\nAlternative: MA-TE-11");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
