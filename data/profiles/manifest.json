@@ -1093,6 +1093,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on August 5, 2029. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "5de70e8b14386fc9f9688730fd1414187ac48000199c9f064015e638229700b4"
+    },
+    {
+      "file": "usda-dr-3530-008.csv",
+      "family": "usda-dr-3530-008",
+      "title": "USDA DR 3530-008: Mainframe Security",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "May 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-05-11",
+      "requirements": 54,
+      "source": "USDA Departmental Regulation DR 3530-008, Mainframe Security, dated May 11, 2026, expiration date May 11, 2031, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 ac44c464bb582348e04a0ba59a8a6511d023efb4a3f0db38f662074b2a88d640) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on May 11, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "68f753e6d917b576b633ce4954eadcd95bbba8858bc02f89f5ba9000fb7a3cbf"
     }
   ],
   "references": [

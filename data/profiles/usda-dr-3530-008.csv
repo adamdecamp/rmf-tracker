@@ -1,0 +1,74 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,This Departmental Regulation (DR) sets the policy for securing mainframes at the United States Department of Agriculture (USDA).,Requirement
+2,,Scope,,Domain
+2.a,2,This DR applies to all,,Domain
+2.a(1),2.a,,"Mission Areas, agencies, and staff offices who own, operate, manage, or control mainframes;",Requirement
+2.a(2),2.a,,"Federal data in any medium or form that the USDA or those on behalf of the USDA generates, collects, provides, transmits, stores, maintains, or accesses;",Requirement
+2.a(3),2.a,,"Systems or services, including cloud-based, that the USDA or those on behalf of the USDA use or operate. These include connections between or among data systems or services; and",Requirement
+2.a(4),2.a,,Facilities from which USDA systems operate whether the USDA or another entity on behalf of the USDA uses or operates them.,Requirement
+2.b,2,,Nothing in this policy alters the need to protect national security systems or data.,Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,,"This DR supersedes Departmental Manual (DM) 3530-002, IBM & IBM Compatible Mainframe Security, dated July 15, 2004, in its entirety.",Requirement
+3.b,3,,"This DR takes effect immediately when published. It stays in effect until superseded, or it expires.",Requirement
+3.c,3,,"All USDA Mission Areas, agencies, and staff offices who own or operate mainframes will align their mainframe security procedures with this DR within 6 months of its publication.",Requirement
+3.d,3,This policy complies with,,Domain
+3.d(1),3.d,,"Committee on National Security Systems policies, directives, and instructions;",Requirement
+3.d(2),3.d,,"The Federal Information Security Modernization Act of 2014, 44 U.S.C. § 3551, et seq.;",Requirement
+3.d(3),3.d,,"Federal requirements to set, implement, and enforce cybersecurity standards to manage risks to USDA mainframe resources;",Requirement
+3.d(4),3.d,,"Intelligence community policies, directives, and instructions;",Requirement
+3.d(5),3.d,,"National Institute of Standards and Technology (NIST), Federal Information Processing Standards Publication (FIPS PUB) 199, Standards for Security Categorization of Federal Information and Information Systems;",Requirement
+3.d(6),3.d,,"NIST, FIPS PUB 200, Minimum Security Requirements for Federal Information and Information Systems;",Requirement
+3.d(7),3.d,,"NIST, Special Publication (SP) 800-37, Revision 2, Risk Management Framework for Information Systems and Organizations;",Requirement
+3.d(8),3.d,,"NIST, SP 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations;",Requirement
+3.d(9),3.d,,"NIST, SP 800-53A, Revision 5, Assessing Security and Privacy Controls in Information Systems and Organizations; and",Requirement
+3.d(10),3.d,,"Office of Management and Budget (OMB), A-130, Managing Information as a Strategic Resource.",Requirement
+4,,Background,"USDA published DM 3530-002 in 2004. Since then, computing and cybersecurity have evolved tremendously. As such, the USDA needed a foundational policy with guidance on managing mainframe systems to conduct USDA business activities. This policy serves as that baseline, with links to related policies.",Requirement
+5,,Policy,,Domain
+5.a,5,,"The Mission Area, agency, or staff office Mainframe System Owner, or designated official, will assign a System Security Administrator (SSA) and backup SSAs as necessary. There will be at least one SSA or backup SSA at each USDA site operating a mainframe.",Requirement
+5.b,5,,"The Mission Area, agency, or staff office Authorizing Official (AO) or designee will approve or reject SSA and backup SSA appointments.",Requirement
+5.c,5,,"Security and system administration are two distinct roles. The USDA security management system separates these privileges at the group level. This means the roles and tasks must remain split. Therefore, Mission Areas, agencies, and staff offices will not assign mainframe security administration to a System Operator, a System or Application Programmer, or a System or Database Administrator.",Requirement
+5.d,5,,Security and mainframe system administrators must work closely to maximize security and performance.,Requirement
+5.e,5,,"Mainframe security feature testing will include system tests and evaluation, such as operating system tool functionality and security solution syntax.",Requirement
+5.f,5,Refer to the following policies related to mainframe security,,Domain
+5.f(1),5.f,,"DR 3505-003, Access Control for Information and Information Systems for guidance on managing access to mainframe systems;",Requirement
+5.f(2),5.f,,"DR 3505-005, Cybersecurity Incident Management for guidance on managing cyber-related incidents on mainframe systems;",Requirement
+5.f(3),5.f,,"DR 3520-002, Configuration Management for guidance on configuring mainframe systems;",Requirement
+5.f(4),5.f,,"DR 3530-006, Scanning and Remediation of Configuration and Patch Vulnerabilities for guidance on mainframe system vulnerability management;",Requirement
+5.f(5),5.f,,"DR 3571-001, Information System Contingency Planning and Disaster Recovery Planning for guidance on mainframe system contingency and recovery planning;",Requirement
+5.f(6),5.f,,"DR 3575-002, System and Information Integrity for guidance on managing mainframe system data integrity;",Requirement
+5.f(7),5.f,,"DR 3575-004, Information Technology Security Baselines and Security Control Tailoring for guidance on managing mainframe system data integrity; and",Requirement
+5.f(8),5.f,,"DR 3185-004, Enterprise Zero Trust Architecture for guidance on zero trust standards.",Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,,"The USDA Chief Information Security Officer (CISO) will create, implement, and confirm adherence to cybersecurity policies.",Requirement
+6.b,6,,"The Cybersecurity Defense Operations Division (CDOD), Cybersecurity Watch Branch (CWB) will investigate malicious activity per DR 3505-005.",Requirement
+6.c,6,The Mission Area Assistant Chief Information Officer with at least one mainframe in their purview will,,Domain
+6.c(1),6.c,,"Verify that the onsite list of controlled unclassified data systems and applications (operational, and under development) undergoes proper maintenance;",Requirement
+6.c(2),6.c,,"Test the mainframe’s security features:
+(a) Include system tests and evaluation, such as operating system tool functionality and security solution syntax;
+(b) Confirm the features work as claimed in the system’s documentation by testing at least annually; and
+(c) A third party must conduct the testing. The third party will act independent of development testing and the development organization.",Requirement
+6.d,6,The Mission Area Assistant CISO with at least one mainframe in their purview will,,Domain
+6.d(1),6.d,,Review risk assessments on identified mainframe vulnerabilities; and,Requirement
+6.d(2),6.d,,"Approve or deny requests to investigate suspicious activity of a targeted user’s data files, roles, and account activity.",Requirement
+6.e,6,,AOs or designees will approve or reject the SSA and backup SSA appointment requests.,Requirement
+6.f,6,,Mainframe System Owners or their designees will submit SSA and backup SSA appointments to their AO.,Requirement
+6.g,6,The Information System Security Manager (ISSM) with at least one mainframe in their purview or their designee will,,Domain
+6.g(1),6.g,,"Audit a mainframe user’s activities to compare them with their designated role in security management systems, per DR 3505-003;",Requirement
+6.g(2),6.g,,"Work with CDOD CWB on any confirmed malicious activity, per DR 3505-005;",Requirement
+6.g(3),6.g,,"Obtain the Mission Area Assistant CISO’s approval before investigating suspicious activity of a targeted user’s data files, roles, and account;",Requirement
+6.g(4),6.g,,"Create and maintain an onsite list of controlled unclassified data systems and applications (operational, and in development). The list must contain the name and a brief description of the system and each application;",Requirement
+6.g(5),6.g,,Develop mainframe audit procedures. Integrate them with OMB-required internal control procedures; and,Requirement
+6.g(6),6.g,,Write a risk assessment for identified vulnerabilities. Submit it to their Mission Area Assistant CISO.,Requirement
+6.h,6,SSAs will,,Domain
+6.h(1),6.h,,"Maintain user, role, group, and resource access for the mainframes in their purview; and",Requirement
+6.h(2),6.h,,"Conduct a daily review of system security violation reports:
+(a) Review any suspicious mainframe activity;
+(b) Perform a preliminary investigation to confirm or rule out malicious origins; and
+(c) Refer confirmed malicious activity to CDOD CWB and appropriate Mission Area or agency personnel including their ISSM.",Requirement
+7,,Penalties and Disciplinary Actions for Noncompliance,,Domain
+7.a,7,,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16: Computers, sets forth USDA policy, procedures, and standards on employee responsibilities and conduct regarding the use of computers and telecommunications equipment. In addition, Section 21: Disciplinary or Adverse Action states:",Domain
+7.a(1),7.a,,Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action; and,Requirement
+7.a(2),7.a,,Any disciplinary or adverse action taken will be consistent with the applicable laws and regulations.,Requirement
+7.b,7,,"Such disciplinary actions will follow applicable laws and regulations. These include those from the Office of Personnel Management, OMB, and 5 CFR § 2635, Standards of Ethical Conduct for Employees of the Executive Branch.",Requirement
+8,,Policy Exceptions,"If Mission Areas, agencies, and staff offices cannot meet a specific policy requirement, they can request a policy exception. To do so, email the Office of the Chief Information Officer (OCIO), Cybersecurity & Privacy Operations Center (CPOC), Security Management Division, Risk Management Branch at POAMProgram@usda.gov. Note that an approved policy exception is an acceptance of risk but does not equal compliance.",Requirement
+9,,Inquiries,Send any questions or concerns about this DR to OCIO CPOC via CPOC-CyberPolicy@usda.gov.,Requirement
