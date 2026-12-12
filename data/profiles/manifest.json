@@ -988,6 +988,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expired on November 30, 2023 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "328bf174707019f6d613aa57ef0c7534e6c3ba45f15251d53441cbf1abc79fe4"
+    },
+    {
+      "file": "usda-dr-3515-001.csv",
+      "family": "usda-dr-3515-001",
+      "title": "USDA DR 3515-001: Use of Web Measurement and Customization Technologies",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Oct 2011",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2011-10-21",
+      "requirements": 47,
+      "source": "USDA Departmental Regulation DR 3515-001, Use of Web Measurement and Customization Technologies, dated October 21, 2011, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 9a9ce792cb6e0a11be06b712bc27d7aa5101ccc09da64115869e399afdf1bc31) by scripts/convert-usda-dr.mjs. Sections 1 to 8 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It prints no expiration date. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "f72d3c8b807a3613dd64b7d3e8a50a44bee1777a25ab245e1e2c58ac7cbcfecc"
     }
   ],
   "references": [

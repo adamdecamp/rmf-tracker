@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 66);
+  assert.equal(manifest.profiles.length, 67);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -818,6 +818,14 @@ test("USDA DM 3505-005 (Nov 2018): sections and requirements", () => {
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 251);
   assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Special Instructions/Cancellations", "Background", "Scope", "Procedures", "Departmental Incident Management Procedures", "Agency and Staff Office Incident Management Procedures", "Notification to Congress about Incidents Procedures", "Annual and Quarterly Incident Reporting Procedures", "Incident Management Preparation Procedures", "Roles and Responsibilities", "Inquiries"]);
   assert.ok(by.get("5.a")!.text.startsWith("Appropriately managing suspected and actual incidents affect"));
+});
+
+test("USDA DR 3515-001 (Oct 2011): sections and requirements", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("usda-dr-3515-001.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 47);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions/Cancellations", "Background", "Policy", "Policy Exception Requirements", "Procedures and Guidance", "Responsibilities"]);
+  assert.ok(by.get("5.a(1)")!.text.startsWith("Agencies may use web measurement and customization technolog"));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

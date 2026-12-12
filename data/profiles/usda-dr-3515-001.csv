@@ -1,0 +1,85 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,This Departmental Regulation (DR) establishes guidance for the use of web measurement and customization technologies and the associated privacy requirements for public-facing and third-party websites and applications owned or operated on behalf of the United States Department of Agriculture (USDA).,Requirement
+1.b,1,,"This directive does not apply to internal agency activities (such as intranets, applications, or interactions not involving the public) or to activities that are part of authorized law enforcement, national security, or intelligence activities.",Requirement
+1.c,1,,"This policy adheres to the guidance identified in the National Institute of Standards and Technology (NIST) Special Publication (SP) 800-53, Revision 3 identified in the table below.
+Identifier: AC-8; Family: Access Control; Class: Technical
+Identifier: PL-5; Family: Planning; Class: Management
+Identifier: PS-7; Family: Personnel Security; Class: Operational
+Identifier: SC-14; Family: System and Communications Protection; Class: Technical",Requirement
+2,,Scope,"Unless otherwise specified, this directive applies to all USDA agency and staff office personnel, including non-Government personnel (e.g., contractors, interns, and partners) authorized to use USDA web and application resources, including third-party websites, for official USDA purposes.",Requirement
+3,,Special Instructions/Cancellations,"This policy supersedes Departmental Manual (DM) 3515-001, Collection of Web Page Cookies & Privacy Requirements, dated August 19, 2004. The title of this policy has been changed to reflect changes in the terminology used by the Office of Management and Budget (OMB).
+OMB Memorandum M-10-22, Guidance for Online Use of Web Measurement and Customization Technologies rescinds OMB Memorandum M-00-13, Privacy Policies and Data Collection on Federal Websites and the following specified sections in OMB Memorandum M-03-22, OMB Guidance for Implementing the Privacy Provisions of the E-Government Act of 2002: Section III(D)(2)(v) concerning tracking and customization activities, and Section VII(B) regarding the reporting of tracking technologies.",Requirement
+4,,Background,"The free flow of information between the government and the public is essential in a democratic society. However, the individual’s right to privacy must be protected in the Federal Government’s information activities involving personal information. The Federal Government has established guidelines for the use of web measurement and customization technologies and to enable the useful functioning of federal websites while protecting individual privacy.",Requirement
+5,,Policy,,Domain
+5.a,5,Appropriate Use and Prohibitions,,Domain
+5.a(1),5.a,,"Agencies may use web measurement and customization technologies (e.g., persistent cookies, web analytics, etc.) for the purpose of improving Federal services online through conducting measurement and analysis of usage or through customization of the user’s experience.",Requirement
+5.a(2),5.a,,"Agencies may not use web measurement and customization technologies to:
+(a) track user individual-level activity on the Internet outside of the website or application from which the technology originates;
+(b) share the data obtained through such technologies, without the user’s explicit consent, with other departments or agencies;
+(c) cross-reference, without the user’s explicit consent, any data gathered from web measurement and customization technologies against PII to determine individual-level online activity;
+(d) collect PII without the user’s explicit consent in any fashion; or
+(e) for any like usages so designated by OMB.",Requirement
+5.b,5,General Guidance,,Domain
+5.b(1),5.b,,"Agencies will only collect or create information necessary for the proper performance of the agency’s functions and which has practical utility. Each agency/mission area will consider the effects of their actions on the privacy rights of individuals, and ensure that appropriate legal and technical safeguards are implemented.",Requirement
+5.b(2),5.b,,Agencies must exercise care to ensure that they comply with OMB's privacy policies cited in Appendix B of this document and the requirements outlined in the Privacy Act of 1974. The Privacy Act allows individuals to access documents maintained in a Privacy Act system of records and to request amendments to the records.,Requirement
+5.b(3),5.b,,Visitors to a USDA website must receive clear and conspicuous notification in the Department’s privacy notice regarding the use of technologies for collecting an individual's information and how that information will be used.,Requirement
+5.b(4),5.b,,"Agencies will comply with the standards set forth in the Children’s Online Privacy Protection Act of 1998 (COPPA) with respect to the collection of personal information directed at children. USDA will not knowingly contact or collect personal information or solicit information of any kind for children under the age of 13.
+It is possible that by fraud or deception we may receive information pertaining to children under the age of 13. If such actions are detected, the USDA Chief Privacy Officer should be notified via the Personally Identifiable Information (PII) Hotline and the information reviewed for further action.",Requirement
+5.c,5,Usage Tiers,OMB M-10-22 defines tiers for authorized use of web measurement and customization technologies.,Domain
+5.c(1),5.c,,Tier 1 – single session. This tier encompasses any use of single session web measurement and customization technologies.,Requirement
+5.c(2),5.c,,Tier 2 – multi-session without PII. This tier encompasses any use of multi-session web measurement and customization technologies when no PII is collected (including when the agency is unable to identify an individual as a result of its use of such technologies).,Requirement
+5.c(3),5.c,,"Tier 3 – multi-session with PII. This tier encompasses any use of multi-session web measurement and customization technologies when PII is collected (including when the agency is able to identify an individual as a result of its use of such technologies).
+More detailed information pertaining to usage tiers and associated privacy requirements can be found in OMB M-10-22, Attachments 1 and 2.",Requirement
+5.d,5,Third-Party Website Usage,,Domain
+5.d(1),5.d,,"Before an agency uses a third-party website or application to engage with the public, the agency must follow the process identified in DR 1495-001, New Media Roles, Responsibilities, and Authorities, which requires evaluation by the Office of Communications (OC) and Office of the Chief Information Officer (OCIO) prior to use and implementation of the third-party site. The agency shall, at a minimum, review the third-party’s privacy policy quarterly to confirm appropriateness and reassess risk.",Requirement
+5.d(2),5.d,,"Before an agency uses a third-party website or application to engage with the public, the agency must exercise due diligence to determine whether the third-party’s website or application contains links to sites that may provide content not supported or endorsed by the Department. The agency shall, at a minimum, review the third-party's website quarterly to confirm appropriateness.",Requirement
+5.d(3),5.d,,"If an agency posts a link that leads to a third-party website or any other location that is not part of an official government domain, a statement adjacent to the link or visual alert must be provided to notify the user that they are being directed to a non-government website that may have different privacy policies from those of the agency's official website. Visual alerts must comply with federal regulations and policies.",Requirement
+5.d(4),5.d,,USDA agencies using a third-party website or application for content placement that is not part of an official government domain must ensure that appropriate USDA branding is applied to distinguish the agency's activities from those of non-government entities.,Requirement
+5.d(5),5.d,,Agencies utilizing a third-party service to solicit feedback must also provide an alternative government e-mail address where users can also send feedback.,Requirement
+5.d(6),5.d,,"Information collected through an agency's use of a third-party website or application must only collect the information “…necessary for the proper performance of agency functions and which has practical utility.” If PII is collected, the agency shall collect only the minimum necessary to accomplish a purpose required by statute, regulation, or executive order.",Requirement
+5.e,5,Privacy Impact Assessments (PIA) and PII,,Domain
+5.e(1),5.e,,Agencies are required to perform a PIA whenever the use of a third-party website or application makes PII available to the agency.,Requirement
+5.e(2),5.e,,"The PIA shall describe:
+(a) The specific purpose of the agency’s use of the third-party website or application;
+(b) Any PII that is likely to become available to the agency through public use of the third-party website or application;
+(c) The agency’s intended or expected use of PII;
+(d) With whom the agency will share PII;
+(e) Whether and how the agency will maintain PII, and for how long;
+(f) How the agency will secure PII that it uses or maintains;
+(g) What other privacy risks exist and how the agency will mitigate those risks; and
+(h) Whether the agency’s activities will create or modify a “system of records” under the Privacy Act.",Requirement
+5.e(3),5.e,,"In general, an agency’s use of a third-party website or application shall be covered in a single, separate PIA. However, an agency may prepare one PIA to cover multiple websites or applications that are functionally comparable, as long as the agency’s practices are substantially similar across each website and application.",Requirement
+5.e(4),5.e,,"If an agency’s use of a website or application raises distinct privacy risks, the agency shall prepare a PIA that is exclusive to that website or application.",Requirement
+5.e(5),5.e,,"If the agency’s use of a website or application results in the ability to retrieve PII, the agency shall comply with the system of records notice requirement of the Privacy Act.",Requirement
+6,,Policy Exception Requirements,"All USDA agencies and staff offices are required to conform to the policy; however, in the event that a policy requirement cannot be met as explicitly stated, agencies may submit a waiver request. The waiver request must explain the reason for the request, identify compensating controls/actions that meet the intent of the policy, and identify how the compensating control/action provides a similar or greater level of defense or compliance than the policy requirement. Agencies and staff offices will submit all policy waiver requests directly to the Associate Chief Information Officer (ACIO) for Cyber Policy and Oversight (CPO) for review and decision.
+Unless otherwise specified, agencies must review and renew approved policy waivers every fiscal year. Approved waivers must be recorded and tracked as a Plan of Action and Milestones (POA&M) item in the Department’s Federal Information Security Management Act (FISMA) data management and reporting tool. CPO will monitor all approved waivers.",Requirement
+7,,Procedures and Guidance,This DR may be further shaped by other USDA regulations and manuals that contain clarifying procedures. USDA Departmental regulations and manuals can be found at: http://www.ocio.usda.gov/directives/index.html. Additional references can also be found in Appendix B of this directive.,Requirement
+8,,Responsibilities,,Domain
+8.a,8,"The USDA Chief Information Officer (CIO) and Director, Office of Communications will",,Domain
+8.a(1),8.a,,Ensure that USDA agencies/mission areas comply with current Federal and OMB guidance with regard to the use of web measurement and customization technologies and protection of PII; and,Requirement
+8.a(2),8.a,,Ensure that information resulting from the annual web measurement and customization technology system/procedure reviews are posted on the agency’s “USDA.gov/open” page and a public feedback mechanism established.,Requirement
+8.b,8,The Associate CIO for Cyber Policy and Oversight (ACIO-CPO) will,,Domain
+8.b(1),8.b,,Publish minimum requirements identifying the Department’s approach to OMB and other relevant Federal agency-issued web measurement and customization technologies and privacy guidance;,Requirement
+8.b(2),8.b,,Issue direction to cease operating websites if the agency/mission area or contractor is not in compliance with the policies identified in this directive and does not correct the problem in a timely manner (within 2 working days).,Requirement
+8.b(3),8.b,,Review and render decision on waivers to the guidance established in this policy.,Requirement
+8.c,8,The USDA Chief Privacy Officer and Agency Privacy Act Officers will,,Domain
+8.c(1),8.c,,Ensure that USDA agencies/mission areas and contractors comply with the requirements of the Privacy Act and COPPA with regard to the collection and use of personal information.,Requirement
+8.c(2),8.c,,"At a minimum, annually review the online privacy notice on the www.USDA.gov page to ensure the notice provides the public with the most current guidance and information.",Requirement
+8.d,8,,"The Office of the Inspector General (OIG) will:
+Incorporate a review of applicable requirements concerning the use of web measurement and customization technologies and posting of privacy notices in their audit of USDA websites, as appropriate.",Requirement
+8.e,8,The Office of the General Counsel (OGC) will,,Domain
+8.e(1),8.e,,Review applicable legal documentation in the form of new media site Terms of Service (TOS) agreements;,Requirement
+8.e(2),8.e,,Providing the Department and agencies with legal guidance and advice on issue-specific situations; and,Requirement
+8.e(3),8.e,,"Providing enforcement justifications for the removal or deactivation of Department or agency profiles and accounts based upon agency or department staff performance or utilization, content, or other issue with legal implications for the Department or agency.",Requirement
+8.f,8,The Agency/Mission Area CIOs will,,Domain
+8.f(1),8.f,,Implement this policy within their respective agency and/or office;,Requirement
+8.f(2),8.f,,"Ensure that all agency internet and intranet websites are inventoried and the inventory list provided to the ACIO CPO and/or Director, Office of Communications, upon request;",Requirement
+8.f(3),8.f,,"Ensure that all agency program managers, IT personnel, and contractors are aware of the requirements of this policy in connection with the daily operation of agency internet and intranet sites; and",Requirement
+8.f(4),8.f,,Promptly notify the ACIO-CPO of any web sites that do not comply with privacy requirements.,Requirement
+8.g,8,,"The Agency/Mission Area Information Systems Security Program Managers (ISSPM) will:
+Conduct periodic reviews of websites as part of overall security compliance to ensure that USDA agencies/contractors are appropriately utilizing persistent cookies, web agents, and other web technologies appropriately and ensure sites are providing the public with conspicuous access to the USDA privacy notice.",Requirement
+8.h,8,The Agency System Administrator(s)/Webmaster(s) will,,Domain
+8.h(1),8.h,,"Prepare and maintain a complete inventory list of all agency internet and intranet websites, update this list monthly or as changes occur, and provide a copy of the inventory list to the agency ISSPM. This list must include point of contact information (name, phone number, location, e-mail address) for each website;",Requirement
+8.h(2),8.h,,"Ensure that all agency websites provide clear and conspicuous notice of USDA’s privacy notice concerning individuals and children upon entering all sites, in compliance with the requirements of this policy; and",Requirement
+8.h(3),8.h,,Monitor and verify that all agency websites comply with the requirements of the Privacy Act and COPPA with regard to the collection and use of personal information.,Requirement
