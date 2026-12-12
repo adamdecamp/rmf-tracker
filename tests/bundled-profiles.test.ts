@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 86);
+  assert.equal(manifest.profiles.length, 87);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -986,6 +986,15 @@ test("DOC Controlled Unclassified Information (CUI) Policy (2019): numbered as p
   assert.equal(by.get("7.b")!.title, "CUI Program Manager (PM)");
   assert.match(by.get("7.b")!.text, /The Working Group will consist of representatives/, "the footnote mark is left out");
   assert.match(by.get("7.a")!.text, /\n• Establishing processes for decontrolling CUI;\n/);
+});
+
+test("DOC IT Product Maintenance Support and End of Product Life Cycle Management Policy (2020): headings as IDs", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("doc-it-eol-policy-2020.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 9);
+  assert.equal(by.get("Scope")!.text, "The provisions of this policy are applicable throughout the Department of Commerce, including all DOC Bureaus and Programs.");
+  assert.equal(by.get("System Owner")!.parent_ref, "Responsibilities");
+  assert.match(by.get("Authorities")!.text, /^• Title 44, United States Code, Chapter 35/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

@@ -1288,6 +1288,21 @@
       "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "The policy prints no effective date; the date is the date it was signed (August 14, 2019). It brings in the DOC CUI Guidelines, which are not included. Footnote 1 (on the OIG's role in the working group, under 7.b) is left out.",
       "sha256": "a973d025b8bb417e42d41c24355bc1b106c89644b30f4319832c08cfca66dc55"
+    },
+    {
+      "file": "doc-it-eol-policy-2020.csv",
+      "family": "doc-it-eol-policy",
+      "title": "DOC IT Product Maintenance Support and End of Product Life Cycle Management Policy",
+      "publisher": "U.S. Department of Commerce",
+      "edition": "Jul 2020",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2020-07-10",
+      "requirements": 9,
+      "source": "\"Information Technology Product Maintenance Support and End of Product Life Cycle Management Policy,\" U.S. Department of Commerce, IT Policy Program, effective July 10, 2020 (published at https://www.commerce.gov/sites/default/files/2022-02/IT-Product-Maintenance-Support-End-of-Life-Cycle-Mgt.pdf). commerce.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 0bd2c5bb907373976862ceb8ce16dc6f9c4edbd027e42e7d2ad49d36da672996) by scripts/convert-doc-policies.mjs. Its headed sections, Purpose to Background.",
+      "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
+      "caveat": "The policy numbers nothing, so each row's ID is its printed heading (Purpose, Authorities, … System Owner, Office of the CIO (OCIO)). Printed as in the PDF: the Clinger-Cohen Act's sections read \"§§ 1110111704\" (no dash). The signature block is left out.",
+      "sha256": "d28e344bef12f440501b6bd164e99f4c8fc9f591fb85776ec23bd6e728ef351f"
     }
   ],
   "references": [

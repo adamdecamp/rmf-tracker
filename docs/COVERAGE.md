@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 86 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 87 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -329,6 +329,7 @@ Loaded as profiles from licensed or official content. 86 are bundled because the
 | DOT Departmental Cybersecurity Compendium | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | DOC Controlled Unclassified Information (CUI) Policy | Agency policy | Optional | Implemented and verified (edition Aug 2019 bundled) | A U.S. Government work; import the issuer's official text. |
 | DOC Enterprise Cybersecurity Policy (ECP) | Agency policy | Optional | Implemented and verified (edition Version 1.1 (Sep 2022) bundled) | A U.S. Government work; import the issuer's official text. |
+| DOC IT Product Maintenance Support and End of Product Life Cycle Management Policy | Agency policy | Optional | Implemented and verified (edition Jul 2020 bundled) | A U.S. Government work; import the issuer's official text. |
 | DOC IT Security Baseline Policy (ITSBP) | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | DOC Software License Management Policy | Agency policy | Optional | Implemented and verified (edition Mar 2018 bundled) | A U.S. Government work; import the issuer's official text. |
 | DOI 375 DM 19: Information Security Program | Agency policy | Optional | Implemented and verified (edition Mar 2012 (#3941) bundled) | A U.S. Government work; import the issuer's official text. |
