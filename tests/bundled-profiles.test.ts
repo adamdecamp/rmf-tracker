@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 42);
+  assert.equal(manifest.profiles.length, 43);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -536,6 +536,20 @@ test("CSfC MA CP 2.8.0: requirement tables by digraph, with their columns", () =
   assert.equal(by.get("PS")!.title, "Product Selection Requirements");
   assert.equal(by.get("MA-RD-13")!.text, "The RD must be administered using HTTPS.\nCapabilities: VE, TE, HI\nThreshold/Objective: T=O\nAlternative: MA-RD-31 or MA-RD-32");
   assert.equal(by.get("MA-TE-1")!.text, "TLS Components must use TLS 1.2 or later.\nCapabilities: T\nThreshold/Objective: T\nAlternative: MA-TE-11");
+});
+
+test("CSfC DAR CP 5.1.0: requirement tables by digraph, with their columns", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nsa-csfc-dar-cp-5-1.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 165);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 16);
+  assert.equal(by.get("DAR-PS-1")!.parent_ref, "PS");
+  assert.equal(by.get("CR")!.title, "Configuration Requirements for All DAR Components");
+  assert.equal(by.get("DAR-CR-11")!.text, "Users must be restricted to designated user folders.\nSolution Designs: SF, HF\nUse Case: EM, GA, LF, RM, UO\nThreshold/Objective: T=O");
+  assert.match(by.get("DAR-EU-6")!.text, /following:\n• Consent to monitoring\n• Operational Security \(OPSEC\) guidance\n/);
+  assert.match(by.get("DAR-FE-3")!.text, /\nThreshold\/Objective: T\nAlternative: DAR-FE-4$/);
+  assert.equal(by.get("DAR-PE-2")!.text, "The PE must use CBC for data encryption.\nSolution Designs: PF\nUse Case: GA, LF\nThreshold/Objective: T\nAlternative: DAR-PE-3", "a one-code column read apart from the description");
+  assert.match(by.get("DAR-PS-5")!.text, /\nThreshold\/Objective: O\nAlternative: Optional$/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

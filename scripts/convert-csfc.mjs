@@ -1,0 +1,110 @@
+// Rebuilds a bundled NSA CSfC capability package or annex profile in data/profiles from NSA's PDF:
+//   node scripts/convert-csfc.mjs <document> <PDF> data/profiles
+// where <document> is one of the keys of DOCS below. nsa.gov refuses downloads from the cloud environment this was
+// built in, so the user supplied the PDFs (named in each entry's source), published on nsa.gov under Commercial
+// Solutions for Classified Program > Capability Packages / Annexes.
+// The profile has the document's requirement tables: one heading per requirement digraph (the ID up to its number,
+// titled as the document's own list of digraphs, or as its table where it has none), over its requirements, IDs as
+// printed (DAR-PS-1). Each
+// requirement's text is its Requirement Description, then its other columns, each on a line of its own under the
+// column's heading; empty cells are left out. A bulleted list in a cell keeps one line per bullet. The prose between
+// tables, the algorithm and other tables without requirement IDs, and the appendices are left out.
+// The table columns are read from the words' positions (scripts/pdf-words.mjs: pdftotext -bbox).
+// Checks: the first page names the edition, every digraph's numbers run without a gap (or as listed in skips: numbers
+// the document itself leaves out), the digraphs are the listed ones, and the counts.
+// After rebuilding, update the SHA-256 in data/profiles/manifest.json; a test checks it.
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { csv } from "./directive-text.mjs";
+import { pdfWords, tableRows } from "./pdf-words.mjs";
+
+const DOCS = {
+  "dar-cp": {
+    file: "nsa-csfc-dar-cp-5-1.csv",
+    edition: /Data-at-Rest \(DAR\)\s+Capability Package 5\.1\.0\s+Version 5\.1\.0\s+25 March 2026/,
+    id: /^DAR-([A-Z0-9]+)-(\d+)$/,
+    columns: [["Req #", /^Req #$/], ["Requirement Description", /^Requirement Description$/], ["Solution Designs", /^Solution Designs$/],
+      ["Use Case", /^Use Case$/], ["Threshold/Objective", /^Threshold ?\/ ?Objective$/], ["Alternative", /^Alternative$/]],
+    // Table 5, Requirement Digraphs.
+    digraphs: { PS: "Product Selection Requirements", SR: "Overall Solution Requirements", CR: "Configuration Requirements for All DAR Components",
+      SW: "SWFDE Component Requirements", FE: "FE Component Requirements", PE: "PE Component Requirements", HW: "HWFDE Component Requirements",
+      EU: "EUD Requirements", CM: "Configuration Change Detection Requirements", DM: "Device Management Requirements", AU: "Auditing Requirements",
+      KM: "Key Management Requirements for All DAR Components", SC: "Supply Chain Risk Management Requirements",
+      GD: "Use and Handling of Solution Requirements", RP: "Incident Reporting Requirements", TR: "Testing Requirements" },
+    digraphTable: /Table 5: Requirement Digraphs/,
+    counts: { rows: 181, requirements: 165 },
+  },
+
+};
+
+// What the coded columns hold, to catch a word read into the wrong column.
+const CODES = String.raw`(?:[A-Z][A-Z0-9]{0,3}|All|ALL)(?:,? (?:[A-Z][A-Z0-9]{0,3}|All|ALL))*,?`;
+const CELL = {
+  "Threshold/Objective": /^(?:T ?= ?O|T|O)$/,
+  "Solution Designs": new RegExp(`^${CODES}$`),
+  "Use Case": new RegExp(`^${CODES}$`),
+  Alternative: /^(?:Optional|Objective|[A-Z]+(?:-[A-Z0-9]+)+(?:,? (?:or |and )?[A-Z]+(?:-[A-Z0-9]+)+)*)$/,
+};
+
+const [, , key, pdf, out] = process.argv;
+const doc = DOCS[key];
+if (!doc || !pdf || !out) { console.error(`Usage: node scripts/convert-csfc.mjs <${Object.keys(DOCS).join("|")}> <PDF> <output folder>`); process.exit(1); }
+const problems = [];
+const front = execFileSync("pdftotext", ["-l", "1", "-layout", pdf, "-"]).toString("utf8").replace(/[ \t]+/g, " ");
+if (!doc.edition.test(front)) problems.push("The first page doesn't name the expected edition.");
+
+const pages = pdfWords(pdf);
+const id = doc.id;
+const rows = tableRows(pages, { id, columns: doc.columns, stop: doc.stop, skipLine: doc.skipLine });
+
+// The headings' titles must be the document's: each title's words appear, in order, in the digraph table's lines
+// (where the document has one), or the title is a table's caption.
+const all = pages.flatMap((p) => p.lines.map((l) => l.words.map((w) => w.t).join(" ")));
+const at = doc.digraphTable ? all.findIndex((l) => doc.digraphTable.test(l) && !/\.{5}/.test(l)) : -1;
+const region = at < 0 ? [] : all.slice(at, at + 60).join(" ").split(/\s+/);
+for (const [dg, title] of Object.entries(doc.digraphs)) {
+  let k = region.indexOf(dg);
+  const ok = (k >= 0 && title.split(" ").every((w) => (k = region.indexOf(w, k + 1)) >= 0)) || all.some((l) => new RegExp(String.raw`^Table \d+[.:] `).test(l) && l.replace(/^Table \d+[.:] /, "") === title);
+  if (!ok) problems.push(`Heading ${dg}'s title "${title}" isn't in the digraph table or a table caption.`);
+}
+
+/** A cell's lines as text: wrapped lines joined (a line ending in a hyphen joins without a space), a bullet per line. */
+function cellText(lines) {
+  const out = [];
+  let bullet = null;
+  for (const { x, t } of lines) {
+    if (/^[•◦▪]/.test(t)) { out.push(t); bullet = x; continue; }
+    if (!out.length || (bullet !== null && x < bullet + 2)) { out.push(t); bullet = null; continue; }
+    out[out.length - 1] = /\S-$/.test(out.at(-1)) ? out.at(-1) + t : `${out.at(-1)} ${t}`;
+  }
+  return out.join("\n");
+}
+
+const out_ = [], last = new Map(), skips = doc.skips ?? {};
+for (const r of rows) {
+  const [, dg, n] = id.exec(r.id);
+  if (!doc.digraphs[dg]) { problems.push(`${r.id} (page ${r.page}): digraph ${dg} isn't listed.`); continue; }
+  let want = (last.get(dg) ?? 0) + 1;
+  while ((skips[dg] ?? []).includes(want)) want++;
+  if (Number(n) !== want) problems.push(`${r.id} (page ${r.page}): expected number ${want} of ${dg}.`);
+  last.set(dg, Number(n));
+  const desc = cellText(r.cells[doc.columns[1][0]] ?? []);
+  if (!desc) problems.push(`${r.id}: no description.`);
+  const extra = doc.columns.slice(2).map(([label]) => [label, cellText(r.cells[label] ?? []).replace(/\n/g, " ")]).filter(([, v]) => v);
+  for (const [label, v] of extra) if (CELL[label] && !CELL[label].test(v)) problems.push(`${r.id} (page ${r.page}): ${label} "${v}" isn't what that column holds.`);
+  if (!extra.some(([l]) => /^Threshold/.test(l)) && !/^\(?(Withdrawn|Moved to|Requirement replaced by)/.test(desc)) problems.push(`${r.id} (page ${r.page}): no Threshold/Objective (${desc.slice(0, 60)}).`);
+  out_.push({ dg, row: { id: r.id, parent: dg, title: "", text: [desc, ...extra.map(([l, v]) => `${l}: ${v}`)].join("\n"), type: "Requirement" } });
+}
+for (const dg of Object.keys(doc.digraphs)) if (!last.has(dg)) problems.push(`Digraph ${dg} has no requirements.`);
+
+const csvRows = [];
+for (const [dg, title] of Object.entries(doc.digraphs)) {
+  csvRows.push({ id: dg, parent: "", title, text: "", type: "Domain" });
+  for (const x of out_) if (x.dg === dg) csvRows.push(x.row);
+}
+const reqs = csvRows.filter((r) => r.type === "Requirement").length;
+if (csvRows.length !== doc.counts.rows || reqs !== doc.counts.requirements) problems.push(`Counts: ${csvRows.length} rows, ${reqs} requirements; expected ${doc.counts.rows} and ${doc.counts.requirements}.`);
+if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
+fs.writeFileSync(path.join(out, doc.file), csv(csvRows));
+console.log(`${doc.file}: ${csvRows.length} rows, ${reqs} requirements.`);
