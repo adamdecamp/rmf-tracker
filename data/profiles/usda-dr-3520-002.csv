@@ -1,0 +1,284 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,"This Departmental Regulation (DR) establishes the United States Department of Agriculture (USDA) policy for configuration management, security configuration management (SecCM), which is also known as secure or security-focused configuration management, and inventory management.",Requirement
+1.b,1,,"In addition to configuration management, SecCM, and inventory management, this policy addresses prohibitions or restrictions on functions, services, ports, protocols, and software installation and usage, based on the configuration management (CM) controls in the National Institute of Standards and Technology (NIST) Special Publication (SP) 800-53 Revision 4, Security and Privacy Controls for Federal Information Systems and Organizations. These restrictions and prohibitions are necessary to prevent unauthorized connection of devices, unauthorized tunneling, and unauthorized transfer of information that violates copyright laws or affords access to or use of unauthorized or illegal materials.",Requirement
+1.c,1,,"It is the policy of USDA to comply with Federal laws, regulations, and standards to establish, implement, and enforce a configuration management policy to continually manage risks to USDA information resources.",Requirement
+1.d,1,,"This policy complies with the requirements of the Federal Information Security Modernization Act of 2014 (FISMA), 44 United States Code (U.S.C.) § 3551; Federal Information Processing Standards Publication (FIPS PUB) 200, Minimum Security Requirements for Federal Information and Information Systems; NIST SP 800-53 Revision 4; NIST SP 800-128, Guide for Security-Focused Configuration Management of Information Systems; and other Federal laws, regulations, requirements, and standards regarding configuration management.",Requirement
+1.e,1,,This policy serves as the foundation on which USDA agencies are to develop and implement configuration management plans and procedures for the information systems and services in their area of responsibility.,Requirement
+2,,Special Instructions/Cancellations,,Domain
+2.a,2,This policy supersedes the following in their entirety,,Domain
+2.a(1),2.a,,"DR 3520-002, Configuration Management, dated August 12, 2014; and",Requirement
+2.a(2),2.a,,"Department Manual (DM) 3525-002, Internet Use & Copyright Restrictions, dated July 15, 2004.",Requirement
+2.b,2,,This policy is effective immediately and remains in effect until superseded.,Requirement
+2.c,2,,All USDA agencies will align their policies and procedures with this DR within 6 months of the publication date.,Requirement
+2.d,2,,"This policy complements other Departmental directives that cover similar topics but is written from the information security perspective of the NIST CM control family. This policy addresses monitoring for actual or potential security violations and enforcing compliance to scan for, prevent access to, or use of unauthorized software applications. It also addresses secure configurations and integrating security considerations into configuration management processes. Complementary policies include:",Domain
+2.d(1),2.d,,"DR 3160-001, Licensed Information Technology (IT) Software;",Requirement
+2.d(2),2.d,,"DR 3170-001, End User Workstation Configurations;",Requirement
+2.d(3),2.d,,"DR 3180-001, Information Technology Standards;",Requirement
+2.d(4),2.d,,"DR 3300-001, Telecommunications and Internet Services and Use; and",Requirement
+2.d(5),2.d,,"DM 3300-005, Policies for Planning and Managing Wireless Technologies in USDA.",Requirement
+2.e,2,This policy closely relates to the following information security directives,,Domain
+2.e(1),2.e,,"DR 3530-006, Scanning and Remediation of Configuration and Patch Vulnerabilities; and",Requirement
+2.e(2),2.e,,"DR 3575-002, System and Information Integrity.",Requirement
+2.f,2,,"When this DR states that a setting must comply with a Defense Information System Agency (DISA) Security Technical Implementation Guide (STIG), an equivalent setting from a United States Government Common Baseline Configuration (USGCB) setting checklist is also permitted without a waiver. The National Checklist Program (NCP) is the U.S. Government repository of publicly available security checklists or benchmarks that provide detailed, low-level guidance for setting the security configuration of operating systems and applications.",Requirement
+2.g,2,,"The term “agencies” or “USDA agencies” will be assumed to generically refer to Mission Areas, agencies, and staff offices unless otherwise specified.",Requirement
+2.h,2,,"The term “USDA employee” means a Federal civil servant employed by, detailed or assigned to, USDA, including members of the Armed Forces.",Requirement
+2.i,2,,"The term “USDA personnel” means USDA employees, contractors, affiliates, interns, fellows, and volunteers who work for, or on behalf of, USDA, and whose work is overseen by USDA employees.",Requirement
+2.j,2,,The terms “hardware” and “hardware asset” are used in this policy in conformance with Federal guidance for FY 2018 CIO FISMA Metrics Version 1.0. A related term is “hardware component.” Examples are:,Domain
+2.j(1),2.j,,"Endpoint devices such as servers, workstations, and laptops;",Requirement
+2.j(2),2.j,,"Mobile devices, such as smartphones and tablets;",Requirement
+2.j(3),2.j,,"Networking devices such as routers, switches, firewalls, wireless access points, intrusion detection/intrusion prevention systems, modems, and network address translators;",Requirement
+2.j(4),2.j,,"Other communication devices such as alarms, physical access control devices, and virtual private networks (VPN);",Requirement
+2.j(5),2.j,,"Network-addressable input and output devices such as printers, copiers, scanners, network accessible storage devices, Voice over Internet Protocol (VoIP) phones, and other network-addressable devices; and",Requirement
+2.j(6),2.j,,Virtual machines that can be addressed as if they are a separate physical machine.,Requirement
+2.k,2,,The term “material conflict of interest” means a conflict of interest is considered ‘material’ if a reasonable disinterested person would take it into account in exercising judgment or making a decision.,Requirement
+2.l,2,,"The terms “software,” “software asset,” and “software component” are used in this policy to encompass types of software such as commercial off-the-shelf (COTS) and open-source software including applications, code snippets, and code libraries; operating systems, databases, functional applications, middleware; security-relevant software such as antivirus; custom-developed software; firmware; and software code incorporated by vendors into hardware appliances to perform tasks such as big data analytics or intrusion protection. “Firmware” may be mentioned separately from “software.”",Requirement
+2.m,2,,The term “vulnerability” is used instead of “flaw” to describe weaknesses in systems or protection mechanisms that must be remediated.,Requirement
+3,,Background,"Configuration management encompasses the planning and processes to manage the impacts of changes or differences on an information system or network and, by extension, on an organization. Configuration management promotes the security objectives of confidentiality, integrity, and availability for information systems and ensures that the state of the hardware, software, communications services, documentation, and other artifacts (all formally referred to as “configuration items”) for a system can be accurately determined at any time. Furthermore, properly managing the inventory of hardware and software assets and the configurations of those assets is an essential factor in monitoring the status of security controls, identifying potential security-related problems in information systems, and reducing the risk of exploitation or inadvertent failures.
+Configuration management practices support information security continuous monitoring, which is described in NIST SP 800-137, Information Security Continuous Monitoring (ISCM) for Federal Information Systems and Organizations. ISCM provides an up-to-date view of information security risks. For example, outputs of ISCM include security-related information pertaining to the accuracy of the information system component inventory, which in turn is needed for managing remediation of configuration and patch vulnerabilities, reporting metrics to the Office of Management and Budget (OMB), and ongoing authorization of the system.
+Understanding the evolving nature of vulnerabilities as they appear in a system can help security managers and system owners to direct appropriate changes. Changes to IT products (hardware and software) include installation or implementation, modification or patching, and deletion or uninstalling. Changes to system-related documentation such as administrator guides, diagrams, and system security plans are also subject to configuration management controls.
+Configuration management planning and procedures provide a repeatable mechanism for implementing system modifications in a controlled environment. This allows the established configuration management process to be conducted throughout the lifecycle of the system.
+The system lifecycle begins with establishing an initial baseline for all information system components, with subsequent updates to the baseline as controlled changes are implemented.
+Configuration change control procedures identify the steps required to ensure that all changes are properly requested, evaluated for both functional and security impacts, and authorized. Configuration management also requires procedures for identifying, recording, evaluating, tracking, coordinating, reporting, and controlling configuration items.",Domain
+3.a,3,General objectives of configuration management are to,,Domain
+3.a(1),3.a,,Provide controls to ensure that the information system operates correctly throughout its life;,Requirement
+3.a(2),3.a,,"Maintain a current, accurate inventory of the information system and associated documentation as the system changes;",Requirement
+3.a(3),3.a,,"Ensure that the configurations of all information system components are approved, available to those with a need-to-know, current, complete, and accurate at all times;",Requirement
+3.a(4),3.a,,"Ensure that the pertinent physical (functional) and logical (virtual) interfaces among systems, equipment, and software are correctly and adequately documented in the System Security Plans (SSP), Interconnection Security Agreements (ISA), and Information System Contingency Plans;",Requirement
+3.a(5),3.a,,Promote hardware and software maintenance efficiency by ensuring that change proposals are appropriately acted upon; and,Requirement
+3.a(6),3.a,,"Ensure that the impact of any change to system functionality, security, privacy, performance, or cost is known at the time the change is approved.",Requirement
+3.b,3,SecCM activities include,,Domain
+3.b(1),3.b,,"Identification and recording of configurations that impact the security posture of the information system, privacy information, and the organization;",Requirement
+3.b(2),3.b,,Consideration of security risks in approving the initial configuration;,Requirement
+3.b(3),3.b,,Analysis of security implications of changes to the information system configuration; and,Requirement
+3.b(4),3.b,,Documentation of the approved and implemented changes.,Requirement
+3.c,3,,"Inventory scans, also referred to as discovery scans, probe wired or wireless networks, identifying hardware and software assets for inventory purposes, open ports and services running on those ports, and protocols. Vulnerability scans assess compliance with technical security controls, such as identifying configuration issues, missing or out-of-date patches, or other vulnerabilities. Configuration management procedures govern remediation of those vulnerabilities.",Requirement
+3.d,3,,"Some hardware assets, such as network equipment, printers, application appliances, and mainframes, may not support endpoint agents. For these, a different tool must be used to perform agentless scanning. These devices are sometimes termed “non-managed” or “unmanaged” assets, which means an installed agent does not actively manage them, but they still require oversight through other technical or non-technical means. Unmanaged assets must adhere to configuration management procedures.",Requirement
+4,,Scope,,Domain
+4.a,4,This policy applies to,,Domain
+4.a(1),4.a,,"All USDA agencies and personnel responsible for activities related to configuration management, SecCM, and inventory management;",Requirement
+4.a(2),4.a,,All information system users with respect to software installation and usage on government furnished equipment (GFE);,Requirement
+4.a(3),4.a,,"All Federal information, in any medium or form, generated, collected, provided, transmitted, stored, maintained, or accessed by, or on behalf of, USDA;",Requirement
+4.a(4),4.a,,GFE devices such as mobile devices; and,Requirement
+4.a(5),4.a,,"All documentation, diagrams, scripts, custom code, and other artifacts associated with the information system or service.",Requirement
+4.b,4,,"Nothing in this policy will alter the requirements for the protection of information associated with national security systems such as those in FISMA, policies, directives, instructions, and standards issued by the Committee on National Security Systems (CNSS), or the intelligence community.",Requirement
+5,,Policy,,Domain
+5.a,5,,All information systems and services reported in USDA’s official FISMA data management and reporting tool will have or be covered by a configuration management plan that:,Domain
+5.a(1),5.a,,Addresses roles and responsibilities;,Requirement
+5.a(2),5.a,,Describes the configuration change control processes and procedures and their application throughout the information system lifecycle;,Requirement
+5.a(3),5.a,,Defines the process for identifying and managing the configuration of information system components (which will be included as configuration items in 5a(4));,Requirement
+5.a(4),5.a,,Defines all configuration items and places them under configuration control; and,Requirement
+5.a(5),5.a,,Describes establishing and updating secure configuration baselines.,Requirement
+5.b,5,,"Requirements for configuration management, SecCM, and use of mandatory secure configurations will be included in all statements of work and procurement requests for all contracts involving acquisition of:",Domain
+5.b(1),5.b,,Hardware and software assets; and,Requirement
+5.b(2),5.b,,"Services for integration, development, maintenance of information systems, software, or hardware components.",Requirement
+5.c,5,,"USDA agencies will establish, implement, and maintain procedures for configuration management, SecCM, inventory management, and change control processes to include:",Domain
+5.c(1),5.c,,"Robust integration throughout the lifecycle activities of all information systems and services used or operated by, for, or on behalf of USDA;",Requirement
+5.c(2),5.c,,"Tight integration with vulnerability management processes such as software vulnerability remediation, application of security-relevant software updates (e.g., patches, service packs, hot fixes, anti-malware signatures), and system configuration and hardening;",Requirement
+5.c(3),5.c,,"Integration with other processes such as risk assessment and risk management, plans of action and milestones (POA&M), security assessments, continuous monitoring, incident management, and system error handling;",Requirement
+5.c(4),5.c,,Management of the inventory of hardware and software assets (components or configuration items) and system documentation;,Requirement
+5.c(5),5.c,,"Identifying and reporting high-value assets (HVA), at least annually, to the Information Security Center (ISC) via email to ASOC.Outreach@usda.gov and cyber.incidents@usda.gov;",Requirement
+5.c(6),5.c,,Identification of secure configurations to be applied;,Requirement
+5.c(7),5.c,,"Monitoring activities (such as through automated scans) to ensure current, complete, and accurate configuration baselines and to detect unauthorized or undocumented changes; and",Requirement
+5.c(8),5.c,,Developing and reporting metrics for compliance with policy and procedures.,Requirement
+5.d,5,Configuration change control procedures and processes will address,,Domain
+5.d(1),5.d,,"Scheduled changes and upgrades such as modifications to, or removal of, hardware or software components, changes to configuration settings, and opening or closing of ports;",Requirement
+5.d(2),5.d,,Emergency and time-sensitive changes;,Requirement
+5.d(3),5.d,,Automated change mechanisms such as patch installations or updates to malicious code protection; and,Requirement
+5.d(4),5.d,,"Unauthorized or undocumented changes that have been discovered, including managing these as vulnerabilities or incidents.",Requirement
+5.e,5,,"Mission Area, agency, and staff office policies (if they exist) and procedures will address processes and any required documentation for:",Domain
+5.e(1),5.e,,Proposing and justifying changes;,Requirement
+5.e(2),5.e,,"Reviewing proposed changes and evaluating security, privacy, functional, and other impacts of proposed changes;",Requirement
+5.e(3),5.e,,"Meeting timeframe standards for security-relevant changes based on criteria, such as:
+(a) The severity of the vulnerability and compliance with policy and procedures for scanning and remediation of configuration and patch vulnerabilities;
+(b) The security categorization of the information system; and
+(c) Releases from vendors of malicious code protection mechanisms.",Requirement
+5.e(4),5.e,,Determining whether a given change or set of changes constitute an acceptable security risk and documentation of the risk-based decision along with requirements for controls to mitigate the risk;,Requirement
+5.e(5),5.e,,"Handling exception requests, such as deviations from required secure configurations and settings, to include the criteria for approving or denying the requests and documenting the decisions;",Requirement
+5.e(6),5.e,,"Determining the degree and type of testing needed for specific types of changes (e.g., no testing of anti-malware signatures; validating vulnerability remediation; or a full security assessment on a mission-critical system), privacy impact for individual privacy, and for the security impact level of the system (e.g., a separate test environment for high-impact systems);",Requirement
+5.e(7),5.e,,"Approving, denying, or deferring proposed changes;",Requirement
+5.e(8),5.e,,Implementing approved changes and verifying the change was implemented correctly;,Requirement
+5.e(9),5.e,,"Ensuring that supporting and related documentation such as design documents, component inventories, security plans, and POA&Ms are also updated;",Requirement
+5.e(10),5.e,,Closing change requests; and,Requirement
+5.e(11),5.e,,Retaining and archiving baselines.,Requirement
+5.f,5,,The configuration change control processes will be overseen by a duly established configuration control board (CCB) consisting of USDA personnel who:,Domain
+5.f(1),5.f,,Are qualified to control and approve proposed changes; and,Requirement
+5.f(2),5.f,,Do not have a material conflict of interest regarding approving proposed changes.,Requirement
+5.g,5,,"Authority or ability to make changes to information systems, baseline configurations, and the inventory will be limited to qualified, duly authorized USDA personnel through appropriate access control mechanisms.",Requirement
+5.h,5,,USDA agencies will support the maintenance of the Departmentwide inventory of information systems and information system components by documenting all data elements required by the Department in support of reporting and other activities as follows:,Domain
+5.h(1),5.h,,"For managed components (those with installed agents), identify, correct, or add components that have incorrect or missing values for the Agency Identification number and Computer Group fields; and",Requirement
+5.h(2),5.h,,"For non-managed components (those without installed agents), maintain a current inventory that includes manually tracked information such as the system name, property number, serial number, contact information for the responsible system owner and system administrator, and physical location information and information collected through an inventory scan.",Requirement
+5.i,5,,"USDA agencies will develop, document, and maintain a current, complete, and accurate inventory and baseline configuration of each information system or service and its components under configuration control and:",Domain
+5.i(1),5.i,,"Contain no duplicates, ensuring that each component in the inventory falls within the accreditation boundary of only one information system;",Requirement
+5.i(2),5.i,,Track all assets throughout their lifecycle from acquisition and installation through retirement and removal;,Requirement
+5.i(3),5.i,,"Use established configuration change control processes and reconcile them with the inventory scans to reflect current installations, upgrades, modifications, version or patch levels, remediation of other vulnerabilities, and retirement of components;",Requirement
+5.i(4),5.i,,Enumerate the hardware and software assets and the configuration settings and parameters for each asset;,Requirement
+5.i(5),5.i,,Identify the logical placement of components within the system architecture; and,Requirement
+5.i(6),5.i,,Describe any connectivity-related aspects of the system such as network topology and physical or logical interfaces to other systems.,Requirement
+5.j,5,,"USDA agencies will reconcile the inventory and configuration information reported from inventory, vulnerability, and other scans of their information systems and information system components and, through the configuration change control process, address unresolved issues such as:",Domain
+5.j(1),5.j,,The presence of unauthorized hardware or software;,Requirement
+5.j(2),5.j,,Hardware or software versions that do not conform to the approved baseline;,Requirement
+5.j(3),5.j,,Configurations or settings that do not conform to Departmental standards or the approved baseline;,Requirement
+5.j(4),5.j,,Out-of-date or missing patches; and,Requirement
+5.j(5),5.j,,"Out-of-date software, firmware, or software vulnerabilities discovered during security assessments, continuous monitoring, incident response activities, and system error handling.",Requirement
+5.k,5,,Previous baseline configurations of moderate- and high-impact systems will be retained and archived to support modification rollback or incident investigations.,Requirement
+5.l,5,,"Secure configurations for all hardware and software used within the USDA network boundary will be applied to comply, at a minimum, with Federal and Departmental requirements and guidelines for secure configurations. Agencies may tailor the secure configurations to meet more stringent, but not less stringent security requirements.",Requirement
+5.m,5,,"If not specified in Department policy, hardware and software configuration settings will be applied from a checklist listed on the NIST NCP Repository website, subject to the following requirements:",Domain
+5.m(1),5.m,,"As the first choice, use the checklist that integrates with an automated tool in a category or, as the last choice, use other checklists that require manual interpretation and integration with an automated tool;",Requirement
+5.m(2),5.m,,"Select a checklist from the Authority dropdown menu in the following preferred order (i.e., if the DISA checklist does not provide the required configuration setting, check the USGCB/TIS, then check other Governmental Authority, and so forth):
+(a) Authority = Governmental Authority: Defense Information Systems Agency;
+(b) Authority = Governmental Authority: USGCB/TIS;
+(c) Authority = any other Governmental Authority selection;
+(d) Authority = a Software Vendor selection (e.g., Microsoft, Red Hat); or
+(e) Authority = a Third Party selection (e.g., Center for Internet Security, Vanguard Integrity Professionals).",Requirement
+5.m(3),5.m,,"A waiver must be approved by the Associate Chief Information Officer (ACIO) Information Resource Management Center (IRMC), with concurrence by the USDA Chief Information Security Officer (CISO):
+(a) For each planned configuration deviation in any checklist listed in Sections 5m(2)(a) or (b); and
+(b) To use any checklist listed in Sections 5m(2)(c) through (e).",Requirement
+5.n,5,,"The types of secure configurations applied will be documented not only as part of the configuration control processes and procedures, but also documented in SSPs, system deployment, installation, or administration guides, and contingency plans.",Requirement
+5.o,5,,"Information systems will be configured to provide only essential capabilities and will not permit protocols, ports, services, or functions that present a known risk of exploitation or compromise.",Requirement
+5.p,5,,"Settings identified in Department of Homeland Security (DHS) Binding Operational Directive (BOD) 18-01, Enhance Email and Web Security will be included in configuration baseline settings, as appropriate, for publicly accessible Departmental websites and email services.",Requirement
+5.q,5,,"Agencies will perform information system configuration reviews at least monthly, after an incident, and as part of installations and upgrades to identify weaknesses such as information systems not being hardened or configured according to security policies.",Requirement
+5.r,5,,"Agencies will monitor for, prevent, or otherwise enforce USDA policies on the download, installation, or use of unauthorized software applications and files, such as peer-to-peer (P2P), or free or open source encryption software.",Requirement
+5.s,5,,Agencies will apply blacklisting techniques on moderate-impact systems to identify unauthorized software and prevent execution of such unauthorized software.,Requirement
+5.t,5,,Application whitelisting techniques will be applied to high-impact systems.,Requirement
+5.u,5,,"Agencies will ensure that use of software and associated documentation complies with copyright laws, contract agreements, software licensing agreements, and digital rights management controls, consistent with DR 3160-001.",Requirement
+5.v,5,,"Agencies will ensure that USDA personnel are prohibited from downloading software or connecting hardware to USDA information systems or networks unless pre-approval has been granted and documented, including the duration of use of the software or hardware. The procedures for requesting software downloads and hardware connections will be documented and appropriately distributed.",Requirement
+5.w,5,Prohibitions and restrictions on unauthorized applications and files will be enforced through means such as,,Domain
+5.w(1),5.w,,"Having all information system users formally acknowledge rules of behavior, at least annually, as part of information security awareness training;",Requirement
+5.w(2),5.w,,Displaying official USDA warning banners (system use notifications) before granting access to a information system; and,Requirement
+5.w(3),5.w,,Scanning to monitor user or device accesses and activities and logging actual or potential unauthorized accesses and activities.,Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,The USDA Chief Information Officer (CIO) will,,Domain
+6.a(1),6.a,,"Designate a Departmental SecCM program manager, whose duties may be filled by the USDA CISO or a senior manager who reports to the USDA CISO;",Requirement
+6.a(2),6.a,,Approve the Departmental SecCM plan and policy; and,Requirement
+6.a(3),6.a,,"Provide ongoing funding for the Departmental program and associated resources for configuration management, SecCM, and inventory management.",Requirement
+6.b,6,The USDA CISO will,,Domain
+6.b(1),6.b,,"Ensure the development, implementation, and maintenance of the Departmental program for configuration management, SecCM, and inventory management and associated procedures to implement this policy and the program;",Requirement
+6.b(2),6.b,,"Serve as the Departmental SecCM program manager, if designated by the USDA CIO;",Requirement
+6.b(3),6.b,,"Develop and disseminate configuration management, SecCM, and inventory management policy and guidance to Mission Area Assistant CIOs, Mission Area Assistant CISOs, and Information Systems Security Program Managers (ISSPM);",Requirement
+6.b(4),6.b,,"Oversee the Departmentwide standards, processes, and techniques for blacklisting and whitelisting;",Requirement
+6.b(5),6.b,,"Ensure all USDA agencies implement and comply with Federal and Departmental requirements for configuration management, SecCM, and inventory management, including:
+(a) Integration with information system lifecycle management, risk assessment and risk management, scanning and remediation of configuration and patch vulnerabilities, POA&Ms and waiver requests, and security assessments;
+(b) Collecting and maintaining current, complete, and accurate inventory information about Departmental information systems and components;
+(c) Implementing secure configurations from the DISA STIGs or, if necessary, other checklists in the NCP Repository; and
+(d) Continuous monitoring of configurations and settings with automated scanning tools, reporting results to the ISC Security Integration Division, and timely remediation of findings;",Requirement
+6.b(6),6.b,,"Ensure that required metrics and other information relevant to configuration management, SecCM, and inventory management are regularly collected, analyzed, reported, and then used to improve all aspects of the Departmental program;",Requirement
+6.b(7),6.b,,Ensure that USDA’s inventory of HVAs and their public-facing internet protocol (IP) address ranges are provided to the DHS;,Requirement
+6.b(8),6.b,,"Ensure continuous scanning and monitoring of all USDA networks and information systems to detect unauthorized connections, tunneling, and unauthorized activities, including downloads of unauthorized applications and files from websites for installation on USDA information systems;",Requirement
+6.b(9),6.b,,"Support Mission Areas, agencies, staff offices, the Office of the Inspector General (OIG), and law enforcement in the resolution of all instances of unauthorized use of the internet, copyright infringement, or illegal activities;",Requirement
+6.b(10),6.b,,"Ensure that software use and associated documentation is consistent with contract agreements and copyright laws, including tracking license usage quantities; and",Requirement
+6.b(11),6.b,,Ensure development and maintenance of the USDA inventory of HVAs and their public-facing IP address ranges and automated methods and procedures for reporting this information to DHS.,Requirement
+6.c,6,,The ACIO IRMC will coordinate with the USDA CISO or selected designee to review and ensure compliance with the DISA STIG requirements and adjudicate requests for waivers from those requirements.,Requirement
+6.d,6,The USDA SecCM Program Manager will,,Domain
+6.d(1),6.d,,Develop and maintain the Departmental SecCM plan and procedures;,Requirement
+6.d(2),6.d,,Oversee implementation of the SecCM program across the Department;,Requirement
+6.d(3),6.d,,"Provide direction and guidance on SecCM to all USDA agencies, as needed; and",Requirement
+6.d(4),6.d,,Ensure that DHS is provided with USDA’s inventory of HVAs and their public-facing IP address ranges.,Requirement
+6.e,6,,"The OIG Office of Investigations will respond to reported incidents of downloading, installing, using, distributing, or reproducing unapproved, unauthorized, illegal, or illegally obtained applications or files or copyright infringement.",Requirement
+6.f,6,Mission Area Assistant CIOs will,,Domain
+6.f(1),6.f,,"Fund and ensure development, implementation, and maintenance of resources and capabilities for configuration management, SecCM, and inventory management;",Requirement
+6.f(2),6.f,,"Provide oversight of Mission Area, agency, and staff office compliance with Federal and Departmental regulations, requirements, standards, and guidance on configuration management, SecCM, and inventory management;",Requirement
+6.f(3),6.f,,"Ensure that USDA personnel with configuration management, SecCM, and inventory management responsibilities within the Mission Area scope of authority are qualified, duly authorized, and held accountable for performing their responsibilities;",Requirement
+6.f(4),6.f,,"Ensure that organizations within the Mission Area develop, document, implement, review, and update procedures for configuration management, SecCM, and inventory management consistent with Federal and Departmental requirements;",Requirement
+6.f(5),6.f,,"Ensure coordination between organizational and Departmental processes and activities for inventory management, configuration management, SecCM, and scanning and remediation of configuration and patch vulnerabilities;",Requirement
+6.f(6),6.f,,"Ensure a current, complete, and accurate centralized inventory of managed and unmanaged hardware and software is maintained, reviewed at least quarterly, and reconciled regularly with Departmental inventory records; and",Requirement
+6.f(7),6.f,,"Ensure that secure configurations and settings are:
+(a) Applied to comply with Federal and Departmental standards;
+(b) Maintained for information systems and information system components;
+(c) Monitored using automated scanning tools; and
+(d) That any findings from scans are remediated in a timely manner.",Requirement
+6.g,6,Mission Area Assistant CISOs will,,Domain
+6.g(1),6.g,,"Disseminate Departmental policy, plans, and procedures for configuration management, SecCM, and inventory management, ensuring that these activities are effectively implemented and integrated with each other and with other activities such as information system lifecycle management and vulnerability management;",Requirement
+6.g(2),6.g,,"Oversee compliance with Federal and Departmental requirements for configuration management, SecCM, and inventory management, including:
+(a) Security and privacy impact analyses;
+(b) Proper maintenance of information system and information system component inventory information;
+(c) Implementation and maintenance of secure configurations and settings from DISA STIGs for hardware and software;
+(d) Regular information system configuration reviews and prompt remediation of identified weaknesses; and
+(e) Use of only approved hardware and software within the information system and network boundaries.",Requirement
+6.g(3),6.g,,"Ensure that procedures for configuration management, SecCM, and inventory management are developed, documented, implemented, and maintained.",Requirement
+6.h,6,ISSPMs will,,Domain
+6.h(1),6.h,,"Ensure the implementation of standards, processes, and techniques for approved software lists and for blacklisting and whitelisting software applications;",Requirement
+6.h(2),6.h,,"Ensure that procedures for requesting software downloads and hardware connections or changes are documented, distributed to all USDA agency stakeholders, and are implemented, enforced, and updated as needed;",Requirement
+6.h(3),6.h,,"Ensure that access restrictions for changes to information systems are limited to qualified, duly authorized USDA personnel and properly enforced; and",Requirement
+6.h(4),6.h,,"Participate in activities for configuration management, SecCM, and inventory management, to include CCBs to determine if requested changes significantly affect authorization and require re-assessment and re-authorization;",Requirement
+6.h(5),6.h,,Document and distribute procedures for requesting software downloads and hardware connections;,Requirement
+6.h(6),6.h,,"Ensure that POA&Ms and waiver requests are properly documented, submitted, and managed when there is nonconformance with requirements for configuration management, SecCM, or inventory management;",Requirement
+6.h(7),6.h,,"Define approved hardware and software lists, that conforms to Departmental regulations and standards, for use within the agency or staff office;",Requirement
+6.h(8),6.h,,"Ensure that software and associated documentation is used in accordance with contract agreements and copyright laws, including tracking license usage quantities;",Requirement
+6.h(9),6.h,,"Ensure that ISAs, Memorandums of Understanding (MOU), or Memorandums of Agreement (MOA) for interconnected systems are kept current, accurate, and include requirements for configuration management, SecCM, and inventory management; and",Requirement
+6.h(10),6.h,,"Ensure that personnel within their area of responsibility and have responsibilities for configuration management, SecCM, and inventory management are aware of and understand Federal and Departmental requirements.",Requirement
+6.i,6,Authorizing Officials will,,Domain
+6.i(1),6.i,,Manage or participate in the CCBs for the systems they authorize;,Requirement
+6.i(2),6.i,,Provide technical staff as needed to conduct or review security impact analyses;,Requirement
+6.i(3),6.i,,Coordinate with the Department’s SecCM program manager on SecCM issues; and,Requirement
+6.i(4),6.i,,"Make the final determination on whether the following conditions constitute, or continue to be (referring to previously implemented changes or accepted deviations), acceptable security risks:
+(a) A given change or set of changes;
+(b) Deviations from secure configurations and settings such as the DISA STIGs; and
+(c) Downloading software or connecting hardware as exceptions to the approved software and hardware lists.",Requirement
+6.j,6,System Owners will,,Domain
+6.j(1),6.j,,"Ensure statements of work and procurement requests for all acquisition contracts for IT products and services for integration, development, or maintenance of information systems, software, and hardware components include requirements for configuration management, SecCM, and use of mandatory secure configurations;",Requirement
+6.j(2),6.j,,"Ensure adequate budgeting for configuration management, SecCM, and inventory management activities for each system;",Requirement
+6.j(3),6.j,,Designate configuration managers to systems for which they are responsible;,Requirement
+6.j(4),6.j,,Ensure that each FISMA reportable system has or is covered by a current configuration management plan;,Requirement
+6.j(5),6.j,,"Document the configuration management, SecCM, and inventory management activities and the software that is to be blacklisted or whitelisted in each information system’s security plan;",Requirement
+6.j(6),6.j,,Identify and ensure verified implementation of secure configurations and settings from the DISA STIGs;,Requirement
+6.j(7),6.j,,"Ensure that any planned deviation from secure configurations and settings from the DISA STIGs have approval from the ACIO IRMC and concurrence of the USDA CISO, or selected designee, before implementation;",Requirement
+6.j(8),6.j,,Ensure that system implementations comply with the approved hardware and software lists;,Requirement
+6.j(9),6.j,,Ensure that inventory scan information is properly reconciled and documentation is updated to reflect the current status; and,Requirement
+6.j(10),6.j,,"Ensure that POA&Ms are entered in the Department’s FISMA data management and reporting tool and, if necessary, that waivers are requested for nonconformance with configuration management, SecCM, or inventory management requirements.",Requirement
+6.k,6,Information Systems Security Officers and Information Stewards will,,Domain
+6.k(1),6.k,,"Assist the system owner with configuration management, SecCM, and inventory management activities, such as:
+(a) Identifying secure configurations and settings from the DISA STIGs; and
+(b) Documenting justification for deviations from the DISA STIGs and the proposed mitigating controls for submission to the USDA CISO.",Requirement
+6.k(2),6.k,,"Monitor and report on configuration management, SecCM, and inventory management activities, including security configuration reviews; and",Requirement
+6.k(3),6.k,,"Serve on system CCBs, if requested.",Requirement
+6.l,6,Configuration Managers will,,Domain
+6.l(1),6.l,,"Manage the configuration management, SecCM, and inventory management activities for each system;",Requirement
+6.l(2),6.l,,"Develop, implement, and maintain configuration management plans for each FISMA reportable system;",Requirement
+6.l(3),6.l,,"Identify and document each system’s hardware, software, interfaces and interconnections, and system documentation as configuration items;",Requirement
+6.l(4),6.l,,"Formally document, implement, and maintain CCB procedures that conform with this policy;",Requirement
+6.l(5),6.l,,"Convene and facilitate CCB meetings and document all decisions of the CCB, including deviations from secure configurations and settings;",Requirement
+6.l(6),6.l,,Ensure that configuration change control processes are followed when applying patches and remediating other vulnerabilities;,Requirement
+6.l(7),6.l,,Limit access to baseline configurations and inventory information by other USDA personnel based on job responsibilities and need-to-know;,Requirement
+6.l(8),6.l,,"Establish, document, and maintain current, complete, and accurate configuration baselines and inventories of information system components;",Requirement
+6.l(9),6.l,,"Maintain the centralized inventory of information systems and information system components under their purview, ensuring that all data elements are current, complete, and accurate with respect to the Departmentwide inventory; and",Requirement
+6.l(10),6.l,,Retain and archive previous baseline configurations of moderate- and high-impact level systems.,Requirement
+6.m,6,CCBs will,,Domain
+6.m(1),6.m,,"Follow procedures established by the configuration manager and comply with Federal and Departmental requirements for configuration management, SecCM, and inventory management; and",Requirement
+6.m(2),6.m,,"Review and address issues such as unauthorized hardware or software, deviations from security requirements of the USGCB settings and NCP Repository checklists, and software vulnerabilities, through the configuration change control process.",Requirement
+6.n,6,"Network, System, Database, and Application Administrators will",,Domain
+6.n(1),6.n,,"Comply with, implement, and follow policy and procedures for configuration management, SecCM, and inventory management;",Requirement
+6.n(2),6.n,,Implement agreed-upon secure baseline configurations and incorporate secure configuration settings for hardware and software;,Requirement
+6.n(3),6.n,,Install patches and other vulnerability fixes (such as correcting misconfigurations) in compliance with configuration change control processes;,Requirement
+6.n(4),6.n,,Contribute to documenting configurations and configuration settings;,Requirement
+6.n(5),6.n,,Assist in determining the appropriate baseline configuration for relevant information system components;,Requirement
+6.n(6),6.n,,Participate in testing changes before and after implementation;,Requirement
+6.n(7),6.n,,"Participate in configuration change control processes to include assisting with security impact analyses, serving on CCBs, and configuration monitoring activities, when assigned such duties;",Requirement
+6.n(8),6.n,,Apply and maintain the appropriate application blacklisting or whitelisting techniques when configuring information systems; and,Requirement
+6.n(9),6.n,,"Identify and report issues to CISOs and ISSPMs (e.g., non-compliance with approved baseline configurations, the presence of unauthorized hardware or
+connections, suspected violations of copyright protections, or the presence, downloading, or installation of unauthorized software).",Requirement
+6.o,6,System and Software Developers and Integrators will,,Domain
+6.o(1),6.o,,"Comply with, implement, and follow USDA policy and procedures for configuration management, SecCM, and inventory management;",Requirement
+6.o(2),6.o,,Ensure that secure configurations and settings are built into information systems and applications in accordance with Federal and Departmental requirements;,Requirement
+6.o(3),6.o,,Implement and maintain approved baseline configurations for all information systems and applications;,Requirement
+6.o(4),6.o,,Contribute to documenting configurations and configuration settings;,Requirement
+6.o(5),6.o,,Assist in determining the appropriate baseline configuration for relevant information system components (also referred to as configuration items);,Requirement
+6.o(6),6.o,,Participate in testing changes before and after implementation; and,Requirement
+6.o(7),6.o,,"Participate in configuration change control processes, to include assisting with security impact analyses, serving on CCBs, and configuration monitoring activities, when assigned such duties.",Requirement
+6.p,6,Contracting Officers will,,Domain
+6.p(1),6.p,,Consult with the requiring official to ensure the appropriate standards for secure configurations are incorporated in acquisitions of IT products; and,Requirement
+6.p(2),6.p,,"Consult with the requiring official to ensure that appropriate information security policies and requirements for configuration management, SecCM, and inventory management are incorporated in acquisitions of services for integration, development, or maintenance of information systems, software, and hardware components.",Requirement
+6.q,6,Information Systems and Services Users will,,Domain
+6.q(1),6.q,,"Not download, install, use, distribute, or reproduce unapproved, unauthorized, illegal, or illegally obtained applications, files, or copyrighted material (e.g., software, publications, music, photographs, videos, movies) on USDA information systems or devices;",Requirement
+6.q(2),6.q,,"Comply with Federal and Departmental requirements to submit written requests justifying the need or use of non-standard software or hardware (including the duration of use), to obtain approval prior to installing the software or connecting the hardware to USDA information systems or networks; and",Requirement
+6.q(3),6.q,,"Comply with requirements for configuration management, SecCM, and inventory management when requesting changes to information systems.",Requirement
+7,,Penalties and Disciplinary Actions for Non-Compliance,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16, sets forth USDA policy, procedures, and standards on employee responsibilities and conduct regarding the use of computers and telecommunications equipment. In addition, DR 4070-735-001, Section 21, Disciplinary or Adverse Action, states:",Domain
+7.a,7,,A violation of any of the responsibilities and conduct standards contained in this directive may be cause for disciplinary or adverse action; and,Requirement
+7.b,7,,"Disciplinary or adverse action will be affected in accordance with applicable law and regulations.
+Such disciplinary or adverse action will be consistent with applicable law and regulations, such as Office of Personnel Management regulations, OMB regulations, and the Standards of Ethical Conduct for Federal Employees of the Executive Branch.",Requirement
+8,,Policy Exceptions,,Domain
+8.a,8,,"All USDA agencies are required to conform to this policy. If a policy requirement cannot be met as explicitly stated, a waiver may be requested. Note that an approved waiver does not bring the information system into compliance with policy. Requests for waivers:",Domain
+8.a(1),8.a,,Are an acknowledgement of an information system’s non-compliance with policy and that an acceptable plan to remediate the weakness has been provided and will be implemented; and,Requirement
+8.a(2),8.a,,"Must be documented as indicated in CAPE-SOP-003, Plan of Action and Milestones Management Standard Operating Procedure, Revision 1.1.",Requirement
+8.b,8,,"Policy waiver request memoranda will be addressed to the USDA CISO and submitted to ISC.Outreach@wdc.usda.gov for review and decision. Unless otherwise specified, approved policy waivers must be reviewed and renewed every fiscal year.",Requirement
+9,,Inquiries,"Address inquiries concerning this DR to the Office of the Chief Information Officer, ISC via email to the cscc@ocio.usda.gov mailbox.",Requirement

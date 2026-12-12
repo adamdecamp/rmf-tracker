@@ -1033,6 +1033,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on July 8, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "76d728eea340664dc1b3e2e557f91be9e1aa5563caa945bbba4f8b91fdd18ac2"
+    },
+    {
+      "file": "usda-dr-3520-002.csv",
+      "family": "usda-dr-3520-002",
+      "title": "USDA DR 3520-002: Configuration Management",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Jul 2019",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2019-07-17",
+      "requirements": 206,
+      "source": "USDA Departmental Regulation DR 3520-002, Configuration Management, dated July 17, 2019, expiration date July 17, 2024, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 83199635dc4319bc27204738ff5c19cb2afcbd3389ba728580d288ed58da46b3) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expired on July 17, 2024 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "395648716aa9d80c53bfabe4aee17e16077eafa20b3dd4707f84a4f7efac8abe"
     }
   ],
   "references": [
