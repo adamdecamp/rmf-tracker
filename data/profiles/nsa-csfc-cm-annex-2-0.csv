@@ -1,0 +1,814 @@
+ID,Parent,Title,Text,Type
+MP,,Monitoring Point Requirements,,Domain
+CM-MP-1,MP,,"Conduct network monitoring at MP6 and MP7.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP-2,MP,,"Conduct device monitoring at MP8.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP-3,MP,,"Conduct network monitoring on at least one of the following monitoring points: MP2, or MP3.
+Capability Package: MA, MSC, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP-4,MP,,Withdrawn,Requirement
+CM-MP-5,MP,,"Conduct network monitoring on at least one of the following monitoring points: MP4, or MP5.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP-6,MP,,"A WIDS must be deployed to monitor a Campus WLAN CP, and an MA CP using Government Private Wireless use case. All requirements for a WIDS are located in the CSfC WIDS/WIPS Annex.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+MP1,,Monitoring Point 1 Requirements,,Domain
+CM-MP1-1,MP1,,"The monitoring capability must log all traffic outside expected traffic of the Outer Encryption Component (i.e., non-UDP 4500 or UDP 500 for Internet Key Exchange/IPsec, or MACsec tunnel).
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+CM-MP1-2,MP1,,"The monitoring capability must log all traffic that has a destination other than the Outer Encryption Component or Outer Firewall.
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+CM-MP1-3,MP1,,"The monitoring capability must log any unauthorized attempts to scan the Outer Encryption Component or Outer Firewall.
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+CM-MP1-4,MP1,,"The monitoring capability must log unauthorized IPs attempting to connect to Outer Encryption Components.
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+CM-MP1-5,MP1,,"The Outer Firewall must log any configuration changes.
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+CM-MP1-6,MP1,,"The Outer Firewall must log attempts to perform an unauthorized action (e.g., read, write, execute, delete) on an object.
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+CM-MP1-7,MP1,,"The Outer Firewall must log all actions performed by a user with super-user or administrator privileges.
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+CM-MP1-8,MP1,,"The Outer Firewall must log any escalation of user privileges.
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+CM-MP1-9,MP1,,Withdrawn,Requirement
+CM-MP1-10,MP1,,"The monitoring capability must log when a system generates an excessive number of short packets (e.g., a system sending over 60% of packets containing 150 or less bytes).
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+CM-MP1-11,MP1,,"The monitoring capability must log when a system receives an excessive number of short packets (e.g., a system receiving over 60% of packets containing 150 or less bytes).
+Capability Package: MA, MSC
+Threshold/Objective: T=O",Requirement
+MP2,,Monitoring Point 2 Requirements,,Domain
+CM-MP2-1,MP2,,"The monitoring capability must log all traffic outside expected traffic passing through the Outer Encryption Component to the Gray Firewall.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP2-2,MP2,,"The monitoring capability must log all traffic that has a source or destination other than the EUD/Encryption Components, Outer Encryption Component, Gray Firewall/Encryption Component, Inner Encryption Component, or Gray Data services.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP2-3,MP2,,"The monitoring capability must log any attempt to scan the EUD/Encryption Components, Outer Encryption Component, Gray Firewall/Encryption Component, Inner Encryption Component, or Gray Data services.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP2-4,MP2,,"The monitoring capability must log communication between EUDs.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP2-5,MP2,,"The monitoring capability must log any DNS request for any domain or name not included in the Gray Data domain.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP2-6,MP2,,"The monitoring capability must log when a system generates an excessive number of short packets (e.g., a system sending over 60% of packets containing 150 or less bytes).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP2-7,MP2,,"The monitoring capability must log when a system receives an excessive number of short packets (e.g., a system receiving over 60% of packets containing 150 or less bytes).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP2-8,MP2,,"The monitoring capability must create a notification when EUDs exceed AO defined operating thresholds for expected system behavior.
+Capability Package: MA, WLAN
+Threshold/Objective: T
+Alternative: CM-MP2-9",Requirement
+CM-MP2-9,MP2,,"The monitoring capability must isolate EUDs that exceed AO defined operating behavior until device compliance remediation actions have been satisfied.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: CM-MP2-8",Requirement
+MP3,,Monitoring Point 3 Requirements,,Domain
+CM-MP3-1,MP3,,"The monitoring capability must log all traffic outside expected traffic passing through the Gray Firewall to the Inner Encryption Component.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP3-2,MP3,,"The monitoring capability must log all traffic that has a source or destination other than the EUD/Encryption Components, Outer Encryption Component, Gray Firewall, or Inner Encryption Component.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP3-3,MP3,,"The monitoring capability must log any attempt to scan the EUD/Encryption Components, Outer Encryption Component, Gray Firewall, or Inner Encryption Component.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP3-4,MP3,,"The monitoring capability must log communications between EUDs.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP3-5,MP3,,"If the Inner Encryption Components use certificate-based authentication, the monitoring capability must log invalid or expired certificates used to attempt a connection to the Inner Encryption Component.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MP3-6,MP3,,"The monitoring capability must log when a system generates an excessive number of short packets (e.g., a system sending over 60% of packets containing 150 or less bytes).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP3-7,MP3,,"The monitoring capability must log when a system receives an excessive number of short packets (e.g., a system receiving over 60% of packets containing 150 or less bytes).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP3-8,MP3,,"The monitoring capability must create a notification when EUDs exceed AO defined operating thresholds for expected system behavior.
+Capability Package: MA, WLAN
+Threshold/Objective: T
+Alternative: CM-MP3-9",Requirement
+CM-MP3-9,MP3,,"The monitoring capability must isolate EUDs that exceed AO defined operating behavior until device compliance remediation actions have been satisfied.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: CM-MP3-8",Requirement
+MP4,,Monitoring Point 4 Requirements,,Domain
+CM-MP4-1,MP4,,"The monitoring capability must log unusual data movement within or out of the network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP4-2,MP4,,"The monitoring capability must log any attempt to connect to any external domain or IP address from the Red Network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP4-3,MP4,,"The monitoring capability must log when a system generates an excessive number of short packets (e.g., a system sending over 60% of packets containing 150 or less bytes).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP4-4,MP4,,"The monitoring capability must log when a system receives an excessive number of short packets (e.g., a system receiving over 60% of packets containing 150 or less bytes).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP4-5,MP4,,"The monitoring capability must log detection of any protocol or port outside of those specifically allowed by the Inner Firewall and/or Inner Encryption Component.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP4-6,MP4,,"The monitoring capability must log any attempt to scan the EUD/Encryption Components, Inner Encryption Component, Inner Firewall or Red Data Network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+MP5,,Monitoring Point 5 Requirements,,Domain
+CM-MP5-1,MP5,,"The monitoring capability must log unusual data movement within or out of the network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP5-2,MP5,,"The monitoring capability must log any attempt to connect to any external domain or IP address from the Red Network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP5-3,MP5,,"The monitoring capability must log when a system generates an excessive number of short packets (e.g., a system sending over 60% of packets containing 150 or less bytes).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP5-4,MP5,,"The monitoring capability must log when a system receives an excessive number of short packets (e.g., a system receiving over 60% of packets containing 150 or less bytes).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP5-5,MP5,,"The monitoring capability must log the detection of any protocol or port outside of those specifically allowed by the Inner Firewall and/or Inner Encryption Component.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP5-6,MP5,,"The monitoring capability must log any attempt to scan the EUD/Encryption Components, Inner Encryption Component, Inner Firewall or Red Data Network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+MP6,,Monitoring Point 6 Requirements,,Domain
+CM-MP6-1,MP6,,"The Gray Authentication services, Gray Network components and Gray Management services must log any failed login attempt.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-2,MP6,,"The Gray Authentication service supporting the Gray Management services must log whenever a new user is created.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-3,MP6,,"The Gray Authentication services supporting EUDs must log whenever a new EUD user is created.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP6-4,MP6,,"The Gray Authentication services must log whenever a user is added or removed from a group.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-5,MP6,,"The Gray Authentication services must log whenever a change is made to user or group privileges.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-6,MP6,,"The Gray Authentication services must log whenever a user account attribute is changed.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-7,MP6,,"The Gray Authentication services must log whenever an authentication rule is created or modified.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-8,MP6,,"The monitoring capability must log any attempt to scan the Outer Encryption Components, Gray Network components, and Gray Management services.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-9,MP6,,"The monitoring capability must log if unusual traffic is detected between the Gray Management services, Gray Management workstation and/or Gray Network components.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-10,MP6,,"The monitoring capability must log if a protocol outside of SSH, IPsec, or TLS is used to log in to Gray Network components or Gray Management services from a dedicated Gray Management workstation or authorized Gray Management device.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-11,MP6,,"The monitoring capability must log DNS queries on the Gray Management Network made to a domain or IP outside of the Gray Management Network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-12,MP6,,"The network components and Gray Management services must log when three or more invalid login attempts occur in a 24-hour period to any of the Gray Network components or Gray Management services.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-13,MP6,,"The Gray Network components and Gray Management services must log any configuration change.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-14,MP6,,"The Gray Network components and Gray Management services must log any configuration failures or errors.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-15,MP6,,"If a CDP is used in the Gray Network, then the Outer and Gray Encryption Components must log if the version of the CRL downloaded from a CDP is older than the current cached CRL.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-16,MP6,,"The Outer and Gray Encryption Components must log if signature validation of the CRL downloaded from a CDP fails.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-17,MP6,,"The Outer and Gray Encryption Components must log establishment of an encryption tunnel.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-18,MP6,,"The Outer and Gray Encryption Components must log termination of an encryption tunnel.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-19,MP6,,"If using certificate-based authentication, the Outer and Gray Encryption Component must log any attempt by a client to connect using an invalid or expired certificate.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MP6-20,MP6,,"If the Outer and Gray Encryption Components use pre-shared key authentication, the Encryption Component must log any attempt to connect using an invalid key.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MP6-21,MP6,,"If using certificate-based authentication, the Outer and Gray Encryption Component must log the failure to download a CRL from a CDP.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-22,MP6,,"If using certificate-based authentication, the Outer Encryption Component must log when different IP addresses are using the same EUD device certificate.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP6-23,MP6,,"Devices used for MACsec must log the installation of a Connective Association Key (CAK), into the MACsec Device, including all subsequent installations of new CAKs (e.g., CAK rekey).
+Capability Package: MSC
+Threshold/Objective: T=O",Requirement
+CM-MP6-24,MP6,,"MACsec Devices must log creation and updates of Secure Association Keys (SAKs).
+Capability Package: MSC
+Threshold/Objective: T=O",Requirement
+CM-MP6-25,MP6,,"MACsec Devices must log administrator lockout due to excessive authentication failures.
+Capability Package: MSC
+Threshold/Objective: T=O",Requirement
+CM-MP6-26,MP6,,"All Gray Components must log administrator lockout due to excessive authentication failures.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-27,MP6,,"Vulnerability scans must be conducted on the Gray Service Components within a time designated by the AO and relevant governing policies.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP6-28,MP6,,"All Gray Management components must log integrity validation failures of defined system components (files, configurations, etc.).
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MP7,,Monitoring Point 7 Requirements,,Domain
+CM-MP7-1,MP7,,"The Red authentication services, Red Network components and Red Management services must log any failed login attempt.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-2,MP7,,"The Red Authentication service supporting the Red Management services must log whenever a new user is created.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-3,MP7,,"The Red Authentication services supporting EUDs must log whenever a new EUD user is created.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP7-4,MP7,,"The Red Authentication services must log whenever a user is added to a group.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-5,MP7,,"The Red Authentication services must log whenever a change is made to group privileges.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-6,MP7,,"The Red Authentication services must log whenever a user account attribute is changed.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-7,MP7,,"The Red Authentication services must log whenever an authentication rule is created or modified.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-8,MP7,,"The monitoring capability must log any attempt to scan the Inner Encryption Components, Red Network components, and Red Management services.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-9,MP7,,"The monitoring capability must log if unusual traffic is detected between the Red Management services, Red Management workstation and/or Red Network components.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-10,MP7,,"The monitoring capability must log if a protocol outside of SSH, IPsec, or TLS are used to log in to Red Network component or Red Management services from a dedicated Red Management workstation or authorized Red Management device.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-11,MP7,,"The monitoring capability must log any DNS queries on the Red Management networks made to a domain or IP outside of the Red Management Networks.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-12,MP7,,"The network components and Red Management services must log when three or more invalid login attempts occur in a 24-hour period to any of the Red Network components or Red Management services when logging in with administrative privileges.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-13,MP7,,"The Red Network components and Red Management services must log any configuration changes.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-14,MP7,,"The Red Network components and Red Management services must log any configuration failures or errors.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-15,MP7,,"The Inner Encryption Component must log if the version of the CRL downloaded from a CDP is older than the current cached CRL.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-16,MP7,,"The Inner Encryption Components must log if signature validation of the CRL downloaded from a CDP fails.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-17,MP7,,"The Inner Encryption Components must log establishment of an encryption tunnel.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-18,MP7,,"The Inner Encryption Components must log termination of an encryption tunnel.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-19,MP7,,"If using certificate-based authentication, the Inner Encryption Component must log any attempt by a client to connect using an invalid or expired certificate.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-20,MP7,,"If the Inner Encryption Components uses key-based authentication, the Encryption Components must log if any key except the correct key is used to attempt to connect to the Encryption Component.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-21,MP7,,"If certificate-based authentication is used, the Inner Encryption Component must log the failure to download a CRL from a CDP.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-22,MP7,,"If certificate-based authentication is used, the Inner Encryption Component must log when different IP addresses are using the same EUD device certificate.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP7-23,MP7,,"If using a TLS-Protected Servers, TLS-Protected Servers must log the failure to download a CRL from a CDP.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-24,MP7,,"If using a TLS-Protected Servers, TLS-Protected Servers must log if the version of the CRL downloaded from a CDP is older than the current cached CRL.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-25,MP7,,"If using a TLS-Protected Servers, TLS-Protected Servers must log if the signature validation of the CRL downloaded from a CDP fails.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-26,MP7,,"If using a TLS-Protected Servers, TLS-Protected Servers must log establishment of a TLS connection.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-27,MP7,,"If using a TLS-Protected Servers, TLS-Protected Servers must log termination of a TLS connection.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-28,MP7,,"MACsec Devices must log the installation of a CAK into the MACsec Device, including all subsequent installations of new CAKs (i.e., CAK rekey).
+Capability Package: MSC
+Threshold/Objective: T=O",Requirement
+CM-MP7-29,MP7,,"MACsec Devices must log creation and updates of SAKs.
+Capability Package: MSC
+Threshold/Objective: T=O",Requirement
+CM-MP7-30,MP7,,"All Red Management components must log administrator lockout due to excessive authentication failures.
+Capability Package: MSC
+Threshold/Objective: T=O",Requirement
+CM-MP7-31,MP7,,"Vulnerability scans must be conducted on the Red Service Components within a time designated by the AO and relevant governing policies.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MP7-32,MP7,,"All Red Management components must log integrity validation failures of defined system components (files, configurations, etc.)
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MP8,,Monitoring Point 8 Requirements,,Domain
+CM-MP8-1,MP8,,"The EUDs must generate logs and send to a collection server or monitoring solution in the Red Network.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-2,MP8,,Withdrawn,Requirement
+CM-MP8-3,MP8,,Withdrawn,Requirement
+CM-MP8-4,MP8,,"The EUDs must log if configuration changes are made to the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-5,MP8,,"The EUDs must log if there is any attempt by the EUD to reach an unauthorized IP addresses, domains, or networks.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-6,MP8,,"The EUDs must log if an unauthorized application or program is installed on the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O
+Alternative: CM-SM-25",Requirement
+CM-MP8-7,MP8,,"The EUDs must log if any known malware is detected on the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-8,MP8,,Withdrawn,Requirement
+CM-MP8-9,MP8,,Withdrawn,Requirement
+CM-MP8-10,MP8,,Withdrawn,Requirement
+CM-MP8-11,MP8,,"VPN Clients must log establishment of a VPN tunnel.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-12,MP8,,"TLS Clients must log establishment of a TLS Inner Encryption tunnel.
+Capability Package: MA
+Threshold/Objective: T=O",Requirement
+CM-MP8-13,MP8,,"Encryption Component Clients must log termination of a VPN tunnel.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-14,MP8,,"TLS Clients must log termination of a TLS Inner Encryption tunnel.
+Capability Package: MA
+Threshold/Objective: T=O",Requirement
+CM-MP8-15,MP8,,"The EUD must log signature verification and certificate validation events.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-16,MP8,,"The EUD must log all system login attempts.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-17,MP8,,"The EUD must log device attestation attempts and their results.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MP8-18,MP8,,"EUD service VMs or Dedicated EUD Encryption Components must generate logs and send to a collection capability in their respective network.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MP8-19,MP8,,"The monitoring capability or device management services must isolate EUDs with detected compliance violations (Device Health Attestation, configuration compliance, patching, unexpected applications, malware, etc.) until remediation actions have been satisfied.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MP8-20,MP8,,"The EUD must be securely wiped in the event of a failed Device Health Attestation attempt.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MP8-21,MP8,,"The EUD must log integrity validation failures of defined system components (files, configurations, etc.).
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MP8-22,MP8,,"Log Data must be generated and stored even if a user is not actively logged in.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MP8-23,MP8,,"The EUD must log establishment of a Wi-Fi connection.
+Capability Package: WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-24,MP8,,"The EUD must log termination of a Wi-Fi connection.
+Capability Package: WLAN
+Threshold/Objective: T=O",Requirement
+CM-MP8-25,MP8,,"The EUD must log the Basic Service Set Identifier (BSSID) of the connected Wi-Fi network.
+Capability Package: WLAN
+Threshold/Objective: T=O",Requirement
+VMP8,,Virtual Monitoring Point 8 Requirements,,Domain
+CM-VMP8-1,VMP8,,"The VEUD must log all authentication events.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-VMP8-2,VMP8,,"The VEUD must log local and remote attestation attempts, and their results.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-VMP8-3,VMP8,,"The VEUD must generate user space logs and forward logs to a collection server in their respective network.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-VMP8-4,VMP8,,"The VEUD must generate non-user space logs and send to a collection server in their respective network (Red, Gray).
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-VMP8-5,VMP8,,"When malware is detected VEUDs must be isolated until remediation actions have been satisfied.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-VMP8-6,VMP8,,"The monitoring capability or device management services must isolate VEUDs with detected compliance violations until remediation actions have been satisfied.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-VMP8-7,VMP8,,"Each network component within a VEUD must log if there is any attempt by the VEUD to reach unauthorized IP addresses, domains, or networks.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-VMP8-8,VMP8,,"The VEUD must generate logs of configuration changes to the security relevant components of the virtual instance.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-VMP8-9,VMP8,,"The VEUD must log and validate hardware, firmware, and driver component signatures.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-VMP8-10,VMP8,,"TLS Clients must log establishment of a TLS Inner Encryption tunnel.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-VMP8-11,VMP8,,"TLS Clients must log termination of a TLS Inner Encryption tunnel.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-VMP8-12,VMP8,,"The VEUD must log establishment of an Outer Encryption tunnel.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-VMP8-13,VMP8,,"The VEUD must log termination of an Outer Encryption tunnel.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+DO,,Dedicated Outer Requirements,,Domain
+CM-DO-1,DO,,"The Dedicated Outer VPN must log all authentication events.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-DO-2,DO,,"The Dedicated Outer VPN must log all configuration changes.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-DO-3,DO,,"The Dedicated Outer VPN must log any attempt to reach an unauthorized IP address, domain and/or networks.
+Capability Package: MA
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-DO-4,DO,,"The Dedicated Outer VPN must log establishment of a VPN tunnel.
+Capability Package: MA
+Threshold/Objective: T=O",Requirement
+CM-DO-5,DO,,"The Dedicated Outer VPN must log termination of a VPN tunnel.
+Capability Package: MA
+Threshold/Objective: T=O",Requirement
+CM-DO-6,DO,,"The Dedicated Outer WLAN must log establishment of a Wi-Fi Connection.
+Capability Package: WLAN
+Threshold/Objective: T=O",Requirement
+CM-DO-7,DO,,"The Dedicated Outer WLAN must log termination of a Wi-Fi Connection.
+Capability Package: WLAN
+Threshold/Objective: T=O",Requirement
+CM-DO-8,DO,,"The Dedicated Outer WLAN must log the BSSID of the connected Wi-Fi network.
+Capability Package: WLAN
+Threshold/Objective: T=O",Requirement
+CM-DO-9,DO,,"The Dedicated Outer VPN must log signature verification and certificate validation events.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-DO-10,DO,,"The Dedicated Outer VPN must forward logs to a Gray Data collection server.
+Capability Package: MA, WLAN
+Threshold/Objective: T
+Alternative: CM-DO-11",Requirement
+MDM,,Mobile Device Management Requirements,,Domain
+CM-MDM-1,MDM,,"The MDM must collect authentication events from the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MDM-2,MDM,,"The MDM must log device policy changes.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MDM-3,MDM,,"The MDM must collect configuration changes made on the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MDM-4,MDM,,"The MDM must collect unauthorized network activity logs from the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MDM-5,MDM,,"The MDM must collect logs for establishment of VPN tunnels from the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-MDM-6,MDM,,"The MDM must collect logs for the termination of VPN tunnels from the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MDM-7,MDM,,"The MDM must collect TLS Inner Encryption tunnel establishment logs from the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MDM-8,MDM,,"The MDM must collect TLS Inner Encryption tunnel termination logs from the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MDM-9,MDM,,"The MDM must collect BSSID association logs of the connected Wi-Fi network from the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MDM-10,MDM,,"The MDM must isolate EUDs with detected compliance violations (Device Health Attestation, configuration compliance, patching, unexpected applications, malware, etc.) until remediation actions have been satisfied.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+LN,,Logging Requirements,,Domain
+CM-LN-1,LN,,"Each log entry must record the date and time of the event.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-2,LN,,"Each log entry must include the identifier of the event.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-3,LN,,"Each log entry must record the type of event.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-4,LN,,"Each log entry must record the success or failure of the event to include failure code, when available.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-5,LN,,"Each log entry must record the subject identity.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-6,LN,,"Each log entry must record the source address for network-based events.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-7,LN,,"Each log entry must record the user and, for role-based events, role identity, where applicable.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-8,LN,,"Solution Components must log all actions performed on the audit log (e.g., off-loading, deletion).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-9,LN,,"Solution Components must log all actions involving identification and authentication.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-10,LN,,"Solution Components must log generation, loading, and revocation of certificates.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-11,LN,,"Solution Components must log changes to time.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-12,LN,,"Solution Components must log when packets received on a network interface are dropped or blocked.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-13,LN,,"Solution Components must log the results of built-in self-tests.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-14,LN,,"All solution components must be configured with an automated service that detects all changes to configuration.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-15,LN,,"Solution components must forward monitoring data to a collection server.
+Capability Package: All
+Threshold/Objective: T=O
+Alternative: CM-MS-2",Requirement
+CM-LN-16,LN,,"Monitoring data must be sent within a time designated by the AO and relevant governing policies.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-LN-17,LN,,"All logs forwarded to a SIEM, or collection server must be encrypted using SSHv2, IPsec, or TLS 1.2 or later, MACsec, DTLS.
+Capability Package: All
+Threshold/Objective: O
+Alternative: CM-LN-20",Requirement
+CM-LN-18,LN,,"All logs/notification created by the Continuous Monitoring solution must be reviewed at an interval set by the AO or set by local policy but must be done at least once a week.
+Capability Package: WLAN,MSC, EG
+Threshold/Objective: T
+Alternative: CM-LN-19",Requirement
+CM-LN-19,LN,,"All logs/notification created by the Continuous Monitoring solution must be reviewed at an interval set by the AO or set by local policy but must be done at least once a day.
+Capability Package: WLAN, MSC, EG
+Threshold/Objective: O
+Alternative: CM-LN-18",Requirement
+CM-LN-20,LN,,"All logs for Firewalls, Encryption Components and EUDs forwarded to a SIEM, or collection server must be encrypted using SSHv2, IPsec, or TLS 1.2 or later, MACsec, DTLS.
+Capability Package: All
+Threshold/Objective: T
+Alternative: CM-LN-17",Requirement
+CM-LN-21,LN,,"All logs/notification created by the Continuous Monitoring solution must be reviewed at an interval set by the AO or set by local policy but must be done at least once a day.
+Capability Package: MA
+Threshold/Objective: T=O",Requirement
+GR,,General Requirements,,Domain
+CM-GR-1,GR,,"If network flow is used within the solution, a network flow data collector (e.g., SILK, IP Flow, and NetFlow Collector) must be installed in the Red Management Network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-2,GR,,"If network flow is used within the solution, a network flow data collector (e.g., SILK, IP Flow, and NetFlow Collector) must be installed in the Gray Management Network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-3,GR,,"A baseline for network monitoring data must be established.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-4,GR,,"A baseline for network monitoring data must be updated at an interval determined by the AO or governing policy.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-5,GR,,"If network flow is used within the solution, network flow data must be reviewed on an interval set by the AO or local policy but must be done at least once a week: Systems generating excessive amounts of traffic.
+• Systems trying to connect to improper IP addresses.
+Systems trying to connect to closed ports on internal servers.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-6,GR,,"If network flow is used within the solution, collected network flow data must be compared and analyzed against the established baseline on an interval set by the AO or set by local policy but must be done at least once a week.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-GR-7,GR,,"Locally run CAs must comply with the audit and archival requirements defined in IETF RFC 3647 Sections 4.5.4 and 4.5.5, respectively.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-8,GR,,"Locally run CAs must comply with periodic audit and assessment requirements defined in IETF RFC 3647 Section 4.8.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-9,GR,,"Audits and assessments for Outer and Inner CAs must be performed by personnel who are knowledgeable in CA operations, as well as Certificate Policy and Certification Practice Statement requirements and processes, respectively.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-10,GR,,"Audit log data must be maintained for a time determined by the AO and relevant governing policies.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-11,GR,,"The amount of storage remaining for audit events must be assessed by the Security Administrator on a basis set by the AO and relevant governing policies to ensure that adequate storage space is available to continue recording new audit events.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-12,GR,,"Audit data must be backed up to an external storage medium on a basis set by the AO and relevant governing policies.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-13,GR,,"The implementing organization must develop a set of procedures to provide guidance for identifying and reporting security incidents associated with the audit events to the proper authorities and to the data owners.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-14,GR,,"The implementing organization must develop a continuity of operations plan for auditing capability, which includes a mechanism or method for determining when the audit log is reaching its maximum storage capacity.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-15,GR,,"The implementing organization must develop a continuity of operations plan for auditing capability that includes a mechanism or method for backed up to an external long-term storage.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-16,GR,,"The implementing organization must develop a continuity of operations plan for auditing capability that includes a mechanism or method for responding to an overflow of audit log data within a product.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-17,GR,,"The implementing organization must develop a continuity of operations plan for auditing capability that includes a mechanism or method for ensuring the audit log can be maintained during power events.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-18,GR,,"If a consolidating monitoring capability is implemented, an approved CDS must be used to move CM related data from the Black Network to the Gray Network, Black Network to the Red Network, and Gray Network to the Red Network.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-19,GR,,"If a solution has shared network plane for multiple sites (e.g., shared Gray Management network) then a site may send its CM related data to that site instead of processing it locally.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-GR-20,GR,,"The implementing organization must develop a defined dataflow plan for the lifecycle of the data collected in the CM process.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-21,GR,,"Customers must have notification procedures in place for notifications generated by security devices, monitoring solutions, and any other analytic tools.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-22,GR,,"If deploying EUDs, a baseline of system behavior of the EUD must be established.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-23,GR,,Withdrawn,Requirement
+CM-GR-24,GR,,"All dataflows must be monitored by CM capabilities.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-GR-25,GR,,"Key Generation Systems (KGSs) that deliver CAK Management Services for MSC Solutions must comply with audit and assessment requirements defined by the customer&apos;s operational security doctrine and enterprise KGS (if applicable).
+Capability Package: MSC
+Threshold/Objective: T=O",Requirement
+CM-GR-26,GR,,"Audits and assessments for a KGS must be performed by personnel who are knowledgeable in the KGS&apos;s operations, audit requirements and processes.
+Capability Package: MSC
+Threshold/Objective: T=O",Requirement
+SM,,SIEM/SOAR Requirements,,Domain
+CM-SM-1,SM,,"Monitoring solution components must be placed within the Gray Network unless devices are configured to push events to a Red Network monitoring solution through an approved CDS.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-2,SM,,"The monitoring solution must be configured to send notifications to the Security Administrator when anomalous behavior is detected outside of organization defined thresholds.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-3,SM,,"The Gray monitoring solution must receive all system logs and network monitoring data collected from the MPs within the Gray Network.
+Capability Package: All
+Threshold/Objective: T
+Alternative: CM-SM-5",Requirement
+CM-SM-4,SM,,"The Red monitoring solution must receive all system logs and network monitoring data collected from the MPs within red.
+Capability Package: All
+Threshold/Objective: T
+Alternative: CM-SM-5",Requirement
+CM-SM-5,SM,,"The Red monitoring solution must receive all system logs and network monitoring data collected from the MPs from all Gray and Red Networks.
+Capability Package: All
+Threshold/Objective: O
+Alternative: CM-SM-3 and CM-SM-4",Requirement
+CM-SM-6,SM,,"The monitoring solutions(s) must provide notification for when devices attempt to establish a connection with the Encryption Components using incorrect or misconfigured settings.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-7,SM,,"If certificate-based authentication is used for the Encryption Components, the monitoring solution(s) must maintain a table of Certificate Common Names and assigned IP addresses used for connecting to the Encryption Components.
+Capability Package: All
+Threshold/Objective: T
+Alternative: CM-SM-8",Requirement
+CM-SM-8,SM,,"If key-based authentication is used for the Encryption Components, the monitoring solution(s) must maintain an up-to-date table of assigned IP addresses used for connecting to the Encryption Components.
+Capability Package: All
+Threshold/Objective: O
+Alternative: CM-SM-7",Requirement
+CM-SM-9,SM,,"The monitoring solution(s) must provide a notification for three or more invalid login attempts in a 24-hour period to the Solution Components.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-10,SM,,"The monitoring solution(s) must provide a notification of privilege escalations on Solution Components.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-11,SM,,"The monitoring solution(s) must provide a notification of configuration changes to the Solution Components.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-12,SM,,"The monitoring solution(s) must provide a notification of new accounts created on the Solution Components.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-13,SM,,"The monitoring solution(s) must provide a notification for attempted connections to the Encryption Components that use invalid certificates or keys.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-SM-14,SM,,"The monitoring solution(s) must provide a notification of blocked traffic at the Firewalls (if present).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-15,SM,,"The monitoring solution(s) must provide a notification for DNS queries other than expected domains.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-16,SM,,"All monitoring solution notifications must be reviewed at an interval set by the AO or set by local policy but must be done at least once a week.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-SM-17,SM,,"The monitoring solution must log when there are a high number of anomalous EUD events compared to the baseline.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-SM-18,SM,,"The monitoring solution must log if calls or connections are made from an EUD in different locations within a timeframe that is not possible.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-SM-19,SM,,"The monitoring solution must detect when two or more simultaneous VPN connections from different IP addresses are established using the same EUD device certificate.
+Capability Package: MA, WLAN, MSC
+Threshold/Objective: T=O",Requirement
+CM-SM-20,SM,,"The monitoring solution must detect when two or more simultaneous TLS connections from different IP addresses are established using the same EUD device certificate.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O",Requirement
+CM-SM-21,SM,,"The monitoring solution must integrate CTI .
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-SM-22,SM,,"The monitoring solution must log compliance evaluations performed for all network authorization attempts.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-SM-23,SM,,"The monitoring solution must implement User Activity Monitoring capabilities to monitor user and system behavior for EUDs and Management Components. User Activity Monitoring should include person and non-person entities.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-SM-24,SM,,"The monitoring solution must automate responses to AO defined notable security events.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-SM-25,SM,,"The monitoring solution must log and notify security administrators if an unauthorized application or program is installed on the EUD.
+Capability Package: MA, WLAN
+Threshold/Objective: T=O
+Alternative: CM-MP8-6",Requirement
+CM-SM-26,SM,,"The monitoring solution must provide a notification if a failed attestation measurement occurs.
+Capability Package: MA, WLAN
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MI,,Multi-Inner Enclave Requirements,,Domain
+CM-MI-1,MI,,"Within each Inner Enclave, implement MP4 or MP5.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MI-2,MI,,"The network monitoring components and Gray Firewall must log any attempt of the different Inners Encryption Components to connect to each other.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MI-3,MI,,"The monitoring solution must notify when an EUD or Encryption Component is connected to two or more Inner enclaves simultaneously.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MI-4,MI,,"The monitoring solution must notify when an EUD or Encryption Component connects to an unauthorized Inner Enclave.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MI-5,MI,,"All security event data from key components within each Inner Enclave (e.g., Inner Firewall, Inner VPN, Monitoring Points and Management Services) must be sent to a collection server or monitoring solution located within that particular Inner Enclave.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-MI-6,MI,,"Network flow data from each Inner Enclave must be collected from the Inner VPN or Inner Firewall and sent to a collection server or monitoring solution within that particular Inner Enclave.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+MS,,Multi-Site Requirements,,Domain
+CM-MS-1,MS,,"Multi-Site configurations using Centralized Gray Management, data from Gray Network monitoring and logging capabilities may forward its data to another site for storage, analysis and reporting.
+Capability Package: EG
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CM-MS-2,MS,,"Multi-Site configurations using Centralized Gray Management and CM, data is forwarded to another site, local storage of logs and network monitoring data must still exist in case connection is lost to the site conducting storage, analysis and reporting.
+Capability Package: EG
+Threshold/Objective: T=O",Requirement
+CM-MS-3,MS,,"Multi-Site configurations using Centralized Management, data from Inner/Red Network storage servers at remote sites must be forwarded to Inner/Red Network storage server(s) at the main site.
+Capability Package: All
+Threshold/Objective: O
+Alternative: Optional",Requirement
+CD,,Consolidated Monitoring Requirements,,Domain
+CM-CD-1,CD,,"Data, with the exception of raw network traffic, passing from the Black Network to a higher classification level must traverse through an approved CDS.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-CD-2,CD,,"Data, with the exception of raw network traffic, passing from the Gray Network to a higher classification level must traverse through an approved CDS.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-CD-3,CD,,"Cyber One-Way Taps or an NSA evaluated diode may be used without a CDS to transfer raw network traffic captures between networks as long as data does not flow from higher classification to lower classification (e.g., Red to Gray).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-CD-4,CD,,"If a CDS is being leveraged within the solution, then it must adhere with all applicable organizational policy and be on the NCDSMO CDS Baseline. (For example: DoD customers must also adhere to DoDI 8540.01 and the Defense Information System Network (DISN) Connection Process Guide).
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-CD-5,CD,,"If a CDS is being used to transfer data between Black Network and the Gray, and Red or another secured network then a Cyber One-Way Tap or an NSA evaluated diode must be used between the Black Network and the CDS.
+Capability Package: All
+Threshold/Objective: T=O",Requirement
+CM-CD-6,CD,,"If a CDS is being used to transfer data between Gray Network and the Red or another secured network, then a Cyber One-Way Tap or an NSA evaluated diode must be used between the Gray Network and the CDS.
+Capability Package: All
+Threshold/Objective: T=O",Requirement

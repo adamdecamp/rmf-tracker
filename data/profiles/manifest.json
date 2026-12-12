@@ -673,6 +673,21 @@
       "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Additional Implementation Requirements and Threshold/Objective cells are kept as lines under their column headings).",
       "caveat": "Only the Symmetric KM Annex; the capability packages and other annexes it points to are separate entries. The prose, Table 1 (applicability of PSKs) and the appendices (including the KGS approval checklist and the sample Key Management Plan) are left out, as are the footnotes.",
       "sha256": "80d3d20cfdecf8649db1e8ac25ad6039b360eacdd370578792d5477c8cd679a7"
+    },
+    {
+      "file": "nsa-csfc-cm-annex-2-0.csv",
+      "family": "nsa-csfc-cm-annex",
+      "title": "NSA CSfC Continuous Monitoring Annex 2.0.0",
+      "publisher": "National Security Agency",
+      "edition": "CM Annex 2.0.0 (Sep 2026)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-09-22",
+      "requirements": 253,
+      "source": "NSA Commercial Solutions for Classified (CSfC) Continuous Monitoring Annex, Version 2.0.0 (22 September 2026), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 e728985e9c7f6da091b59cabb00387500b715f711f998845f2ea1b7a988bd0d3) by scripts/convert-csfc.mjs (cm-annex). The requirement tables (Tables 5 to 22), grouped by requirement digraph as in Table 3, IDs as printed (CM-MP1-1).",
+      "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Capability Package, Threshold/Objective and Alternative cells are kept as lines under their column headings).",
+      "caveat": "Only the CM Annex; the capability packages and other annexes it points to are separate entries. The prose, Table 4 (required monitoring point deployments) and Appendix A's Table 23 (Tactical Implementation Continuous Monitoring Overlay, which restates requirements with other values) are left out.",
+      "sha256": "7bb84bec0148d210a4246ab728c98619089549de486e8ab09e4553a22d3eae64"
     }
   ],
   "references": [

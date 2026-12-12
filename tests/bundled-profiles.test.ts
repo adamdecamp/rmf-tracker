@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 45);
+  assert.equal(manifest.profiles.length, 46);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -574,6 +574,17 @@ test("CSfC Symmetric KM Annex 3.0.0: requirement tables by ID prefix, with their
   assert.equal(by.get("PSK-U-2")!.text, "PSKs must be stored within a CSfC component in encrypted form.\nAdditional Implementation Requirements: CSfC security devices using PSKs are to be chosen from the CSfC Component’s List. Approved devices incorporate acceptable protection of PSKs within those devices by storing the PSKs in encrypted form.\nThreshold/Objective: T=O");
   assert.match(by.get("PSK-GD-1")!.text, /performed by an NSA-approved Key Generation Solution \(KGS\) that uses a FIPS 140-2\/3 validated or NSA approved Random Number Generator/, "footnote marks left out");
   assert.equal(by.get("PSK-KA-1")!.parent_ref, "PSK-KA", "an ID set over two lines (PSK-KA- / 1)");
+});
+
+test("CSfC CM Annex 2.0.0: requirement tables by digraph, with their columns", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nsa-csfc-cm-annex-2-0.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 253);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 18);
+  assert.deepEqual([by.get("CM-MP-3")!.parent_ref, by.get("MP")!.title], ["MP", "Monitoring Point Requirements"], "an ID printed over three lines");
+  assert.equal(by.get("CM-MP1-1")!.text, "The monitoring capability must log all traffic outside expected traffic of the Outer Encryption Component (i.e., non-UDP 4500 or UDP 500 for Internet Key Exchange/IPsec, or MACsec tunnel).\nCapability Package: MA, MSC\nThreshold/Objective: T=O");
+  assert.match(by.get("CM-LN-18")!.text, /\nThreshold\/Objective: T\nAlternative: CM-LN-19$/);
+  assert.equal(by.get("CM-CD-6")!.parent_ref, "CD", "Table 23's restated requirements are left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
