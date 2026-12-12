@@ -81,6 +81,11 @@ protection in the United States (17 U.S.C. 105).
     format from the PDF (sections 1 to 4; text unchanged apart from one listed
     spacing fix).
 
+  data/profiles/doc-ipv6-policy-2021.csv
+    "United States Department of Commerce Internet Protocol Version 6 (IPv6) Policy", OCIO-OET-21-0004 (Sep 2021), a U.S. Government work,
+    converted to RAMP's profile import format from the PDF (sections 1 to 13;
+    text unchanged).
+
   data/profiles/doc-it-eol-policy-2020.csv
     "Information Technology Product Maintenance Support and End of Product Life Cycle Management Policy" (Jul 2020), a U.S. Government work,
     converted to RAMP's profile import format from the PDF (its headed sections, Purpose to Background;

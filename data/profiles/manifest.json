@@ -1303,6 +1303,21 @@
       "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "The policy numbers nothing, so each row's ID is its printed heading (Purpose, Authorities, … System Owner, Office of the CIO (OCIO)). Printed as in the PDF: the Clinger-Cohen Act's sections read \"§§ 1110111704\" (no dash). The signature block is left out.",
       "sha256": "d28e344bef12f440501b6bd164e99f4c8fc9f591fb85776ec23bd6e728ef351f"
+    },
+    {
+      "file": "doc-ipv6-policy-2021.csv",
+      "family": "doc-ipv6-policy",
+      "title": "DOC Internet Protocol Version 6 (IPv6) Policy",
+      "publisher": "U.S. Department of Commerce",
+      "edition": "Sep 2021",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2021-09-27",
+      "requirements": 13,
+      "source": "\"United States Department of Commerce Internet Protocol Version 6 (IPv6) Policy,\" OCIO-OET-21-0004, September 2021, signed September 27, 2021 by the Chief Information Officer (published at https://www.commerce.gov/sites/default/files/2021-12/IPv6-Policy-09222021.pdf). commerce.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 a93b01eecd1e3107e21cb85fb4909d0116685b78a528848b52ffb915ced0d3ed) by scripts/convert-doc-policies.mjs. Sections 1 to 13.",
+      "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
+      "caveat": "The policy's \"Effective Date:\" is left blank; the date is the date it was signed (September 27, 2021). Section 4's list of authorities repeats some entries, as printed. Appendix A (acronyms) and the signature block are left out.",
+      "sha256": "998240b3aac493f03ff606f4c027a57f829698d8a2d3ef9d410ed6d8b1b380a7"
     }
   ],
   "references": [
