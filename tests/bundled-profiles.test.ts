@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 43);
+  assert.equal(manifest.profiles.length, 44);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -550,6 +550,19 @@ test("CSfC DAR CP 5.1.0: requirement tables by digraph, with their columns", () 
   assert.match(by.get("DAR-FE-3")!.text, /\nThreshold\/Objective: T\nAlternative: DAR-FE-4$/);
   assert.equal(by.get("DAR-PE-2")!.text, "The PE must use CBC for data encryption.\nSolution Designs: PF\nUse Case: GA, LF\nThreshold/Objective: T\nAlternative: DAR-PE-3", "a one-code column read apart from the description");
   assert.match(by.get("DAR-PS-5")!.text, /\nThreshold\/Objective: O\nAlternative: Optional$/);
+});
+
+test("CSfC KM Annex 3.0.0: requirement tables by ID prefix, with their columns", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("nsa-csfc-km-annex-3-0.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 117);
+  assert.equal(r.filter((x) => !x.parent_ref).length, 11);
+  assert.deepEqual([by.get("KM-1")!.parent_ref, by.get("KM")!.title], ["KM", "PKI General Requirements"]);
+  assert.equal(by.get("MA-KM-1")!.text, "Wireless Passwords used must be 256 bits.\nThreshold/Objective: T=O");
+  assert.equal(by.get("KM-4")!.text, "Locally-run Inner CAs must be physically separate from locally-run Outer CAs.\nThreshold/Objective: T=O\nCA Type: Locally-run, NPE OLT");
+  assert.match(by.get("KM-RK-3")!.text, /\nThreshold\/Objective: T\nAlternative: KM-RK-4 KM-RK-5\nCA Type: All$/);
+  assert.equal(by.get("KM-CI-23")!.text, "Requirement replaced by EG-KM-1.");
+  assert.match(by.get("KM-25")!.text, /^The AO and Information Owner must determine whether long-life/, "footnote mark 2 left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

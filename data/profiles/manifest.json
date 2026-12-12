@@ -643,6 +643,21 @@
       "license_note": "An NSA capability package, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Solution Designs, Use Case, Threshold/Objective and Alternative cells are kept as lines under their column headings).",
       "caveat": "Only the DAR CP; the CSfC annexes and the DAR CP Testing Annex that requirements point to aren't included. The prose, the algorithm tables and the appendices are left out.",
       "sha256": "62fe4c72e6c8cbaaa461f49ede334e37352ada91d404c548d5222c318a03a59e"
+    },
+    {
+      "file": "nsa-csfc-km-annex-3-0.csv",
+      "family": "nsa-csfc-km-annex",
+      "title": "NSA CSfC Key Management Requirements Annex 3.0.0",
+      "publisher": "National Security Agency",
+      "edition": "KM Annex 3.0.0 (Mar 2026)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-03-27",
+      "requirements": 117,
+      "source": "NSA Commercial Solutions for Classified (CSfC) Key Management Requirements Annex, Version 3.0.0 (27 March 2026), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 9d7a3abef8e1daf9adf9dab9078210558e05df855d54f94d8402e1d4402be07a) by scripts/convert-csfc.mjs (km-annex). The requirement tables (Tables 2, 3 and 6 to 14), one heading per table, IDs as printed (KM-PS-1, KM-1, MA-KM-1).",
+      "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective, Alternative and CA Type cells are kept as lines under their column headings).",
+      "caveat": "Only the KM Annex; the capability packages and other annexes it points to are separate entries. The prose, the CNSA algorithm tables (4 and 5) and the deployment options table (1) are left out.",
+      "sha256": "01b5f4167336c10527fe98d46ceab25f431a16420d20b0def6d23565a4805c71"
     }
   ],
   "references": [

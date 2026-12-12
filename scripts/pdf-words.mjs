@@ -3,13 +3,15 @@
 //
 // pdfWords(file) returns one entry per page, { page, width, height, lines }, where lines are the page's words grouped by
 // baseline, top to bottom, each line's words left to right: { y, y2, words: [{ x, x2, y, y2, t }] } (PDF points from the
-// top left).
+// top left). A superscript number (a footnote mark, or a footnote's own number) is kept in the line
+// of the word it touches, with sup: true.
 //
 // tableRows(pages, opts) reads requirement tables: on each page, after a header line that holds opts.headerWord
 // ("Req"), the header's words are merged into column headings, and each column's left edge is placed in the blank
 // gutter between its heading and the column before, found from the table's own words. A table runs to a "Table N"
 // caption, a numbered section heading or the foot of the page; it goes on on a later page only under a repeated
-// header. A row starts at a line whose first column holds a requirement ID (opts.id) and runs to the next one; the
+// header. Footnotes at the foot of a page are left out, and so are their marks in
+// the table (listed in rows.marks). A row starts at a line whose first column holds a requirement ID (opts.id) and runs to the next one; the
 // lines before a page's first ID carry on the row before. Returns rows of { id, page, cells }, cells holding each
 // column's lines as { x, t } (x: where the line starts) under the column's name. opts.columns lists the headings as
 // [name, pattern]: the ID's and the description's first, then any others a table may have, in any order.
@@ -25,11 +27,18 @@ export function pdfWords(file) {
     const width = +pg.match(/width="([\d.]+)"/)[1], height = +pg.match(/height="([\d.]+)"/)[1];
     const words = [...pg.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)]
       .map((m) => ({ x: +m[1], y: +m[2], x2: +m[3], y2: +m[4], t: ent(m[5]) }));
+    // Superscript numbers (a number raised 1.5 to 5 points over a word it touches) join that word's line, marked sup.
+    for (const w of words) {
+      if (!/^\d{1,2}$/.test(w.t)) continue;
+      const by = words.find((p) => p !== w && !/^\d{1,2}$/.test(p.t) && (Math.abs(p.x2 - w.x) < 1.5 || Math.abs(w.x2 - p.x) < 3) && p.y2 - w.y2 >= 1.5 && p.y2 - w.y2 <= 5);
+      if (by) { w.sup = true; w.on = by; }
+    }
     const lines = [];
-    for (const w of words.sort((a, b) => a.y2 - b.y2 || a.x - b.x)) {
+    for (const w of words.filter((w) => !w.sup).sort((a, b) => a.y2 - b.y2 || a.x - b.x)) {
       const l = lines.find((l) => Math.abs(l.y2 - w.y2) < 2.5);
       if (l) l.words.push(w); else lines.push({ y: w.y, y2: w.y2, words: [w] });
     }
+    for (const w of words.filter((w) => w.sup)) lines.find((l) => l.words.includes(w.on)).words.push(w);
     for (const l of lines) l.words.sort((a, b) => a.x - b.x);
     return { page: i + 1, width, height, lines: lines.sort((a, b) => a.y2 - b.y2) };
   });
@@ -50,18 +59,27 @@ function headerColumns(lines) {
 }
 
 export function tableRows(pages, opts) {
-  const { id, headerWord = "Req", columns, stop = () => false, footer = 50, skipLine = () => false } = opts;
-  const rows = [];
+  const { id, headerWord = "Req", columns, stop = () => false, footer = 50, skipLine = () => false, keepMarks = false } = opts;
+  const rows = [], marks = [];
+  // An ID, or one broken after its last hyphen (PSK-KA- over 1).
+  const isId = (t) => id.test(t) || (/-$/.test(t) && id.test(`${t}1`));
   let cur = null, open = false;
   for (const pg of pages) {
-    const lines = pg.lines.filter((l) => l.y2 < pg.height - footer && !skipLine(text(l), pg.page));
+    let lines = pg.lines.filter((l) => l.y2 < pg.height - footer && !skipLine(text(l), pg.page));
+    // Footnotes at the foot of the page ("7 NSA-approved means: …") are left out, from the first one down.
+    const fn = lines.findIndex((l) => l.y2 > pg.height / 2 && l.words.length > 2 && /^\d{1,2}$/.test(l.words[0].t) && l.words[0].x < 100
+      && (l.words[0].sup || l.words[1].x - l.words[0].x2 < 12) && l.words.some((w) => /[a-z]/.test(w.t)) && !id.test(l.words[0].t));
+    if (fn >= 0) lines = lines.slice(0, fn);
+    // An ID set as two words (PSK-GD -3) is one.
+    lines = lines.map((l) => (/^-\d+$/.test(l.words[1]?.t ?? "") && l.words[1].x - l.words[0].x2 < 6
+      ? { ...l, words: [{ ...l.words[0], x2: l.words[1].x2, t: l.words[0].t + l.words[1].t }, ...l.words.slice(2)] } : l));
     for (let i = 0; i < lines.length; i++) {
       const hl = lines.findIndex((l, k) => k >= i && isHeaderLine(l));
       if (hl < 0) break;
       // The header: lines within a line or so of the "Req #" line, above the first row.
       let a = hl, b = hl;
-      while (a > i && lines[hl].y2 - lines[a - 1].y2 < 16 && !id.test(lines[a - 1].words[0].t) && !isStop(lines[a - 1])) a--;
-      while (b + 1 < lines.length && lines[b + 1].y2 - lines[hl].y2 < 16 && !id.test(lines[b + 1].words[0].t)) b++;
+      while (a > i && lines[hl].y2 - lines[a - 1].y2 < 16 && !isId(lines[a - 1].words[0].t) && !isStop(lines[a - 1])) a--;
+      while (b + 1 < lines.length && lines[b + 1].y2 - lines[hl].y2 < 16 && !isId(lines[b + 1].words[0].t)) b++;
       const cols = headerColumns(lines.slice(a, b + 1));
       // Each heading must be one of opts.columns ([name, pattern]); the first two are the ID and the description.
       for (const [k, c] of cols.entries()) {
@@ -71,13 +89,13 @@ export function tableRows(pages, opts) {
       }
       let e = b + 1;
       // Prose after the table starts left of the description column, where only IDs are.
-      const prose = (l) => !id.test(l.words[0].t) && l.words[0].x < cols[0].x2;
-      while (e < lines.length && !isStop(lines[e]) && !isHeaderLine(lines[e]) && !prose(lines[e])) e++;
+      const prose = (l) => !isId(l.words[0].t) && !/^\d+$/.test(l.words[0].t) && l.words[0].x < cols[0].x2;
+      while (e < lines.length && !isStop(lines[e], cols[0].x2 + 5) && !isHeaderLine(lines[e]) && !prose(lines[e])) e++;
       const body = lines.slice(b + 1, e);
       // Gutters: between each two headings, the last blank run (no body word over it) that starts before the right
       // heading does (a column's text starts at or left of its heading, which may be centred).
       // The ID column ends after its widest ID (the description's heading is centred, so its text starts well left of it).
-      const ids = body.map((l) => l.words[0]).filter((w) => id.test(w.t));
+      const ids = body.map((l) => l.words[0]).filter((w) => isId(w.t));
       const edges = [-Infinity, Math.max(cols[0].x2, ...ids.map((w) => w.x2)) + 1];
       for (let k = 2; k < cols.length; k++) {
         const lo = Math.floor(cols[k - 1].x), hi = Math.ceil(cols[k].x2);
@@ -99,12 +117,15 @@ export function tableRows(pages, opts) {
       for (const l of body) {
         const cells = cols.map(() => []);
         for (const w of l.words) {
+          if (w.sup && !keepMarks) { marks.push({ page: pg.page, t: w.t, after: l.words[l.words.indexOf(w) - 1]?.t }); continue; }
           const k = edges.findIndex((x, j) => w.x >= x && w.x2 <= edges[j + 1]);
           if (k < 0) throw new Error(`Page ${pg.page}: "${w.t}" in "${text(l)}" crosses a column edge.`);
           cells[k].push(w);
         }
         const first = cells[0].map((w) => w.t).join(" ");
-        if (first && id.test(first)) { cur = { id: first, page: pg.page, cells: {} }; rows.push(cur); }
+        // An ID broken after its last hyphen (PSK-KA- / 1) is joined.
+        if (first && isId(first) && !(cur && /-$/.test(cur.id))) { cur = { id: first, page: pg.page, cells: {} }; rows.push(cur); }
+        else if (cur && /-$/.test(cur.id) && /^\d+$/.test(first)) cur.id += first;
         else if (first) throw new Error(`Page ${pg.page}: "${first}" in the ID column isn't an ID (${text(l)}).`);
         else if (!cur) throw new Error(`Page ${pg.page}: "${text(l)}" comes before the table's first row.`);
         cells.forEach((c, k) => { if (k && c.length) (cur.cells[cols[k].name] ??= []).push({ x: c[0].x, t: c.map((w) => w.t).join(" ") }); });
@@ -114,14 +135,17 @@ export function tableRows(pages, opts) {
     }
     if (!lines.some(isHeaderLine)) open = false;
   }
+  rows.marks = marks;
   return rows;
 
   function isHeaderLine(l) {
+    if (isId(l.words[0].t)) return false;
     const k = l.words.findIndex((w) => w.t.replace(/\.?#?$/, "") === headerWord);
     return l.words.length <= 14 && k >= 0 && (/#$/.test(l.words[k].t) || l.words[k + 1]?.t === "#");
   }
-  function isStop(l) {
-    const t = text(l);
-    return /^Table \d+[.:]/.test(t) || /^\d+(\.\d+)+\.? +[A-Z]/.test(t) || /^\d+\.? +[A-Z]{2,}/.test(t) || /^Appendix [A-Z]/i.test(t) || stop(t);
+  // A caption, or a heading at the margin (not a cell's line that happens to start "Appendix C").
+  function isStop(l, idEnd = Infinity) {
+    const t = text(l), margin = l.words[0].x < idEnd;
+    return /^Table \d+[.:]/.test(t) || (margin && (/^\d+(\.\d+)+\.? +[A-Z]/.test(t) || /^\d+\.? +[A-Z]{2,}/.test(t) || /^Appendix [A-Z]/i.test(t))) || stop(t);
   }
 }
