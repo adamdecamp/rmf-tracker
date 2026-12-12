@@ -6,6 +6,8 @@
 //   dodi-8582.01   DoDI 8582.01, "Security of Non-DoD Information Systems Processing Unclassified Nonpublic DoD
 //                  Information," December 9, 2019
 //   dodi-5200.48   DoDI 5200.48, "Controlled Unclassified Information (CUI)," March 6, 2020
+//   dod-8140       DoDD 8140.01, "Cyberspace Workforce Management," October 5, 2020, and DoDM 8140.03, "Cyberspace
+//                  Workforce Qualification and Management Program," February 15, 2023 (give both PDFs, in that order)
 // Reads each PDF with poppler's pdftotext -layout (poppler-utils), leaving out the running header at the top of each
 // page ("DoDI 8582.01, December 9,2019") and the footer at its foot ("SECTION 2: RESPONSIBILITIES   4").
 //
@@ -35,6 +37,14 @@ import { paragraphs as paras, join as joinWith, lead, sectionTitle, csv, PAGE } 
 const DOCS = {
   "dodi-8582.01": { file: "dodi-8582-01.csv", docs: [{ name: "DoDI 8582.01", title: /SECURITY OF NON-DOD INFORMATION SYSTEMS PROCESSING\s+UNCLASSIFIED NONPUBLIC DOD INFORMATION/, header: /^\s*DoDI 8582\.01, December 9, ?2019\s*$/, effective: /Effective:\s+December 9, 2019/, sections: 3, tables: 1, figures: 0, requirements: 33 }] },
   "dodi-5200.48": { file: "dodi-5200-48.csv", docs: [{ name: "DoDI 5200.48", title: /CONTROLLED UNCLASSIFIED INFORMATION \(CUI\)/, header: /^\s*DoDI 5200\.48, March 6, 2020\s*$/, effective: /Effective:\s+March 6, 2020/, sections: 5, tables: 2, figures: 3, requirements: 148 }] },
+  // DoDM 8140.03 Figure 1 (Sample Work Role Qualification Matrix) is a picture: its caption alone is kept, in 3.1.d.
+  "dod-8140": { file: "dod-8140.csv", docs: [
+    { name: "DoDD 8140.01", prefix: "8140.01", title: /CYBERSPACE WORKFORCE MANAGEMENT/, header: /^\s*DoDD 8140\.01, October 5, 2020\s*$/, effective: /Effective:\s+October 5, 2020/, sections: 2, tables: 0, figures: 0, requirements: 68 },
+    { name: "DoDM 8140.03", prefix: "8140.03", title: /CYBERSPACE WORKFORCE QUALIFICATION AND\s+MANAGEMENT PROGRAM/, header: /^\s*DoDM 8140\.03, February 15, 2023\s*$/, effective: /Effective:\s+February 15, 2023/, sections: 5, tables: 0, figures: 1, requirements: 120,
+      // Printed "Position or Billet Held-" / "Primary." across a line break; the issuance prints the two lines after it as
+      // "Held- Additional 1." and "Held- Additional 2.", so the space is kept.
+      fixes: [["Billet Held-Primary.", "Billet Held- Primary."]] },
+  ] },
 };
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));

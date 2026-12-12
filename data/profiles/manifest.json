@@ -823,6 +823,21 @@
       "license_note": "A DoD issuance, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), cleared for public release. Converted to RAMP's import format (layout only).",
       "caveat": "Sections 1 to 5 only; the glossary and references are left out. Tables 1 and 2 and Figures 1 to 3 are kept in the text of the item each follows (3.7.j, 4.3.b, 3.4.c(1), 3.4.f, 3.10.d): a table one row per line with cells labeled by their printed column headings, a figure's printed text line by line.",
       "sha256": "f3c8c53d4a3c75c91832f10b05a6a843adb8f2040e4b0292f69fbe47b08a2d41"
+    },
+    {
+      "file": "dod-8140.csv",
+      "family": "dod-8140",
+      "title": "DoD 8140 series: DoDD 8140.01 and DoDM 8140.03",
+      "publisher": "DoD",
+      "edition": "DoDD 8140.01 (Oct 2020) + DoDM 8140.03 (Feb 2023)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2023-02-15",
+      "requirements": 188,
+      "source": "DoD Directive 8140.01, \"Cyberspace Workforce Management\" (effective October 5, 2020), and DoD Manual 8140.03, \"Cyberspace Workforce Qualification and Management Program\" (effective February 15, 2023), both from the Office of the DoD CIO and cleared for public release on the DoD Issuances Website (esd.whs.mil/DD). esd.whs.mil refuses downloads from the build environment, so these are converted from the PDFs supplied by the user on 2026-12-11 (SHA-256 7a6342ecaf245b47db186ab526798acbf032281d64838538cf0b6ab08941d150 and 110ff1c23622f043e9a232a594f95f08b2105e7046e6c17435085687f3b8aeeb) by scripts/convert-dod-issuance.mjs. Each issuance's sections by their printed paragraph numbers, prefixed with the issuance's number (8140.01 2.1.a, 8140.03 3.2.a.(1)).",
+      "license_note": "DoD issuances, U.S. Government works not subject to copyright in the United States (17 U.S.C. 105), cleared for public release. Converted to RAMP's import format (layout only).",
+      "caveat": "The directive and the manual only; DoDI 8140.02 (identification, tracking and reporting of cyberspace workforce requirements) is not included. Sections 1 to 2 of the directive and 1 to 5 of the manual; glossaries and references are left out. DoDM 8140.03 Figure 1 is a picture: only its caption is kept (in 3.1.d). One spacing fix, listed in the converter: \"Billet Held- Primary.\" keeps the space the manual prints in the two lines after it.",
+      "sha256": "8888cba9ffbb33f28924f8e145cf9014c38e1340abe06128d5086adb17586d62"
     }
   ],
   "references": [

@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 55);
+  assert.equal(manifest.profiles.length, 56);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -695,6 +695,19 @@ test("DoDI 5200.48 (Mar 2020): Sections 1 to 5, tables and figures in the items 
   assert.match(by.get("4.3.b")!.text, /\nTable 2\. Dissemination Control and Distribution Statement Markings\nNEW LDC: NONE – Publicly Releasable AFTER Review; ALIGNMENT TO CURRENT DISTRIBUTION STATEMENTS\*: DISTRO A\n/);
   assert.match(by.get("3.7.j")!.text, /\nTable 1\. DoD CUI Registry Category Examples\nCategory: NNPI; Proposed Defense Description: /);
   assert.match(by.get("3.10.d")!.text, /\nFigure 3\. Notice and Consent\n"You are accessing a U\.S\. Government/);
+});
+
+test("DoD 8140 series: DoDD 8140.01 and DoDM 8140.03", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dod-8140.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 188);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["8140.01", "8140.03"]);
+  assert.equal(r.filter((x) => x.kind === "Requirement" && x.ref.startsWith("8140.01 ")).length, 68);
+  assert.equal(by.get("8140.01 2.1")!.title, "DoD Chief Information Officer (DoD CIO)");
+  assert.equal(by.get("8140.03 3.2.b.(1).(a)")!.title, "Education");
+  assert.equal(by.get("8140.03 3.2.b.(1).(a).3")!.parent_ref, "8140.03 3.2.b.(1).(a)");
+  assert.match(by.get("8140.03 3.2.b.(1).(a).3")!.text, /can be verified\.\na\. For these purposes, demonstration of continuous work/);
+  assert.match(by.get("8140.03 3.1.d")!.text, /\nFigure 1\. Sample Work Role Qualification Matrix$/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 55 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 56 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -273,7 +273,7 @@ Loaded as profiles from licensed or official content. 55 are bundled because the
 | DoDI 5200.48: Controlled Unclassified Information (CUI) | Agency policy | Optional | Implemented and verified (edition Mar 2020 bundled) | A U.S. Government work; import the issuer's official text. |
 | DoDM 5200.01: DoD Information Security Program | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | DoDI 8582.01: Security of Non-DoD Information Systems Processing Unclassified Nonpublic DoD Information | Agency policy | Optional | Implemented and verified (edition Dec 2019 bundled) | A U.S. Government work; import the issuer's official text. |
-| DoD 8140 series: Cyber Workforce Qualification | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DoD 8140 series: Cyber Workforce Qualification | Agency policy | Optional | Implemented and verified (edition DoDD 8140.01 (Oct 2020) + DoDM 8140.03 (Feb 2023) bundled) | A U.S. Government work; import the issuer's official text. |
 | Army Regulation 25-2: Army Cybersecurity | Agency policy | Optional | Implemented and verified (edition Apr 2019 (rev. Feb 2023) bundled) | A U.S. Government work; import the issuer's official text. |
 | SECNAVINST 5239.3 / SECNAV M-5239.3: Department of the Navy Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; check its distribution statement before importing. |
 | MCO 5239.2: Marine Corps Cybersecurity | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
