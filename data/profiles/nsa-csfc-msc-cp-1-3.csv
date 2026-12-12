@@ -1,0 +1,471 @@
+ID,Parent,Title,Text,Type
+PS,,Product Selection Requirements,,Domain
+MSC-PS-1,PS,,"The products used for any VPN Gateway must be chosen from the list of IPsec VPN Gateways on the CSfC Components List.
+Threshold/Objective: T=O",Requirement
+MSC-PS-2,PS,,"The products used for any MACsec Device must be chosen from the list of MACsec Ethernet Encryptors on the CSfC Components List.
+Threshold/Objective: T=O",Requirement
+MSC-PS-3,PS,,"The products used for any Firewalls must be chosen from the list of Traffic Filtering Firewalls on the CSfC Components List.
+Threshold/Objective: T=O",Requirement
+MSC-PS-4,PS,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+MSC-PS-5,PS,,"Intrusion Prevention Systems (IPSs) must be chosen from the list of IPSs on the CSfC Components List.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MSC-PS-6,PS,,"The Inner Encryption Component and the Outer Encryption Component must either; come from different manufacturers, where neither manufacturer is a subsidiary of the other; or be different products from the same manufacturer, where NSA has determined that the products meet the CSfC criteria for implementation independence.
+Threshold/Objective: T=O",Requirement
+MSC-PS-7,PS,,"The Inner Encryption Component and the Outer Encryption Component must not use the same Operating System. Differences between Service Packs and version numbers for a particular vendor&apos;s OS do not provide adequate diversity.
+Threshold/Objective: T=O",Requirement
+MSC-PS-8,PS,,"The cryptographic libraries used by the Inner Encryption Component and Outer Encryption Component must either; come from different manufacturers, where neither manufacturer is a subsidiary of the other; or be different libraries from the same manufacturer, where NSA has determined that the libraries meet the CSfC criteria for implementation independence.
+Threshold/Objective: T=O",Requirement
+MSC-PS-9,PS,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+MSC-PS-10,PS,,"If Gray Firewalls are used, the Gray Firewalls and Inner Encryption Components must either; come from different manufacturers, where neither manufacturer is a subsidiary of the other; or be two different products from the same manufacturer, where NSA has determined that the two products meet the CSfC criteria for implementation independence.
+Threshold/Objective: T=O",Requirement
+MSC-PS-11,PS,,"The Inner Encryption Component and Outer Encryption Component must use physically separate components, such that no component is used for more than one function.
+Threshold/Objective: T=O",Requirement
+MSC-PS-12,PS,,"If an Outer Firewall and/or Gray Firewall is required, the Outer Firewall, Outer Encryption Component, Gray Firewall and Inner Encryption Component must use physically separate components, such that no component is used for more than one function.
+Threshold/Objective: T=O",Requirement
+MSC-PS-13,PS,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+MSC-PS-14,PS,,Requirement has been relocated to the Key Management Requirements Annex.,Requirement
+MSC-PS-15,PS,,"Each component selected from the CSfC Components List must go through a Product Supply Chain Threat Assessment to determine the appropriate mitigations for the intended application of the component per the organization’s AO-approved Product Supply Chain Threat Assessment process (see CNSSD 505 SCRM for additional guidance).
+Threshold/Objective: T=O",Requirement
+MSC-PS-16,PS,,"MSC Solution Components must be configured to use the NIAP-certified evaluated configuration.
+Threshold/Objective: T=O",Requirement
+MSC-PS-17,PS,,"Products used for the AS must be chosen from the list of ASs on the CSfC Components List.
+Threshold/Objective: T=O",Requirement
+SR,,Overall Solution Requirements,,Domain
+MSC-SR-1,SR,,"Network services provided by control plane protocols (such as NTP) must be located on the inside network (i.e., Gray Network for Outer Encryption Component and Red Network for Inner Encryption Component).
+Threshold/Objective: T=O",Requirement
+MSC-SR-2,SR,,"Sites that need to communicate must ensure that Encryption Components selected by each site for each tunnel are interoperable.
+Threshold/Objective: T=O",Requirement
+MSC-SR-3,SR,,"The time of day on the Inner Encryption Component and Red Management Services must be synchronized to a trusted time source located in the Red Network.
+Threshold/Objective: T=O",Requirement
+MSC-SR-4,SR,,"The time of day on the Outer Encryption Component, Gray Management Services and Gray Firewall (if present) must be synchronized to a trusted time source located in the Gray Management Network.
+Threshold/Objective: T=O",Requirement
+MSC-SR-5,SR,,"Default accounts, passwords, community strings, and other default access control mechanisms for all Solution Components must be changed or removed.
+Threshold/Objective: T=O",Requirement
+MSC-SR-6,SR,,"All components must be properly configured in accordance with local policy and applicable U.S. Government guidance. In the event of conflict between the requirements in this CP and local policy, this CP takes precedence.
+Threshold/Objective: T=O",Requirement
+MSC-SR-7,SR,,"All physical paths within a Gray Network between Inner Encryption Components for Red Networks of different security levels must include a Gray Firewall.
+Threshold/Objective: T=O",Requirement
+MSC-SR-8,SR,,"All physical paths within a Gray Network between a CA, a AW, or a CRL Distribution Point (CDP)/OCSP Responder and an Inner Encryption Component for Red Networks of different security levels must include a Gray Firewall.
+Threshold/Objective: T=O",Requirement
+MSC-SR-9,SR,,"Gray Network components must be physically protected to the level of the highest classified network.
+Threshold/Objective: T=O",Requirement
+MSC-SR-10,SR,,"The Outer Encryption Component must use a unique physical internal interface for each Red Network in the MSC Solution (i.e., VLAN trunking of multiple enclaves is not permitted).
+Threshold/Objective: T=O",Requirement
+MSC-SR-11,SR,,"A Gray Firewall must be implemented if the MSC Solution is combined with another CSfC solution that requires a Gray Firewall.
+Threshold/Objective: T=O",Requirement
+MSC-SR-12,SR,,"If the MSC Solution uses the Public Internet for its Black transport network, an Outer Firewall must be located between the Black transport network and the Outer Encryption Component.
+Threshold/Objective: T=O",Requirement
+MSC-SR-13,SR,,"If the MSC Solution is combined with other CSfC data-in-transit solutions that include end user devices, the Inner Firewall requirements from that CP must be followed.
+Threshold/Objective: T=O",Requirement
+MSC-SR-14,SR,,"The only approved physical paths leaving the Red Network must be through an MSC Solution in accordance with this CP or via an AO-approved solution for protecting data in transit .
+Threshold/Objective: T=O",Requirement
+MSC-SR-15,SR,,"Solution Components must receive virus signature updates as required by the local agency policy and the AO.
+Threshold/Objective: T=O",Requirement
+MSC-SR-16,SR,,"When multiple Inner Encryption Components share an Outer Encryption Component, they must be placed in parallel.
+Threshold/Objective: T=O",Requirement
+MSC-SR-17,SR,,"Inner Encryption Components must not perform switching or routing for other Encryption Components.
+Threshold/Objective: T=O",Requirement
+MSC-SR-18,SR,,"Solution Components must only be configured over an interface dedicated for management.
+Threshold/Objective: T=O",Requirement
+MSC-SR-19,SR,,"DNS lookup services on network devices must be disabled.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MSC-SR-20,SR,,"DNS server addresses on Solution Components must be specified or DNS services must be disabled.
+Threshold/Objective: T=O",Requirement
+MSC-SR-21,SR,,"Automatic remote boot-time configuration services must be disabled on all solution components (i.e., automatic configuration via Trivial File Transfer Protocol on boot).
+Threshold/Objective: T=O",Requirement
+MSC-SR-22,SR,,"If a CDS is being leveraged within the solution, then it must adhere with DoDI 8540.01, the DISN Connection Process Guide, and the CDS must be on the National Cross Domain Strategy Management Office CDS Baseline.
+Threshold/Objective: T=O",Requirement
+MSC-SR-23,SR,,"The packet size for packets leaving the external interface of the Gray Firewall/Encryption Component must be configured to keep the packets from being fragmented and impacting performance. This requires proper configuration of the Maximum Transmission Unit (MTU) for IPv4 or Path MTU (PMTU) for IPv6 and should consider the Outer VPN Gateway MTU/PMTU values for achievement.
+Threshold/Objective: T=O",Requirement
+MSC-SR-24,SR,,"All solution components (Firewalls, VPN Gateways, Authentication Servers, etc) must use software and firmware signing algorithms in Table 2.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+VG,,VPN Gateway Requirements,,Domain
+MSC-VG-1,VG,,"The proposals offered by VPN Gateways in the course of establishing the Internet Key Exchange (IKE) Security Association and the Encapsulating Security Payload (ESP) SA for inner and outer tunnels must be configured to offer algorithm suite(s) containing only CNSA 1.0 algorithms as detailed in Table 6.
+Threshold/Objective: T
+Alternative: MSC-VG-19, MSC-VG-20, and MSC-VG-21",Requirement
+MSC-VG-2,VG,,"Default, self-signed or proprietary device certificates, which are frequently preinstalled by the vendor, for any VPN Gateway must not be used for establishing SAs.
+Threshold/Objective: T
+Alternative: MSC-VG-3",Requirement
+MSC-VG-3,VG,,"Default, self-signed or proprietary device certificates, which are frequently preinstalled by the vendor, for any VPN Gateway must be removed.
+Threshold/Objective: O
+Alternative: MSC-VG-2",Requirement
+MSC-VG-4,VG,,"When using certificate-based authentication, a unique device certificate must be loaded onto each VPN Gateway along with the corresponding CA certificate chain, to include the Trust Anchor CA certificate.
+Threshold/Objective: T=O",Requirement
+MSC-VG-5,VG,,"The private key stored on VPN Gateways must not be accessible through an interface.
+Threshold/Objective: T=O",Requirement
+MSC-VG-6,VG,,"A device certificate must be used for VPN Gateway authentication during IKE.
+Threshold/Objective: T=O",Requirement
+MSC-VG-7,VG,,"VPN Gateway authentication must include a check that the certificate is not revoked, which can include a CRL, OCSP Responder, or other similar revocation reporting mechanism.
+Threshold/Objective: T=O",Requirement
+MSC-VG-8,VG,,"The VPN Gateway authentication must include a check that certificates are not expired.
+Threshold/Objective: T=O",Requirement
+MSC-VG-9,VG,,"All VPN Gateways must use IKEv2 (IETF RFC 7296) key exchange.
+Threshold/Objective: T=O",Requirement
+MSC-VG-10,VG,,"All VPN Gateways must use Cipher Block Chaining for IKE encryption.
+Threshold/Objective: T
+Alternative: MSC-VG-18",Requirement
+MSC-VG-11,VG,,"All VPN Gateways must use Cipher Block Chaining for ESP encryption with a Host-based Message Authentication Code for integrity.
+Threshold/Objective: T
+Alternative: MSC-VG-12",Requirement
+MSC-VG-12,VG,,"All VPN Gateways must use Galois Counter Mode for ESP encryption.
+Threshold/Objective: O
+Alternative: MSC-VG-11",Requirement
+MSC-VG-13,VG,,"All VPN Gateways must set the IKE SA lifetime to at most 24 hours.
+Threshold/Objective: T=O",Requirement
+MSC-VG-14,VG,,"All VPN Gateways must set the ESP SA lifetime to no more than 8 hours.
+Threshold/Objective: T=O",Requirement
+MSC-VG-15,VG,,"Inner VPN Gateways must only authenticate and establish an IPsec tunnel with one another if their Red Networks operate at the same security level as defined in this CP.
+Threshold/Objective: T=O",Requirement
+MSC-VG-16,VG,,"All VPN Gateways must re-authenticate the identity of the VPN Gateway at the other end of the established tunnel before rekeying the IKE SA.
+Threshold/Objective: T=O",Requirement
+MSC-VG-17,VG,,"The Mandatory Access Control policy must only allow the VPN Gateway to access the private key of the VPN Gateway.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MSC-VG-18,VG,,"All VPN Gateways must use Galois Counter Mode (GCM) for IKE encryption.
+Threshold/Objective: O
+Alternative: MSC-VG-10",Requirement
+MSC-VG-19,VG,,"All IPsec connections must use multiple key exchanges with an initial IKEv2 SA key exchange and an intermediate IKEv2 key exchange:
+• IKE_SA_INIT: The IKEv2 SA key exchange performed in IKE_SA_INIT must use a CNSA 1.0 key establishment algorithm (as specified in Table 6).
+• IKE_INTERMEDIATE: The IKEv2 SA key establishment performed in the IKE_INTERMEDIATE exchange must use ML-KEM-1024 (as specified in Table 7).
+Threshold/Objective: O
+Alternative: MSC-VG-1",Requirement
+MSC-VG-20,VG,,"All IPsec connections must use IETF standards compliant with IKE implementations as specified in Commercial National Security Algorithm (CNSA) Suite 2.0 Profile for IPsec (draft-guthrie-cnsa2-ipsec-profile) including RFC 9370, RFC 9242, and RFC 7383.
+Threshold/Objective: O
+Alternative: MSC-VG-1",Requirement
+MSC-VG-21,VG,,"The VPN Components must use algorithms from the algorithm suite in Table 7 for all IPsec VPN tunnels, with the exception of the IKE_SA_INIT exchange.
+Threshold/Objective: O
+Alternative: MSC-VG-1",Requirement
+MD,,MACsec Device Requirements,,Domain
+MSC-MD-1,MD,,"MACsec Devices must use AES Key Wrap for key distribution with a cryptographic key size of 256 bits.
+Threshold/Objective: T=O",Requirement
+MSC-MD-2,MD,,"MACsec Devices must use AES GCM for MACsec with a cryptographic key size of 256 bits.
+Threshold/Objective: T=O",Requirement
+MSC-MD-3,MD,,"MACsec Devices must authenticate using Pre-Shared Keys (PSKs), known as Connectivity Association Keys (CAKs).
+Threshold/Objective: T
+Alternative: MSC-MD-14",Requirement
+MSC-MD-4,MD,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+MSC-MD-5,MD,,"MACsec Devices must have the length of the CKN set to a minimum of 16 bytes (128 bits) and generate the CKN using an NSA-approved KGS.
+Threshold/Objective: T=O",Requirement
+MSC-MD-6,MD,,"For each pair of MACsec Devices establishing an encryption tunnel, one of the two must be configured to be the Key Server by setting its Key Server value to 0 (zero). The other MACsec Device must have its Key Server value set to 1. If a Central Management Site is part of the MSC Solution, it must be the Key Server.
+Threshold/Objective: T=O",Requirement
+MSC-MD-7,MD,,"MACsec Devices must enable data delay protection for MACsec Key Agreement (MKA).
+Threshold/Objective: T=O",Requirement
+MSC-MD-8,MD,,"MACsec Devices must have an MKA Lifetime Timeout limit set to 6.0 seconds and Hello Timeout limit set to 2.0 seconds.
+Threshold/Objective: T=O",Requirement
+MSC-MD-9,MD,,"MACsec Devices must have the replay window set to 2 or as low as possible given the nature of the Black Network being traversed.
+Threshold/Objective: T=O",Requirement
+MSC-MD-10,MD,,"MACsec Devices must require all data traffic on an external facing port to be encrypted (e.g., must-secure).
+Threshold/Objective: T=O",Requirement
+MSC-MD-11,MD,,"MACsec Device configuration files, whether printed or electronically copied, must be physically protected to the highest classification of the MACsec Device&apos;s CAK.
+Threshold/Objective: T=O",Requirement
+MSC-MD-12,MD,,"MACsec Devices must have the Confidentiality Offset set to 0 (zero).
+Threshold/Objective: T=O",Requirement
+MSC-MD-13,MD,,"If a standalone device is required to provide encapsulation of MACsec traffic between an Inner MACsec Device and an Outer Encryption Component, the standalone device must be considered a Solution Component when satisfying requirements in Section 11.1.
+Threshold/Objective: T=O",Requirement
+MSC-MD-14,MD,,"MACsec Devices must authenticate using EAP-TLS (certificate based).
+Threshold/Objective: T
+Alternative: MSC-MD-3",Requirement
+MSC-MD-15,MD,,"Must disable Fallback (rollover) CAKs.
+Threshold/Objective: T=O",Requirement
+MSC-MD-16,MD,,"MACsec Devices must be configured to “must-secure”.
+Threshold/Objective: T=O",Requirement
+AA,,Certificate-based MACsec Authentication and Authorization Requirements,,Domain
+MSC-AA-1,AA,,"The AS must be used to provide mutual authentication using EAP-TLS with device certificates between MACsec Devices.
+Threshold/Objective: T=O",Requirement
+MSC-AA-2,AA,,"The AS must only connect to one site’s network when a MACsec device is an Outer or Inner Encryption Component.
+Threshold/Objective: T=O",Requirement
+MSC-AA-3,AA,,"The MACsec Devices and the AS must use the CNSA 1.0 EAP-TLS Ciphersuite in Table 10.
+Threshold/Objective: T
+Alternative: MSC-AA-4",Requirement
+MSC-AA-4,AA,,"The MACsec Devices and the AS must use the CNSA 2.0 EAP-TLS Ciphersuite in Table 11.
+Threshold/Objective: O
+Alternative: MSC-AA-3",Requirement
+IR,,Additional Requirements for Inner Encryption Components,,Domain
+MSC-IR-1,IR,,"The Inner VPN Gateway must use ESP Tunnel mode IPsec, with an associated IP tunneling protocol.
+Threshold/Objective: T=O",Requirement
+MSC-IR-2,IR,,"Packet sizes, or frames leaving the external interface of the Inner Encryption Component must be configured to reduce fragmentation and lessen the impact on performance. This requires proper configuration of the Maximum Transmission Unit (MTU) (for IPv4 or MACsec) or Path MTU (PMTU) (for IPv6) and should consider Black Network and Outer Encryption Component MTU/PMTU values to achieve this.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MSC-IR-3,IR,,"The Inner Encryption Component must not allow packets received on an interface connected to a Red Network to bypass encryption and be forwarded out through an interface connected to a Gray Network.
+Threshold/Objective: T
+Alternative: MSC-IR-4",Requirement
+MSC-IR-4,IR,,"The Inner Encryption Component must use a Mandatory Access Control policy to not allow packets received on an interface connected to a Red Network to bypass encryption and be forwarded out through an interface connected to a Gray Network.
+Threshold/Objective: O
+Alternative: MSC-IR-3",Requirement
+MSC-IR-5,IR,,"The Inner Encryption Component must not allow packets received on an interface connected to a Gray Network to bypass decryption and be forwarded out through an interface connected to a Red Network.
+Threshold/Objective: T
+Alternative: MSC-IR-6",Requirement
+MSC-IR-6,IR,,"The Inner Encryption Component must use Mandatory Access Control policy to not allow packets received on an interface connected to a Gray Network to bypass decryption and be forwarded out through an interface connected to a Red Network.
+Threshold/Objective: O
+Alternative: MSC-IR-5",Requirement
+MSC-IR-7,IR,,"The Inner Encryption Component must not permit split-tunneling.
+Threshold/Objective: T=O",Requirement
+OR,,Additional Requirements for Outer Encryption Components,,Domain
+MSC-OR-1,OR,,"Outer VPN Gateways must use ESP Tunnel mode IPsec.
+Threshold/Objective: T=O",Requirement
+MSC-OR-2,OR,,"Outer Encryption Components must not allow packets received on an interface connected to a Gray Network to bypass encryption and be forwarded out through an interface connected to a Black Network.
+Threshold/Objective: T
+Alternative: MSC-OR-3",Requirement
+MSC-OR-3,OR,,"Outer Encryption Components must use Mandatory Access Control policy to not allow packets received on an interface connected to a Gray Network to bypass encryption and be forwarded out through an interface connected to a Black Network.
+Threshold/Objective: O
+Alternative: MSC-OR-2",Requirement
+MSC-OR-4,OR,,"All traffic received by Outer Encryption Components on an interface connected to a Gray Network, with the exception of control plane traffic, must have already been encrypted once.
+Threshold/Objective: T=O",Requirement
+MSC-OR-5,OR,,"Outer Encryption Components must not allow any packets received on an interface connected to a Black Network to bypass decryption.
+Threshold/Objective: T
+Alternative: MSC-OR-6",Requirement
+MSC-OR-6,OR,,"Outer Encryption Components must use Mandatory Access Control policy to not allow any packets received on an interface connected to a Black Network to bypass decryption.
+Threshold/Objective: O
+Alternative: MSC-OR-5",Requirement
+MSC-OR-7,OR,,"The Outer Encryption Components must not permit split-tunneling.
+Threshold/Objective: T=O",Requirement
+MSC-OR-8,OR,,"Outer Encryption Components must not use routing protocols (e.g., OSPF, BGP).
+Threshold/Objective: T=O",Requirement
+MSC-OR-9,OR,,"Outer Encryption must enable TRANSEC when external interface is MACsec enabled and connected to the Outer Firewall.
+Threshold/Objective: O",Requirement
+MSC-OR-10,OR,,"Packets leaving the external interface of the Outer Encryption Component must only make connections with the remote Outer Encryption Component or the other intended device.
+Threshold/Objective: T=O",Requirement
+PF,,Port Filtering Requirements for Solution Components,,Domain
+MSC-PF-1,PF,,"All Solution Components must have all network interfaces restricted to the smallest address ranges, ports, and protocols possible.
+Threshold/Objective: T=O",Requirement
+MSC-PF-2,PF,,"All Solution Components must have all unused network interfaces disabled.
+Threshold/Objective: T=O",Requirement
+MSC-PF-3,PF,,"For all Outer VPN Gateway interfaces connected to a Black Network, traffic filtering rules must be applied to both inbound and outbound traffic, such that only IKE, ESP, and control plane protocols (as defined in this CP) approved by organization-defined policy are allowed.
+Threshold/Objective: T=O",Requirement
+MSC-PF-4,PF,,"For all Outer MACsec Device interfaces connected to a Black Network, traffic filtering rules must be applied to both inbound and outbound traffic, such that only MACsec Protocol Data Units and control plane protocols (as defined in this CP) approved by organization-defined policy are allowed.
+Threshold/Objective: T=O",Requirement
+MSC-PF-5,PF,,"For all Inner Encryption Component interfaces connected to a Gray Network, traffic filtering rules must be applied to both inbound and outbound traffic, such that only IKE, IPsec, MKA, MACsec, and control plane protocols (as defined in this CP) approved by organization-defined policy are allowed.
+Threshold/Objective: T=O",Requirement
+MSC-PF-6,PF,,"Any service or feature that allows an Outer Encryption Component to contact a third-party server (such as one maintained by the manufacturer) must be blocked.
+Threshold/Objective: T
+Alternative: MSC-PF-7",Requirement
+MSC-PF-7,PF,,"Any service or feature that allows an Outer Encryption Component to contact a third party server (such as one maintained by the manufacturer) must be disabled.
+Threshold/Objective: O
+Alternative: MSC-PF-6",Requirement
+MSC-PF-8,PF,,"Management plane traffic must only be initiated from a Gray AW with the exception of logging or authentication traffic that may be initiated from Outer Encryption Components.
+Threshold/Objective: T=O",Requirement
+MSC-PF-9,PF,,"Multicast messages received on external interfaces of Outer Encryption Components must be dropped.
+Threshold/Objective: T=O",Requirement
+MSC-PF-10,PF,,"For solutions using IPv4, Outer VPN Gateways using IPsec must drop all packets that use IP options.
+Threshold/Objective: O",Requirement
+MSC-PF-11,PF,,"For solutions using IPv4, each VPN Gateway must only accept packets with Transmission Control Protocol (TCP), User Datagram Protocol (UDP), ESP, or ICMP in the IPv4 Protocol field and drop all other packets.
+Threshold/Objective: T=O",Requirement
+MSC-PF-12,PF,,"For solutions using IPv6, each VPN Gateway must only accept packets with ESP, TCP, UDP, or ICMPv6 in the IPv6 Next Header field and drop all other packets.
+Threshold/Objective: T=O",Requirement
+MSC-PF-13,PF,,"The Gray Network interfaces of Outer Encryption Components must allow IKE and IPsec, or MKA and MACsec traffic, as appropriate, between two Inner Encryption Components protecting networks of the same security level or that is being used for management of the Gray Network.
+Threshold/Objective: T=O",Requirement
+MSC-PF-14,PF,,Withdrawn,Requirement
+MSC-PF-15,PF,,"If the CDP/OCSP is on the gray data plane, the Gray Network interfaces of Outer VPN Gateways must allow HTTP traffic that is necessary to perform revocation checking for the Inner encryption layer (i.e., requests/replies between the Inner VPN Gateways and the CDPs/OCSP Responders) and block all other HTTP traffic. Refer to IETF RFC 5280 and IETF RFC 6960 for further details on this type of traffic.
+Threshold/Objective: T=O",Requirement
+MSC-PF-16,PF,,Withdrawn,Requirement
+MSC-PF-17,PF,,"The Gray Network interfaces of Outer Encryption Components must only permit packets whose source and destination IP addresses match the external interfaces of Inner Encryption Components that support Red Networks of the same security level.
+Threshold/Objective: T=O",Requirement
+MSC-PF-18,PF,,"The Gray Network interfaces of Outer Encryption Components must block all packets whose source address does not match a list of addresses or address ranges known to be reachable from the interface where the packet was received.
+Threshold/Objective: T=O",Requirement
+MSC-PF-19,PF,,"The Gray Network interfaces of Outer Encryption Components must allow management and control plane protocols (as defined in this CP) that have been approved by policy.
+Threshold/Objective: T=O",Requirement
+MSC-PF-20,PF,,"The Gray Network interfaces of Outer Encryption Components must deny all traffic that is not explicitly allowed by requirements MSC-PF-8, MSC-PF-13, MSC-PF-15, or MSC-PF-19.
+Threshold/Objective: T=O",Requirement
+MSC-PF-21,PF,,Withdrawn,Requirement
+MSC-PF-22,PF,,"If an Outer Firewall is required, for all Outer Firewall interfaces, traffic filtering rules must be applied to both inbound and outbound traffic, such that only IKE, ESP, MKA, MACsec and control plane protocols (as defined in this CP) approved by organization-defined policy are allowed.
+Threshold/Objective: T=O",Requirement
+MSC-PF-23,PF,,"If a Gray Firewall is required (i.e., networks of multiple protection levels are included in the solution) the Gray Firewall must allow appropriate traffic (IKE, IPsec, MKA and MACsec) between Red Networks operating at the same security level.
+Threshold/Objective: T=O",Requirement
+MSC-PF-24,PF,,Withdrawn,Requirement
+MSC-PF-25,PF,,"If a Gray Firewall is required, the Gray Firewall must allow HTTP traffic that is necessary to perform revocation checking for the Inner encryption layer (i.e., requests/replies between the Inner VPN Gateways and CDPs/OCSP Responders) and block all other HTTP traffic. Refer to IETF RFC 5280 and IETF RFC 6960 for further details on this type of traffic.
+Threshold/Objective: T=O",Requirement
+MSC-PF-26,PF,,Withdrawn,Requirement
+MSC-PF-27,PF,,"If a Gray Firewall is required, the Gray Firewall must only accept management traffic on the physical ports connected to the Gray Management Network.
+Threshold/Objective: T=O",Requirement
+MSC-PF-28,PF,,"If a Gray Firewall is required, the Gray Firewall must only permit packets whose source and destination IP addresses match the external interfaces of Inner Encryption Components that support Red Networks of the same security level.
+Threshold/Objective: T=O",Requirement
+MSC-PF-29,PF,,"If a Gray Firewall is required, the Gray Firewall must block all packets whose source address does not match a list of addresses or address ranges known to be reachable from the interface where the packet was received.
+Threshold/Objective: T=O",Requirement
+MSC-PF-30,PF,,"If a Gray Firewall is required, the Gray Firewall must allow control plane traffic (e.g., NTP and DHCP).
+Threshold/Objective: T=O",Requirement
+MSC-PF-31,PF,,"If a Gray Firewall is required, the Gray Firewall must deny all traffic that is not explicitly allowed by requirements MSC-PF-23, MSC-PF-25, MSC-PF-27 or MSC-PF-30.
+Threshold/Objective: T=O",Requirement
+MSC-PF-32,PF,,"The Gray Firewall must block all traffic routed to and between two or more Inner VPN Gateways of different classification levels.
+Threshold/Objective: T=O",Requirement
+DM,,Device Management Requirements,,Domain
+MSC-DM-1,DM,,"If using physical AWs, they must be dedicated for the purposes given in this CP and must be physically separated from workstations used to manage non-CSfC solutions.
+Threshold/Objective: T=O",Requirement
+MSC-DM-2,DM,,"AWs (or hosts/servers hosting VMs serving as AWs) must physically reside within a protected facility where CSfC solution(s) are managed.
+Threshold/Objective: T=O",Requirement
+MSC-DM-3,DM,,"AWs must connect from an internal port. Specifically, the Inner Encryption Component must be managed from the Red Network, and the Outer Encryption Component and Gray Firewall, if present, must be managed from the Gray Network.
+Threshold/Objective: T=O",Requirement
+MSC-DM-4,DM,,"The Red Management Network must be used exclusively for all management of Inner Encryption Components and Solution Components within the Red Network.
+Threshold/Objective: T=O",Requirement
+MSC-DM-5,DM,,"The Gray Network must be used exclusively for all management of the Outer Encryption Component, Gray Firewall, if present, and Solution Components within the Gray Network.
+Threshold/Objective: T=O",Requirement
+MSC-DM-6,DM,,"The Gray Management Network must not be directly connected to the Non-secure Internet Protocol Router Network (NIPRNet) or any other Unclassified network not dedicated to the administration of CSfC solutions.
+Threshold/Objective: T=O",Requirement
+MSC-DM-7,DM,,"All components must be configured to restrict the IP address range for the network administration device to the smallest range possible. Note that locally managing Solution Components is also acceptable.
+Threshold/Objective: T=O",Requirement
+MSC-DM-8,DM,,"All administration of Solution Components must securely be performed from an AW remotely using an NSA-approved solution (e.g., CP or High Assurance encryptor), or by managing the Solution Components locally.
+Threshold/Objective: T=O",Requirement
+MSC-DM-9,DM,,"Security Administrators must authenticate to Solution Components before performing administrative functions.
+Threshold/Objective: T
+Alternative: MSC-DM-10",Requirement
+MSC-DM-10,DM,,"Security Administrators must authenticate to Solution Components with CNSA Suite compliant certificates before performing administrative functions.
+Threshold/Objective: O
+Alternative: MSC-DM-9",Requirement
+MSC-DM-11,DM,,"The MSC Solution Owner must identify the authorized Security Administrators to initiate certificate requests.
+Threshold/Objective: T=O",Requirement
+MSC-DM-12,DM,,"Authorized Security Administrators must initiate certificate signing requests for Solution Components as part of their initial keying within the solution.
+Threshold/Objective: T=O",Requirement
+MSC-DM-13,DM,,"Security Administrators must use authentication methods in accordance with NIST SP 800-63.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+MSC-DM-14,DM,,"AWs that interact with the Certificate Authority for the Outer VPN Gateways must be located on the Gray Network.
+Threshold/Objective: T=O",Requirement
+MSC-DM-15,DM,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+MSC-DM-16,DM,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+MSC-DM-17,DM,,"The same AW must not be used to manage Inner Encryption Components and Outer Encryption Components.
+Threshold/Objective: T=O",Requirement
+MSC-DM-18,DM,,Requirement has been relocated to the CSfC Continuous Monitoring Annex.,Requirement
+MSC-DM-19,DM,,Requirement has been relocated to the CSfC Continuous Monitoring Annex.,Requirement
+MSC-DM-20,DM,,Requirement has been relocated to the CSfC Continuous Monitoring Annex.,Requirement
+MSC-DM-21,DM,,Requirement has been relocated to the CSfC Continuous Monitoring Annex.,Requirement
+MSC-DM-22,DM,,"Outer Encryption Components must only be managed by Security Administrators cleared to at least the highest level of classification of each Red Network supported by the Outer Encryption Component at the physical site the Outer Encryption Component is located.
+Threshold/Objective: T=O",Requirement
+MSC-DM-23,DM,,"Hosts/servers for management VMs may not host VMs that perform non-CSfC functions.
+Threshold/Objective: T=O",Requirement
+MSC-DM-24,DM,,"VMs that perform management services must not also perform other functions within the solution (i.e., provisioning, enrollment, CA registration, SIEM, etc. must be performed by separate workstations or VMs).
+Threshold/Objective: T=O",Requirement
+MSC-DM-25,DM,,"The Gray Management and Gray Data Networks must be at minimum logically separated by the Gray Firewall using ACL.
+Threshold/Objective: T=O",Requirement
+MSC-DM-26,DM,,"AWs (physical or virtual) must be configured, patched, and operated in accordance with applicable Operating System vendor hardening guide and the organizational or local policy.
+Threshold/Objective: T=O",Requirement
+MSC-DM-27,DM,,"AWs (physical or virtual) must be powered off when not in use.
+Threshold/Objective: T=O",Requirement
+MSC-DM-28,DM,,"The AW must not also be used for provisioning, certificate registrations, and SIEM services.
+Threshold/Objective: T=O",Requirement
+MSC-DM-29,DM,,"Each AW admin must have a unique login credential. Group accounts are prohibited.
+Threshold/Objective: T=O",Requirement
+GD,,Use and Handling of Solutions Requirements,,Domain
+MSC-GD-1,GD,,"All Solution Components, with the exception of the Outer Firewall (if present), must be physically protected as classified devices, classified at the level of the network with the highest classification in the solution or in any other MSC Solutions with which it is interconnected.
+Threshold/Objective: T=O",Requirement
+MSC-GD-2,GD,,"Only authorized and appropriately cleared (or escorted) administrators and security personnel must have physical access to the Solution Components.
+Threshold/Objective: T=O",Requirement
+MSC-GD-3,GD,,"All components of the solution must be disposed of as classified devices, unless declassified using AO-approved procedures.
+Threshold/Objective: T=O",Requirement
+MSC-GD-4,GD,,"Acquisition and procurement documentation must not include information concerning the purpose of the equipment, to include that it will be used to protect classified information.
+Threshold/Objective: T=O",Requirement
+MSC-GD-5,GD,,"The Solution Owner must allow, and fully cooperate with, the NSA or its authorized agent to perform an Information Assurance (IA) compliance audit (including, but not limited to, inspection, testing, observation, and interviewing) of the solution implementation to ensure it meets the latest version of this CP.
+Threshold/Objective: T=O",Requirement
+MSC-GD-6,GD,,"As part of the annual solution re-registration process, the AO will ensure that a compliance audit must be conducted every year against the latest version of this CP.
+Threshold/Objective: T=O",Requirement
+MSC-GD-7,GD,,"Results of the compliance audit must be provided to, and reviewed by, the AO.
+Threshold/Objective: T=O",Requirement
+MSC-GD-8,GD,,"Customers interested in registering their solution against this CP must register with the NSA and receive approval prior to operating the solution.
+Threshold/Objective: T=O",Requirement
+MSC-GD-9,GD,,"The implementing organization must complete and submit an MSC CP requirements compliance matrix to their respective AO.
+Threshold/Objective: T=O",Requirement
+MSC-GD-10,GD,,"Registration and re-registration against this CP must include submission of a complete CSfC solution registration package to the NSA.
+Threshold/Objective: T=O",Requirement
+MSC-GD-11,GD,,"The AO must ensure that when the NSA publishes a new approved MSC CP that their organization must be in compliance upon the next registration renewal.
+Threshold/Objective: T=O",Requirement
+MSC-GD-12,GD,,"Solution implementation information that was provided to the NSA during solution registration must be updated annually (in accordance with Section 13.3) as part of the annual re-registration process.
+Threshold/Objective: T=O",Requirement
+MSC-GD-13,GD,,"Audit log data must be maintained for a minimum of 1 year.
+Threshold/Objective: T=O",Requirement
+MSC-GD-14,GD,,"The amount of storage remaining for audit events must be assessed by the Security Administrator quarterly to ensure that adequate memory space is available to continue recording new audit events.
+Threshold/Objective: T=O",Requirement
+MSC-GD-15,GD,,"Audit data must be frequently off-loaded to a backup storage medium.
+Threshold/Objective: T=O",Requirement
+MSC-GD-16,GD,,"The implementing organization must develop a set of procedures to provide guidance for identifying and reporting security incidents associated with the audit events to the proper authorities and to the data owners.
+Threshold/Objective: T=O",Requirement
+MSC-GD-17,GD,,"The implementing organization must develop a continuity of operations plan for auditing capability that includes a mechanism or method for determining when the audit log is reaching its maximum storage capacity.
+Threshold/Objective: T=O",Requirement
+MSC-GD-18,GD,,"The implementing organization must develop a continuity of operations plan for auditing capability that includes a mechanism or method for off-loading audit log data for long-term storage.
+Threshold/Objective: T=O",Requirement
+MSC-GD-19,GD,,"The implementing organization must develop a continuity of operations plan for auditing capability that includes a mechanism or method for responding to an overflow of audit log data within a product.
+Threshold/Objective: T=O",Requirement
+MSC-GD-20,GD,,"The implementing organization must develop a continuity of operations plan for auditing capability that includes a mechanism or method for ensuring the audit log can be maintained during power events.
+Threshold/Objective: T=O",Requirement
+MSC-GD-21,GD,,"All infrastructure components must implement a password of at least 112 random bits. Passwords should be generated using an approved password generator. See CSfC Key Management Requirements Annex, Appendix A for more information.
+Threshold/Objective: T
+Alternative: MSC-GD-27",Requirement
+MSC-GD-22,GD,,"The implementing organization must test and subsequently apply security critical patches to all components in the solution in accordance with local policy and this CP.
+Threshold/Objective: T=O",Requirement
+MSC-GD-23,GD,,"Local policy must dictate how the Security Administrator installs patches to Solution Components.
+Threshold/Objective: T=O",Requirement
+MSC-GD-24,GD,,"Solution Components must comply with local TEMPEST policy.
+Threshold/Objective: T=O",Requirement
+MSC-GD-25,GD,,"All hardware components must be tracked through an AO-approved inventory management process that identifies each component as part of a CSfC solution.
+Threshold/Objective: T=O",Requirement
+MSC-GD-26,GD,,"A baseline configuration for all components must be maintained by the Security Administrator and be available to the Auditor.
+Threshold/Objective: T=O",Requirement
+MSC-GD-27,GD,,"All infrastructure components must use an authentication service on their respective network/domain in order to access the Infrastructure component of the respective network/domain.
+Threshold/Objective: O
+Alternative: MSC-GD-21",Requirement
+RP,,Incident Reporting Requirements,,Domain
+MSC-RP-1,RP,,"Solution Owners must report confirmed incidents meeting the criteria in MSC-RP-3 through MSC-RP-15 within 24-hours of detection via the Joint Incident Management System or contacting the NSA as specified in the CSfC Acknowledgement Letter issued for the solution.
+Threshold/Objective: T=O",Requirement
+MSC-RP-2,RP,,"At a minimum, the organization must provide the following information when reporting security incidents:
+• CSfC Registration Number
+• Primary POC name, phone, email
+• Alternate POC name, phone, email
+• Security level of affected solution
+• Name of affected network(s)
+• Affected component(s) manufacturer/ vendor
+• Affected component(s) model number
+• Affected component(s) version number
+• Date and time of incident
+• Description of incident
+• Description of remediation activities
+• Is Technical Support from the NSA requested? (Yes/No)
+Threshold/Objective: T=O",Requirement
+MSC-RP-3,RP,,"Solution Owners must report a security failure in any of the CSfC Solution Components.
+Threshold/Objective: T=O",Requirement
+MSC-RP-4,RP,,"Solution Owners must report any evidence of a compromise or spillage of classified data caused by a failure of the CSfC solution.
+Threshold/Objective: T=O",Requirement
+MSC-RP-5,RP,,"For Gray Network interfaces, Solution Owners must report any malicious inbound and outbound traffic.
+Threshold/Objective: T=O",Requirement
+MSC-RP-6,RP,,"Solution Owners must report any evidence of an unauthorized device/user gaining access to the classified network via the solution.
+Threshold/Objective: T=O",Requirement
+MSC-RP-7,RP,,"Solution Owners must report if a Solution Component sends traffic with an unauthorized destination address.
+Threshold/Objective: T=O",Requirement
+MSC-RP-8,RP,,"Solution Owners must report any malicious configuration changes to the components.
+Threshold/Objective: T=O",Requirement
+MSC-RP-9,RP,,"Solution Owners must report any unauthorized escalation of privileges to any of the CSfC Solution Components.
+Threshold/Objective: T=O",Requirement
+MSC-RP-10,RP,,"Solution Owners must report if two or more simultaneous VPN connections from different IP addresses are established using the same device certificate.
+Threshold/Objective: T=O",Requirement
+MSC-RP-11,RP,,"Solution Owners must report any evidence of malicious physical tampering with Solution Components.
+Threshold/Objective: T=O",Requirement
+MSC-RP-12,RP,,"Solution Owners must report any evidence that one or both layers of the solution failed to protect the data.
+Threshold/Objective: T=O",Requirement
+MSC-RP-13,RP,,"Solution Owners must report any significant degradation of services provided by the solution excluding connectivity issues associated with the Black Network.
+Threshold/Objective: T=O",Requirement
+MSC-RP-14,RP,,"Solution Owners must report malicious discrepancies in the number of connections established by the Outer Encryption Component.
+Threshold/Objective: T=O",Requirement
+MSC-RP-15,RP,,"Solution Owners must report malicious discrepancies in the number of connections established by the Inner Encryption Component.
+Threshold/Objective: T=O",Requirement
+RB,,Role-Based Personnel Requirements,,Domain
+MSC-RB-1,RB,,"The Security Administrators, Auditors, and Integrators must be cleared to the highest level of data protected by the MSC Solution. Black Network Administrators may be cleared at the Black Network security level.
+Threshold/Objective: T=O",Requirement
+MSC-RB-2,RB,,"The Security Administrator and Auditor roles must be performed by different people.
+Threshold/Objective: T=O",Requirement
+MSC-RB-3,RB,,"All Security Administrators and Auditors must meet local IA training requirements.
+Threshold/Objective: T=O",Requirement
+MSC-RB-4,RB,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+MSC-RB-5,RB,,"The Security Administrator(s) for the Inner Encryption Components and supporting components on the Red Network must be different individuals from the Security Administrator(s) for the Outer Encryption Components and supporting components on the Gray Network.
+Threshold/Objective: T=O",Requirement
+MSC-RB-6,RB,,"Administrators must periodically inspect the physical attributes of infrastructure hardware for signs of tampering or other unauthorized changes.
+Threshold/Objective: T=O",Requirement
+MSC-RB-7,RB,,Requirement has been relocated to the CSfC Continuous Monitoring Annex.,Requirement
+MSC-RB-8,RB,,"Security Administrators must initiate the certificate revocation/CAK destruction process prior to disposal of any Solution Component.
+Threshold/Objective: T=O",Requirement
+MSC-RB-9,RB,,Requirement has been relocated to the CSfC Key Management Requirements Annex.,Requirement
+MSC-RB-10,RB,,Requirement has been relocated to the CSfC Symmetric Key Management Requirements Annex.,Requirement
+MSC-RB-11,RB,,"Mandatory Access Control policy must specify roles for Security Administrator and Auditor using role-based access controls.
+Threshold/Objective: O
+Alternative: Optional",Requirement
+TR,,Testing Requirement,,Domain
+MSC-TR-1,TR,,"The organization implementing the CP must perform all tests listed in the CSfC MSC CP Testing Annex and maintain artifacts of the testing results.
+Threshold/Objective: T=O",Requirement

@@ -102,6 +102,25 @@ const DOCS = {
     under: { "WIDS-EU-7": "ED", "WIDS-EU-8": "ED" },
     counts: { rows: 120, requirements: 111 },
   },
+  "msc-cp": {
+    file: "nsa-csfc-msc-cp-1-3.csv",
+    edition: /Multi-Site Connectivity \(MSC\)\s+Capability Package 1\.3\.0\s+Version 1\.3\.0\s+27 March 2026/,
+    id: /^MSC-([A-Z]+)-(\d+)$/,
+    columns: [["Req #", /^Req\.? #$/], ["Requirement Description", /^Requirement Description$/], ["Threshold/Objective", /^Threshold ?\/ ?Objective$/],
+      ["Alternative", /^Alternative$/]],
+    // Table 3, Requirement Digraphs (the digraphs it sends to the annexes, CM, MR, AU and KM, have no requirements here).
+    digraphs: { PS: "Product Selection Requirements", SR: "Overall Solution Requirements", VG: "VPN Gateway Requirements",
+      MD: "MACsec Device Requirements", AA: "Certificate-based MACsec Authentication and Authorization Requirements",
+      IR: "Additional Requirements for Inner Encryption Components", OR: "Additional Requirements for Outer Encryption Components",
+      PF: "Port Filtering Requirements for Solution Components", DM: "Device Management Requirements",
+      GD: "Use and Handling of Solutions Requirements", RP: "Incident Reporting Requirements", RB: "Role-Based Personnel Requirements",
+      TR: "Testing Requirement" },
+    digraphTable: /Table 3\. Requirement Digraphs/,
+    // Footnote mark in the tables: transit¹ (MSC-SR-14). "cnsa2" is part of an IETF draft's name (MSC-VG-20).
+    marks: ["1"],
+    notMarks: ["cnsa2"],
+    counts: { rows: 227, requirements: 214 },
+  },
 };
 
 // What the coded columns hold, to catch a word read into the wrong column.
@@ -161,9 +180,9 @@ for (const r of rows) {
   if (!desc) problems.push(`${r.id}: no description.`);
   const extra = doc.columns.slice(2).map(([label]) => [label, cellText(r.cells[label] ?? [])]).map(([l, v]) => [l, CELL[l] ? v.replace(/\n/g, " ") : v]).filter(([, v]) => v);
   // A number set right after a word may be a footnote mark the PDF doesn't raise.
-  for (const t of [desc, ...extra.map(([, v]) => v)]) for (const m of t.matchAll(/\b[A-Za-z]*[a-z]{2}\d{1,2}\b/g)) problems.push(`${r.id}: "${m[0]}" looks like a footnote mark.`);
+  for (const t of [desc, ...extra.map(([, v]) => v)]) for (const m of t.matchAll(/\b[A-Za-z]*[a-z]{2}\d{1,2}\b/g)) if (!(doc.notMarks ?? []).includes(m[0])) problems.push(`${r.id}: "${m[0]}" looks like a footnote mark.`);
   for (const [label, v] of extra) if (CELL[label] && !CELL[label].test(v)) problems.push(`${r.id} (page ${r.page}): ${label} "${v}" isn't what that column holds.`);
-  if (!extra.some(([l]) => /^Threshold/.test(l)) && !/^\(?(Withdrawn|Moved to|Requirement replaced by)/.test(desc)) problems.push(`${r.id} (page ${r.page}): no Threshold/Objective (${desc.slice(0, 60)}).`);
+  if (!extra.some(([l]) => /^Threshold/.test(l)) && !/^\(?(Withdrawn|Moved to|Requirement replaced by|Requirement has been relocated)/.test(desc)) problems.push(`${r.id} (page ${r.page}): no Threshold/Objective (${desc.slice(0, 60)}).`);
   out_.push({ dg, row: { id: r.id, parent: dg, title: "", text: [desc, ...extra.map(([l, v]) => `${l}: ${v}`)].join("\n"), type: "Requirement" } });
 }
 // Footnote marks (raised numbers) in the tables are left out; they must be the ones listed.
