@@ -1378,6 +1378,21 @@
       "license_note": "A CISA publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "Every page carries the footer \"For Official Use Only – High Value Asset Control Overlay\", but CISA posts the document publicly on cisa.gov (its page is marked as archived content). Check with CISA's HVA PMO for current guidance. Each control's text is its table, one field per line (Control Selection Rationale, Control Direction with its \"Item\" lines, Discussion, Related Controls, References, CSF Function Mapping). IDs are as printed, with the space before an enhancement number taken out (the PDF prints both \"AC-2 (2)\" and \"AC-6(7)\"), and PL-10's heading, printed \"PL-1O\", is read as PL-10, as Appendix 2 lists it. Titles are Appendix 2's, as printed: for CA-6(1), IR-4(10) (\"Incident Handing\"), SC-7(14) and SR-5(2) they differ slightly from the body's headings. SC-5(1) has no Control Direction in the PDF. Not included: the introduction and summary sections, the footnotes and Appendixes 1 to 3.",
       "sha256": "1dd4ca29e8f683736fd84a6e08dff7fabdbacb4c131988c454977e16095a9156"
+    },
+    {
+      "file": "dhs-4300a-handbook-v12.0.csv",
+      "family": "dhs-4300a-handbook",
+      "title": "DHS 4300A Sensitive Systems Handbook",
+      "publisher": "U.S. Department of Homeland Security",
+      "edition": "Version 12.0 (Nov 2015)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2015-11-15",
+      "requirements": 208,
+      "source": "\"DHS 4300A Sensitive Systems Handbook,\" Version 12.0, November 15, 2015 (240 pages; signed by the DHS CISO on 2016-01-08), PDF \"4300A Sensitive-Systems-Handbook-v12_0-508Cs.pdf\" (SHA-256 64ea0df78a73b65883a238a62313612a253754ed1842e55944f6c0ef62f5d593), uploaded by the user on 2026-12-12, converted by scripts/convert-dhs-4300a-handbook.mjs. Sections 1.0 to 7.0 as numbered.",
+      "license_note": "A Department of Homeland Security publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). It carries no distribution or handling marking. Converted to RAMP's import format (layout only).",
+      "caveat": "This is Version 12.0 of November 2015, written around NIST SP 800-53 Revision 4 and DHS Policy Directive 4300A of that time (the bundled dhs-4300a profile is the 2023 directive, Version 13.3), so check with DHS whether a later handbook applies. Its Attachments are separate documents and aren't included. Section 1.4 (Definitions) is one requirement with its terms in its text as printed, because the PDF numbers them 1.4.1 to 1.4.14 and then 1.4.1 to 1.4.10 again and sets three headings on definition text. Tables are kept in the text: a responsibilities table as \"Role: responsibility\" lines, the others one row per line as \"Heading: cell; Heading: cell\". Footnotes and figures are left out (figure captions are kept).",
+      "sha256": "65ce5803bae5a7cceb81333b556fd06cdf13478ad8f48c16a0a41fab414e867d"
     }
   ],
   "references": [
