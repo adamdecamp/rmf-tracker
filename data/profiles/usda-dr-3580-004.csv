@@ -1,0 +1,315 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,This Departmental Regulation (DR) establishes the policy for secure remote access to United States Department of Agriculture (USDA) information systems with secure devices.,Requirement
+1.b,1,,"It is USDA’s policy to comply with Federal requirements to establish, implement, and enforce a policy on USDA information systems that facilitate remote access and devices used to access USDA information systems remotely.",Requirement
+1.c,1,This policy complies with the requirements of,,Domain
+1.c(1),1.c,,The Federal Information Security Modernization Act of 2014 (FISMA);,Requirement
+1.c(2),1.c,,"Federal Information Processing Standards Publication (FIPS PUB) 200, Minimum Security Requirements for Federal Information and Information Systems;",Requirement
+1.c(3),1.c,,"National Institute of Standards and Technology (NIST), Special Publication (SP) 800-53 Revision 4, Security and Privacy Controls for Federal Information Systems and Organizations;",Requirement
+1.c(4),1.c,,"NIST, SP 800-46 Revision 2, Guide to Enterprise Telework, Remote Access, and Bring Your Own Device (BYOD) Security;",Requirement
+1.c(5),1.c,,"NIST, SP 800-114 Revision 1, User’s Guide to Telework and Bring Your Own Device (BYOD) Security;",Requirement
+1.c(6),1.c,,"NIST, SP 800-124 Revision 1, Guidelines for Managing the Security of Mobile Devices in the Enterprise;",Requirement
+1.c(7),1.c,,"Office of Management and Budget (OMB) Memorandum M-11-27, Implementing the Telework Enhancement Act of 2010: Security Guidelines;",Requirement
+1.c(8),1.c,,"OMB Memorandum M-17-12, Preparing for and Responding to a Breach of Personally Identifiable Information; and",Requirement
+1.c(9),1.c,,Telework Enhancement Act of 2010.,Requirement
+1.d,1,,"This policy serves as the foundation for Mission Areas, agencies, and staff offices to develop and implement procedures for secure remote access to USDA information systems, and secure use of devices when used for remote access that comply with Federal and Departmental requirements.",Requirement
+2,,Special Instructions/Cancellations,,Domain
+2.a,2,,"This policy supersedes DR 3580-003, Mobile Computing, dated September 24, 2013.",Requirement
+2.b,2,,This policy is effective immediately and remains in effect until it is superseded or expires.,Requirement
+2.c,2,,"All Mission Areas, agencies, and staff offices will align their client device, remote access, and mobile work procedures with this DR and DR 4080-811-002 within 6 months of the publication date.",Requirement
+2.d,2,,"This DR uses the term “remote client device” in place of NIST’s “telework client device.”
+Two categories of client devices defined by NIST and used in this policy are:",Domain
+2.d(1),2.d,,"Personal Computers (PC) (e.g., desktops and laptops); and",Requirement
+2.d(2),2.d,,"Mobile devices (e.g., smartphones and tablets).
+Note: The term “remote client device” in this DR encompasses any device in the two categories of devices used to access USDA information systems remotely.
+USDA desktop computers used only within USDA facilities to access USDA information systems do not need the same security requirements as remote client devices that access USDA information systems remotely. Section 5c addresses USDA desktop requirements when used in locations other than USDA facilities. Devices used both inside and outside of USDA facilities must meet configuration requirements in this DR.",Requirement
+2.e,2,This policy uses the following terms as stated below,,Domain
+2.e(1),2.e,,"“Controlled Unclassified Information” (CUI) replaces and encompasses all previous terms and labels for sensitive information, such as, for official use only (FOUO) and sensitive but unclassified (SBU). The National Archives and Records Administration (NARA) CUI Registry - Categories and Subcategories defines 23 categories of CUI;",Requirement
+2.e(2),2.e,,“Domestic travel” includes travel to all 50 states and U.S. territories;,Requirement
+2.e(3),2.e,,"“International travel” refers to business trips, as well as permanent duty assignments in any country, territory, or commonwealth outside of the United States and U.S. territories;",Requirement
+2.e(4),2.e,,"“Virtual environment” encompasses all forms of virtual remote access components such as virtual machine, virtual device, virtual mobile device, virtual device infrastructure, virtual mobile infrastructure, and encrypted container that ensures Federal information is under USDA control and encrypted when necessary; and",Requirement
+2.e(5),2.e,,"“Wireless” refers to client devices, (e.g., laptops smartphones) and networking devices (e.g., access points) exchanging data through radio communication within a limited geographic area, such as an office building.",Requirement
+3,,Background,,Domain
+3.a,3,,"The USDA remote access infrastructure affords personnel convenient and efficient methods to use client devices to access USDA resources from remote locations. However, client devices, when used remotely (e.g., outside of the USDA physical or logical boundary protections), introduce additional risks to USDA information and information systems; therefore, these devices have additional security requirements beyond those that apply to information technology equipment operating within USDA owned, leased, or controlled physically protected areas.",Requirement
+3.b,3,,"System owners that permit information systems to be accessed remotely through remote access infrastructure assets must safeguard USDA information from threats arising from the lack of physical security controls, the use of unsecure networks, and potentially
+compromised client devices used by personnel when working remotely. Personnel using remote client devices are responsible for protecting them and knowing how, when, and where to use client devices securely.",Requirement
+3.c,3,There are four remote access methods,,Domain
+3.c(1),3.c,,Tunneling: virtual private network (VPN);,Requirement
+3.c(2),3.c,,"Application Portal: such as virtual desktop infrastructure (VDI), virtual mobile infrastructure (VMI), and bootable secure operating system;",Requirement
+3.c(3),3.c,,"Direct Application Access: such as Web mail, timecard system; and",Requirement
+3.c(4),3.c,,Remote Desktop Access: such as used by Helpdesk/Tech Support for administrative access.,Requirement
+3.d,3,There are four client device ownership categories,,Domain
+3.d(1),3.d,,"Government furnished equipment (GFE), also referred to as organization-controlled devices;",Requirement
+3.d(2),3.d,,"Personally owned devices, typically referred to as BYOD;",Requirement
+3.d(3),3.d,,"Third-party-controlled devices, which includes devices owned or controlled by contractors, business partners, and vendors; and",Requirement
+3.d(4),3.d,,"Unknown devices, which includes client devices owned or controlled by hotels, kiosks, friends, or family members.
+Note: Third-party-controlled devices are permitted to access USDA information systems when permitted by contract (see Sections 5a and 5b). Unknown devices are never permitted to access USDA information systems (see Section 8k).",Requirement
+4,,Scope,,Domain
+4.a,4,This policy applies to,,Domain
+4.a(1),4.a,,"All USDA Mission Areas, agencies, staff offices, employees, appointees, contractors, and others who work for, or on behalf of, USDA and use or are responsible for maintaining USDA information systems remotely accessed by devices or virtual environments; and",Requirement
+4.a(2),4.a,,"All Federal information, in any medium or form, generated, collected, provided, transmitted, stored, maintained, or accessed by, or on behalf of, USDA and all information systems or services (including cloud-based services) used or operated by USDA, USDA contractors, or other organizations on behalf of, or funded by, USDA.",Requirement
+4.b,4,,"This directive builds upon other USDA information security policies that address application and device security requirements; however, this DR emphasizes identifying security requirements to enable individuals to remotely access USDA information systems in accordance with DR 4080-811-002, Telework Program. This policy addresses the security of systems that implement remote access methods, USDA information systems that allow remote access, and devices that are used for remote access.",Requirement
+4.c,4,"This policy complements other information security policies, programs, and procedures including",,Domain
+4.c(1),4.c,,"The following DRs and Departmental Manuals (DM):
+(a) DM 3530-005, Encryption Security Standards;
+(b) DR 3505-003, Access Control for Information and Information Systems;
+(c) DR 3520-002, Configuration Management;
+(d) DR 3575-002, System and Information Integrity; and
+(e) DR 3640-001, Identity, Credential, and Access Management.",Requirement
+4.c(2),4.c,,"The following future DRs:
+(a) DR 35xx-xxx, Scanning and Remediation of Configuration and Patch Vulnerabilities, forthcoming; and
+(b) DR 35xx-xxx, Bring Your Own Device, forthcoming.",Requirement
+4.d,4,,"Users should comply with DR 5400-007, Text Messaging While Driving, September 7, 2010, which provides safety guidance about the use of GFE and driving.",Requirement
+4.e,4,,"Nothing in this policy will alter the requirements of DR 4080-811-002 that defines approved worksites for USDA, when those worksites may be used, and the conditions under which they may be used.",Requirement
+4.f,4,,"Nothing in this policy will alter the requirements for the protection of information associated with national security systems such as those identified in FISMA, policies, directives, instructions, and standards issued by the Committee on National Security Systems (CNSS), or the intelligence community.",Requirement
+5,,Policy,,Domain
+5.a,5,,"Requirements and security controls for client devices will be included in all contracts and agreements with third parties including contractors, business partners, and vendors that require access to USDA information systems.",Requirement
+5.b,5,,"Mission Areas, agencies, and staff offices that allow third-party-controlled devices to access USDA information systems or services will have contract requirements specifying that third-party-controlled devices implement the same or better security controls as Government furnished client devices.",Requirement
+5.c,5,,"Government furnished desktop computers accessing or storing USDA information remotely will have the same information storage restrictions, configuration, operational, and sanitization requirements as laptops.",Requirement
+5.d,5,,"Mission Areas, agencies, and staff offices will develop, implement, and maintain procedures for remote access, remote client devices, and virtual environments that:",Domain
+5.d(1),5.d,,Include security practices in all phases of remote access infrastructure and remote client device life cycles;,Requirement
+5.d(2),5.d,,Incorporate remote access procedures into business continuity plans;,Requirement
+5.d(3),5.d,,"Integrate with other security processes such as risk management, security assessments, continuous monitoring, incident management, and system error handling;",Requirement
+5.d(4),5.d,,"Integrate with vulnerability management processes and requirements such as vulnerability remediation, application of security-relevant software updates (e.g., patches and anti-malware signatures), and system configuration hardening;",Requirement
+5.d(5),5.d,,"Maintain an active inventory of remote client devices, virtual devices, encrypted containers issued, and the user assigned to each device or virtual device; and",Requirement
+5.d(6),5.d,,"Implement monitoring capabilities to maintain current, complete, and accurate configuration baselines and to detect and respond to unauthorized changes or anomalous characteristics occurring over remote access sessions.",Requirement
+6,,Securing USDA Information,,Domain
+6.a,6,"Mission Areas, agencies, and staff offices will",,Domain
+6.a(1),6.a,,Encrypt all Federal information stored on remote client devices with NIST certified cryptographic modules and comply with DM 3530-005;,Requirement
+6.a(2),6.a,,Store CUI only on Government furnished client devices and encrypted containers created as components of a USDA information system that has authority to operate; and,Requirement
+6.a(3),6.a,,"Ensure that BYOD, and third-party-controlled devices permitted to access USDA information systems:
+(a) Are prohibited from storing personally identifiable information (PII); and
+(b) Are permitted to store other categories of CUI only:
+1 After completion of a risk assessment approved by a Chief Information Security Officer (CISO), Information Systems Security Program Managers (ISSPM), or other individual authorized to accept risk for the organization; and
+2 When stored in an encrypted container.",Requirement
+6.a(4),6.a,,Minimize the downloading and storage of CUI on remote client devices to the least amount of information needed to perform official business; and,Requirement
+6.a(5),6.a,,Train employees on the required methods to protect CUI and PII information.,Requirement
+6.b,6,,"All CUI residing on remote client devices will be sanitized in accordance with NIST, SP 800-88 Revision 1, Guidelines for Media Sanitization:",Domain
+6.b(1),6.b,,Within 30 days of when the information is no longer needed;,Requirement
+6.b(2),6.b,,Prior to vendors conducting maintenance if those vendors are not authorized to access CUI;,Requirement
+6.b(3),6.b,,Within 30 days of when the user no longer requires use of the device and it will be disposed of; or,Requirement
+6.b(4),6.b,,Prior to reassigning the device to another user.,Requirement
+6.c,6,,"Mission Areas, agencies, and staff offices that allow BYOD and third-party-controlled devices to store Federal information will sanitize Federal information in accordance with SP 800-88 Revision 1, using the functionality of mobile device management (MDM) or other software, without affecting personal or third-party information or software.",Requirement
+6.d,6,,"Mission Areas, agencies, and staff offices will document in the System Security Plans (SSP) of USDA information systems that:",Domain
+6.d(1),6.d,,"Allow CUI to be extracted from, stored on, or transferred to remote client devices will be documented with the security controls that:
+(a) Enforce the encryption and logging of CUI; and
+(b) Require sanitization of CUI, using the clear method as described in NIST SP 800-88 Revision 1, Section 5, within 90 days of the CUI being introduced to the remote client device or verify its use is still required.",Requirement
+6.d(2),6.d,,"Allow access to but prohibit computer readable extracts of CUI, including the methods implemented to prevent extractions of CUI.
+Note: Additional SSP documentation requirements are also in section 7r.",Requirement
+6.e,6,,Public printers will not be used to print CUI.,Requirement
+7,,Remote Access Infrastructure,Remote access consists of any connection to the USDA network or access to USDA non-public information resources from outside of a USDA owned or operated network infrastructure.,Domain
+7.a,7,"Mission Areas, agencies, and staff offices will develop threat models for",,Domain
+7.a(1),7.a,,Each of the remote access methods;,Requirement
+7.a(2),7.a,,"Each ownership category of remote client device, based on the party that is responsible for the security of the device; and",Requirement
+7.a(3),7.a,,"Remote access locations such as home, third-party sites, domestic, and international destinations.",Requirement
+7.b,7,Supporting and supported organizations will share threat models in order to,,Domain
+7.b(1),7.b,,Facilitate the development of organizationally independent threat models; and,Requirement
+7.b(2),7.b,,Facilitate the establishment of interdependent risk assessments.,Requirement
+7.c,7,,Risk assessments will identify the risks associated with remote access to each USDA information system or service.,Requirement
+7.d,7,,"Tiered remote access guidance limits risk by permitting the most controlled devices to have more access to USDA information systems and services, while devices with less control have less or no access. For example, one tier of remote access guidance may allow Government issued mobile devices to access many resources, while another tier may allow BYOD mobile devices to access only email.",Requirement
+7.e,7,,"Mission Areas, agencies, and staff offices will develop tiered remote access guidance based on assessments of risk to USDA information systems or services.",Requirement
+7.f,7,Tiered access to USDA information systems will restrict remote access based on the risks associated with,,Domain
+7.f(1),7.f,,The remote access method;,Requirement
+7.f(2),7.f,,"The types of remote client devices permitted to be used, specified separately for each of the security ownership categories:
+(a) GFE;
+(b) BYOD;
+(c) Third-party-controlled; and
+(d) PC owned by USDA personnel.",Requirement
+7.f(3),7.f,,"The sensitivity of the information, resource, or service;",Requirement
+7.f(4),7.f,,"The location where the remote access is performed such as:
+(a) The user’s home;
+(b) Domestic travel locations;
+(c) International travel locations not identified as high risk; and
+(d) International travel locations identified as high risk in DR 3580-005, Securing Client Devices for International Travel.
+Note: Risk decisions informed by the classified information provided by the High Risk Travel Briefings must not be documented in unclassified SSPs. However, the information is used to assess whether the remote access method and a remote client device used in a high risk country sufficiently protects USDA information systems from unauthorized access.",Requirement
+7.f(5),7.f,,The confidence in security policy compliance.,Requirement
+7.g,7,,"Mission Areas, agencies, and staff offices will reassess, and update if necessary, their tiered remote access guidance at least annually based on:",Domain
+7.g(1),7.g,,"The threats to remote access methods and remote client devices used by the Mission Area, agency, or staff office;",Requirement
+7.g(2),7.g,,Available security controls;,Requirement
+7.g(3),7.g,,Major changes to remote access technologies; and,Requirement
+7.g(4),7.g,,Remote client device capabilities.,Requirement
+7.h,7,All remote access methods will,,Domain
+7.h(1),7.h,,Use USDA approved enterprise solutions when available and appropriate;,Requirement
+7.h(2),7.h,,"Enforce information transfers using information paths designated by the Mission Area, agency, or staff office;",Requirement
+7.h(3),7.h,,"Assess and verify the security posture of the following before granting access to USDA information systems:
+(a) Government furnished remote client devices attempting to connect; and
+(b) Encrypted containers.",Requirement
+7.h(4),7.h,,"Automatically deny connection attempts from remote client devices that do not meet USDA security requirements including:
+(a) GFE and encrypted containers that do not comply with secure configuration baseline requirements;
+(b) Devices that have been tampered with (i.e., jailbroken or rooted);
+(c) User accounts or client devices that have not been provisioned to connect to USDA information systems; and
+(d) Users that are not authorized to work remotely.",Requirement
+7.h(5),7.h,,"Authenticate each individual authorized for remote access in accordance with DR 3640-001, Identity, Credential, and Access Management;",Requirement
+7.h(6),7.h,,Only allow access to approved resources; and,Requirement
+7.h(7),7.h,,Use an encrypted VPN in compliance with DR 3505-003 to transmit all USDA information between USDA information systems and remote client devices.,Requirement
+7.i,7,Remote access tunnel systems will,,Domain
+7.i(1),7.i,,Only be accessible through firewalls;,Requirement
+7.i(2),7.i,,"Be placed in the network where network traffic:
+(a) Is best protected from known threats; and
+(b) Can be monitored for malicious or anomalous activity.",Requirement
+7.i(3),7.i,,Enforce the remote access policies and associated procedures before any remote access traffic is permitted access to internal resources;,Requirement
+7.i(4),7.i,,Not run on the same physical host as other services and applications unless a risk assessment is performed and mitigating security controls are implemented;,Requirement
+7.i(5),7.i,,Be configured to enforce remote access only to USDA information systems or services specifically authorized for remote access; and,Requirement
+7.i(6),7.i,,Be manageable from trusted hosts by authorized administrators.,Requirement
+7.j,7,Remote Desktop Access methods will,,Domain
+7.j(1),7.j,,Only be used by authorized USDA technical support personnel; and,Requirement
+7.j(2),7.j,,Require the user to grant permission for each remote access request.,Requirement
+7.k,7,Direct Application Access methods will,,Domain
+7.k(1),7.k,,"Ensure direct application servers are located at the USDA network perimeter or in a public-facing cloud, and not within the internal network; and",Requirement
+7.k(2),7.k,,"Limit access to lower risk applications, such as Web mail when direct application access servers are accessed from the Internet.",Requirement
+7.l,7,Application Portal methods will,,Domain
+7.l(1),7.l,,"Only allow remote access to the following remote client devices:
+(a) Government furnished client devices; and
+(b) BYOD or third-party-controlled client devices configured with remote access client software that establishes a virtual environment such as VMI, VDI, or bootable compact disc (CD) (or read-only flash drives); and",Requirement
+7.l(2),7.l,,"Based on the risk assessment, implement a process to sanitize CUI temporarily stored on portal servers when the data is no longer needed.",Requirement
+7.m,7,"Mission Areas, agencies, and staff offices will implement centrally managed",,Domain
+7.m(1),7.m,,"MDM solutions to:
+(a) Determine whether a mobile device has been jailbroken or rooted;
+(b) Enforce a secure baseline configuration and access control requirements on Government furnished mobile devices and encrypted containers, to reflect technology, policy, or security changes;
+(c) Monitor and report unauthorized application installations or modifications to a configuration; and
+(d) Audit access to a Government furnished mobile device or encrypted container.",Requirement
+7.m(2),7.m,,Mobile application management (MAM) solutions to maintain baseline configurations for enterprise applications on Government furnished mobile devices and encrypted containers.,Requirement
+7.n,7,"Mission Areas, agencies, and staff offices will ensure that internal resources approved for remote access",,Domain
+7.n(1),7.n,,Are hardened against external threats;,Requirement
+7.n(2),7.n,,Limit access to the minimum resources necessary to support personnel working remotely; and,Requirement
+7.n(3),7.n,,Use remote access methods approved by the Mission Area Assistant Chief Information Officer (CIO).,Requirement
+7.o,7,,"Prior to allowing the use of remote client devices, Mission Areas, agencies, and staff offices will specify in SSPs the types of information that may be stored on the devices and how to sanitize the information when no longer needed.",Requirement
+7.p,7,,"Mission Areas, agencies, and staff offices will develop and implement a vetting process, in accordance with DR 3520-002, and NIST SP 800-163, Vetting the Security of Mobile Applications, to test and evaluate mobile applications (apps) and software programs prior to their installation on Government furnished mobile devices and encrypted containers.",Requirement
+7.q,7,,"Mission Areas, agencies, and staff offices that allow BYOD or third-party-controlled client devices to be used within USDA facilities will:",Domain
+7.q(1),7.q,,"Implement a separate, externally dedicated network on USDA’s demilitarized zone for such devices;",Requirement
+7.q(2),7.q,,Require pre-approval for each client device to connect to the dedicated network in accordance with DR 3520-002;,Requirement
+7.q(3),7.q,,Require such devices to use USDA’s Internet facing remote access methods to gain access to USDA internal resources;,Requirement
+7.q(4),7.q,,Not permit more access to USDA resources when working remotely than the users would normally have; and,Requirement
+7.q(5),7.q,,Implement security configurations and monitoring commensurate with remote access segments.,Requirement
+7.r,7,"Mission Areas, agencies, and staff offices will document in the SSP",,Domain
+7.r(1),7.r,,The internal resources that are authorized to be accessed remotely and how they are hardened against external threats;,Requirement
+7.r(2),7.r,,The underlying security architecture supporting the remote access methods;,Requirement
+7.r(3),7.r,,The methods for remote access permitted to access USDA information systems;,Requirement
+7.r(4),7.r,,The types of remote client devices permitted for each form of remote access;,Requirement
+7.r(5),7.r,,The level or type of access and associated privileges granted to each role authorized to work remotely;,Requirement
+7.r(6),7.r,,The provisioning and de-provisioning process for remote access;,Requirement
+7.r(7),7.r,,"The procedures used to administer USDA information systems and resources remotely, which include applying patches and making security configuration
+changes approved through the Mission Area, agency, or staff office Configuration Control Board (CCB);",Requirement
+7.r(8),7.r,,The procedures used to maintain security configurations for USDA information systems and resources accessed remotely commensurately with those internal to the USDA computing environment;,Requirement
+7.r(9),7.r,,"The conditions, limitations, and usage restrictions for remote access, such as:
+(a) Types of devices that the remote access infrastructure does not support;
+(b) Client devices not registered and approved to access USDA information resources; and
+(c) Ports and protocols not authorized by the Mission Area, agency, or staff office to be active during remote access sessions (e.g., Bluetooth object exchange file sharing or file transfer capabilities).
+Note: Documentation requirements for the SSP can also be found in Section 6d.",Requirement
+7.s,7,,"Mission Areas, agencies, and staff offices will review, and update if necessary, the risk mitigation strategies and the SSP at least annually to reflect changes in technologies or the threat environment.",Requirement
+7.t,7,,"Mission Areas, agencies, and staff offices will develop and deliver secure remote access training and materials that address specialized training and guidance for administrative staff who manage remote access servers, connections, and client devices and use privileged accounts while working remotely.",Requirement
+8,,Remote Client Device Security,,Domain
+8.a,8,,"Mission Areas, agencies, and staff offices will ensure that all USDA owned and managed remote client devices, virtual environments, and associated data are subject to electronic discovery (eDiscovery) for business purposes. In some cases, agencies or staff offices may physically collect the remote client devices to retrieve data and return the device to the user.",Requirement
+8.b,8,,"Mission Areas, agencies, and staff offices will ensure that all Government furnished remote client devices, secure virtual machines, and encrypted containers that connect to Federal information systems are under configuration control and hardened to comply with configuration checklists.",Requirement
+8.c,8,,"Mission Areas, agencies, and staff offices will ensure that mobile devices meet the following requirements prior to being issued to users:",Domain
+8.c(1),8.c,,All compatible Government furnished mobile devices have MDM or MAM client software installed; and,Requirement
+8.c(2),8.c,,"The MDM or MAM software is implemented correctly, operating as intended, and producing the desired outcome.",Requirement
+8.d,8,,"All compatible Government furnished remote client devices and encrypted containers will comply with DR 3520-002, Configuration Management, DR 3575-002, System and Information Integrity, and NIST, SP 800-111, Guide to Storage Encryption Technologies for End User Devices.",Requirement
+8.e,8,,"Mission Areas, agencies, and staff offices will allow users to enable and disable communication services in accordance with DR 3505-003.",Requirement
+8.f,8,"Prior to providing Government furnished remote client devices to personnel, the devices will be configured to",,Domain
+8.f(1),8.f,,Disable Bluetooth communications;,Requirement
+8.f(2),8.f,,Disable Bluetooth advertising and broadcast functionality;,Requirement
+8.f(3),8.f,,Disable Bluetooth auto pairing functionality;,Requirement
+8.f(4),8.f,,Implement the strongest Bluetooth security and encryption modes supported by the device;,Requirement
+8.f(5),8.f,,"Implement firewall software, when compatible; and",Requirement
+8.f(6),8.f,,"Enable remote sanitization of all information stored on the device.
+Note: Bluetooth accessories such as keyboards, mice, and earphones are permitted, but the protocol must be disabled (turned off) when the accessories are not in use.",Requirement
+8.g,8,,"Lost or stolen Government furnished remote client devices will be remotely sanitized to the extent that remote sanitization is supported on the device; and if later found, they will be sanitized in accordance with SP 800-88 Revision 1.",Requirement
+8.h,8,"Mission Areas, agencies, and staff offices will ensure backup procedures",,Domain
+8.h(1),8.h,,For remote client devices to have commensurate security protections for the sensitivity level of the information stored on the remote client device; and,Requirement
+8.h(2),8.h,,Are provided to users of remote client devices.,Requirement
+8.i,8,"Mission Areas, agencies, and staff offices will ensure",,Domain
+8.i(1),8.i,,That help is available during business hours to respond to questions or concerns regarding remote access security for individuals working remotely; and,Requirement
+8.i(2),8.i,,Users are made aware of how to request help.,Requirement
+8.j,8,"Mission Areas, agencies, and staff offices will",,Domain
+8.j(1),8.j,,"Ensure that personnel sign Agriculture Department (AD)-3051, Acceptable Use Policy Agreement (AUPA), and either AD-3052, Rules of Behavior (ROB) or other Department approved rules of behavior for remote access prior to being assigned a remote client device. These forms are available electronically on the USDA Departmental Forms Management Website. Mission Areas, agencies, and staff offices are permitted to add more stringent requirements to the baseline AUPA or ROB agreements, but they may not weaken the baseline requirements described in AD-3051 and AD-3052;",Requirement
+8.j(2),8.j,,"Ensure personnel using Government furnished remote client devices are informed that:
+(a) Personal information and related transmissions, including but not limited to: text messages, digital photos, and files, (including personal files such as tax documents, wage statements, and health data) stored on such devices, may be monitored, intercepted, searched, recorded, archived, deleted, or seized by the Department; and
+(b) The Department will not be responsible for recovering or restoring personal data stored on Government furnished devices.",Requirement
+8.j(3),8.j,,Formally document user acceptance of USDA remote client devices with appropriate device inventory information such as serial number and device name; and,Requirement
+8.j(4),8.j,,Ensure personnel using a Government furnished remote client device follow USDA de-provisioning requirements upon loss of eligibility to work remotely.,Requirement
+8.k,8,,Personnel will not use unknown devices for conducting official business. See Section 3d(4) for examples of unknown devices.,Requirement
+8.l,8,,"When remotely accessing information systems, personnel will only store USDA information on USDA information systems that have authority to operate including:",Domain
+8.l(1),8.l,,Government furnished client devices;,Requirement
+8.l(2),8.l,,Secure virtual machines and encrypted containers created as components of USDA information systems; and,Requirement
+8.l(3),8.l,,Cloud systems under contract by or with USDA.,Requirement
+8.m,8,,"Mission Areas, agencies, and staff offices will encourage users to configure their home wireless and wired networks securely in accordance with Chapter 4 of NIST SP 800-114 Revision 1.",Requirement
+9,,Physical Security Protection,The requirements in this section apply to protecting equipment. Additional requirements for protecting remote client devices while remotely working from an international location are in DR 3580-005.,Domain
+9.a,9,Users will,,Domain
+9.a(1),9.a,,"Exercise due diligence and due care to protect remote client devices against loss, theft, and unauthorized access by retaining positive control of the devices at all times; and",Requirement
+9.a(2),9.a,,"Position remote client devices, when in use outside of secure locations, so that information displayed on screens or typed on keyboards is not easily observed by others.",Requirement
+9.b,9,"When not using the remote client device, users will",,Domain
+9.b(1),9.b,,"Keep the device within direct sight, or in a container (e.g., backpack, purse, briefcase, carry-on luggage) that is within direct sight of the user;",Requirement
+9.b(2),9.b,,Not place the device in checked baggage; and,Requirement
+9.b(3),9.b,,"Secure the device when leaving it unattended, such as by:
+(a) Placing the device in a hotel room safe;
+(b) Locking the device to a desk or other similar semi-movable or immovable object;
+(c) Placing the device in a locked office or inside a drawer or file cabinet within a Federal building or facility;
+(d) Storing the device in the user’s home; or
+(e) Placing the device inside the locked trunk of a motor vehicle.",Requirement
+9.c,9,,"Users will maintain personal possession of identity and access control credentials (e.g., Personal Identity Verification (PIV) card) when traveling and store them separately from the associated remote client devices at other times; and",Requirement
+9.d,9,,Users will report the loss or theft of their access control credentials or Government furnished remote client device as soon as detected to the Agriculture Security Operations Division (ASOD) Computer Security Incident Response Team (CSIRT) through the ASOD 24 Hour Hotline (866-905-6890) or via email to the Cyber mailbox (cyber.incidents@asoc.usda.gov). Personnel will also report the loss or theft of their access control credential to the USDA sponsor.,Requirement
+10,,Roles and Responsibilities,,Domain
+10.a,10,The USDA CIO will,,Domain
+10.a(1),10.a,,Provide ongoing funding and support for the Department’s secure remote access capabilities; and,Requirement
+10.a(2),10.a,,"Ensure cybersecurity policies governing requirements for remote access, secure use, and protection of remote client devices are developed, disseminated, and implemented.",Requirement
+10.b,10,The USDA CISO will,,Domain
+10.b(1),10.b,,Oversee and ensure compliance with Federal and Departmental cybersecurity policies and requirements applicable to remote access and the use and protection of client devices;,Requirement
+10.b(2),10.b,,Ensure remote access and secure client device capabilities are incorporated in the Department’s business continuity plans and strategies;,Requirement
+10.b(3),10.b,,"Provide guidance to USDA Mission Areas, agencies, and staff offices to ensure implementation of and compliance with Departmental cybersecurity requirements for remote access, secure use, and protection of client devices;",Requirement
+10.b(4),10.b,,Adjudicate requests for waivers from remote client device sanitizing requirements; and,Requirement
+10.b(5),10.b,,Ensure that user training includes techniques for secure remote access to USDA information systems and secure use and protection of client devices.,Requirement
+10.c,10,,"The ASOD Director will coordinate the necessary actions to remotely track, purge, and disable lost or stolen remote client devices.",Requirement
+10.d,10,"Mission Area, agency, and staff office Authorizing Officials (AO) will",,Domain
+10.d(1),10.d,,Be responsible for risk-based decisions regarding remote access and remote client device use;,Requirement
+10.d(2),10.d,,"Adjudicate and approve only for compelling mission and operational requirements waivers that allow:
+(a) CUI, other than PII, to be stored on BYOD or third-party-controlled devices; and
+(b) The use of remote client devices that do not support two-factor authentication.",Requirement
+10.e,10,Mission Area Assistant CIOs will,,Domain
+10.e(1),10.e,,"Ensure that Mission Area Assistant CISOs and ISSPMs have adequate resources including funding, personnel, and training to implement and support the remote access infrastructure, remote client device security, and domestic travel security requirements;",Requirement
+10.e(2),10.e,,"Approve remote access methods used by Mission Area, agency, or staff office information systems; and",Requirement
+10.e(3),10.e,,"Ensure remote access architectures protect the Mission Area, agency, or staff office computing environment and information resources from malicious activity.",Requirement
+10.f,10,Mission Area Assistant CISOs and ISSPMs will,,Domain
+10.f(1),10.f,,Ensure that threat models and risk assessments of remote access methods and remote client devices are shared with system owners of USDA information systems and services that use the remote access methods and remote client devices;,Requirement
+10.f(2),10.f,,"Ensure that system lifecycle procedures (planning, development, test, and operating) of remote access methods and client devices are integrated with Departmental inventory, scanning, configuration and vulnerability management, and monitoring procedures;",Requirement
+10.f(3),10.f,,"Ensure guidance for tiered remote access to USDA information systems and services is documented and based on a risk assessment of the sensitivity of remote access and the confidence in the compliance with security controls of USDA information systems, remote access methods, and remote client devices;",Requirement
+10.f(4),10.f,,"Ensure processes and procedures require personnel to receive specialized training on secure remote access and secure use and protection of client devices in accordance with DR 3545-001, Information Security Awareness and Training Policy;",Requirement
+10.f(5),10.f,,Develop processes and procedures for obtaining and using threat intelligence and risk assessments to implement secure configuration baselines; and,Requirement
+10.f(6),10.f,,Develop processes and procedures to sanitize Government furnished remote client devices using SP 800-88 Revision 1 methods.,Requirement
+10.g,10,System owners of systems that implement remote access methods will,,Domain
+10.g(1),10.g,,"Develop, review at least annually, and update as necessary, threat models and risk assessments of remote access methods, and share them with system owners of USDA information systems and remote client devices;",Requirement
+10.g(2),10.g,,Use the results of risk assessments to develop security controls and maintain secure baseline configurations for remote access methods;,Requirement
+10.g(3),10.g,,"Document in the SSPs, review at least annually, and update as necessary, the assumptions and limitations, security controls, maintenance requirements, and user access and privileges permitted of remote access methods.",Requirement
+10.h,10,System owners of USDA information systems and remote client devices will,,Domain
+10.h(1),10.h,,"Develop, review at least annually, and update as necessary, remote access threat models and risk assessments of USDA information systems that allow remote access and share them with system owners of systems that implement remote access methods;",Requirement
+10.h(2),10.h,,"Document in the SSPs, review at least annually, and update as necessary, the assumptions and limitations of remote access methods used, the security controls, maintenance requirements, and permitted accesses and privileges of users and support staff of the USDA information system;",Requirement
+10.h(3),10.h,,Ensure that SSPs are updated to include the requirements in Sections 6d and 7r;,Requirement
+10.h(4),10.h,,Use the results of risk assessments to implement and maintain the security controls for USDA information systems; and,Requirement
+10.h(5),10.h,,"Ensure that CUI is logged, encrypted in transit and in storage, and sanitized using the clear method (or better) within 90 days of the CUI being introduced to the remote client device or verify its use is still required when allowed to be extracted and downloaded to remote client devices.",Requirement
+10.i,10,"System, database, and network administrators will",,Domain
+10.i(1),10.i,,Comply with all Federal and Departmental requirements for configuring and updating the components of remote access methods and client devices; and,Requirement
+10.i(2),10.i,,"Implement additional security controls, adhering to the configuration control process, for USDA information systems based on the results of remote access risk assessments.",Requirement
+10.j,10,Supervisors will,,Domain
+10.j(1),10.j,,Ensure personnel and administrators receive appropriate specialized training for secure remote access and secure use and protection of client devices;,Requirement
+10.j(2),10.j,,Approve personnel and administrators to work remotely and use client devices only after they have met all Departmental requirements; and,Requirement
+10.j(3),10.j,,"Approve personnel and administrator requests for remote access to USDA information systems and services only when:
+(a) There is a valid need to perform work remotely; and
+(b) They have met access requirements in DR 3505-003.",Requirement
+10.k,10,Users who are authorized for remote access to USDA information systems will,,Domain
+10.k(1),10.k,,Complete annual training and any required specialized security training for remote access security and secure use and protection of remote client devices prior to receiving a Government furnished remote client device;,Requirement
+10.k(2),10.k,,"Never use unknown PCs or mobile devices (e.g., friends, family member, or hotel) to connect to USDA information systems;",Requirement
+10.k(3),10.k,,"Comply with all Departmental requirements and ROB regarding:
+(a) The proper use and protection of remote client devices and encrypted containers to store USDA information;
+(b) The proper use, storage, and transport of USDA information and CUI; and
+(c) The proper installation and use of applications on Government furnished remote client devices and encrypted containers.",Requirement
+10.k(4),10.k,,Promptly report lost or stolen client devices.,Requirement
+11,,Penalties and Disciplinary Actions for Non-Compliance,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16, sets forth USDA policy, procedures, and standards on employee responsibilities and conduct regarding the use of computers and telecommunications equipment. In addition, DR 4070-735-001, Section 21, Disciplinary or Adverse Action, states:",Domain
+11.a,11,,A violation of any of the responsibilities and conduct standards contained in this directive may be cause for disciplinary or adverse action; and,Requirement
+11.b,11,,"Disciplinary or adverse action will be effected in accordance with applicable law and regulations.
+Such disciplinary or adverse action will be consistent with applicable law and regulations such as Office of Personnel Management regulations, OMB regulations, and Standards of Ethical Conduct for Federal Employees of the Executive Branch.",Requirement
+12,,Policy Exceptions,,Domain
+12.a,12,,"All USDA Mission Areas, agencies, and staff offices are required to conform to this policy. In the event Mission Areas, agencies, and staff offices cannot meet a specific policy requirement as explicitly stated, a waiver may be requested. Note that an approved waiver does not bring the system into compliance with policy. Requests for waivers:",Domain
+12.a(1),12.a,,Are an acknowledgement of a system’s non-compliance with policy and that an acceptable plan to remediate the weakness has been provided and will be implemented.,Requirement
+12.a(2),12.a,,"Must be documented as indicated in the Departmental Standard Operating Procedure (SOP) by the Compliance and Policy Branch (CPB), CAPE-SOP-003, Plan of Action and Milestones Management Standard Operating Procedure, Revision 1.1.",Requirement
+12.b,12,,"Mission Areas, agencies, and staff offices will address the policy waiver request memorandum to the USDA CISO and submit the request to OIS.Outreach@wdc.usda.gov for review and decision. Unless otherwise specified, Mission Areas, agencies, and staff offices must review and renew approved policy waivers every fiscal year.",Requirement
+13,,Inquiries,"Address inquiries concerning this DR to Office of the Chief Information Officer, Information Security Center via email to the cscc@ocio.usda.gov mailbox.",Requirement
