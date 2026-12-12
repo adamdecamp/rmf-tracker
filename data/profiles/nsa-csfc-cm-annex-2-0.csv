@@ -665,10 +665,10 @@ CM-GR-23,GR,,Withdrawn,Requirement
 CM-GR-24,GR,,"All dataflows must be monitored by CM capabilities.
 Capability Package: All
 Threshold/Objective: T=O",Requirement
-CM-GR-25,GR,,"Key Generation Systems (KGSs) that deliver CAK Management Services for MSC Solutions must comply with audit and assessment requirements defined by the customer&apos;s operational security doctrine and enterprise KGS (if applicable).
+CM-GR-25,GR,,"Key Generation Systems (KGSs) that deliver CAK Management Services for MSC Solutions must comply with audit and assessment requirements defined by the customer's operational security doctrine and enterprise KGS (if applicable).
 Capability Package: MSC
 Threshold/Objective: T=O",Requirement
-CM-GR-26,GR,,"Audits and assessments for a KGS must be performed by personnel who are knowledgeable in the KGS&apos;s operations, audit requirements and processes.
+CM-GR-26,GR,,"Audits and assessments for a KGS must be performed by personnel who are knowledgeable in the KGS's operations, audit requirements and processes.
 Capability Package: MSC
 Threshold/Objective: T=O",Requirement
 SM,,SIEM/SOAR Requirements,,Domain

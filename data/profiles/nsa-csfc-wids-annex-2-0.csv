@@ -109,7 +109,7 @@ Alternative: Optional",Requirement
 WIDS-WL-31,WL,,"The WIDS must detect and log an event where an attacker spoofs the Media Access Control (MAC) address of an authorized client to attempt to connect to the legitimate network.
 Threshold/Objective: O
 Alternative: Optional",Requirement
-WIDS-WL-32,WL,,"The WIDS must detect and log an event where a Allowlisted EUD&apos;s MAC address appears in multiple physically distant locations.
+WIDS-WL-32,WL,,"The WIDS must detect and log an event where a Allowlisted EUD's MAC address appears in multiple physically distant locations.
 Threshold/Objective: T=O",Requirement
 WIDS-WL-33,WL,,"The WIDS must detect and log Allowlisted EUDs establishing peer-to-peer connections with other Allowlisted devices or unauthorized devices.
 Threshold/Objective: T=O",Requirement

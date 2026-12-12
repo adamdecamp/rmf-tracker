@@ -17,6 +17,7 @@ test("each bundled profile matches its recorded hash, parses cleanly, and has th
     assert.deepEqual(errors, [], p.file);
     assert.equal(reqs.filter((r) => r.kind === "Requirement").length, p.requirements, `${p.file} requirements`);
     assert.ok(p.license_note.length > 20, `${p.file} carries its license`);
+    assert.doesNotMatch(data.toString("utf8"), /&(amp|lt|gt|quot|apos|#\d+);/, `${p.file} has no undecoded character entities`);
   }
 });
 

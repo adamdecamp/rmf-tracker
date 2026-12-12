@@ -234,7 +234,7 @@ function cutBlocks(lines, pageOf, from, to, doc, pdf, tables, figures) {
 // first row (under the caption) is the column headings.
 function tableRows(pdf, page, caption, doc) {
   const html = execFileSync("pdftotext", ["-bbox", "-f", String(page), "-l", String(page), pdf, "-"], { maxBuffer: 1 << 26 }).toString("utf8");
-  const ent = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+  const ent = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
   const words = [...html.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)].map((m) => ({ x: +m[1], y: +m[2], x2: +m[3], y2: +m[4], t: ent(m[5]) }));
   const f = path.join(tmp, `p${page}.svg`);
   execFileSync("pdftocairo", ["-svg", "-f", String(page), "-l", String(page), pdf, f]);

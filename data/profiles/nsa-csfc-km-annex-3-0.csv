@@ -143,7 +143,7 @@ KM-CI-6,KM-CI,,"If devices are capable of generating their own key pairs, Red an
 Threshold/Objective: T=O
 CA Type: All",Requirement
 KM-CI-7,KM-CI,,Withdrawn,Requirement
-KM-CI-8,KM-CI,,"Certificate signing requests must be submitted to the CA by an authorized entity and in accordance with the CA&apos;s Certificate Policy and CPS. The Solution Owner must identify the authorized entity (e.g., person or software).
+KM-CI-8,KM-CI,,"Certificate signing requests must be submitted to the CA by an authorized entity and in accordance with the CA's Certificate Policy and CPS. The Solution Owner must identify the authorized entity (e.g., person or software).
 Threshold/Objective: T=O
 CA Type: All",Requirement
 KM-CI-9,KM-CI,,"Outer and Inner CAs must issue certificates in accordance with their Certificate Policies and CPSs.
@@ -161,7 +161,7 @@ KM-CI-10,KM-CI,,"Certificate Policies and CPSs for non-Enterprise, locally-run C
 • There in only one assurance level.
 Threshold/Objective: T=O
 CA Type: Locally-run",Requirement
-KM-CI-11,KM-CI,,"If using CDPs, Inner and Outer CAs must assert at least one CRL CDP Uniform Resource Locater (URL) in certificates issued to EUDs, Outer components, Inner Components, and Gray and Red Management Services Components. The CDP URL specifies the location of the CAs&apos; CRL Distribution Point.
+KM-CI-11,KM-CI,,"If using CDPs, Inner and Outer CAs must assert at least one CRL CDP Uniform Resource Locater (URL) in certificates issued to EUDs, Outer components, Inner Components, and Gray and Red Management Services Components. The CDP URL specifies the location of the CAs' CRL Distribution Point.
 Threshold/Objective: T=O
 CA Type: All",Requirement
 KM-CI-12,KM-CI,,"The key validity period for certificates issued by non-Enterprise, locally run CAs to End User Devices must not exceed 14 months.
@@ -203,7 +203,7 @@ KM-RK,,Certificate Rekey Requirements,,Domain
 KM-RK-1,KM-RK,,"Certificate rekey should occur prior to a certificate expiring. If rekey occurs after a certificate expires, then the initial certificate issuance process must be used to rekey the certificate.
 Threshold/Objective: T=O
 CA Type: All",Requirement
-KM-RK-2,KM-RK,,"Certificate rekey must be performed in accordance with the CA&apos;s Certificate Policy and CPS.
+KM-RK-2,KM-RK,,"Certificate rekey must be performed in accordance with the CA's Certificate Policy and CPS.
 Threshold/Objective: T=O
 CA Type: All",Requirement
 KM-RK-3,KM-RK,,"Inner and Outer CAs must receive certificate signing requests and issue rekeyed authentication certificates to Solution Components using PKCS#10 and PKCS#7, respectively, through an out-of-band process (i.e., physical process or separate communications channel, outside of primary network).
@@ -231,7 +231,7 @@ CA Type: All",Requirement
 KM-CR-4,KM-CR,,"CRL profiles must comply with IETF RFC 5280 and IETF RFC 8603.
 Threshold/Objective: T=O
 CA Type: All",Requirement
-KM-CR-5,KM-CR,,"Procedures for requesting certificate revocation must comply with the CA&apos;s Certificate Policy and Certification Practices Statement.
+KM-CR-5,KM-CR,,"Procedures for requesting certificate revocation must comply with the CA's Certificate Policy and Certification Practices Statement.
 Threshold/Objective: T=O
 CA Type: All",Requirement
 KM-CR-6,KM-CR,,"Certificate Policies and CPSs for non-Enterprise, locally run CAs must ensure revocation procedures address the following:
@@ -246,7 +246,7 @@ KM-CR-7,KM-CR,,"Inner and Outer CAs must make CRLs available to authorized CRL D
 Threshold/Objective: T
 Alternative: KM-CR-13
 CA Type: All",Requirement
-KM-CR-8,KM-CR,,"Enterprise CAs and NPE OLT CAs must create and publish CRLs in accordance with the Enterprise and NPE OLT CAs&apos; Certificate Policies and CPSs.
+KM-CR-8,KM-CR,,"Enterprise CAs and NPE OLT CAs must create and publish CRLs in accordance with the Enterprise and NPE OLT CAs' Certificate Policies and CPSs.
 Threshold/Objective: T=O
 CA Type: Enterprise, NPE OLT",Requirement
 KM-CR-9,KM-CR,,"Non-enterprise, locally-run CAs must publish new CRLs at least once every 31 days.

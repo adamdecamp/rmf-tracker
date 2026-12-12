@@ -46,7 +46,7 @@ if (!/Requirements Companion Document to the FBI CJIS Security Policy Version 6\
 // The table's column edges (PDF points from the left), as ruled on every page.
 const EDGES = [18.4, 88.0, 157.5, 273.6, 552.6, 599.3, 646.0, 685.7, 730.6, 772.2];
 const COLS = ["v60", "v61", "title", "text", "audit", "priority", "iaas", "paas", "saas"];
-const ent = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+const ent = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
 
 const html = execFileSync("pdftotext", ["-bbox", pdf, "-"], { maxBuffer: 1 << 28 }).toString("utf8");
 const pages = html.split("<page ").slice(1).map((pg) => [...pg.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)]
