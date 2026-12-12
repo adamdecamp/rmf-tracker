@@ -733,6 +733,21 @@
       "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective, Alternative and Capability Package cells are kept as lines under their column headings).",
       "caveat": "Only the EG Annex; the capability packages and other annexes it points to are separate entries. The annex prints EG-AR-25 and EG-AR-26 twice (Tables 8 and 11) with different requirements: each ID holds both, labeled (Table 8) and (Table 11), so 75 printed rows make 73 requirements. The prose and the algorithm tables (1 and 4 to 7) are left out.",
       "sha256": "33cc6ea6f497f16b44409232c1bcd83cdae2f19b6b5356872e677dbd5e90981b"
+    },
+    {
+      "file": "nsa-csfc-wlan-cp-3-2.csv",
+      "family": "nsa-csfc-wlan-cp",
+      "title": "NSA CSfC Campus Wireless Local Area Network (WLAN) Capability Package 3.2.0",
+      "publisher": "National Security Agency",
+      "edition": "Campus WLAN CP 3.2.0 (Mar 2026)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-03-27",
+      "requirements": 332,
+      "source": "NSA Commercial Solutions for Classified (CSfC) Campus Wireless Local Area Network (WLAN) Capability Package, Version 3.2.0 (27 March 2026), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from a plain-text extract of that PDF supplied by the user on 2026-12-11 (SHA-256 of the extract 97f73dfe1f9e0e90605a56984f0a76c474f5b9d5831f0e3088a4a0ebacfef5be) by scripts/convert-csfc-wlan-cp.mjs. The requirement tables of Sections 11 to 15 (Tables 7, 8, 10 to 14 and 19 to 35), grouped by requirement digraph, IDs as printed (WLAN-PS-1).",
+      "license_note": "An NSA capability package, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective and Alternative cells are kept as lines under their column headings).",
+      "caveat": "Converted from a text extract, not the PDF; check against the PDF on nsa.gov. Only the Campus WLAN CP; the CSfC annexes it points to (Key Management, WIDS/WIPS, Continuous Monitoring, Test) are separate entries. GD runs over Table 32 (Use and Handling of Solutions) and Table 34 (Role-Based Personnel), as Table 6 lists; its heading takes Table 32's title. The algorithm tables (9, 15 to 18), the prose and Table 36 (Tactical Implementation Overlay) are left out.",
+      "sha256": "d9192dca9e8a8bf415fb52d632fd2064d8e802592af4d34bad83b3f57fb5e295"
     }
   ],
   "references": [
