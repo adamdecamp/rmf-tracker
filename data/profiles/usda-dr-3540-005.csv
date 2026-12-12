@@ -1,0 +1,210 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,This Departmental Regulation (DR) sets the United States Department of Agriculture (USDA) policy for a Cybersecurity risk management framework (RMF).,Requirement
+2,,Scope,,Domain
+2.a,2,This policy applies to all,,Domain
+2.a(1),2.a,,"Mission Areas, agencies, staff offices, and USDA personnel who work for or on behalf of USDA. The term “USDA personnel” encompasses USDA employees, appointees, contractors, partners, interns, fellows, affiliates, and volunteers;",Requirement
+2.a(2),2.a,,"Federal data in any medium or form the USDA, or those working on behalf of the USDA, generates, collects, provides, transmits, stores, maintains, or accesses;",Requirement
+2.a(3),2.a,,"Systems or services, including cloud-based, that the USDA or those on behalf of the USDA use or operate. These include connections between or among data systems or services; and",Requirement
+2.a(4),2.a,,"Facilities from which these systems operate, whether the USDA or another entity on behalf of the USDA uses or operates them.",Requirement
+2.b,2,,Nothing in this policy alters the need to protect national security systems or data.,Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,,This DR takes effect immediately when published. It remains in effect until superseded or expiration.,Requirement
+3.b,3,,"All USDA Mission Areas, agencies, and staff offices will align their RMF plans within 6 months of its publication.",Requirement
+3.c,3,This policy supersedes in their entirety,,Domain
+3.c(1),3.c,,"Departmental Manual 3575-001, Security Controls in the System Life Cycle / Systems Development Life Cycle, May 27, 2005;",Requirement
+3.c(2),3.c,,"Departmental Notice 3420-001, Implementation of Requirements in Authoritative References, April 12, 2022;",Requirement
+3.c(3),3.c,,"DR 3140-001, USDA Information Systems Security Policy, May 15, 1996;",Requirement
+3.c(4),3.c,,"DR 3540-003, Security Assessment and Authorization, August 12, 2014; and",Requirement
+3.c(5),3.c,,"DR 3565-003, Plan of Action and Milestones Policy, September 25, 2013.",Requirement
+3.d,3,This DR complies with,,Domain
+3.d(1),3.d,,"The Committee on National Security Systems policies, directives, and instructions;",Requirement
+3.d(2),3.d,,"Executive Order (E.O.) 13800, Strengthening the Cybersecurity of Federal Networks and Critical Infrastructure;",Requirement
+3.d(3),3.d,,"The Federal Information Security Modernization Act of 2014, 44 United States Code (U.S.C.) § 3551, et seq.;",Requirement
+3.d(4),3.d,,"Federal requirements to set, enact, and enforce risk management;",Requirement
+3.d(5),3.d,,"Intelligence community policies, directives, and instructions;",Requirement
+3.d(6),3.d,,"National Institute of Standards and Technology (NIST) Federal Information Processing Standards Publication (FIPS PUB) 200, Minimum Security Requirements for Federal Information and Information Systems;",Requirement
+3.d(7),3.d,,"NIST Special Publication (SP) 800-37, Revision 2, Risk Management Framework for Information Systems and Organizations;",Requirement
+3.d(8),3.d,,"NIST SP 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations; and",Requirement
+3.d(9),3.d,,"Office of Management and Budget (OMB) M-24-15, Modernizing the Federal Risk and Authorization Management Program (FedRAMP).",Requirement
+4,,Background,"FISMA directs all Federal agencies to protect Federal data and systems. Agencies must adopt actions to offset potential risk and harm from unauthorized access, use, disclosure, disruption, modification, or destruction. The USDA cybersecurity program aligns with NIST Cybersecurity Framework (CSF) including its CSF Core, Profiles, and Tiers, and NIST Risk Management Framework. USDA will use the NIST RMF 7-step process.",Requirement
+5,,Policy,,Domain
+5.a,5,,"The USDA will use its Departmental RMF, managed by the Office of the Chief Information Officer (OCIO) Cybersecurity and Privacy Operations Center (CPOC) to manage cybersecurity risk.",Requirement
+5.b,5,,"Each Mission Area, agency, and staff office will develop, document, and enact an RMF plan within 6 months of this directive’s effective date. RMF plans will:",Domain
+5.b(1),5.b,,Have clear definitions;,Requirement
+5.b(2),5.b,,"Document the authorization boundary for internet-connected devices, operational technology, and industrial control systems;",Requirement
+5.b(3),5.b,,Define the roles and responsibilities for key stakeholders overseeing operations and maintenance of assigned data systems;,Requirement
+5.b(4),5.b,,Document the operational context and environment;,Requirement
+5.b(5),5.b,,Document all data system exchanges;,Requirement
+5.b(6),5.b,,"Align with DR 3185-001, Enterprise Architecture;",Requirement
+5.b(7),5.b,,"Include written enactment statements describing how required technical, operational, and management security controls and associated security components are implemented. Write the enactment statements:
+(a) In plain language that details how someone can meet security and privacy requirements; and
+(b) In NIST-recommended, vendor-independent, machine-readable format and schemas;",Requirement
+5.b(8),5.b,,"Include a categorization for data the system processes, including tags to link the data; and",Requirement
+5.b(9),5.b,,"Contain all data system assessment documentation. This includes the system security plan (SSP) and privacy plan. It also includes enactment statements via the agency governance, risk, and compliance (GRC) tool.",Requirement
+5.c,5,,USDA will track and remediate identified cybersecurity weaknesses through the plan of action and milestone (POA&M) process. USDA will manage POA&Ms and risk-based decisions (RBDs) in accordance with the POA&M and RBD standard operating procedure (SOP).,Requirement
+5.d,5,,USDA will ensure that FedRAMP-authorized cloud service offerings maintain continuous monitoring and vulnerability management activities consistent with FedRAMP ongoing authorization requirements.,Requirement
+5.e,5,,"OCIO will provide security and privacy common controls to Mission Areas, agencies, and staff offices.",Requirement
+5.f,5,,"Mission Areas, agencies, and staff offices will maintain all assessment and authorization (A&A) documentation in the GRC tool.",Requirement
+5.g,5,,"USDA will ensure that required FedRAMP authorization artifacts, including SSPs and assessments, comply with applicable FedRAMP requirements. USDA entities can share and build off other USDA entity’s approved documents. USDA entities will follow OMB M-24-15 to reuse another entity’s approved documents.",Requirement
+5.h,5,,"Departmental GRC and system inventory tools will produce, transmit, and ingest machine readable FedRAMP-related documents. The tools will use open security controls assessment language or any succeeding formats FedRAMP identified.",Requirement
+5.i,5,,USDA will send a copy of the authorization letter and any FedRAMP-related documents to the FedRAMP Program Management Office using machine readable formats. Submissions will follow FedRAMP guidance.,Requirement
+5.j,5,,"Report the costs related to issuing FedRAMP authorizations, following OMB budget guidance.",Requirement
+5.k,5,,Relevant contracts will include General Services Administration language incorporating the FedRAMP security authorization requirements.,Requirement
+5.l,5,,"Mission Areas, agencies, and staff offices will create lessons learned from their programs, control activities, procedures, and tasks. They will document and analyze these documents annually, or as needed on a continuous basis. They will use this qualitative and quantitative data to gauge effectiveness and guide process improvement.",Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,,"The Secretary or designee will ensure that RMF includes calculations for the potential magnitude of harm. Harm occurs when USDA’s data or systems suffer unauthorized access, use, disclosure, disruption, modification, or destruction of data or systems.",Requirement
+6.b,6,The Chief Information Officer (CIO) will,,Domain
+6.b(1),6.b,,Establish and oversee implementation of the Departmental cybersecurity risk management strategy;,Requirement
+6.b(2),6.b,,"Oversee information technology (IT)-related annual and multiyear plan, program, and budget activities;",Requirement
+6.b(3),6.b,,"Oversee IT-related management, governance, and oversight processes;",Requirement
+6.b(4),6.b,,"Take on the role of Senior Agency Official for Privacy (SAOP). As SAOP, oversee the conduct of privacy assessments and effective enactment of privacy controls during system authorizations;",Requirement
+6.b(5),6.b,,Adequately fund all components of the Departmental cybersecurity program;,Requirement
+6.b(6),6.b,,"Develop, issue, and maintain an enterprise architecture. Ensure that it considers data security and collective risk across the enterprise. Apply guidance from NIST, OMB, and the Federal CIO Council;",Requirement
+6.b(7),6.b,,"Assist with USDA direction and guidance for security and privacy common controls. This includes other risk management strategies, programs, and governance bodies related to department risk, as applicable; and",Requirement
+6.b(8),6.b,,"Submit an annual report on the efficacy of deployed controls in privacy and security programs to all oversight bodies, as required. This includes the Office of Inspector General (OIG), the Department of Homeland Security, OMB, and Congress.",Requirement
+6.c,6,,"The Director of the Office of Budget & Program Analysis, serving as the Chief Risk Officer and Senior Accountable Official for Risk Management, will:",Domain
+6.c(1),6.c,,Provide oversight of enterprise cybersecurity risk management and reporting; and,Requirement
+6.c(2),6.c,,Collaborate with the CIO to ensure cybersecurity risks are integrated into enterprise risk management processes.,Requirement
+6.d,6,The Chief Information Security Officer (CISO) will,,Domain
+6.d(1),6.d,,Incorporate RMF into the USDA cybersecurity program;,Requirement
+6.d(2),6.d,,Direct the cybersecurity program. Oversee the deployment of funds and resources for cybersecurity risk management across the enterprise;,Requirement
+6.d(3),6.d,,Manage enterprise risk proportional to potential harm;,Requirement
+6.d(4),6.d,,Perform other control-specific functions assigned in directives related to this DR;,Requirement
+6.d(5),6.d,,Ensure compliance with all Federal guidance; and,Requirement
+6.d(6),6.d,,"Along with the SAOP, oversee USDA’s direction and guidance on risk-related privacy common controls in other risk management strategies, programs, and governance bodies.",Requirement
+6.e,6,OCIO Center Associate CIOs will,,Domain
+6.e(1),6.e,,Oversee the budget and business operations for systems and services; and,Requirement
+6.e(2),6.e,,"Serve as authorizing official (AO) for their OCIO Centers. As the AO:
+(a) Bear sole responsibility for accepting system risk. Bear sole responsibility for granting authorization to operate (ATO) requests for designated time periods;
+(b) Approve, review, and update all relevant data system authorization documents. This will occur annually or after a significant change;
+(c) Determine whether major changes in data systems or operational environments impel reauthorization;
+(d) Enact a quality control process for reviewing security control assessment plans. The process can work on a risk-based rotation or as-needed basis. Such
+reviews will ensure that test plans incorporate required controls for each application’s baseline;
+(e) If the AO changes, the new AO must review the risk documentation for each system under their purview. The new AO will then issue an updated authorization memorandum to cover the current ATO’s duration; and
+(f) Maintain and update relevant documentation in USDA’s GRC tool.",Requirement
+6.f,6,The USDA Inspector General will,,Domain
+6.f(1),6.f,,"Evaluate the USDA data security program annually. Do this by testing the efficacy of data security policies, procedures, and practices. Use a representative subset of USDA’s systems and services to perform the test; and",Requirement
+6.f(2),6.f,,"Coordinate with the CIO, the CISO, and other USDA officials, as appropriate, on matters of data security.",Requirement
+6.g,6,The Director of the Office of Homeland Security will,,Domain
+6.g(1),6.g,,Oversee and manage physical security risks; and,Requirement
+6.g(2),6.g,,Coordinate with the USDA CIO and CISO on physical cybersecurity risk management.,Requirement
+6.h,6,The Chief Human Capital Officer of the Office of Human Resources Management will,,Domain
+6.h(1),6.h,,Assist and advise agencies on data security position designations; and,Requirement
+6.h(2),6.h,,Define appropriate sanctions for personnel who violate data security policies.,Requirement
+6.i,6,The Chief Privacy Officer will,,Domain
+6.i(1),6.i,,"In coordination with the CISO, oversee development, approval, enactment, maintenance, and management of privacy policies, program plans, and procedures;",Requirement
+6.i(2),6.i,,Select and enact privacy common controls and hybrid controls. Document them in the GRC tool;,Requirement
+6.i(3),6.i,,Ensure that privacy common controls and hybrid controls undergo annual evaluations;,Requirement
+6.i(4),6.i,,"Oversee and direct the privacy program set up of continuous monitoring. The purpose of continuous monitoring is to assess privacy controls, maintain ongoing awareness, and manage privacy risks;",Requirement
+6.i(5),6.i,,"Coordinate with the CISO, the Cyber Defense Operations Division (CDOD) Director, and Mission Area Assistant CIOs and CISOs during privacy-related incidents;",Requirement
+6.i(6),6.i,,Advise the SAOP on privacy matters. Report on the efficacy of privacy controls deployed in USDA systems; and,Requirement
+6.i(7),6.i,,"In coordination with the CISO, oversee USDA’s direction and guidance on risk-related privacy common controls in other risk management strategies, programs, and governance bodies.",Requirement
+6.j,6,Mission Area Assistant CIOs will,,Domain
+6.j(1),6.j,,"Advise the CIO and CISO on any issues of potential public concern, infrastructure protection, or flaws;",Requirement
+6.j(2),6.j,,Establish the data security program and the associated operational data resources plan under their purview;,Requirement
+6.j(3),6.j,,"Make sure IT security risk evaluation, documentation, enactment, and management transpire in their purview;",Requirement
+6.j(4),6.j,,Ensure sufficient funding for mitigations;,Requirement
+6.j(5),6.j,,Ensure compliance with all Federal and Departmental requirements;,Requirement
+6.j(6),6.j,,Review and update documentation at least annually;,Requirement
+6.j(7),6.j,,"Designate RMF responsibilities. Ensure accountability for roles within their Mission Area, including any deputies or alternates, or those acting in those roles;",Requirement
+6.j(8),6.j,,Ensure that Mission Area RMF roles meet requisite professional qualifications and appropriate security clearance levels;,Requirement
+6.j(9),6.j,,"Serve as AO for their Mission Area. The AO cannot delegate formal acceptance of risks, approval of waiver requests, or ATO issuance;",Requirement
+6.j(10),6.j,,Confer with another AO for joint approval of high value assets that require two AOs;,Requirement
+6.j(11),6.j,,"Define and address data security impact, requirements, and concerns during IT gate reviews;",Requirement
+6.j(12),6.j,,"Ensure that each system’s documentation passes through a review, validation, and approval. Provide the documentation in reports, as required;",Requirement
+6.j(13),6.j,,Develop and maintain a security architecture aligned with the USDA enterprise architecture. Base it on current risk assessments and security requirements; and,Requirement
+6.j(14),6.j,,Oversee the budget and business operations for systems and services in their purview.,Requirement
+6.k,6,Mission Area Assistant CISOs will,,Domain
+6.k(1),6.k,,"Along with the CISO, enact, manage, measure, and oversee all components of the USDA cybersecurity program at the Mission Area level;",Requirement
+6.k(2),6.k,,Serve as the principal information security specialist and consultant to all personnel and users within their purview;,Requirement
+6.k(3),6.k,,Support configuration management in alignment with enterprise architecture;,Requirement
+6.k(4),6.k,,"Develop, enact, annually review, and update the tailored Mission Area information security program plan and procedures;",Requirement
+6.k(5),6.k,,Use the GRC tool to manage and measure the tailored Mission Area information security program efficacy;,Requirement
+6.k(6),6.k,,Manage the applicable security controls for each Mission Area system;,Requirement
+6.k(7),6.k,,Formally designate a System Owner and an Information System Security Manager (ISSM) for each system annotating the function in the agency systems;,Requirement
+6.k(8),6.k,,Ensure that their critical infrastructure’s security and contingency plans incorporate data security;,Requirement
+6.k(9),6.k,,Ensure that USDA internal and external systems and services use the same data security and risk management standards;,Requirement
+6.k(10),6.k,,Conduct a full assessment of enacted controls and control enhancements to determine effectiveness;,Requirement
+6.k(11),6.k,,"Provide input to RMF activities and related documentation. These include system life cycle support plans, operational procedures, and maintenance training materials;",Requirement
+6.k(12),6.k,,"Participate in the risk governance process to provide security risks, mitigations, and input on other technical risks;",Requirement
+6.k(13),6.k,,Prepare reports for security and privacy assessment findings;,Requirement
+6.k(14),6.k,,"Submit required compliance reports to USDA senior officials, and OIG, OMB, Government Accountability Office, and other oversight bodies upon request; and",Requirement
+6.k(15),6.k,,"Ensure that all personnel in the Mission Area take annual information security awareness training. Ensure that they also take, when appropriate, role-based training.",Requirement
+6.l,6,AO Designated Representatives will,,Domain
+6.l(1),6.l,,Assist the AO with direction and guidance on security and privacy common controls pertinent to Departmental risk;,Requirement
+6.l(2),6.l,,Coordinate routine activities associated with RMF and A&A processes to protect systems and services;,Requirement
+6.l(3),6.l,,Review risk-based decision requests and recommend approval or disapproval to the AO; and,Requirement
+6.l(4),6.l,,Review SSPs and recommend approval or disapproval to the AO.,Requirement
+6.m,6,Mission Area Privacy Officers will,,Domain
+6.m(1),6.m,,Serve as the CPO’s main point of contact to enact the USDA Privacy Office’s policies and directives;,Requirement
+6.m(2),6.m,,Prepare privacy compliance documentation as directed by the USDA Privacy Office policy or required by law;,Requirement
+6.m(3),6.m,,Identify privacy issues related to Mission Area programs. Apply appropriate privacy policies and federal privacy laws to the relative programs;,Requirement
+6.m(4),6.m,,Monitor the Mission Area’s compliance with all applicable federal privacy laws and regulations; and,Requirement
+6.m(5),6.m,,Enact and manage the privacy incident management process for your Mission Area.,Requirement
+6.n,6,"The OCIO CPOC, Security Management Division (SMD) will",,Domain
+6.n(1),6.n,,Serve as the USDA FedRAMP Program Management Office;,Requirement
+6.n(2),6.n,,Regularly review continuous monitoring materials that cloud service providers submit. Provide timely and actionable feedback as necessary to manage risk to USDA; and,Requirement
+6.n(3),6.n,,"Along with the CISO, enact, manage, and oversee the RMF activities, processes, practices, and tasks defined in enterprise policies.",Requirement
+6.o,6,The CPOC Cybersecurity Policy & Strategy Program will,,Domain
+6.o(1),6.o,,Support oversight of the agency’s procedural alignment with enterprise security and privacy policies;,Requirement
+6.o(2),6.o,,"Oversee development of the USDA cybersecurity risk management strategy to enact RMF-supporting control activities, procedures, and tasks; and",Requirement
+6.o(3),6.o,,Update policies and strategies to support cybersecurity program fulfillment.,Requirement
+6.p,6,The Director of CDOD will,,Domain
+6.p(1),6.p,,"Respond appropriately to incidents and data breaches, coordinating with senior officials as needed; and",Requirement
+6.p(2),6.p,,Assist with maintaining a USDA risk posture aligned with requirements.,Requirement
+6.q,6,,"The OCIO, CPOC Cybersecurity Infrastructure Division will assist with system, network, and infrastructure security maintenance.",Requirement
+6.r,6,Enterprise Architects will,,Domain
+6.r(1),6.r,,Enact an architecture strategy that enables effective security and privacy solutions;,Requirement
+6.r(2),6.r,,"Assist with integration of the USDA risk management strategy with system-level security and privacy requirements. Ensure alignment with program planning and budgeting activities, the system development life cycle (SDLC), acquisition processes, and systems engineering processes;",Requirement
+6.r(3),6.r,,Coordinate with Mission Area security and privacy architects to determine optimal system or component placement in the enterprise architecture. Address security and privacy issues between systems and enterprise architecture;,Requirement
+6.r(4),6.r,,Assist with decisions on appropriate control applications and initial configuration baselines as they relate to the enterprise architecture; and,Requirement
+6.r(5),6.r,,"In coordination with System Owners and AOs, facilitate authorization boundary decisions and controls allocation to system elements.",Requirement
+6.s,6,Common Control Providers will,,Domain
+6.s(1),6.s,,"Enact, assess, and monitor common controls from a holistic organization perspective;",Requirement
+6.s(2),6.s,,Document organization-defined common controls in security and privacy plans (or equivalent documents that the USDA prescribes);,Requirement
+6.s(3),6.s,,Employ independent assessors to conduct control assessments; and,Requirement
+6.s(4),6.s,,Document assessment findings in control assessment reports.,Requirement
+6.t,6,ISSMs will,,Domain
+6.t(1),6.t,,"Set rules for data’s acceptable use, creation, storage, processing, sharing, and protection within their purview;",Requirement
+6.t(2),6.t,,"Carry out assigned RMF-related data security planning, management, and operational responsibilities;",Requirement
+6.t(3),6.t,,"Coordinate with System Owners to set roles, privileges, access levels, and required controls. This work will protect the system’s generated, used, stored, transmitted, or otherwise processed data; and",Requirement
+6.t(4),6.t,,Coordinate with and offer guidance to agency personnel on managing the life cycle activities and data security.,Requirement
+6.u,6,System Owners will,,Domain
+6.u(1),6.u,,Manage and coordinate SDLC activities for the assigned USDA system using principles of criticality and sensitivity;,Requirement
+6.u(2),6.u,,Coordinate with system stakeholders to furnish RMF activities;,Requirement
+6.u(3),6.u,,"Manage and coordinate RMF control processes, practices, and tasks when deploying security and privacy controls documented in an SSP;",Requirement
+6.u(4),6.u,,"Update SSPs to address:
+(a) System changes;
+(b) The operational environment;
+(c) Possible application problems; or
+(d) Control assessment issues;",Requirement
+6.u(5),6.u,,Review SSPs annually. Distribute copies of SSPs. Communicate SSP updates to pertinent stakeholders;,Requirement
+6.u(6),6.u,,Protect SSPs with a moderate risk rating from unauthorized disclosure or modification;,Requirement
+6.u(7),6.u,,Clearly define their authorization boundary in SSPs and other applicable security documentation;,Requirement
+6.u(8),6.u,,Prepare authorization packages for annual AO review and for reauthorization of a system every 3 years;,Requirement
+6.u(9),6.u,,Define the roles and responsibilities of key stakeholders tasked with data systems operation and maintenance;,Requirement
+6.u(10),6.u,,"Document each system’s operational context, environment, and data exchanges;",Requirement
+6.u(11),6.u,,Align with DR 3185-001;,Requirement
+6.u(12),6.u,,Include a data categorization that the system processes. Select appropriate tags to link the data;,Requirement
+6.u(13),6.u,,"Develop written enactment statements. Include requisite technical, operational, and management security controls. Include associated security components. Write the enactment statements:
+(a) In plain language that details how someone can meet security requirements; and
+(b) In NIST-recommended, vendor-independent, machine-readable format and schemas;",Requirement
+6.u(14),6.u,,Document and analyze qualitative and quantitative data derived from lessons learned after deploying controls and assessments;,Requirement
+6.u(15),6.u,,Store and access all documentation related to the data system assessment via the agency’s GRC tool;,Requirement
+6.u(16),6.u,,Manage POA&Ms and coordinate remediation activitiesin accordance with the POA&M and RBD SOP;,Requirement
+6.u(17),6.u,,"Manage the development, documentation, and dissemination of maintenance procedures;",Requirement
+6.u(18),6.u,,"Schedule, document, and review records of maintenance, repair, and replacement on system components. Ensure that these align with manufacturer or vendor specifications and organizational requirements;",Requirement
+6.u(19),6.u,,Approve and monitor all maintenance activities. Do this whether these happen on-site or remotely. Do this whether the system or system components receive service on-site or off-site;,Requirement
+6.u(20),6.u,,"Approve, control, and monitor the use of system maintenance tools; and",Requirement
+6.u(21),6.u,,Review previously approved system maintenance tools.,Requirement
+6.v,6,Information System Security Officers will,,Domain
+6.v(1),6.v,,"Support the System Owner in all security functions assigned in this DR. Make sure RMF and system life cycle activities, processes, practices and tasks undergo proper enactment; and",Requirement
+6.v(2),6.v,,Support the System Owner in other duties assigned under other USDA directives and Federal guidance.,Requirement
+7,,Penalties and Disciplinary Actions for Noncompliance,,Domain
+7.a,7,,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16, Computers, sets forth policies, procedures, and standards on employee responsibilities and conduct as regards using computers and telecommunication equipment. In addition, DR 4070-735-001, Section 21, Disciplinary or Adverse Action, states:",Domain
+7.a(1),7.a,,Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action; and,Requirement
+7.a(2),7.a,,Any disciplinary or adverse action taken will be consistent with the applicable laws and regulations.,Requirement
+7.b,7,,"Such disciplinary actions will follow applicable laws and regulations. These include those from the Office of Personnel Management, OMB, and 5 Code of Federal Regulations § 2635, Standards of Ethical Conduct for Employees of the Executive Branch.",Requirement
+8,,Policy Exceptions,"All Mission Areas, agencies, and staff offices will conform to this policy. Any Mission Area, agency, or staff office that cannot meet a specific policy requirement must request a policy exception. To do so, email the OCIO CPOC, SMD, Risk Management Branch at POAMProgram@usda.gov. Note that an approved risk-based decision is an acceptance of risk but does not equal compliance.",Requirement
+9,,Inquiries,"Send any questions or concerns about this DR to the OCIO, CPOC, via CPOC-Cyber Policy@usda.gov.
+15",Requirement

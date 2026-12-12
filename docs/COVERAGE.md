@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 75 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 76 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -316,6 +316,7 @@ Loaded as profiles from licensed or official content. 75 are bundled because the
 | USDA DR 3530-007: Encryption Security and Public Key Infrastructure | Agency policy | Optional | Implemented and verified (edition Aug 2024 bundled) | A U.S. Government work; import the issuer's official text. |
 | USDA DR 3530-008: Mainframe Security | Agency policy | Optional | Implemented and verified (edition May 2026 bundled) | A U.S. Government work; import the issuer's official text. |
 | USDA DR 3540-004: Information and Communication Technology (ICT) Supply Chain Risk Management (SCRM) | Agency policy | Optional | Implemented and verified (edition May 2023 bundled) | A U.S. Government work; import the issuer's official text. |
+| USDA DR 3540-005: Cybersecurity Risk Management Framework | Agency policy | Optional | Implemented and verified (edition Jun 2026 bundled) | A U.S. Government work; import the issuer's official text. |
 | USDA DR 3575-004: Information Technology Security Baselines and Security Control Tailoring | Agency policy | Optional | Implemented and verified (edition Nov 2023 bundled) | A U.S. Government work; import the issuer's official text. |
 | DOT Order 1351.37 | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | DOT Departmental Cybersecurity Compendium | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
