@@ -1,0 +1,268 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,"This Departmental Regulation (DR) establishes the United States Department of Agriculture (USDA) policy for preparing for, responding to, and reporting cybersecurity incidents. Cybersecurity incident management governs the activities for mitigating risks from such incidents before substantial harm occurs and provides timely notification to and consultation with appropriate entities.",Requirement
+1.b,1,,"It is the policy of USDA to comply with Federal requirements to establish, implement, and enforce an incident management policy to continually manage risks to USDA information resources.",Requirement
+1.c,1,This policy complies with the requirements of,,Domain
+1.c(1),1.c,,The Federal Information Security Modernization Act of 2014 (FISMA);,Requirement
+1.c(2),1.c,,"The Office of Management and Budget (OMB) Circular A-130, Responsibilities for Protecting Federal Information Resources, Memoranda M-19-02, Fiscal Year 2018-2019 Guidance on Federal Information Security and Privacy Management Requirements, and M-17-12, Preparing for and Responding to a Breach of Personally Identifiable Information;",Requirement
+1.c(3),1.c,,"The Federal Information Processing Standards Publication (FIPS PUB) 200, Minimum Security Requirements for Federal Information and Information Systems; and",Requirement
+1.c(4),1.c,,"The National Institute of Standards and Technology (NIST) Special Publication (SP) 800-53 Revision 4, Security and Privacy Controls for Federal Information Systems and Organizations, and NIST SP 800-61 Revision 2, Computer Security Incident Handling Guide.",Requirement
+1.d,1,,"This policy serves as the foundation on which USDA Mission Areas, agencies, and staff offices will develop and implement their own incident management procedures that comply with Federal and Departmental requirements and align with USDA’s incident management policy.",Requirement
+2,,Special Instructions/Cancellation,,Domain
+2.a,2,,"This policy supersedes DR 3505-005, USDA Cyber Security Incident Management Policy, dated October 31, 2013, in its entirety.",Requirement
+2.b,2,,This policy is effective immediately and remains in effect until it is superseded or expires.,Requirement
+2.c,2,,"All Mission Areas, agencies, and staff offices will align their incident management procedures with this policy within 6 months of the publication date.",Requirement
+2.d,2,Terminology in this policy will be used and interpreted as follows,,Domain
+2.d(1),2.d,,"The term “misuse” broadly refers to improper usage of information or information resources in violation of rules, regulations, or policies;",Requirement
+2.d(2),2.d,,"The terms “potential,” “suspected,” and “imminent” with respect to threats and incidents are distinct. “Potential” refers to a currently unrealized ability and is nearly synonymous with “possible;” an example is a potential threat. “Suspected” implies a slight indication that something might be true or there is a reasonable basis for believing so; in other words, incidents may be suspected, as opposed to being confirmed (positively identified) or actual. “Imminent,” as explained by NIST SP 800-61 Revision 2, refers to a situation in which there is a factual basis for believing that a specific event is about to occur; attacks from a zero-day exploit of a vulnerability can be imminent;",Requirement
+2.d(3),2.d,,"The terms “response” and “incident response” may be specific and narrow or general and broad in meaning. The general and broad meaning encompasses multiple incident management activities, including analysis, notification, mitigation, or application of countermeasures, containment, eradication, and recovery. The specific and narrow meaning is any one of these activities. NIST uses the terms “incident response” and “incident handling” as synonyms; and",Requirement
+2.d(4),2.d,,The term “United States Computer Emergency Readiness Team” (US-CERT) will be used as a replacement for “the Federal information security incident center” identified in FISMA.,Requirement
+3,,Background,"OMB Circular A-130 requires Federal Agencies to undertake a set of actions to ensure they can react appropriately to information security incidents. The set includes implementing policies and procedures; establishing roles and responsibilities; maintaining incident response capabilities and mechanisms; reporting; periodic testing of the procedures; documenting lessons learned; and verifying that corrective actions are implemented.
+FISMA directs Federal Agencies to develop and implement cyber incident management programs. FISMA also imposes on Federal Agencies notification measures to be taken during major incidents and annual incident reporting requirements. FISMA assigns responsibility to the Secretary of the Department of Homeland Security (DHS) for developing and overseeing the implementation of binding (i.e., compulsory) operational directives to Federal Agencies to implement OMB-issued policies, principles, standards, and guidelines on information security in general.",Requirement
+4,,Scope,,Domain
+4.a,4,This policy applies to,,Domain
+4.a(1),4.a,,"All USDA Mission Areas, agencies, staff offices, employees, appointees, contractors, and others who work for, or on behalf of, USDA;",Requirement
+4.a(2),4.a,,"All Federal information, in any medium or form, generated, collected, provided, transmitted, stored, maintained, or accessed by, or on behalf of, USDA;",Requirement
+4.a(3),4.a,,"Information systems or services (including cloud-based services) used or operated by USDA, USDA contractors, or other organizations on behalf of, or funded by, USDA and interconnections between or among systems or services;",Requirement
+4.a(4),4.a,,"Cyber-based information, including electronic data, voice, and video; and",Requirement
+4.a(5),4.a,,"All incidents affecting personally identifiable information (PII), whether cyber-related or non-cyber related.",Requirement
+4.b,4,,"Nothing in this policy alters the requirements for the protection of information associated with national security systems, such as those identified in FISMA, policies, directives, instructions, and standards issued by the Committee on National Security Systems (CNSS), or the intelligence community.",Requirement
+5,,Policy,,Domain
+5.a,5,,"All Mission Areas, agencies, and staff offices will comply with all Federal laws and regulations, OMB policies and requirements, DHS binding operational directives, NIST standards and guidance, and Departmental directives and guidance on cybersecurity incident management.",Requirement
+5.b,5,,Personnel with incident management responsibilities will be technically qualified and have clearances appropriate to the categorization or classification of the systems they support and the types of incident-related information they may receive.,Requirement
+5.c,5,,The Agriculture Security Operations Division (ASOD) Cybersecurity Incident Response Team (CSIRT) will operate as USDA’s central cybersecurity incident management group to:,Domain
+5.c(1),5.c,,"Serve as the contact and coordination point with internal USDA offices, including the USDA Privacy Office, OIG, Office of Homeland Security (OHS) Personnel and Document Security Division (PDSD), and the OHS Insider Threat Program;",Requirement
+5.c(2),5.c,,Serve as USDA’s cybersecurity incident management operational liaison and point of contact with external entities such as US-CERT; and,Requirement
+5.c(3),5.c,,"Act as the collection point and clearinghouse for cybersecurity incident information and have enterprise reporting responsibility related to all cybersecurity incidents, including forwarding cybersecurity incident information to US-CERT.",Requirement
+5.d,5,,All suspected or actual incidents will be reported to the ASOD CSIRT within 1 hour of discovery. Examples of reportable incidents are:,Domain
+5.d(1),5.d,,"Suspected or actual spillage of classified national security information (CNSI) or suspected or actual cybersecurity incidents affecting classified systems, with concurrent reporting to OHS PDSD, the Mission Area, agency, or staff office Information Security Coordinator (ISC), and Mission Area, agency, or staff office information security support staff;",Requirement
+5.d(2),5.d,,Suspected or actual unauthorized release of controlled unclassified information (CUI);,Requirement
+5.d(3),5.d,,"Suspected or actual exposure or compromise of PII (a category of CUI) in all forms (e.g., cyber-based, verbal discussions of PII with unauthorized persons, loss of hardcopy documents that contain PII), whether the exposure is inadvertent or intentional;",Requirement
+5.d(4),5.d,,"Suspected or actual incidents related to criminal activity or misuse, in accordance with DR 1700-002, OIG Organization and Procedures;",Requirement
+5.d(5),5.d,,"Suspected or actual insider threats where an insider is using or may be using his or her access to do harm, wittingly or unwittingly, to the security of the United States, including damage to the United States through espionage, terrorism, unauthorized disclosure of national security information, or the loss or degradation of Departmental resources or capabilities; and",Requirement
+5.d(6),5.d,,"Suspected or actual incidents of compromise to the confidentiality, integrity, or availability of USDA information, information systems, or information services.",Requirement
+5.e,5,,"Information regarding an incident and the investigation will be logged into the ASOD CSIRT and, if necessary, the Mission Area, agency, or staff office incident tracking mechanism.",Requirement
+5.f,5,,The ASOD CSIRT will prioritize incidents using the management process identified in NIST SP 800-61 and in accordance with the impact classification factors and levels detailed in the DHS US-CERT Federal Incident Notification Guidelines and report to US-CERT within 1 hour:,Domain
+5.f(1),5.f,,Suspected or actual exposure or compromise of cyber-based PII;,Requirement
+5.f(2),5.f,,Suspected or actual cyber incidents related to criminal activity or misuse; and,Requirement
+5.f(3),5.f,,"All actual incidents of compromise to the confidentiality, integrity, or availability of USDA information, information systems, or information services.",Requirement
+5.g,5,,"The Senior Agency Official for CNSI/Director of OHS and the USDA Chief Information Security Officer (CISO) have the authority to direct any action, including shutdown, with respect to any system on which CNSI is spilled.",Requirement
+5.h,5,,"All suspected and actual breaches will be handled in accordance with Federal and Departmental requirements, including FISMA, OMB M-17-12, NIST SP 800-122, Guide to Protecting the Confidentiality of Personally Identifiable Information (PII), and the USDA Personally Identifiable Information (PII) Core Incident Response Group (CIRG) PII Breach Notification & Incident Response Plan (IRP), Revision 4.6.",Requirement
+5.i,5,,"Any technology used to capture, collect, store, analyze, transmit, or access sensitive incident information, including PII, will be properly secured to preserve confidentiality and integrity.",Requirement
+5.j,5,"Mission Areas, agencies, and staff offices will",,Domain
+5.j(1),5.j,,Regularly run automated tools that are updated with current indicators of compromise (IOC) supplied by ASOD; and,Requirement
+5.j(2),5.j,,Promptly analyze the results and report suspected or actual incidents as stated in Section 5d.,Requirement
+5.k,5,,"The ASOD CSIRT will scan for IOCs within 24 hours (i.e., 1 day) of issuance by US-CERT.",Requirement
+5.l,5,,"Incident management personnel will investigate all suspected and actual incidents reported by US-CERT, the ASOD CSIRT, users (whether Federal employees, contractors, or others), system, network, or database administrators, or personnel from other organizations internal or external to USDA.",Requirement
+5.m,5,,"For each major incident, including cyber-related breaches, the appropriate committees of Congress will be notified and consulted not later than 7 days after a major incident has been declared. Additional information (as defined in OMB M-19-02) will be provided to the committees within a reasonable period of time after initial notification.",Requirement
+5.n,5,,"An annual report describing major incidents, including cyber-related breaches, in unclassified form but including a classified annex if necessary will be prepared and provided to the Director of OMB, the Secretary of DHS, committees of Congress, and the Comptroller General.",Requirement
+5.o,5,,A plan of action and milestones (POA&M) will be created for any incident and associated with either an information system or service or an information security program if:,Domain
+5.o(1),5.o,,The incident remains open (unresolved) after 30 days or if the agency or staff office anticipates that it will require more than 30 days to remediate and close;,Requirement
+5.o(2),5.o,,A review determines remedial actions are or were inadequate for incident closure; or,Requirement
+5.o(3),5.o,,Required information pertaining to the incident has not been submitted.,Requirement
+5.p,5,,"Incident management personnel will finalize the Agriculture Department (AD)-3043, ASOC Incident Report, or the AD-3038, Cyber Security Incident Report Personally Identifiable Information (PII) Incident, and submit it to close the incident with the ASOD CSIRT.",Requirement
+5.q,5,,"Incident records (i.e., evidence pertaining to an incident) and records of reporting incidents both internally and externally will be destroyed 3 years after all necessary follow-up actions have been completed. Longer retention is authorized if required for business use.",Requirement
+5.r,5,,Incident management plans and associated procedures will be documented and updated whenever significant changes affect the information in the plans or procedures.,Requirement
+5.s,5,Incident management plans will,,Domain
+5.s(1),5.s,,Define worst-case scenarios;,Requirement
+5.s(2),5.s,,"Include a PII section if USDA PII is generated, collected, provided, transmitted, stored, or maintained; and",Requirement
+5.s(3),5.s,,Be tested twice annually and if necessary updated after the test.,Requirement
+5.t,5,,"For moderate and high systems, incident response testing will be coordinated with organizational elements responsible for related plans such as business continuity plans, contingency plans, disaster recovery plans, continuity of operations plans, crisis communications plans, critical infrastructure plans, and occupant emergency plans.",Requirement
+5.u,5,,"Disaster recovery plans and information system contingency plans will, in addition to physical disasters, address major cyber incidents that render information system infrastructure or systems unable to support operations.",Requirement
+5.v,5,,Annual information security awareness training for all users will include user responsibilities for detecting and reporting cybersecurity incidents and breaches.,Requirement
+5.w,5,,All personnel with cybersecurity incident response or incident management responsibilities will complete annual incident response role-based training.,Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,The Secretary of Agriculture will,,Domain
+6.a(1),6.a,,"Direct the heads of USDA Mission Areas, agencies, and staff offices to implement incident management plans and procedures, and provide qualified personnel and other resources for incident management;",Requirement
+6.a(2),6.a,,"Ensure that responsible incident management personnel notify and consult with internal and external parties in the time periods mandated and in accordance with Federal and Departmental requirements as part of responding to any incident,
+including major incidents, PII or CUI incidents, actual or suspected criminal activity or misuse, insider threats, and incidents affecting national security systems;",Requirement
+6.a(3),6.a,,"With the concurrence of the USDA CIO, the Senior Agency Official for Privacy (SAOP), the CIRG, and the Director of the Office of Communications (OC) provide notice, or designate in writing a senior-level individual to provide notice to individuals affected by a breach affecting USDA information resources;",Requirement
+6.a(4),6.a,,Ensure that the Department provides timely notice to individuals affected by a USDA breach in accordance with Federal and USDA requirements;,Requirement
+6.a(5),6.a,,Ensure that the Office of Congressional Relations (OCR) notifies Congress about each major incident within 7 days of declaration that it qualifies as a major incident; and,Requirement
+6.a(6),6.a,,Ensure that the USDA Chief Information Officer (CIO) and USDA CISO submit the required annual reporting of information security and cybersecurity incident and cyber-related breach information on time.,Requirement
+6.b,6,"The Heads of Mission Areas, agencies, and Staff Offices will",,Domain
+6.b(1),6.b,,Ensure that the provisions of this policy are implemented for the information resources that support the operations and assets under their control; and,Requirement
+6.b(2),6.b,,"Ensure that personnel in their area of responsibility perform their incident management responsibilities, including notification and reporting, in a timely manner and in accordance with Federal and Departmental requirements.",Requirement
+6.c,6,The USDA CIO will,,Domain
+6.c(1),6.c,,"Ensure that Departmental policy, program, plans, procedures, and delegations of authority for incident management are developed, implemented, disseminated, maintained, and comply with FISMA and all other applicable Federal requirements;",Requirement
+6.c(2),6.c,,"Ensure that the Department’s annual information security reporting, including information on cybersecurity incidents and cyber-related breaches, is prepared and submitted on time;",Requirement
+6.c(3),6.c,,"Determine when an incident is a major incident in consultation with the USDA CISO, ASOD Director, and appropriate senior Mission Area, agency, or staff office officials and system owners, and, if the incident is a breach, the SAOP;",Requirement
+6.c(4),6.c,,Ensure that the Secretary is informed promptly when a major incident is declared;,Requirement
+6.c(5),6.c,,"Collaborate with the USDA CISO and the Assistant Secretary for Congressional Relations to provide the appropriate committees of Congress with information
+about major incidents mandated by FISMA or other Federal requirements in the required timeframes;",Requirement
+6.c(6),6.c,,"Determine if cybersecurity incident information may be released publicly, based on factors such as whether the release of information might negatively affect activities such as criminal investigations; and",Requirement
+6.c(7),6.c,,"Provide ongoing funding for the Department’s incident management program, including resources, user awareness training, role-based training for ASOD CSIRT personnel, and testing the Department’s incident management plan twice annually.",Requirement
+6.d,6,The USDA CISO will,,Domain
+6.d(1),6.d,,Inform the USDA CIO of major cybersecurity incidents;,Requirement
+6.d(2),6.d,,Collaborate with the USDA CIO and the Assistant Secretary for Congressional Relations to provide the appropriate committees of Congress with information about major incidents mandated by FISMA or other Federal requirements in the required timeframes;,Requirement
+6.d(3),6.d,,"Oversee and ensure compliance with Federal and Departmental policies and requirements for incident management and provide guidance and direction to Mission Areas, agencies, and staff offices for:
+(a) Compliance with Federal laws and requirements pertaining to incident management;
+(b) Compliance with USDA incident management policy and procedure and other USDA guidance impacted by incident management; and
+(c) Collaboration with internal and external entities and whether such collaboration is of a discretionary nature or is required by law, regulation, or policy.",Requirement
+6.d(4),6.d,,"Ensure that the Department’s incident management program and its associated resources and capabilities are developed, implemented, and maintained;",Requirement
+6.d(5),6.d,,"Ensure that the Department’s incident management plan is developed, documented, implemented, maintained, disseminated, and approved;",Requirement
+6.d(6),6.d,,"Ensure that processes are in place to verify that the ASOD CSIRT, Mission Areas, agencies, and staff offices create POA&Ms and manage them to closure for:
+(a) Incidents that do not meet criteria for closure within 30 days; and
+(b) Corrective actions after incident management plan testing.",Requirement
+6.d(7),6.d,,Prepare USDA’s annual FISMA report to include cybersecurity incident information and quarterly reports to meet OMB requirements;,Requirement
+6.d(8),6.d,,"Notify and consult with the Inspector General (IG), the SAOP, the Senior Agency Official for CUI, the OHS PDSD Chief, the OHS Insider Threat Coordinator, the Director of the Office of Human Resources Management (OHRM), the Chief Financial Officer, the Assistant General Counsel of the Office of the General Counsel (OGC), General Law and Research Division (GLRD), the Assistant Secretary for Congressional Relations, and the Director of OC, as appropriate, regarding incidents;",Requirement
+6.d(9),6.d,,Serve as the Department’s principal liaison with US-CERT;,Requirement
+6.d(10),6.d,,"Serve as the Department’s principal liaison with organizations outside the Department for cybersecurity incidents, notifying and consulting with (as appropriate):
+(a) Law enforcement agencies, after conferring with the IG;
+(b) An office designated by the President for any incident involving a national security system;
+(c) The committees of Congress described in FISMA, within the time periods mandated, and in collaboration with the USDA CIO and the Assistant Secretary for Congressional Relations in the event of a major incident; and
+(d) Any other agency or office, in accordance with law or as directed by the President.",Requirement
+6.d(11),6.d,,"Ensure that required and other relevant metrics on incident management are regularly collected, analyzed, reported, and used to improve all aspects of the Department’s incident management program; and",Requirement
+6.d(12),6.d,,"Ensure that information security awareness training for Mission Area, agency, and staff office users includes user responsibilities for detecting and reporting cybersecurity incidents, including incidents involving PII and CUI.",Requirement
+6.e,6,The ASOD Director will,,Domain
+6.e(1),6.e,,Develop and maintain the Departmental incident management plan in accordance with current NIST guidelines;,Requirement
+6.e(2),6.e,,Coordinate with and assist the SAOP in the development and maintenance of the USDA Personally Identifiable Information (PII) Core Incident Response Group (CIRG) PII Breach Notification & Incident Response Plan (IRP);,Requirement
+6.e(3),6.e,,Disseminate the current Departmental incident management plans to the ASOD CSIRT and agency and staff office incident management personnel;,Requirement
+6.e(4),6.e,,Provide DHS with information about high value assets (HVA) and critical system architecture to help them understand the potential impact to those assets from a cyber incident and to provide assurance that robust physical and cybersecurity protections are in place for those assets;,Requirement
+6.e(5),6.e,,"Implement a standing Federal Network Authorization with DHS to ensure DHS can rapidly access USDA’s networks and deploy on-site resources to conduct incident response activities when necessary, and review the authorization semi-annually;",Requirement
+6.e(6),6.e,,"Receive, disseminate, and track Departmentwide compliance with DHS binding operational directives;",Requirement
+6.e(7),6.e,,"Establish and maintain relationships with external entities with incident handling expertise, resources, or whose assistance may be needed for incident response, and establish partnerships for surge resources and special capabilities through contracts, memorandums of understanding (MOU), memorandums of agreement (MOA), or service level agreements (SLA);",Requirement
+6.e(8),6.e,,"Ensure that there is sufficient funding for resources, including equipment, software, and media, and for annual role-based training for the ASOD CSIRT to effectively support incident management activities;",Requirement
+6.e(9),6.e,,"Manage the ASOD CSIRT and ensure that the ASOD CSIRT documents, effectively implements, and maintains comprehensive incident management procedures;",Requirement
+6.e(10),6.e,,"Collaborate and coordinate with USDA Mission Areas, agencies, and staff offices with regard to their incident management responsibilities and provide guidance for:
+(a) Compliance with Federal laws and requirements pertaining to incident management and reporting;
+(b) Compliance with Departmental incident management policy and procedure and other USDA guidance impacted by incident management; and
+(c) Collaboration with internal and external entities and whether such collaboration is of a discretionary nature or is required by law, regulation, or policy.",Requirement
+6.e(11),6.e,,"Perform managerial oversight of all incidents ensuring that:
+(a) All incidents affecting USDA information resources are properly documented, tracked, investigated, mitigated, and closed; and
+(b) ASOD CSIRT personnel provide timely notification and reporting to US-CERT for all reportable incidents and to senior USDA officials for major incidents.",Requirement
+6.e(12),6.e,,"Ensure that records relating to incidents and incident reporting are retained for at least 3 years, unless longer retention is required for business use, and then properly destroyed;",Requirement
+6.e(13),6.e,,"Act as or appoint a member of the ASOD CSIRT to serve as incident commander, to direct and manage major incidents and other incidents deemed a high priority;",Requirement
+6.e(14),6.e,,"Coordinate with:
+(a) Internal entities such as OIG, the USDA Privacy Office, OHS PDSD, OHS Insider Threat Program, OHRM, Office of the Chief Financial Officer, OC, and the Office of the General Council (OGC) as appropriate; and
+(b) External entities such as internet service providers (ISP), law enforcement agencies, other incident response groups, affected external parties, and vendors of information technology (IT) products and services for investigation and mitigation of incidents.",Requirement
+6.e(15),6.e,,"Ensure that testing of USDA’s incident management plans, procedures, and capabilities:
+(a) Occurs at least twice annually, and if necessary, the plans and procedures are updated after each test; and
+(b) Is coordinated with organizational elements responsible for related plans such as business continuity plans, contingency plans, disaster recovery plans, continuity of operations plans, crisis communications plans, critical infrastructure plans, and occupant emergency plans.",Requirement
+6.e(16),6.e,,Ensure that incident management plan test results are documented in after-action reports and that improvement plans are developed and implemented to address any weaknesses or deficiencies;,Requirement
+6.e(17),6.e,,"Develop an annual plan for ASOD CSIRT operations, including elements such as:
+(a) Staffing and training for staff;
+(b) Resources such as equipment, software tools, and media; and
+(c) Collection, analysis, and reporting of performance metrics.",Requirement
+6.e(18),6.e,,Ensure that all ASOD CSIRT personnel are trained on USDA’s incident management policy and procedure and understand incident management standards and guidelines issued by US-CERT and NIST;,Requirement
+6.e(19),6.e,,Ensure that all ASOD CSIRT personnel complete annual role-based training and other training as identified in the ASOD CSIRT annual operational plan and that records of the training are maintained; and,Requirement
+6.e(20),6.e,,"Develop, track, analyze, and report metrics to meet Federal requirements and provide other relevant internal measures of ASOD CSIRT performance on incident management.",Requirement
+6.f,6,ASOD CSIRT Personnel will,,Domain
+6.f(1),6.f,,"Serve as USDA’s central contact and coordination point for all cybersecurity incident management operational activities, which include notifying, consulting with, and coordinating with all USDA Mission Areas, agencies, and staff offices and external entities;",Requirement
+6.f(2),6.f,,"Provide guidance to ensure that incident management activities at the Department, Mission Area, agency, and staff office levels comply with Federal and USDA requirements;",Requirement
+6.f(3),6.f,,"Provide OIG and OHS PDSD with technical guidance as needed to assist with activities such as cyber investigation and analysis, incident containment, and cleanup, as instructed by the ASOD Director;",Requirement
+6.f(4),6.f,,Develop and maintain the ASOD CSIRT incident management standard operating procedures (SOP);,Requirement
+6.f(5),6.f,,Execute the ASOD CSIRT incident management SOPs for cybersecurity incidents and cyber-related breaches until the incidents are resolved and closed;,Requirement
+6.f(6),6.f,,Immediately perform actions to mitigate incidents or threats that have or have the potential to have severe functional or information impacts;,Requirement
+6.f(7),6.f,,Report incidents to US-CERT within the mandated timeframes;,Requirement
+6.f(8),6.f,,Ensure all incidents are thoroughly mitigated prior to incident closure;,Requirement
+6.f(9),6.f,,Complete required incident response training annually and when circumstances such as roles and responsibilities change; and,Requirement
+6.f(10),6.f,,"Develop and execute incident management testing at least twice annually, update the incident management plan, when necessary after each test, document the results, and report testing results to the ASOD Director.",Requirement
+6.g,6,The Assistant Secretary for Administration serving as the SAOP will,,Domain
+6.g(1),6.g,,"Develop and maintain, in coordination with the ASOD Director, the USDA Personally Identifiable Information (PII) Core Incident Response Group (CIRG) PII Breach Notification & Incident Response Plan (IRP);",Requirement
+6.g(2),6.g,,Be the authority for directing the identification of PII and the level of impact or sensitivity of compromised PII;,Requirement
+6.g(3),6.g,,Convene the USDA CIRG to coordinate USDA responses to moderate or high impact breaches per the USDA Personally Identifiable Information (PII) Core Incident Response Group (CIRG) PII Breach Notification & Incident Response Plan (IRP);,Requirement
+6.g(4),6.g,,"Provide direction and guidance to the ASOD CSIRT, Mission Areas, agencies, and staff offices, and privacy officers regarding PII and CUI incidents;",Requirement
+6.g(5),6.g,,Advise the USDA Secretary whether and when to notify individuals potentially affected by a breach; and,Requirement
+6.g(6),6.g,,Certify by email that an incident for which the CIRG has been convened is closed.,Requirement
+6.h,6,The USDA Chief Privacy Officer will,,Domain
+6.h(1),6.h,,Direct the identification of PII and the level of impact or sensitivity of compromised PII;,Requirement
+6.h(2),6.h,,Inform the SAOP of moderate and high breaches;,Requirement
+6.h(3),6.h,,"Direct the actions of the ASOD CSIRT and Mission Area, agency, and staff office incident management personnel for breaches; and",Requirement
+6.h(4),6.h,,Approve the closure of all other breaches by email.,Requirement
+6.i,6,The IG will,,Domain
+6.i(1),6.i,,"Review all actual or suspected criminal activity incidents and reports of fraud, waste, and abuse of information resources;",Requirement
+6.i(2),6.i,,"Notify law enforcement agencies, after conferring with the USDA CISO; and",Requirement
+6.i(3),6.i,,Direct incident management personnel on methods to obtain and secure incident evidence to comply with the rules of preservation of evidence.,Requirement
+6.j,6,,"The OHS Director serving as the Senior Agency Official for CUI will consult with the Director of OC, the IG, and others, as appropriate, to determine if cybersecurity incident information pertaining to CUI may be released publicly.",Requirement
+6.k,6,The OHS PDSD Chief will,,Domain
+6.k(1),6.k,,Be responsible for managing the security of information for incidents affecting CNSI and classified systems; and,Requirement
+6.k(2),6.k,,"Submit final reports on CNSI incidents with recommendations to the Senior Agency Official for CNSI/Director of OHS, the USDA CISO, and the data owner.",Requirement
+6.l,6,The OHS Special Security Officer will,,Domain
+6.l(1),6.l,,"Conduct official investigations of CNSI spillage and classified system incidents, coordinating with the data owner, the ASOD CSIRT, and others as necessary; and",Requirement
+6.l(2),6.l,,Provide the final determination to close CNSI incidents.,Requirement
+6.m,6,The OHS Insider Threat Coordinator will,,Domain
+6.m(1),6.m,,"Implement an insider threat detection and prevention program consistent with guidance and standards outlined in Executive Order 13587, Structural Reforms To Improve the Security of Classified Networks and the Responsible Sharing and Safeguarding of Classified Information, and the Office of the Director of National Intelligence (ODNI), National Counterintelligence and Security Center, National Insider Threat Policy and Minimum Standards for Executive Branch Insider Threat Programs;",Requirement
+6.m(2),6.m,,Conduct inquiries on all potential insider threat incidents;,Requirement
+6.m(3),6.m,,"Coordinate with appointed stakeholders and the Office of the Chief Information Officer (OCIO) to obtain information necessary to identify, analyze, and resolve insider threat matters; and",Requirement
+6.m(4),6.m,,"Serve as the USDA liaison to the intelligence community for insider threat within the Department, to include referrals to the Federal Bureau of Investigation (FBI) under the Intelligence Authorization Act for Fiscal Year 1995, 50 United States Code (U.S.C.) §3381, Coordination of Counterintelligence Activities.",Requirement
+6.n,6,"The Assistant General Counsel, OGC GLRD will",,Domain
+6.n(1),6.n,,Review and approve any communications to individuals impacted by a breach in which the individuals are or were litigants; and,Requirement
+6.n(2),6.n,,"Provide legal advice for incidents involving other government entities at the Federal, State, local, tribal, and territorial levels.",Requirement
+6.o,6,,"The Director of OC will coordinate activities regarding public notification outside USDA about cyber incidents with the USDA CIO, the SAOP, the IG, and others, as appropriate.",Requirement
+6.p,6,Mission Area Assistant CIOs will,,Domain
+6.p(1),6.p,,"Fund, establish, implement, and maintain the Mission Area, agency, and staff office incident management program to include resources, capabilities, incident management plan testing, and training of incident management personnel;",Requirement
+6.p(2),6.p,,Ensure that management support and resources are provided and assigned to the agency and staff office incident management personnel to effectively support incident management activities;,Requirement
+6.p(3),6.p,,"Ensure that their organization develops, documents, implements, reviews, and updates an incident management plan and associated procedures that align with Departmental policies, programs, and procedures, and comply with Federal policies, regulations, standards, and guidelines for incident reporting and management;",Requirement
+6.p(4),6.p,,Approve their organization’s incident management plan;,Requirement
+6.p(5),6.p,,"Provide direction and guidance to Mission Area, agency, and staff office personnel for:
+(a) Compliance with Federal laws and requirements pertaining to incident management and reporting;
+(b) Compliance with Departmental incident management policy and procedure and other USDA policies and procedures impacted by incident management; and
+(c) Collaboration with internal and external entities (e.g., ASOD CSIRT, USDA Privacy Office, OIG, others as appropriate) to investigate, mitigate, and close incidents.",Requirement
+6.p(6),6.p,,"Ensure that USDA’s enterprise inventory system has a current and accurate inventory of all IT devices and systems in the scope of their responsibility and identify those that are HVAs, to support incident management;",Requirement
+6.p(7),6.p,,Ensure that their organization reports incidents to the ASOD CSIRT in the required timeframe and provides updates until incidents are closed;,Requirement
+6.p(8),6.p,,Formally designate one or more technically qualified points of contact with appropriate clearances to function as the CSIRT for the agency or staff office; the designee(s) may serve in a dual role such as the CISO or Information Systems Security Program Manager (ISSPM); and,Requirement
+6.p(9),6.p,,"Ensure that Mission Area, agency, and staff office personnel with incident management responsibilities complete annual role-based training and that the training is documented and tracked.",Requirement
+6.q,6,"Mission Area Assistant CISOs, and Mission Area, Agency, and Staff Office ISSPMs will",,Domain
+6.q(1),6.q,,"Ensure that this policy, all USDA incident management procedures, and binding operational directives from DHS are disseminated, implemented, enforced, and integrated within their Mission Area, agencies, and staff offices;",Requirement
+6.q(2),6.q,,"Develop, document, disseminate, implement, and maintain the agency and staff office incident management plan for cybersecurity incidents, including incidents affecting PII;",Requirement
+6.q(3),6.q,,"Ensure that agency and staff office incident management procedures are developed, documented, implemented, and maintained;",Requirement
+6.q(4),6.q,,"Disseminate procedures and requirements for reporting actual and suspected incidents to users, service providers, contractors, and other organizations that own or operate information systems or services on behalf of USDA;",Requirement
+6.q(5),6.q,,"Ensure that incidents are promptly reported to the ASOD CSIRT, properly responded to, and adequately documented;",Requirement
+6.q(6),6.q,,Act as the point of contact for all suspected or actual criminal activity or misuse incidents related to an OIG investigation;,Requirement
+6.q(7),6.q,,"Inform the Mission Area, agency, and staff office head, Mission Area Assistant CIO, and USDA CIO of major incidents, including breaches or ongoing, unresolved adverse events and incidents;",Requirement
+6.q(8),6.q,,"Verify containment, mitigation, and closure of incidents; and",Requirement
+6.q(9),6.q,,"Plan and conduct incident management plan testing twice annually, update the plan if necessary after each test, document the results, and create POA&Ms for identified
+weaknesses in accordance with DR 3565-003, Plan of Action and Milestones Policy.",Requirement
+6.r,6,"Mission Area, Agency, and Staff Office CSIRTs will",,Domain
+6.r(1),6.r,,"Comply with all Federal and Departmental policies, regulations, standards, guidelines, and procedures for incident management and reporting, including incidents involving PII, CUI, CNSI spillage, criminal activity, misuse, or insider threats;",Requirement
+6.r(2),6.r,,"Develop and maintain agency and staff office procedures for incident management and reporting, including incidents involving PII, CUI, CNSI spillage, criminal activity, misuse, and insider threats, ensuring that the procedures comply and align with Federal and Departmental policies, regulations, standards, guidelines, and procedures;",Requirement
+6.r(3),6.r,,"Inform the Mission Area Assistant CIO, the Mission Area Assistant CISO, and Mission Area, agency, and staff office ISSPM of major incidents, including breaches or ongoing, unresolved adverse events and incidents;",Requirement
+6.r(4),6.r,,"Keep the Mission Area Assistant CISO, and Mission Area, agency, and staff office ISSPM informed of incident management activities, from discovery through closure;",Requirement
+6.r(5),6.r,,"Refrain from contacting or reporting to US-CERT directly, unless specifically requested to do so by the ASOD Director or ASOD CSIRT personnel with delegated authority;",Requirement
+6.r(6),6.r,,"Implement the Mission Area, agency, and staff office incident management procedures, including coordinating activities with their Mission Area Assistant CISO, Mission Area, agency, and staff office ISSPM, system administrators, network managers, or other personnel, until the incident is resolved and the ASOD CSIRT validates that it is closed;",Requirement
+6.r(7),6.r,,Immediately perform actions to mitigate incidents or threats that have or have the potential to have severe functional or information impacts;,Requirement
+6.r(8),6.r,,Ensure that PII and CUI related to actual or suspected incidents are handled properly and minimized to the greatest extent possible during incident response;,Requirement
+6.r(9),6.r,,Create a POA&M for any incident that meets criteria described in Section 4o of this policy;,Requirement
+6.r(10),6.r,,Complete annual role-based training; and,Requirement
+6.r(11),6.r,,Participate in incident response testing and provide input into documenting the results.,Requirement
+6.s,6,"System, Network, and Database Administrators will",,Domain
+6.s(1),6.s,,Promptly report suspected and actual incidents according to the criteria defined in this policy to the ASOD CSIRT and the agency and staff office incident management personnel;,Requirement
+6.s(2),6.s,,"Follow the directions of the ASOD CSIRT, Mission Area, agency, and staff office incident management personnel, and other authorized incident management personnel during incident response, containment, eradication, and recovery;",Requirement
+6.s(3),6.s,,Ensure that PII and CUI related to actual or suspected incidents is handled properly and minimized to the greatest extent possible during incident response;,Requirement
+6.s(4),6.s,,Document the steps taken to contain and clean up a CNSI spillage and provide that documentation to OHS PDSD as proof that the actions were taken;,Requirement
+6.s(5),6.s,,"Take annual role-based incident management training, if required; and",Requirement
+6.s(6),6.s,,"Participate in incident response testing and after-action reports, if requested.",Requirement
+6.t,6,"All employees, contractors, service providers, and others working for, or on behalf of, USDA will",,Domain
+6.t(1),6.t,,Promptly report actual or suspected incidents of all types to the ASOD CSIRT and properly handle PII until authorized personnel are notified and assume custody of the information;,Requirement
+6.t(2),6.t,,Comply with Departmental policies and procedures to safeguard PII and properly handle PII until authorized personnel are notified and assume custody of the information;,Requirement
+6.t(3),6.t,,"Not delete, forward, or transmit any spilled information, including CNSI, CUI, or PII in any format, whether an email, an attachment, or a hyperlink, unless instructed by OHS PDSD, personnel managing CUI or breaches, or other authorized officials; and",Requirement
+6.t(4),6.t,,"Protect all communication and limit sharing when reporting a classified or suspected classified incident, including spillage of CNSI, to minimize further exposure of the incident and damage to CNSI.",Requirement
+6.u,6,,"System Owners will establish a document (i.e., contract, SLA, MOA, or MOU) requiring contractors, service providers, and other organizations that own or operate information systems or services for, or on behalf of, USDA to:",Domain
+6.u(1),6.u,,"Protect USDA information resources with automated detection tools that are run regularly using updated indicators from the tool vendors or whenever requested by the ASOD CSIRT using indicators provided by the ASOD CSIRT and/or US-CERT, review the results, and provide the results to USDA or other authorized parties;",Requirement
+6.u(2),6.u,,"Report all suspected and actual incidents in the required timeframe via methods indicated in the document governing the relationship (e.g., contract, SLA, MOA, or MOU) to the ASOD CSIRT, the system owner, the Privacy hotline number or email address if PII is affected, the contracting officer (when operating under a contract), and additional appropriate points of contact;
+Note: The governing document must indicate to contractors and others working for, or on behalf of, USDA, when Mission Area, agency, or staff office points of contact are notified about a suspected or actual incident.",Requirement
+6.u(3),6.u,,"Develop, maintain, and implement an incident management plan if they generate, collect, provide, transmit, store, or maintain USDA PII;",Requirement
+6.u(4),6.u,,"Have and share with the system owner an incident management plan that:
+(a) Integrates fully with the incident management plan of the contracting agency or staff office;
+(b) Is tested twice annually, with all test results shared with the contracting agency or staff office; and
+(c) Requires creating an associated POA&M for each weakness found during testing in accordance with DR 3565-003.",Requirement
+6.v,6,"Contractors, service providers, or others acting for, or on behalf of, USDA will",,Domain
+6.v(1),6.v,,"Comply with all Federal and Departmental incident management policies, regulations, guidelines, and procedures indicated in the document governing the relationship (e.g., a contract, SLA, MOA, or MOU);",Requirement
+6.v(2),6.v,,"Protect USDA information resources with automated detection tools that are run regularly using updated indicators or whenever requested by the ASOD CSIRT using indicators provided by the ASOD CSIRT and/or US-CERT, review the results, and provide the results to USDA or other authorized parties;",Requirement
+6.v(3),6.v,,"Report all suspected and actual incidents in the required timeframe via methods indicated in the document governing the relationship (i.e., a contract, SLA, MOA, or MOU);",Requirement
+6.v(4),6.v,,"Develop and maintain an incident management plan if USDA PII is generated, collected, provided, transmitted, stored, or maintained;",Requirement
+6.v(5),6.v,,"Have a current incident management plan for the system or service, when required in the document governing the relationship (i.e., a contract, SLA, MOA, or MOU), share it with the responsible Mission Area, agency, or staff office, test the plan, share the test results with the responsible Mission Area, agency, or staff office, and, if authorized, create an associated POA&M for each weakness found during testing in accordance with DR 3565-003;",Requirement
+6.v(6),6.v,,"Where non-Federal information systems or organizations process, store, or transmit USDA CUI, comply with the incident response security requirements identified in NIST SP 800-171 Revision 1, Protecting Controlled Unclassified Information in Nonfederal Information Systems and Organizations;",Requirement
+6.v(7),6.v,,"Ensure its personnel take annual role-based incident management training, if required; and",Requirement
+6.v(8),6.v,,"Participate in incident response testing and after-action reports, if required.",Requirement
+7,,Penalties and Disciplinary Actions for Non-Compliance,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16, sets forth USDA policy, procedures, and standards on employee responsibilities and conduct regarding the use of computers and telecommunications equipment. In addition, DR 4070-735-001, Section 21, Disciplinary or Adverse Action, states:",Domain
+7.a,7,,A violation of any of the responsibilities and conduct standards contained in this directive may be cause for disciplinary or adverse action.,Requirement
+7.b,7,,"Disciplinary or adverse action will be affected in accordance with applicable law and regulations.
+Such disciplinary or adverse action will be consistent with applicable law and regulations such as Office of Personnel Management regulations, OMB regulations, and the Standards of Ethical Conduct for Federal Employees of the Executive Branch.",Requirement
+8,,Policy Exceptions,,Domain
+8.a,8,,"All USDA Mission Areas, agencies, and staff offices are required to conform to this policy. If a specific policy requirement cannot be met as explicitly stated, a waiver may be requested. Note that an approved waiver does not bring the system into compliance with policy. Requests for waivers:",Domain
+8.a(1),8.a,,Are an acknowledgement of a system’s non-compliance with policy and that an acceptable plan to remediate the weakness has been provided and will be implemented.,Requirement
+8.a(2),8.a,,"Must be documented as indicated in the standard operating procedure by the Compliance and Policy Branch, CAPE-SOP-003, Plan of Action and Milestones Management Standard Operating Procedure, Revision 1.1.",Requirement
+8.b,8,,"Policy waiver request memoranda will be addressed to the USDA CISO and submitted to ISC.Outreach@wdc.usda.gov for review and decision. Unless otherwise specified, approved policy waivers must be reviewed and renewed every fiscal year.",Requirement
+9,,Inquiries,Address inquiries concerning this DR to OCIO Information Security Center via email to the cscc@ocio.usda.gov mailbox.,Requirement

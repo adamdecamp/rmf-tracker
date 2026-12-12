@@ -958,6 +958,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on August 20, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "eae19bc9744c1388e3c0ab193e49f292b8201c821f20e5fac763fb236f741b16"
+    },
+    {
+      "file": "usda-dr-3505-005.csv",
+      "family": "usda-dr-3505-005",
+      "title": "USDA DR 3505-005: Cybersecurity Incident Management",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Nov 2018",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2018-11-30",
+      "requirements": 197,
+      "source": "USDA Departmental Regulation DR 3505-005, Cybersecurity Incident Management, dated November 30, 2018, expiration date November 30, 2023, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 575e023de0586751185dd4186684601396adf7f0817fe3195c0bd4c7bea4f4c3) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expired on November 30, 2023 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "e59c8dff50083742b6bb625a9a342acfb7a10759c8042906f5d2901ca9e05e19"
     }
   ],
   "references": [
