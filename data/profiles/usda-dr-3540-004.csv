@@ -1,0 +1,97 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,"This Departmental Regulation (DR) establishes the policy on managing information and communication technology (ICT) supply chain risks for the United States Department of Agriculture (USDA). It guides all Mission Areas, agencies, and staff offices to implement ICT supply chain risk management (SCRM). SCRM can consist of processes, personnel, and tools.",Requirement
+1.b,1,,"To ensure that USDA complies with Federal requirements to manage ICT supply chain risks, this DR meets the requirements of:",Domain
+1.b(1),1.b,,"Executive Order (E.O.) 14017, America’s Supply Chains;",Requirement
+1.b(2),1.b,,"E.O. 14028, Improving the Nation’s Cybersecurity;",Requirement
+1.b(3),1.b,,"John S. McCain National Defense Authorization Act for Fiscal Year 2019 (NDAA), Public Law (P.L.) 115-232;",Requirement
+1.b(4),1.b,,"Federal Acquisition Regulation (FAR), 48 Code of Federal Regulations (CFR), Subpart 504.70, Cyber-Supply Chain Risk Management;",Requirement
+1.b(5),1.b,,"Office of Management and Budget (OMB) M-22-18, Enhancing the Security of the Software Supply Chain through Secure Software Development Practices;",Requirement
+1.b(6),1.b,,"The National Institute of Standards and Technology (NIST) Special Publication (SP) 800-37, Revision 2, Risk Management Framework for Information Systems and Organizations: A System Life Cycle Approach for Security and Privacy;",Requirement
+1.b(7),1.b,,"NIST SP 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations; and",Requirement
+1.b(8),1.b,,"NIST SP 800-161, Revision 1, Cybersecurity Supply Chain Risk Management Practices for Systems and Organizations.",Requirement
+2,,Scope,,Domain
+2.a,2,This DR applies to the following,,Domain
+2.a(1),2.a,,"All USDA Mission Areas, agencies, and staff offices;",Requirement
+2.a(2),2.a,,"Personnel who work for, or on behalf of, the USDA and are involved in SCRM in the acquisition of information technology (IT) products, components, or services;",Requirement
+2.a(3),2.a,,"All ICT investments, including major investments as defined in DR 3130-008, Definition of Major Information Technology Investments; non-major IT investments as defined in DR 3130-009, Non-Major Information Technology (IT) Investments; and micro-purchases used or operated by, for, or on behalf of USDA; and",Requirement
+2.a(4),2.a,,"Facilities from which these systems or services operate, whether owned or operated by USDA. This includes third parties operating on behalf of USDA by a contractor, subcontractor, or other organization.",Requirement
+2.b,2,,"Nothing in this policy alters the requirements for protecting national security systems or information. This includes those identified in the Federal Information Security Modernization Act of 2014 (FISMA) and the Committee on National Security Systems (CNSS) policies, directives, instructions, and standards, and intelligence community policies, directives, and instructions.",Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,,This DR is effective immediately when published and will remain in effect until superseded or expiration.,Requirement
+3.b,3,,"All USDA Mission Areas, agencies, and staff offices will align their related SCRM policies with this DR within 6 months of the publication date.",Requirement
+3.c,3,,"The term “USDA personnel” encompasses USDA employees, appointees, contractors, partners, interns, fellows, affiliates, and volunteers.",Requirement
+4,,Background,,Domain
+4.a,4,,"Technology solutions provided through a supply chain of competing vendors offer significant benefits to the Mission Area, agency, or staff office. They include low cost, interoperability, rapid innovation, and product feature variety. The ease of acquiring either technology or the lower costs, or both, are some of the benefits focused on in supply management. Unfortunately, these benefits also come with additional risks. The risks, which inherently come with the benefits, are easy to forget.",Requirement
+4.b,4,,Cybersecurity risks exist throughout the supply chain. They often go undetected and impact both the supplier and the end user. Vulnerabilities in the supply chain are often interconnected. They may expose enterprises to cascading cybersecurity risks. The non-standardized nature of ICT SCRM practices adds an additional layer of complexity. ICT SCRM is the organized and purposeful management of cybersecurity risks throughout the supply chain.,Requirement
+5,,Policy,,Domain
+5.a,5,,"It is USDA policy to secure and protect the ICT supply chain from known threats. This policy is consistent with E.O. 14017, the FAR, OMB, and NIST standards. Known threats against USDA within the ICT supply chain include, but are not limited to:",Domain
+5.a(1),5.a,,Insertion of counterfeit components;,Requirement
+5.a(2),5.a,,Malicious software; and,Requirement
+5.a(3),5.a,,"Unauthorized production, tampering, theft, and poor manufacturing.",Requirement
+5.b,5,,"The Office of the Chief Information Officer (OCIO), Information Security Center (ISC) will provide ICT SCRM governance, and will:",Domain
+5.b(1),5.b,,Maintain oversight of the ICT SCRM process;,Requirement
+5.b(2),5.b,,Conduct Departmentwide ICT SCRM assessments of existing suppliers;,Requirement
+5.b(3),5.b,,"Conduct ICT SCRM assessments of potential suppliers during the cybersecurity technical review of the Acquisition Approval Request (AAR) process for security and compliance with:
+(a) DR 3130-010, United States Department of Agriculture Enterprise Information Technology Governance;
+(b) DR 3130-013, Information Technology Capital Planning and Investment Control; and
+(c) DR 3145-001, Oversight and Management of the Federal Information Technology Acquisition Reform Act (FITARA);",Requirement
+5.b(4),5.b,,Tailor the inclusion of ICT SCRM requirements in contract language;,Requirement
+5.b(5),5.b,,Implement procedures and processes to detect counterfeit and compromised ICT products prior to deployment; and,Requirement
+5.b(6),5.b,,"Document provenance and ensure compliance with applicable Federal laws, policies, and regulations (i.e., NDAA Section 889, E.O. 14017, and the Department of Commerce, Bureau of Industry and Security (BIS) Supplement No. 4 to Part 744 – Entity List).",Requirement
+5.c,5,"Each Mission Area, agency, and staff office will",,Domain
+5.c(1),5.c,,Align ICT SCRM practices with the USDA Cybersecurity Supply Chain Implementation Plan (I-Plan);,Requirement
+5.c(2),5.c,,"Meet applicable contract requirements regarding ICT SCRM governance (i.e., FAR);",Requirement
+5.c(3),5.c,,Follow ICT SCRM best practices and applicable policies to reduce overall supply chain risk to an acceptable level;,Requirement
+5.c(4),5.c,,Prevent ICT suppliers from introducing risk to ICT systems that support the agricultural community;,Requirement
+5.c(5),5.c,,Require ICT suppliers to provide documentation that communicates assurance practices to assist in making informed risk-based decisions;,Requirement
+5.c(6),5.c,,"Include critical software SCRM measures in accordance with E.O. 14028 and NIST SP 800-218, Secure Software Development Framework (SSDF) Version 1.1: Recommendations for Mitigating the Risk of Software Vulnerabilities;",Requirement
+5.c(7),5.c,,"Document and analyze lessons learned in relation to ICT SCRM. All USDA Mission Areas, agencies, and staff offices will use this objective and subjective data to assess and improve the effectiveness of their programs and practices, and to control activities, procedures, and tasks; and",Requirement
+5.c(8),5.c,,"USDA Mission Areas, agencies, and staff offices will document and analyze lessons learned on their programs, control activities, procedures, and tasks. They will use this qualitative and quantitative data to assess effectiveness and to guide process improvement.",Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,The USDA Chief Information Officer (CIO) will,,Domain
+6.a(1),6.a,,Ensure that USDA complies with all Federal guidance related to SCRM;,Requirement
+6.a(2),6.a,,Oversee activities to manage information security and privacy programs. Ensure that controls are implemented correctly. The activities must be operating as intended. All activities must meet the requirements;,Requirement
+6.a(3),6.a,,"Collaborate with the Director, Office of Budget and Program Analysis (OBPA), who serves as the Chief Risk Officer (CRO) and Senior Agency Official for Risk Management (SAORM) to ensure that ICT SCRM is integrated into Enterprise Risk Management (ERM); and",Requirement
+6.a(4),6.a,,Approve or delegate the approval to quarantine or remove ICT products or contract support services.,Requirement
+6.b,6,The USDA Chief Information Security Officer (CISO) will,,Domain
+6.b(1),6.b,,Oversee implementation of the Departmentwide ICT SCRM program;,Requirement
+6.b(2),6.b,,Appoint the Director of the Security Management Division (SMD) within OCIO ISC to maintain an effective ICT SCRM program;,Requirement
+6.b(3),6.b,,Collaborate with internal and external stakeholders to facilitate ICT SCRM compliance;,Requirement
+6.b(4),6.b,,Advise the CIO on risk recommendations to quarantine or remove ICT products or contract support services; and,Requirement
+6.b(5),6.b,,Approve enterprise risk-based decisions for ICT products and services.,Requirement
+6.c,6,,"The Director, OBPA, serving as the CRO and SAORM, will establish and oversee a process for ERM.",Requirement
+6.d,6,,The General Counsel will provide guidance regarding the legality of ICT SCRM Implementation Plan (I-Plan) processes.,Requirement
+6.e,6,The Director of the Office of Contracting and Procurement (OCP) will,,Domain
+6.e(1),6.e,,"Ensure that USDA complies with applicable contracting laws, policies, and regulations;",Requirement
+6.e(2),6.e,,"Ensure that all USDA contracts comply with the FAR, the USDA Cyber Supply Chain Risk Management (C-SCRM) Contract Language guidance; and",Requirement
+6.e(3),6.e,,Facilitate ICT SCRM appeal processes.,Requirement
+6.f,6,Mission Area Assistant CIOs will,,Domain
+6.f(1),6.f,,Coordinate FAR and other contract-related activities or requirements with the OCP Director; and,Requirement
+6.f(2),6.f,,"Ensure that requirements in this DR are implemented across their Mission Areas, agencies, and staff offices as appropriate.",Requirement
+6.g,6,The Director of the OCIO ISC SMD will,,Domain
+6.g(1),6.g,,Review and approve all ICT SCRM mitigation plans and associated Plan of Action and Milestones (POA&M);,Requirement
+6.g(2),6.g,,Assess the effectiveness and efficiency of the ICT SCRM program capabilities;,Requirement
+6.g(3),6.g,,Establish the criteria for the ICT SCRM risk-based decisions;,Requirement
+6.g(4),6.g,,"Provide risk recommendations to the CISO to deny, quarantine, or remove ICT products and contract support services;",Requirement
+6.g(5),6.g,,Serve as a technical subject matter expert for policies and processes that govern USDA ICT SCRM activities;,Requirement
+6.g(6),6.g,,"Develop, maintain, and communicate the USDA Certified Software List; and",Requirement
+6.g(7),6.g,,Oversee the cybersecurity technical review of ICT SCRM activities under the AAR process and ICT Supply Chain Assessments.,Requirement
+6.h,6,OCIO ISC ICT SCRM Analysts will,,Domain
+6.h(1),6.h,,Conduct ICT SCRM risk assessments; and,Requirement
+6.h(2),6.h,,Communicate all pertinent ICT SCRM information through the appropriate channels to the SMD Director.,Requirement
+6.i,6,Authorizing Officials (AO) will,,Domain
+6.i(1),6.i,,"Ensure the implementation of USDA ICT SCRM I-Plan, approve mitigation plans, and issue risk-based decisions for systems within their purview; and",Requirement
+6.i(2),6.i,,Document ICT SCRM system activities in the System of Record as required.,Requirement
+6.j,6,Mission Area SCRM Points of Contact will,,Domain
+6.j(1),6.j,,Serve as Mission Area liaisons to the OCIO ICT SCRM team; and,Requirement
+6.j(2),6.j,,Communicate all pertinent ICT SCRM information to OCIO.,Requirement
+7,,Penalties and Disciplinary Actions for Noncompliance,"USDA established personnel responsibilities and acceptable conduct regarding the use of computers and telecommunications equipment in DR 4070-735-001, Employee Responsibilities and Conduct, Section 16, Computers. In addition, DR 4070-735-001, Section 21, Disciplinary or Adverse Action states:",Domain
+7.a,7,,Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action; and,Requirement
+7.b,7,,Any disciplinary or adverse action taken will be consistent with the applicable laws and regulations.,Requirement
+8,,Policy Exceptions,,Domain
+8.a,8,,"All Mission Areas, agencies, and staff offices must conform to this policy. If necessary, they may request a policy exception via the risk-based decision process. An approved risk-based decision is an acceptance of risk but does not constitute compliance with policy. Requests for a policy exception must include:",Domain
+8.a(1),8.a,,Acknowledge the noncompliance with policy;,Requirement
+8.a(2),8.a,,"Document an acceptable plan to remediate the weakness, as indicated in the POA&M-SOP-3540-003A, Standard Operating Procedures (SOP) on Plan of Action & Milestones (POA&M) Management.",Requirement
+8.b,8,,"Submit policy exception requests to the Mission Area AO in accordance with RBD-SOP-3540-003B, USDA Standard Operating Procedures on Risk-Based Decision Management.",Requirement
+9,,Inquiries,"Send any questions or concerns about this DR to the OCIO, ISC, via SMD-PCB-Policy@usda.gov.",Requirement
