@@ -658,6 +658,21 @@
       "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Threshold/Objective, Alternative and CA Type cells are kept as lines under their column headings).",
       "caveat": "Only the KM Annex; the capability packages and other annexes it points to are separate entries. The prose, the CNSA algorithm tables (4 and 5) and the deployment options table (1) are left out.",
       "sha256": "01b5f4167336c10527fe98d46ceab25f431a16420d20b0def6d23565a4805c71"
+    },
+    {
+      "file": "nsa-csfc-skm-annex-3-0.csv",
+      "family": "nsa-csfc-skm-annex",
+      "title": "NSA CSfC Symmetric Key Management Requirements Annex 3.0.0",
+      "publisher": "National Security Agency",
+      "edition": "SKM Annex 3.0.0 (Mar 2026)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-03-27",
+      "requirements": 51,
+      "source": "NSA Commercial Solutions for Classified (CSfC) Symmetric Key Management Requirements Annex, Version 3.0.0 (27 March 2026), published on nsa.gov; nsa.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 df7baa6303d5671042933c9b5c707cf9c1871993cc15f7627598632ae045f734) by scripts/convert-csfc.mjs (skm-annex). The requirement tables (Tables 2 to 9), one heading per table, IDs as printed (PSK-GD-1).",
+      "license_note": "An NSA CSfC document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), published on nsa.gov. Converted to RAMP's import format (layout only; each requirement's Additional Implementation Requirements and Threshold/Objective cells are kept as lines under their column headings).",
+      "caveat": "Only the Symmetric KM Annex; the capability packages and other annexes it points to are separate entries. The prose, Table 1 (applicability of PSKs) and the appendices (including the KGS approval checklist and the sample Key Management Plan) are left out, as are the footnotes.",
+      "sha256": "80d3d20cfdecf8649db1e8ac25ad6039b360eacdd370578792d5477c8cd679a7"
     }
   ],
   "references": [
