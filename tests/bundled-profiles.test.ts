@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 89);
+  assert.equal(manifest.profiles.length, 90);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -1015,6 +1015,17 @@ test("DOC IT Policy Development Policy (2021): numbered as printed", () => {
   assert.equal(by.get("5.0")!.text, "None.");
   assert.equal(by.get("B.1")!.title, "Policy Type Style");
   assert.equal(by.get("8.3")!.title, "Role of Responsible Office Director");
+});
+
+test("DOC SPA&A Handbook 1.1 (2025): sections 1 to 5, with the RMF task tables in their sections", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("doc-spaa-handbook-v1.1.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 60);
+  assert.equal(by.get("4.4.3")!.title, "RMF Task S-3: Control Allocation");
+  assert.equal(by.get("1.4")!.title, "Authorities: Statutes, Federal Mandates, Department Mandates and Federal Guidance");
+  assert.match(by.get("4.1")!.text, /\nTable 4-1: Prepare Step Task Details\nTask: Task P-1: Risk Management Roles; Activity: Identify and assign individuals to specific roles associated with security and privacy risk management; Outcome: Defined formal RMF roles and responsibilities\n/);
+  assert.match(by.get("4.1.2")!.text, /Tiers:\n◦ Level 1: Department\n◦ Level 2: Operating unit\n/);
+  assert.match(by.get("1.3")!.text, /\(Office of the Secretary and operating units\)\./, "the footnote mark is left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

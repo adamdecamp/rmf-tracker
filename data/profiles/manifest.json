@@ -1333,6 +1333,21 @@
       "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "The policy is effective on its signature date (November 30, 2021). Section titles are as printed in the body; the table of contents calls 7.4 \"Compliance, Review and Maintenance\" and 8.1 \"Role of the DOC Chief Information Officer\". Printed as in the PDF: 7.2.3 ends \"for initial review and input. prior to the formal vetting process,\". The signature block is left out.",
       "sha256": "6c46bd84d5caa0421aaa6ed1cc6b0365211ddf73b25bfc0dc2a9017bda63f65d"
+    },
+    {
+      "file": "doc-spaa-handbook-v1.1.csv",
+      "family": "doc-spaa-handbook",
+      "title": "DOC Security and Privacy Assessment & Authorization (SPA&A) Handbook",
+      "publisher": "U.S. Department of Commerce",
+      "edition": "Version 1.1 (Jan 2025)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2025-01-22",
+      "requirements": 60,
+      "source": "\"Security and Privacy Assessment & Authorization (SPA&A) Handbook,\" Version 1.1, January 2025, Office of Cybersecurity and IT Risk Management (OCRM), Office of the Chief Information Officer, U.S. Department of Commerce, approved by the DOC CISO/DCIO on January 22, 2025 (published at https://www.commerce.gov/sites/default/files/2025-03/Security-and-Privacy-Assessment-and-Authorization-Handbook-v1-1.pdf). commerce.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 8651ff7b698573320e181d90d4fa32199193ddda843a059a31d7d4f423889748) by scripts/convert-doc-spaa-handbook.mjs. Sections 1 to 5 as numbered, with Tables 4-1 to 4-8 in the text of their sections.",
+      "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
+      "caveat": "The handbook is effective on final approval and issuance; the date is its approval signature (January 22, 2025). Version 1.0 was approved March 30, 2023. Section 2 refers to Appendix C (Roles and Responsibilities), which is not included, and neither are Appendixes A, B and D to G, the footnotes or Figure 3.1 (an image; its caption is kept). Each RMF task table (Tables 4-1 to 4-8) is in its section's text, one row per line. Printed as in the PDF: Table 4-2 has \"Task P17\" for P-17.",
+      "sha256": "1527fa1cd69ebdda57197631f55aafd476ed04997597525601cf171ebc018bec"
     }
   ],
   "references": [
