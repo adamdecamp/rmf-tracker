@@ -1,0 +1,298 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,This Departmental Regulation (DR) establishes the United States Department of Agriculture (USDA) Information Technology (IT) Security Controls Baselines for information systems.,Requirement
+1.b,1,,"The USDA derives IT security baselines (ITSB) from the National Institute of Standards and Technology (NIST) Special Publication (SP) 800-53B, Control Baselines for Information Systems and Organizations, listing of controls and control enhancements assigned to NIST SP 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations, security control families.",Requirement
+1.c,1,,"This DR guides USDA Mission Areas, agencies, and staff offices to develop, implement, maintain, and document ITSB. This DR also instructs on tailoring security and privacy controls to protect USDA information systems against risks.",Requirement
+2,,Scope,,Domain
+2.a,2,This DR applies to all,,Domain
+2.a(1),2.a,,"USDA Mission Areas, agencies, staff offices, and personnel who work for or on behalf of USDA. The term “USDA personnel” encompasses USDA employees, appointees, contractors, partners, interns, fellows, affiliates, and volunteers;",Requirement
+2.a(2),2.a,,"Federal information, per DR 3080-001, Records Management, in any medium or form generated, collected, provided, transmitted, stored, maintained, or accessed by or on behalf of USDA; and",Requirement
+2.a(3),2.a,,"Information systems or services (including cloud-based services) used or operated by USDA, contractors, or other organizations on behalf of or funded by USDA, and interconnections between or among systems or services.",Requirement
+2.b,2,,"Nothing in this policy alters the requirements for protecting national security systems or information. This includes those identified in the Federal Information Security Modernization Act of 2014 (FISMA) and the Committee on National Security Systems (CNSS) policies, directives, instructions, and standards, and Intelligence Community policies, directives, and instructions.",Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,,"This DR supersedes DR 3140-001, USDA Information Systems Security Policy, dated May 15, 1996.",Requirement
+3.b,3,,"This DR is effective immediately when published and will remain in effect until it is superseded, or it expires.",Requirement
+3.c,3,This DR addresses and meets the requirements of,,Domain
+3.c(1),3.c,,"FISMA, 44 United States Code (U.S.C.) §§ 3551, et seq.;",Requirement
+3.c(2),3.c,,"Chief Information Officer, 7 Code of Federal Regulations (CFR) § 2.32;",Requirement
+3.c(3),3.c,,"Federal Agency Responsibilities, 44 U.S.C. § 3506(b)(2);",Requirement
+3.c(4),3.c,,"Privacy Act of 1974 (Privacy Act), 5 U.S.C. § 552a;",Requirement
+3.c(5),3.c,,"Office of Management and Budget (OMB), Circular A-130, Managing Information as a Strategic Resource;",Requirement
+3.c(6),3.c,,"NIST, SP 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations;",Requirement
+3.c(7),3.c,,"NIST, SP 800-53B, Control Baselines for Information Systems and Organizations;",Requirement
+3.c(8),3.c,,"NIST, SP 800-37, Revision 2, Risk Management Framework (RMF) for Information Systems and Organizations;",Requirement
+3.c(9),3.c,,"NIST, SP 800-39, Managing Information Security Risk: Organization, Mission, and Information System View; and",Requirement
+3.c(10),3.c,,"USDA, DR 3180-001, Information Technology Standards.",Requirement
+3.d,3,,"All USDA Mission Areas, agencies, and staff offices will align their ITSB and security and privacy control tailoring policies with this DR within 6 months of the publication date.",Requirement
+3.e,3,,"All Mission Areas, agencies, and staff offices will implement ITSB, and update respective system security plans (SSP) as needed for all information systems.",Requirement
+3.f,3,,"All new information system authorizations (e.g., authorization to operate (ATO)) must be assessed and issued under minimum ITSB.",Requirement
+4,,Background,,Domain
+4.a,4,,"This policy follows NIST SP 800-53B. The requirements for security and privacy controls derive from applicable laws, Executive Orders (E.O.), directives, regulations, policies, standards, and mission needs.",Requirement
+4.b,4,,"Security controls are policies, procedures, and technical configurations which an organization implements on their information systems to protect the confidentiality, integrity, and availability of information.",Requirement
+4.c,4,,"Privacy controls ensure compliance with relevant privacy requirements, and manage privacy risks.",Requirement
+4.d,4,,"Control baselines are a collection of controls assembled to address the protection needs of a group, organization, or community of interest.",Requirement
+4.e,4,,"The selection, design, and effective implementation of controls are important tasks that can impact an organization’s assets and operations, and the welfare of individuals and the Nation.",Requirement
+4.f,4,,"NIST SP 800-37, Revision 2, defines two approaches for the selection of security and privacy controls: a baseline control selection, and a tailored control selection. Tailored controls may also be called overlays.",Requirement
+4.g,4,,"Overlays complement the NIST control baselines by providing an opportunity to add or eliminate controls to accommodate organizational requirements, while continuing to protect information proportionate to risk.",Requirement
+4.h,4,,Organizations can use overlays to customize control baselines by describing control applicability and providing interpretations for specific technologies.,Requirement
+5,,Policy,,Domain
+5.a,5,,This USDA ITSB policy will assist system owners in establishing ITSB and creating tailored security and privacy control baselines for their specific information systems.,Requirement
+5.b,5,,"System owners must align risk management practices defined in NIST SP 800-37, Revision 2 to effectively manage their security and privacy risks. ITSB and overlays aid system owners to select the baseline controls for their specific information system logical boundary through the following:",Domain
+5.b(1),5.b,,"Categorize the information system boundary, and document the system description using the following:
+(a) System design with required documentation;
+(b) Systems supporting RMF roles;
+(c) Boundary authorization information;
+(d) Document the type of information, typical usage (e.g., stored, accessed, or processed), and the potential impact should a compromise of confidentiality, integrity, or availability occur. Base this security categorization on the high watermark of information type impact levels. Use Federal Information Processing Standards Publication (FIPS PUB) 199, Standards for Security Categorization of Federal Information and Information Systems for security categorization for guidance; and
+(e) Review and document information stored, accessed, processed, or exchanged from USDA or relative external information system for identification of other possible sensitive information with the potential of raising the high watermark of the information system boundary.",Requirement
+5.b(2),5.b,,"Select the baseline system security and privacy controls through the following:
+(a) Document the baseline controls applicable to NIST SP 800-53, Revision 5;
+(b) Determine if there are privacy risks arising from processing personally identifiable information (PII). If there are risks, then system owners must create a privacy control baseline in addition to security baseline controls. NIST SP 800-53B explains the privacy controls in further detail. The USDA Chief Information Officer (CIO), serving as the Senior Agency Official for Privacy (SAOP) oversees the management of privacy controls; and
+(c) Follow NIST SP 800-53, Revision 5 security controls for low, moderate, or high.",Requirement
+5.b(3),5.b,,"System owners will review and follow control baseline assumptions through the following:
+(a) Ensure the information in organizational systems is persistent (e.g., days, weeks);
+(b) Determine if information systems are multi-user (either serially or concurrently) in operation;
+(c) Determine if information (e.g., controlled unclassified information (CUI)) requires additional access controls;
+(d) Determine if the information system resides in a networked environment, and is general purpose in nature;
+(e) Determine if USDA has provided the necessary structure, resources, and infrastructure to implement the controls; and
+(f) Determine if any of the above assumptions are not valid, then some of the security controls allocated to the control baseline may not apply.",Requirement
+5.b(4),5.b,,"System owners must tailor the security and privacy control baselines to align with the unique and specific circumstances of their information system boundary. They must label each control and control enhancement through the following:
+(a) Document inherited common controls from the most recent SSP (within 12 months);
+(b) Document system-specific or hybrid security controls, per the most recent security assessment, and continuously monitored; and
+(c) Document known acceptance of risk:
+1 The system’s Authorizing Official (AO) has lone authority to accept risks for required ITSB controls and policies, except for those explicitly requiring acceptance by the USDA CIO;
+2 Risk-based acceptance requests must document the following information:
+a A justification statement explaining the disregard of the control;
+b A statement explaining and describing which compensating controls they will use to reduce associated risks;
+c A risk statement describing all residual or new risk resulting from this decision; and
+d A plan of action and milestones (POA&M) for relevant unimplemented controls.
+3 Render a risk decision where policy requires AO approval of risk, the rendered decision; and
+4 Reference all risk-based acceptances in the relevant system security documentation (e.g., SSP, Risk Assessment) and made available to the USDA Chief Information Security Officer (CISO) upon request.",Requirement
+5.b(5),5.b,,"When controls in the initial baselines do not apply to every component in the system, system owners must work with the AO to make risk-based decisions on where to apply or allocate specific security controls to satisfy security and privacy requirements.",Requirement
+5.b(6),5.b,,"System owners will follow scoping considerations when tailoring the security and privacy control baselines through the following:
+(a) Use overlays, which are the foundation for determining the needed set of system controls;
+(b) Tailor the baseline if operational and environmental factors diverge significantly from baseline assumptions, (i.e., a FISMA boundary is an application only hosted in the cloud), consider the following common environmental factors:
+1 Mobile devices;
+2 Single-user systems;
+3 Bandwidth limitations;
+4 Air-gapped systems;
+5 Internet of Things devices;
+6 Limited functionality systems (i.e., printers, digital cameras);
+7 Systems processing, storing, or transmitting non-persistent information;
+8 Application-only systems; and
+9 Systems requiring public access.
+(c) Controls supporting only one or two of the security objectives may be downgraded to the corresponding control in a lower baseline. Modification or elimination of controls may be required if not defined in a lower baseline. Downgrading a control must first reflect the FIPS PUB 199 security category for the supported security objectives. Then the downgrade must consider FIPS PUB 200, Minimum Security Requirements for Federal Information and Information Systems, impact level (i.e., high watermark). Downgrades must have an organizational risk assessment, and cannot adversely affect the level of protection for the security-relevant information within the system;
+(d) USDA does not allow use of controls whose implementation has the potential to degrade, debilitate, or interfere with USDA’s overall mission and business functions. Decisions on the propriety of control implementation must always include legislative, regulatory, and policy requirements;",Requirement
+5.b(7),5.b,,"System owners will not tailor controls to meet legislative, regulatory, or policy requirements without the approval of the AO; and",Requirement
+5.b(8),5.b,,"Tailoring will not arbitrarily remove security and privacy controls from baselines. Tailoring decisions will be defensible based on mission and business needs, a sound rationale, and explicit risk-based determinations;",Requirement
+5.c,5,,"Designated controls (i.e., common, hybrid, or system-specific) allocated to the individual system elements (e.g., machine, physical, or human elements) must meet security and privacy requirements. These controls must also:",Domain
+5.c(1),5.c,,"Identify and implement compensating controls, approved by the AO, for any incompatible controls on the information system; and",Requirement
+5.c(2),5.c,,Utilize risk assessment results to determine the sufficiency of controls in the tailored baseline. The respective AO and Information System Security Manager (ISSM) must review and approve the determination.,Requirement
+5.d,5,,"When instituting control tailoring, the system owners and the AO must work with their ISSM to provide complete implementation details for all controls employed on the system. They must also detail this information in the system's SSP, without exceptions.",Requirement
+5.e,5,,"System owners may tailor out controls with this guidance. When choosing not to employ a control, the respective SSP documentation must contain all the following information without exception:",Domain
+5.e(1),5.e,,"A justification statement explaining the disregard of the control. Two acceptable reasons are the scoping guidance in NIST SP 800-53, Revision 5 prevents employment, and control implementation resulting in technical or operational incompatibility on a specific system;",Requirement
+5.e(2),5.e,,A statement describing which compensating controls they will use to offset associated risks;,Requirement
+5.e(3),5.e,,A risk assessment describing all residual or new risks resulting from this decision; and,Requirement
+5.e(4),5.e,,"A POA&M for relevant, unimplemented controls.",Requirement
+5.f,5,,System owners must meet all USDA compliance requirements including those established in this DR. The Office of the Chief Information Officer (OCIO) Cybersecurity & Privacy Operations Center (CPOC) will ensure compliance by auditing and reviewing security and privacy control assessments of a sampling of systems based on this ITSB. These assessments will include a review of the controls baseline for a given system based on the system's FIPS PUB 199 impact level. System owners will categorize the status of each control in the applicable baseline as:,Domain
+5.f(1),5.f,,Implemented and functioning effectively to provide a minimum level of security;,Requirement
+5.f(2),5.f,,"Implemented but not functioning effectively, with either a subsequent POA&M detailing steps to facilitate effective functioning, or the AO’s documented risk acceptance;",Requirement
+5.f(3),5.f,,"Not implemented, with supporting documentation as required; or",Requirement
+5.f(4),5.f,,"Other, with detailed explanation.",Requirement
+5.g,5,,"USDA Mission Areas, agencies, and staff offices will document and analyze lessons learned on their programs, control activities, procedures, and tasks. They will use this qualitative and quantitative data to assess effectiveness and to guide process improvement.",Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,"The USDA CIO, or delegated staff, will",,Domain
+6.a(1),6.a,,Serve as the final approving authority Departmentwide for IT requirements and standards adoption;,Requirement
+6.a(2),6.a,,"Serve as the final approving authority for Mission Areas, agencies, or staff offices requesting policy waivers and workstation requirement exceptions;",Requirement
+6.a(3),6.a,,"Serve as the SAOP, and will:
+(a) Develop, implement, and maintain a Departmental privacy program. The program will ensure programs and systems handle PII from creation to disposal in compliance with all applicable statues, regulations, and policies;
+(b) Ensure the Department’s implementation of information privacy protections;
+(c) Ensure the availability of sample cascading goals and objectives for inclusion in performance plans of employees with privacy responsibilities;
+(d) Convene the USDA Data Integrity Board (DIB) to fulfill computer matching responsibilities per DR 3450-001, Computer Matching Program Involving Personally Identifiable Information;
+(e) Approve the establishment or amendment of Privacy Act documentation for publication in the Federal Register;
+(f) Ensure that appropriate changes to privacy policies, procedures, standards, and guidelines occur in a timely manner;
+(g) Develop and maintain the USDA Privacy Program Plan, and the program management controls and common controls in place or planned for meeting applicable privacy requirements and managing privacy risks;
+(h) Develop and maintain a privacy continuous monitoring strategy and program to maintain ongoing awareness of privacy risks and assess privacy controls at a frequency sufficient to ensure compliance with applicable privacy requirements and to manage privacy risks;
+(i) Conduct and document the results of privacy control assessments to verify the continued effectiveness of all privacy controls selected and implemented at the Department and across all risk management tiers to ensure continued compliance with applicable privacy requirements and manage privacy risks;
+(j) Identify assessment methodologies and metrics to determine whether privacy controls are implemented correctly, operating as intended, and sufficient to ensure compliance with applicable privacy requirements and manage privacy risks;
+(k) Designate which privacy controls will be treated as program management, common, information system-specific, and hybrid privacy controls at the Department;
+(l) Review IT capital investment plans and budgetary requests to ensure that privacy requirements (and associated privacy controls), as well as any associated costs, are explicitly identified and included, with respect to any IT resources that will be used to create, collect, use, process, store, maintain, disseminate, disclose, or dispose of PII;
+(m) Review and approve the categorization of information systems that create, collect, use, process, store, maintain, disseminate, disclose, or dispose of PII;
+(n) Review and approve the privacy plans for Departmental, Mission Area, agency, and staff office information systems prior to authorization, reauthorization, or ongoing authorization;
+(o) Review authorization packages for information systems that create, collect, use, process, store, maintain, disseminate, disclose, or dispose of PII to ensure compliance with applicable privacy requirements and manage privacy risks, prior to AOs making risk determination and acceptance decisions;
+(p) Ensure the appropriate training and education regarding privacy laws, regulations, policies, and procedures concerning the handling of PII are afforded to USDA personnel;
+(q) Facilitate and negotiate agreements with senior management and establishing relationships with partners in private industry and other Federal agencies to foster the development and sharing of privacy-related best practices; and partnering with the OCIO to ensure all aspects of the USDA Privacy Program are incorporated into the Department's enterprise infrastructure, IT, and IT security programs; and
+(r) Coordinate with the CISO, OCIO Service Center Associate CIOs, (ACIO) and other Departmental, Mission Area, agency, and staff office officials in implementation of these requirements;",Requirement
+6.a(4),6.a,,Sponsor and articulate risk management perspectives on behalf of their role and Departmental perspective; and,Requirement
+6.a(5),6.a,,"Serve as the Senior Agency Official for CUI per DR 3440-003, Controlled Unclassified Information (CUI) Program, Section 6c.",Requirement
+6.b,6,,"The Director of the Office of Budget and Program Analysis, serving as the Chief Risk Officer and Senior Agency Official for Risk Management will:",Domain
+6.b(1),6.b,,Establish and oversee a process for managing enterprise risks;,Requirement
+6.b(2),6.b,,Establish and review Departmentwide risk management roles and responsibilities;,Requirement
+6.b(3),6.b,,Manage and oversee organizational risk assessments to ensure consistent and effective risk-based decisions;,Requirement
+6.b(4),6.b,,Establish Departmentwide forums to consider all types and sources of risk (including aggregated risk); and,Requirement
+6.b(5),6.b,,"Ensure consistent messaging, processing, and communication of decisions and actions within the purview of the Senior Agency Official for Risk Management.",Requirement
+6.c,6,The USDA CISO will,,Domain
+6.c(1),6.c,,Ensure the development and maintenance of ITSB in accordance with this DR;,Requirement
+6.c(2),6.c,,"Oversee the Department, Mission Areas, agencies, and staff offices compliance with this directive;",Requirement
+6.c(3),6.c,,Ensure Mission Area Assistant CISOs (ACISO) and ISSMs receive updated ITSB requirements and guidance;,Requirement
+6.c(4),6.c,,"Advise the CIO of IT security advances that can be used Departmentwide, and provide reduced costs for IT security efforts;",Requirement
+6.c(5),6.c,,Advise the CIO of supply chain risks for individual information systems;,Requirement
+6.c(6),6.c,,Advise system owners on appropriate implementation of ITSB to ensure information systems maintain an operational security posture;,Requirement
+6.c(7),6.c,,"Report to the CIO and external entities (e.g., OMB, Government Accountability Office, and Congress) on USDA’s IT security program status;",Requirement
+6.c(8),6.c,,"Coordinate with the USDA CIO, Mission Area Assistant CIOs, and ACISOs to deliver and operate centrally managed, Departmentwide, common cybersecurity technical controls;",Requirement
+6.c(9),6.c,,"Deliver comprehensive cybersecurity leadership in developing and implementing an enterprisewide, trusted environment in support of all USDA components;",Requirement
+6.c(10),6.c,,Provide enterprise security capabilities;,Requirement
+6.c(11),6.c,,"Provide technical guidance, engineering, and operational services;",Requirement
+6.c(12),6.c,,Deliver a centralized threat awareness and security analytics capability;,Requirement
+6.c(13),6.c,,"Deliver a framework for tracking, reporting, and prompt incident response;",Requirement
+6.c(14),6.c,,"Complete security, assessment and authorization via the USDA RMF process for all USDA systems;",Requirement
+6.c(15),6.c,,"Oversee cybersecurity incident management in accordance with DR 3505-005, Cybersecurity Incident Management; and",Requirement
+6.c(16),6.c,,Manage the USDA high value assets (HVA) program.,Requirement
+6.d,6,The USDA Chief Privacy Officer will,,Domain
+6.d(1),6.d,,Advise the SAOP on privacy matters;,Requirement
+6.d(2),6.d,,Develop and oversee implementation of Departmentwide policies and procedures relating to the Privacy Act and manage PII contained in Privacy Act systems of record in compliance with its provisions;,Requirement
+6.d(3),6.d,,Advocate strategies for data and information collection and dissemination to ensure Departmental privacy policies and principles are reflected in all operations;,Requirement
+6.d(4),6.d,,Ensure Departmental information protection policies and procedures comply with statutory and Government policy requirements;,Requirement
+6.d(5),6.d,,"Verify Mission Area, agency, and staff office adherence to relevant information protection policies and procedures;",Requirement
+6.d(6),6.d,,"Provide expertise in the selection of Privacy security control overlays, in accordance with FISMA, the Privacy Act, and OMB A-130; and",Requirement
+6.d(7),6.d,,Assign a Department-defined assessment timeline to each control. Timelines must fulfill requirements for privacy risk management.,Requirement
+6.e,6,"The USDA Privacy Architect within OCIO, CPOC will",,Domain
+6.e(1),6.e,,Address system privacy requirements necessary to protect individual’s privacy in all aspects of enterprise architecture; and,Requirement
+6.e(2),6.e,,Coordinate with the Chief Enterprise Architect to determine the optimal placement of systems or system elements within the enterprise architecture to address security and privacy issues.,Requirement
+6.f,6,The USDA Chief Data Officer will,,Domain
+6.f(1),6.f,,Protect USDA information and retain that responsibility when the information is shared with other organizations;,Requirement
+6.f(2),6.f,,"Provide input to system owners regarding:
+(a) Types of information and associated risks;
+(b) Security requirements and controls necessary for protecting information where it is processed, stored, or transmitted;
+(c) Determinations of categorization, storage, protection, and access and privilege; and
+(d) Risk-related situations involving their data, and risk exposure approval.",Requirement
+6.g,6,,"The USDA CUI Program Manager within the OCIO Information Resource Management Center (IRMC) will report to the USDA CIO, serving as the Senior Agency Official for CUI regarding program management functions, as specified in DR 3440-003.",Requirement
+6.h,6,OCIO Service Center ACIOs will,,Domain
+6.h(1),6.h,,"Serve as the AO for their OCIO service center (e.g., CPOC, Digital Infrastructure Services Center, or IRMC) FISMA information system boundaries;",Requirement
+6.h(2),6.h,,Appoint their Authorizing Official Designated Representative (AODR);,Requirement
+6.h(3),6.h,,"Develop policies, regulations, and compliance requirements for the IT environment. Provide channels for Mission Area, agency, and staff office input and approval of those policies, regulations, and compliance requirements;",Requirement
+6.h(4),6.h,,"Provide management and oversight activities related to business, performance, application, data, infrastructure, and security configurations;",Requirement
+6.h(5),6.h,,Review and monitor compliance with established policy requirements and standards without impairing business functions or mission requirements; and,Requirement
+6.h(6),6.h,,Report compliance and deviations to OMB.,Requirement
+6.i,6,Mission Area Assistant CIOs will,,Domain
+6.i(1),6.i,,Serve as the AO for their Mission Area FISMA information system boundaries;,Requirement
+6.i(2),6.i,,"Implement and maintain business, performance, application, data, infrastructure, and security configuration settings:
+(a) Document all standard configuration deviations, providing a detailed rationale in a waiver request to the USDA CISO;
+(b) Request waivers substantiating all policy exception requirements from the USDA CISO;
+(c) Provide corrective action plans to the USDA CISO for issues not authorized as an approved deviation; and
+(d) Ensure adherence to and compliance with NIST and FIPS PUB standards prior to utilizing International Organization for Standardization standards.",Requirement
+6.i(3),6.i,,Appoint their AODR; and,Requirement
+6.i(4),6.i,,"Implement policies, requirements, and standards for the IT environment, and:
+(a) Develop new, and review existing, internal procedures and controls in support of this policy; and
+(b) Establish communication between system owners and an identified point of contact in OCIO.",Requirement
+6.j,6,AOs will,,Domain
+6.j(1),6.j,,Appoint their AODR;,Requirement
+6.j(2),6.j,,"Grant or deny ATO in alignment with NIST SP 800-37, Revision 2;",Requirement
+6.j(3),6.j,,Accept residual risk(s) for enterprise systems and networks. The AO cannot delegate or share this duty to the AODR or another individual;,Requirement
+6.j(4),6.j,,Oversee the budget and business operations of their respective information systems within the USDA;,Requirement
+6.j(5),6.j,,"Approve system security requirements, SSP, interconnection security agreements, and Memoranda of Agreement or Memoranda of Understanding, and POA&Ms. Determine whether significant changes in the information systems or operational environments require reauthorization; and",Requirement
+6.j(6),6.j,,"Coordinate their activities with the USDA CIO, USDA CISO, Common Control Providers (CCP), system owners, their Information System Security Officer (ISSO), Security Control Assessor (SCA), and other interested parties during the security authorization process.",Requirement
+6.k,6,,AODRs will act on behalf of an AO to coordinate and conduct the required activities associated with the security authorization process.,Requirement
+6.l,6,Mission Area ACISOs will,,Domain
+6.l(1),6.l,,Collaborate with the USDA CISO through their Mission Area Assistant CIO on risk management related issues or situations for their Mission Area;,Requirement
+6.l(2),6.l,,Ensure the development and maintenance of the Mission Area’s disaster recovery plan;,Requirement
+6.l(3),6.l,,Conduct annual continuous monitoring of the Mission Area’s IT security program to ensure compliance with established policies and procedures;,Requirement
+6.l(4),6.l,,Implement IT and cyber workforce planning;,Requirement
+6.l(5),6.l,,"Provide overall management, leadership, and direction to the IT security program;",Requirement
+6.l(6),6.l,,"Develop, maintain, and oversee the Mission Area IT security policy;",Requirement
+6.l(7),6.l,,Ensure IT security program implementation complies with FISMA; and,Requirement
+6.l(8),6.l,,Address IT security requirements and resource needs through IT investment and capital programming processes.,Requirement
+6.m,6,SCAs will,,Domain
+6.m(1),6.m,,Provide guidance to their component offices for performing security control assessments;,Requirement
+6.m(2),6.m,,Ensure personnel review the SSP prior to initiating the security control assessment. Ensure the SSP contains a set of security controls meeting the stated security requirements;,Requirement
+6.m(3),6.m,,"Ensure a thorough assessment of the managing, operational, technical, and enhanced security controls employed within or inherited by an information system. The assessment’s goal is to determine overall control effectiveness;",Requirement
+6.m(4),6.m,,Document weaknesses and deficiencies discovered in system and environmental assessments;,Requirement
+6.m(5),6.m,,Recommend corrective actions to mitigate identified vulnerabilities; and,Requirement
+6.m(6),6.m,,Review the final security assessment report (SAR).,Requirement
+6.n,6,,"The Director of the OCIO, CPOC, Security Management Division (SMD) will ensure a sampling security and privacy control assessments are audited and reviewed for alignment with the USDA ITSB.",Requirement
+6.o,6,"The USDA HVA Program Manager within OCIO, CPOC, SMD will",,Domain
+6.o(1),6.o,,"Incorporate emerging Federal laws, regulations, and other authoritative guidance for the protection of HVA;",Requirement
+6.o(2),6.o,,Account for emerging threats and technologies; and,Requirement
+6.o(3),6.o,,"Provide expertise in the selection and application of HVA security control overlays, in keeping with the Assessment Evaluation and Standardization Program from the Department of Homeland Security, Cybersecurity Infrastructure and Security Agency.",Requirement
+6.p,6,"Mission Area, Agency, and Staff Office ISSMs will",,Domain
+6.p(1),6.p,,Serve as a consultant to their Mission Area Assistant CIO and senior management;,Requirement
+6.p(2),6.p,,Collaborate with their ISSO to maintain an appropriate operational security posture for an information system or program;,Requirement
+6.p(3),6.p,,"Manage the information system security efforts for their entire Mission Area, agency, or staff office;",Requirement
+6.p(4),6.p,,"Plan, budget, review, and consolidate their Mission Area, agency, or staff office security reports;",Requirement
+6.p(5),6.p,,"Function as consultants for their ISSO, working with them to resolve highly technical matters when necessary;",Requirement
+6.p(6),6.p,,"Manage the Mission Area, agency, or staff office Information System Security Program;",Requirement
+6.p(7),6.p,,Support the strategic security program requirements;,Requirement
+6.p(8),6.p,,"Consolidate individual reports from all functional and operational units into one Mission Area, agency, or staff office combined report (i.e., monthly scans, patches, incidents) for higher level management;",Requirement
+6.p(9),6.p,,"Monitor the progress of their Mission Area, agency, or staff office ISSO to ensure they meet the necessary program security requirements;",Requirement
+6.p(10),6.p,,"Coordinate Mission Area, agency, and staff office incident response with their Mission Area, agency, or staff office ISSO to include all associated actions necessary to mitigate the risk to information systems;",Requirement
+6.p(11),6.p,,"Oversee the implementation of Mission Area, agency, and staff office security policies, procedures, and guidelines;",Requirement
+6.p(12),6.p,,"Ensure proper assessments, reviews and updates of all security and privacy controls;",Requirement
+6.p(13),6.p,,Ensure the security controls to external information systems maintain an acceptable level of risk to information and information systems;,Requirement
+6.p(14),6.p,,"Ensure control documentation and submission of requirements to the USDA CISO for inclusion in Departmentwide compliance reporting, as needed;",Requirement
+6.p(15),6.p,,"Ensure control standards including methods, technology, devices, configurations, and tools balance risk and business needs;",Requirement
+6.p(16),6.p,,Advise system owners about the secure implementation of technologies;,Requirement
+6.p(17),6.p,,Ensure privileged users cannot make unauthorized changes to audit settings; and,Requirement
+6.p(18),6.p,,Disseminate USDA security policy and procedures.,Requirement
+6.q,6,"Mission Area, Agency, and Staff Office ISSOs will",,Domain
+6.q(1),6.q,,Maintain an appropriate operational security posture for an information system or program in direct collaboration with system owners;,Requirement
+6.q(2),6.q,,Provide day-to-day security administration for information systems;,Requirement
+6.q(3),6.q,,"Develop and maintain the system security authorization , and implement and monitor the system security controls;",Requirement
+6.q(4),6.q,,"Serve as the principal advisor to their Mission Area Assistant CIO and ACISO, and to system owners on all security matters for the information system;",Requirement
+6.q(5),6.q,,Maintain an active role in developing and updating the SSP as well as in managing and controlling changes to the system and assessing the security impact of those changes;,Requirement
+6.q(6),6.q,,Assist their ISSM with the security assessment and authorization process;,Requirement
+6.q(7),6.q,,Serve as key advisor in risk assessments of all systems and mitigating vulnerabilities;,Requirement
+6.q(8),6.q,,"Assist system owners and ISSM in the development, testing, and maintenance of system contingency plans, back-up, and storage procedures and",Requirement
+6.q(9),6.q,,"Audit and monitor applications, system and security logs for security threats, vulnerabilities, and suspicious activities, reporting suspicious activities to their Mission Area, agency, or staff office ISSM.",Requirement
+6.r,6,,"Mission Area, Agency, and Staff Office Privacy Officers will ensure their systems comply with privacy requirements.",Requirement
+6.s,6,"The Chief Enterprise Architect within the OCIO IRMC, Enterprise Architecture Division will",,Domain
+6.s(1),6.s,,"Build a holistic view of the mission and business functions, processes, information, and IT assets;",Requirement
+6.s(2),6.s,,Implement an enterprise architecture strategy that facilitates effective security and privacy solutions;,Requirement
+6.s(3),6.s,,Coordinate with the Chief Privacy Officer and the Privacy Architect to determine the optimal placement of systems or system elements within the enterprise architecture and to address security and privacy issues between systems and the enterprise architecture;,Requirement
+6.s(4),6.s,,Assist in reducing complexity within the IT infrastructure to facilitate security;,Requirement
+6.s(5),6.s,,Assist with determining appropriate control implementations and initial configuration baselines as they relate to the enterprise architecture;,Requirement
+6.s(6),6.s,,Collaborate with system owners and AOs to facilitate authorization boundary determinations and allocation of controls to system elements;,Requirement
+6.s(7),6.s,,Sponsor and articulate risk management perspectives on behalf of their role and Departmental perspective;,Requirement
+6.s(8),6.s,,"Assist with integration of the organizational risk management strategy and system-level security and privacy requirements into program, planning, and budgeting activities, the system development lifecycle, acquisition processes, security, privacy and systems engineering processes;",Requirement
+6.s(9),6.s,,Address information security requirements necessary to protect the organization's core missions and business processes in all aspects of enterprise architecture;,Requirement
+6.s(10),6.s,,"Communicate with the Information System Security Engineers, and coordinate with the system owners, CCPs, and ISSOs on the allocation of security controls as system specific, hybrid, or common controls; and",Requirement
+6.s(11),6.s,,"Advise the AO, CIO, OCIO Service Center ACIOs, and Mission Area Assistant CIOs, in collaboration with ISSO, on a range of security-related issues, and:
+(a) Establish information system boundaries;
+(b) Assess the severity of weaknesses and deficiencies in the information system;
+(c) Manage POA&Ms;
+(d) Implement risk mitigation approaches; and
+(e) Manage vulnerabilities.",Requirement
+6.t,6,"Mission Area, Agency, and Staff Office Information System Security Engineers will",,Domain
+6.t(1),6.t,,"Coordinate their security-related activities with USDA CISO, their Mission Area ACISO, system owners, CCPs, and ISSOs;",Requirement
+6.t(2),6.t,,"Serve as an integral part of the development team (e.g., integrated project team) designing and developing organizational information systems or upgrading legacy systems; and",Requirement
+6.t(3),6.t,,"Employ best practices when implementing security controls within an information system including software engineering methodologies, system and security engineering principles, secure design, secure architecture, and secure coding techniques.",Requirement
+6.u,6,OCIO Service Center CCPs will,,Domain
+6.u(1),6.u,,"Develop, implement, assess, operate, and monitor common controls (i.e., security and privacy controls inherited by information systems);",Requirement
+6.u(2),6.u,,Function as system owners when common controls reside within the respective information system;,Requirement
+6.u(3),6.u,,Document the organization-identified common controls in an SSP (or equivalent document prescribed by the organization);,Requirement
+6.u(4),6.u,,Ensure independent assessors conduct required assessments of common controls with an appropriate level of independence defined by the organization;,Requirement
+6.u(5),6.u,,Document assessment findings in a SAR;,Requirement
+6.u(6),6.u,,Create a POA&M for all controls having weaknesses or deficiencies;,Requirement
+6.u(7),6.u,,"Create the SSP, SAR, and POA&M for common controls for system owners inheriting those controls; and",Requirement
+6.u(8),6.u,,Sponsor and articulate risk management perspectives on behalf of their role and Departmental perspective.,Requirement
+6.v,6,System Owners will,,Domain
+6.v(1),6.v,,"Ensure the processes to create, maintain, revoke, and verify security and privacy controls comply with this policy;",Requirement
+6.v(2),6.v,,Maintain information for all applicable system accounts;,Requirement
+6.v(3),6.v,,Coordinate with ISSMs to decide who has access to the information system and determine the types of privileges and access rights;,Requirement
+6.v(4),6.v,,Ensure systems are compliant with identified control tailoring prior to production and implementation;,Requirement
+6.v(5),6.v,,"Serve as the point of contact for the information system, responsible for the procurement, development, integration, modification, operation, maintenance, and disposal of the information system;",Requirement
+6.v(6),6.v,,Develop and maintain the SSP;,Requirement
+6.v(7),6.v,,Ensure the system is deployed and operated according to the agreed-upon security requirements;,Requirement
+6.v(8),6.v,,Monitor the system and manage the hardware and software lifecycle;,Requirement
+6.v(9),6.v,,Manage access control;,Requirement
+6.v(10),6.v,,"Inform key Mission Area, agency, and staff office officials of requisite information system security assessment and authorization, ensuring appropriate resources are available for the effort; and",Requirement
+6.v(11),6.v,,"Manage risk by taking appropriate steps to reduce or remediate vulnerabilities, and provide their AO or AODR with adequate information to make risk-based decisions.",Requirement
+6.w,6,System Users will,,Domain
+6.w(1),6.w,,"Complete annual Information Security Awareness training, and other role-based training as prescribed in DR 3545-001, Information Security Awareness (ISA) Program;",Requirement
+6.w(2),6.w,,Report any known violation of IT security policies to their ISSM or immediate supervisor; and,Requirement
+6.w(3),6.w,,"Cooperate with OCIO-CPOC and management during an investigation of suspected or confirmed security incidents (e.g., loss of PII, virus, malicious activity).",Requirement
+7,,Penalties and Disciplinary Actions for Noncompliance,,Domain
+7.a,7,,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16, Computers and Telecommunications Equipment, sets forth USDA developed policies, procedures, and standards on employee responsibilities and conduct regarding the use of computers and telecommunication equipment. In addition, DR 4070-735-001, Section 21, Disciplinary or Adverse Action, states:",Domain
+7.a(1),7.a,,Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action; and,Requirement
+7.a(2),7.a,,Any disciplinary or adverse action taken will be consistent with the applicable laws and regulations.,Requirement
+7.b,7,,"Such disciplinary or adverse action will be consistent with applicable laws and regulations such as Office of Personnel Management regulations, OMB regulations, and the Office of Government Ethics, Standards of Ethical Conduct for Employees of the Executive Branch.",Requirement
+8,,Policy Exceptions,"All Mission Areas, agencies, and staff offices will conform to this policy. If any Mission Area, agency, or staff office cannot meet a specific policy requirement, contact the OCIO CPOC SMD Risk Management Branch via email at POAMProgram@usda.gov to request a policy exception. Note that an approved policy exception is an acceptance of risk but does not constitute compliance.",Requirement
+9,,Inquiries,Address any inquiries concerning this DR to the OCIO CPOC via email at SMD-PCB-Policy@usda.gov.,Requirement

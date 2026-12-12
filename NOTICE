@@ -470,6 +470,11 @@ This product also bundles a third-party work under its own license:
     Chapters 1 and 2 and Chapters 3 to 7 without the definitions in E103,
     numbered as in the Standards; text unchanged).
 
+  data/profiles/usda-dr-3575-004.csv
+    USDA Departmental Regulation DR 3575-004, Information Technology Security Baselines and Security Control Tailoring (November 21, 2023), a U.S. Government work,
+    converted to RAMP's profile import format from the PDF (sections 1 to 9;
+    text unchanged).
+
   data/profiles/va-6500.csv
     VA Enterprise Directive 6500, VA Cybersecurity Program (September 22,
     2026), a U.S. Government work published by the Department of Veterans
