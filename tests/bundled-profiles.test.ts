@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 85);
+  assert.equal(manifest.profiles.length, 86);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -976,6 +976,16 @@ test("DOC Software License Management Policy (2018): numbered as printed", () =>
   assert.match(by.get("4.2.2")!.text, /inventory tools to:\na\. Ensure only approved, owned/);
   assert.match(by.get("3.0")!.text, /^• Public Law: 113-291/);
   assert.equal(by.get("5.2")!.title, "DOC Software Manager (DOCSM)");
+});
+
+test("DOC Controlled Unclassified Information (CUI) Policy (2019): numbered as printed", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("doc-cui-policy-2019.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 40);
+  assert.equal(by.get("3.a(2)")!.text, "The Information Security Oversight Office (ISOO), a NARA component, performs the duties assigned to NARA as the CUI Executive Agent.");
+  assert.equal(by.get("7.b")!.title, "CUI Program Manager (PM)");
+  assert.match(by.get("7.b")!.text, /The Working Group will consist of representatives/, "the footnote mark is left out");
+  assert.match(by.get("7.a")!.text, /\n• Establishing processes for decontrolling CUI;\n/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

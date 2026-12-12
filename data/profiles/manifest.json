@@ -1273,6 +1273,21 @@
       "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "The policy is effective on its signature date (March 1, 2018). Printed as in the PDF: 2.1 numbers its list 1), 1), 3), 4); 4.2.2 a. ends \"resides in Enterprise\". The signature block is left out.",
       "sha256": "f788bd0e31d87e0817de37a9ae007fccb1a6f89dc4f1bc996691e8f05f138bf9"
+    },
+    {
+      "file": "doc-cui-policy-2019.csv",
+      "family": "doc-cui-policy",
+      "title": "DOC Controlled Unclassified Information (CUI) Policy",
+      "publisher": "U.S. Department of Commerce",
+      "edition": "Aug 2019",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2019-08-14",
+      "requirements": 40,
+      "source": "\"Controlled Unclassified Information (CUI) Policy,\" OPBM-NP-18-0001, U.S. Department of Commerce, August 2019, signed August 14, 2019 by the Senior Agency Official for CUI and Chief Information Officer (Acting) (published at https://www.commerce.gov/sites/default/files/2024-04/DOC%20CUI%20Policy%20v2%20-%20August%202019.pdf). commerce.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 7722546f240c0424f392c90715de27798f4dfe5087dab3de84de1c6337e8c45c) by scripts/convert-doc-policies.mjs. Sections 1 to 13.",
+      "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
+      "caveat": "The policy prints no effective date; the date is the date it was signed (August 14, 2019). It brings in the DOC CUI Guidelines, which are not included. Footnote 1 (on the OIG's role in the working group, under 7.b) is left out.",
+      "sha256": "a973d025b8bb417e42d41c24355bc1b106c89644b30f4319832c08cfca66dc55"
     }
   ],
   "references": [
