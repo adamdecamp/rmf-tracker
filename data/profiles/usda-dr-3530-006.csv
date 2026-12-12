@@ -1,0 +1,204 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,"This Departmental Regulation (DR) establishes the United States Department of Agriculture (USDA) policy to scan for, identify, and remediate inventory, configuration, and patch vulnerabilities.",Requirement
+1.b,1,,USDA complies with record retention requirements in the National Archives and Records Administration (NARA) General Records Schedules (GRS).,Requirement
+1.c,1,,"USDA complies with all Federal requirements, applicable law, policies, guidance, and regulations to identify and effectively remediate technical vulnerabilities and weaknesses in information systems.",Requirement
+2,,Scope,,Domain
+2.a,2,This DR applies to all,,Domain
+2.a(1),2.a,,"USDA Mission Areas, agencies, staff offices, and personnel working for, or on behalf of USDA. The term “USDA personnel” includes USDA employees, appointees, contractors, partners, interns, fellows, affiliates, and volunteers;",Requirement
+2.a(2),2.a,,"Federal information, per DR 3080-001, Records Management, in any medium or form generated, collected, provided, transmitted, stored, maintained, or accessed by or on behalf of USDA;",Requirement
+2.a(3),2.a,,"Information systems or services (including cloud-based services) used or operated by USDA personnel or other organizations on behalf of, or funded by, USDA, and interconnections between or among systems or services.",Requirement
+2.b,2,,Nothing in this DR alters the requirements for protecting national security systems or information. This includes those identified in:,Domain
+2.b(1),2.b,,"The Federal Information Security Modernization Act of 2014 (FISMA), 44 United States Code (U.S.C.) § 3551, et seq., Public Law (P.L.) 113-283;",Requirement
+2.b(2),2.b,,"The Committee on National Security Systems (CNSS) policies, directives, instructions, and standards; and",Requirement
+2.b(3),2.b,,"Intelligence community policies, directives, and instructions.",Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,,"This DR supersedes DR 3530-006, Scanning and Remediation of Configuration and Patch Vulnerabilities, dated June 5, 2019.",Requirement
+3.b,3,,"This DR is effective immediately when published and will remain in effect until it is superseded, or it expires.",Requirement
+3.c,3,This DR addresses and meets the requirements of,,Domain
+3.c(1),3.c,,FISMA;,Requirement
+3.c(2),3.c,,"Chief Information Officer, 7 Code of Federal Regulations ( § 2.32);",Requirement
+3.c(3),3.c,,"Federal Agency Responsibilities, 44 U.S.C. § 3506(b)(2);",Requirement
+3.c(4),3.c,,"Office of Management and Budget (OMB), Circular A-130, Managing Information as a Strategic Resource;",Requirement
+3.c(5),3.c,,"National Institute of Standards and Technology (NIST) Special Publication (SP) 800-40, Revision 4, Guide to Enterprise Patch Management Planning: Preventive Maintenance for Technology;",Requirement
+3.c(6),3.c,,"NIST SP 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations;",Requirement
+3.c(7),3.c,,"DHS BOD 23-01, Improving Asset Visibility and Vulnerability Detection on Federal Networks;",Requirement
+3.c(8),3.c,,"DHS BOD 26-04, Prioritizing Security Updates Based on Risk; and",Requirement
+3.c(9),3.c,,DHS Federal Government Cybersecurity Incident & Vulnerability Response Playbooks; and,Requirement
+3.d,3,,"All Mission Areas, agencies, and staff offices will align their scanning and patching processes, procedures, plans, and tools with this DR within 6 months of the publication date. Any applicable DHS BOD issued after publication of this DR shall be implemented in accordance with its requirements and effective date.",Requirement
+4,,Background,"FISMA requires Federal agencies use security protections that commensurate with the risk posed to government information and information systems. USDA’s IT security program includes a Vulnerability Management Program which discovers and remediates vulnerabilities while implementing IT security practices. USDA performs scanning, managing inventory, patching and configuration issues. Proactively managing and remediating vulnerabilities:",Domain
+4(1),4,,Reduces or eliminates the potential for exploitation;,Requirement
+4(2),4,,Involves considerably less time and effort than responding after exploitation has occurred; and,Requirement
+4(3),4,,"Maintains the availability, confidentiality, and integrity of USDA information resources.
+This policy outlines the guidance for fulfilling these requirements.",Requirement
+5,,Policy,,Domain
+5.a,5,,Security practices must be ongoing and cyclical. Mission Areas must keep pace with the deployment of new or modified information systems and with the discovery of new vulnerabilities and weaknesses.,Domain
+5.a(1),5.a,,Security practices are mandatory for systems throughout their life cycle.,Requirement
+5.a(2),5.a,,Scanning for vulnerabilities and remediating identified vulnerabilities are mandatory activities for systems.,Requirement
+5.a(3),5.a,,"For new, upgraded, or modified systems, conduct scans prior to deployment in the production environment.",Requirement
+5.b,5,,Office of the Chief Information Officer (OCIO) will maintain a consolidated security operations center. This complies with:,Domain
+5.b(1),5.b,,"Executive Order (E.O.) 13800, Strengthening the Cybersecurity of Federal Networks and Critical Infrastructure; and",Requirement
+5.b(2),5.b,,"OMB Memorandum M-19-02, Fiscal Year 2018-2019 Guidance on Federal Information Security and Privacy Management Requirements.",Requirement
+5.b(3),5.b,,"OMB Memorandum M-19-03, Strengthening the Cybersecurity of Federal Agencies by enhancing the High Value Asset Program.",Requirement
+5.b(4),5.b,,"OMB Memorandum M-25-04, Fiscal Year 2018-2019 Guidance on Federal Information Security and Privacy Management Requirements.",Requirement
+5.c,5,,OCIO will provide enterprise scanning services.,Requirement
+5.d,5,OCIO will scan to detect and identify,,Domain
+5.d(1),5.d,,Wired or wireless devices on USDA network segments;,Requirement
+5.d(2),5.d,,"Authorized devices, and unauthorized or rogue devices;",Requirement
+5.d(3),5.d,,"Attributes of the devices. This is to include their configuration, open ports and protocols, network services, applications that run those services, operating systems, and major commercial applications; and",Requirement
+5.d(4),5.d,,"Misconfigurations, unauthorized services and protocols, insecure ports, and missing or out-of-date patches.",Requirement
+5.e,5,,"USDA requires inventory and vulnerability scanning tools that interact with agents installed on devices (ex., “managed” assets), detect vulnerabilities, patches, and configurations of managed assets.",Requirement
+5.f,5,,"Hardware assets that do not support endpoint agents (i.e., network equipment, printers, application appliances, and mainframes) require:",Domain
+5.f(1),5.f,,Different tools for agentless scanning;,Requirement
+5.f(2),5.f,,Different terminology such as “non-managed” or “unmanaged” assets;,Requirement
+5.f(3),5.f,,Oversight through other technical or nontechnical means.,Requirement
+5.g,5,,"USDA uses four categories to classify the vulnerabilities found through scanning: low, moderate, high, and critical. These severity categories determine the priorities for remediating the vulnerabilities for the following:",Domain
+5.g(1),5.g,,Installing security patches for operating systems and major commercial applications;,Requirement
+5.g(2),5.g,,"Hardening actions (e.g., implementing more stringent configuration settings, fixing misconfigurations);",Requirement
+5.g(3),5.g,,Disabling unnecessary or unauthorized services; and,Requirement
+5.g(4),5.g,,Closing insecure or unauthorized open ports.,Requirement
+5.h,5,,Stakeholders will create a Plan of Action and Milestones (POA&M) when remediation activities take longer than the required timeframe. USDA uses POA&Ms to prioritize and monitor the progress of corrective activities.,Requirement
+5.i,5,,"OCIO will only use compliance, inventory, and vulnerability scanning tools that are compliant with the NIST Security Content Automation Protocol (SCAP) specification suite. These tools support official reporting requirements. OCIO will manage and mitigate risks, associated with the use of emerging technologies, in scanning tools.",Requirement
+5.j,5,,"Mission Area, agency, and staff office authorizing officials (AO) will approve scanning tools that are NIST SCAP compliant that differ from enterprise scanning tools. Mission Areas, agency and staff offices will also manage and mitigate risks, associated with the use of emerging technologies, in scanning tools.",Requirement
+5.k,5,,"OCIO will equip all hardware assets that can support an installed agent with an installed agent. This will support Departmental scanning, patching, and inventory management requirements.",Requirement
+5.l,5,USDA personnel will only perform scans on,,Domain
+5.l(1),5.l,,"Non-USDA internet protocol (IP) addresses (e.g., cloud solutions or third-party systems); or",Requirement
+5.l(2),5.l,,"IP addresses of Mission Areas, agencies, and staff offices across network boundaries, when permitted by a memorandum of understanding (MOU) or contract authorizing such scans.",Requirement
+5.m,5,,"Only authorized personnel, who have passed background checks and have applicable training and qualifications, will perform scans.",Requirement
+5.n,5,,"Mission Areas, agencies, and staff offices will provide their scan schedules to Cybersecurity and Privacy Operations Center (CPOC). Scan schedules will include:",Domain
+5.n(1),5.n,,IP ranges;,Requirement
+5.n(2),5.n,,"Beginning and end dates each month, for every scheduled scan; and",Requirement
+5.n(3),5.n,,"Coordination with CPOC, at least 24 hours prior to conducting any nonscheduled scans.",Requirement
+5.o,5,,"Mission Areas, agencies, and staff offices will install enterprise security tools, including enterprise scanning tools, managed by the CPOC. This is under the authority of 44 U.S.C. § 3603, Chief Information Officers Council.",Requirement
+5.p,5,,"Mission Areas, agencies, and staff offices that perform their own inventory scans will collaborate with CPOC. Together, they track and resolve incorrect or missing values and discrepancies between the official USDA inventory components and the results of their monthly inventory scans. They do this by:",Domain
+5.p(1),5.p,,"Ensuring Departmental, Mission Area, agency, and staff office monthly inventory scans collectively include all assets. Assets can include hardware, software, firmware, web applications, and hypervisors; and",Requirement
+5.p(2),5.p,,"Providing required monthly Mission Area, agency, and staff office inventory scan data, with any needed corrections, to CPOC.",Requirement
+5.q,5,,"When inventory scans detect unauthorized hardware or software components, Mission Areas, agencies, and staff offices will promptly:",Domain
+5.q(1),5.q,,Isolate the unauthorized components by disconnecting them from all network access; and,Requirement
+5.q(2),5.q,,Notify the Cybersecurity Watch Branch (CWB) via email at cyber.incidents@usda.gov.,Requirement
+5.r,5,,"When inventory scans detect authorized but undocumented hardware or software components, Mission Areas, agencies, and staff offices will:",Domain
+5.r(1),5.r,,Follow their configuration management procedures and processes to incorporate components into the baseline;,Requirement
+5.r(2),5.r,,Document all hardware and software assets;,Requirement
+5.r(3),5.r,,"Enumerate all open ports, protocols, and services listening on systems; and",Requirement
+5.r(4),5.r,,"Ensure compliance with DR 3520-002, Configuration Management. Ensure compliance with the Mission Area, agency, or staff office system baseline.",Requirement
+5.s,5,,"USDA personnel will run vulnerability and compliance scans as fully credentialed, using an account to authenticate each scanned system or application. Mission Areas, agencies, and staff offices will provide credentials to CPOC within 7 calendar days of request.",Requirement
+5.t,5,"Mission Areas, agencies, and staff offices will",,Domain
+5.t(1),5.t,,Provide privileged credentials to ensure that scans are conducted with trusted access to systems and components;,Requirement
+5.t(2),5.t,,Ensure that monthly vulnerability scans include all applicable assets;,Requirement
+5.t(3),5.t,,Provide artifacts to validate false positive findings or other discrepancies from Departmental scans;,Requirement
+5.t(4),5.t,,"Ensure penetration tests and operational security assessments are performed, by CPOC personnel, each calendar year.",Requirement
+5.t(5),5.t,,Provide written justification for any modification to the Common Vulnerability Scoring System (CVSS) or Common Configuration Scoring System (CCSS) scoring methods:,Requirement
+5.t(6),5.t,,Provide written justification for any adjustment to scores pertaining to the vulnerability severity levels; and,Requirement
+5.t(7),5.t,,Obtain approval from the Mission Area Assistant Chief Information Security Officer (CISO) or Information System Security Manager (ISSM) before making any of these changes.,Requirement
+5.u,5,"Mission Areas, agencies, and staff offices will develop and manage vulnerability mitigation plans that",,Domain
+5.u(1),5.u,,Align with OCIO vulnerability management activity cycles;,Requirement
+5.u(2),5.u,,Patch vulnerabilities within timelines established by this DR; and,Requirement
+5.u(3),5.u,,Prioritize known exploited vulnerabilities (KEV) over other vulnerabilities.,Requirement
+5.u(4),5.u,,"Remediate all critical vulnerability findings or within the time frame the USDA CISO or designated authority (i.e., DHS) indicates.",Requirement
+5.u(5),5.u,,"Remediate all vulnerabilities rated as high, moderate, or low risk:",Requirement
+5.u(6),5.u,,"Ensure that there is a POA&M in the Department’s official system of record, when needed;",Requirement
+5.u(7),5.u,,Create and manage the POA&M in accordance with NIST standards and USDA policies;,Requirement
+5.u(8),5.u,,Track instances of noncompliance. Follow BOD requirements that call for DHS notification via the Cybersecurity & Infrastructure Security Agency (CISA) database as a service dashboard; and,Requirement
+5.u(9),5.u,,"Remediate all CISA alerts addressing urgent vulnerabilities (i.e., zero-day exploits) within the required time frame.",Requirement
+5.v,5,,"Perform all vulnerability scans on all new, upgraded, or modified hardware and software before introduction into an operational environment. This is part of the security assessment process before introduction into an operational environment. Mission Areas, agencies, and staff offices will:",Domain
+5.v(1),5.v,,Remediate vulnerabilities from additional scans after moving to the production environment; and,Requirement
+5.v(2),5.v,,"Enter POA&Ms into the Department’s FISMA data management and reporting tool for all high, moderate, and low vulnerability findings.",Requirement
+5.v(3),5.v,,"Request waivers when:
+(a) Any non-KEV findings cannot be remediated in the time frame required or committed to;
+(b) Any non-KEV findings cannot be remediated at all;
+(c) Any non-KEV findings require considerably more resources for remediation than the assessed risk warrants;
+(d) There are exceptions to, or deviations from, required security configuration baselines; and
+(e) There is access to, or use of, a restricted or prohibited device, system, or software application.",Requirement
+5.v(4),5.v,,"Download patches only from trusted sources. Validate their authenticity using reliable methods. These can include digital signatures, digital certificates, checksums, and scans for malware.",Requirement
+5.v(5),5.v,,"Implement all patches and other vulnerability remediation measures to adhere to Mission Area, agency, or staff office configuration change control processes. Patches and other vulnerability remediation measures can include fixing misconfigurations, closing ports, disabling unnecessary protocols or services, etc.",Requirement
+5.v(6),5.v,,Authorize personnel with appropriate training and qualifications to implement hardening actions or install patches on systems.,Requirement
+5.v(7),5.v,,"Conduct validation scans after the addition of vulnerability patches or remediation changes. Remediate vulnerabilities, ensuring that the system does not introduce new vulnerabilities during the remediation process.",Requirement
+5.w,5,,"Mission Areas, agencies, and staff offices will collaborate with CPOC to provide additional information to reconcile false positive findings or differences in scan output, as needed. They will collaborate in informing the accuracy of data on vulnerability dashboards.",Requirement
+5.x,5,,"OCIO will retain inventory, configuration, and patch vulnerability scan reports in the appropriate repositories.",Requirement
+5.y,5,,"Mission Areas incorporate scans, remediate configuration management requirements, and patch vulnerabilities on interconnected systems. Document these requirements in interconnection security agreements (ISA), MOUs, or memoranda of agreement (MOA).",Requirement
+5.z,5,,"Mission Areas, agencies, and staff offices will document and analyze lessons learned on their programs, control activities, procedures, and tasks. They will use qualitative and quantitative data to assess effectiveness and guide process improvement.",Requirement
+6,,Roles And Responsibilities,,Domain
+6.a,6,,The USDA Chief Information Officer (CIO) will ensure that the USDA information security program is compliant with FISMA and other Federal requirements.,Requirement
+6.b,6,The USDA CISO will,,Domain
+6.b(1),6.b,,"Ensure the development, implementation, and maintenance of the Departmental vulnerability management program, policies, and associated procedures;",Requirement
+6.b(2),6.b,,"Disseminate guidance for inventory, configuration, and vulnerability scanning and remediation to Mission Area Assistant CIOs (ACIO), as well as Mission Area Assistant CISOs and Mission Area, Agency, and Staff Office ISSMs;",Requirement
+6.b(3),6.b,,Ensure that CPOC personnel that support the vulnerability management program receive role-based training and that the vulnerability management program is sufficiently funded;,Requirement
+6.b(4),6.b,,"Ensure that CPOC deploys required capabilities, tools, and processes to gather data and relevant metrics on inventory, configuration, vulnerability scanning, and remediation;",Requirement
+6.b(5),6.b,,"Notify Mission Areas, agencies, and staff offices of any identified critical vulnerabilities requiring emergency patch or remediation actions outside of the scanning and reporting cycle;",Requirement
+6.b(6),6.b,,"Ensure that Mission Areas, agencies, and staff offices:
+(a) Scan artifacts and updates to inventory, vulnerability, and POA&M management databases; and
+(b) Comply with other related oversight requirements.",Requirement
+6.b(7),6.b,,"Ensure that CPOC personnel review vulnerability information, from vulnerability management enterprise tools, when it becomes available;",Requirement
+6.b(8),6.b,,"Ensure that CPOC personnel disseminate reports and analyses to the Mission Areas, agencies, and staff offices, as part of the vulnerability management program;",Requirement
+6.b(9),6.b,,"Ensure that these USDA inventories are reported to DHS:
+(a) High value assets (HVA); and
+(b) Public-facing IP address ranges related to those HVAs.",Requirement
+6.b(10),6.b,,Review and sign waivers as part of the risk approval process; and,Requirement
+6.b(11),6.b,,"Ensure reporting for critical DHS vulnerabilities, as required.",Requirement
+6.c,6,The Associate CIO for the OCIO CEC will,,Domain
+6.c(1),6.c,,"Ensure that the mobile devices they manage are scanned, patched, and upgraded to address security deficiencies; and",Requirement
+6.c(2),6.c,,Ensure that mobile device vulnerabilities are captured in the Department’s reporting system.,Requirement
+6.d,6,,"Agency Administrators and Staff Office Directors will ensure that if identified critical vulnerabilities are not remediated, they are reported to USDA OCIO executive leadership.",Requirement
+6.e,6,Authorizing Officials (AOs) will,,Domain
+6.e(1),6.e,,"Review, approve, or deny waivers and exceptions to this policy. This responsibility will not be delegated;",Requirement
+6.e(2),6.e,,"Develop and manage system vulnerability mitigation plans that:
+(a) Align with OCIO vulnerability management activity cycles;
+(b) Patch vulnerabilities within timelines established by this DR; and
+(c) Prioritize KEVs over other vulnerabilities.",Requirement
+6.f,6,Mission Area Assistant CIOs (ACIO) will,,Domain
+6.f(1),6.f,,Ensure that their Mission Area vulnerability management area of responsibility has sufficient funding;,Requirement
+6.f(2),6.f,,Ensure the installation of enterprise security tools managed by the CPOC;,Requirement
+6.f(3),6.f,,"Ensure that personnel responsible for vulnerability management receive annual role-based training, maintain qualifications, and have the authority to conduct vulnerability management activities;",Requirement
+6.f(4),6.f,,"Ensure that their Mission Area develops, documents, implements, reviews, and updates procedures for vulnerability management;",Requirement
+6.f(5),6.f,,"Ensure that there is coordination between CPOC and their Mission Area for:
+(a) Scanning and vulnerability management activities;
+(b) Inventory management requirements;
+(c) Configuration management and change control processes; and
+(d) Provision of accurate inventory, configuration, and patch information.",Requirement
+6.f(6),6.f,,Ensure that Mission Area personnel in their area of responsibility cooperate with CPOC and provide all information and artifacts upon receipt of request;,Requirement
+6.f(7),6.f,,Ensure penetration tests and operational security assessments are performed by CPOC personnel each calendar year.,Requirement
+6.g,6,"Mission Area Assistant CISOs, and ISSMs will",,Domain
+6.g(1),6.g,,Disseminate this policy and any accompanying procedures to personnel responsible for vulnerability management;,Requirement
+6.g(2),6.g,,"Ensure that personnel develop, document, effectively implement, and maintain Mission Area, agency, and staff office procedures for vulnerability management, for their area of responsibility;",Requirement
+6.g(3),6.g,,Ensure that all Mission Area network devices and IP ranges are identified and being scanned;,Requirement
+6.g(4),6.g,,"Ensure that contract language and agreements (i.e., ISAs, MOUs, or MOAs) for interconnected systems meet vulnerability management requirements prescribed in this directive;",Requirement
+6.g(5),6.g,,Ensure that personnel perform network and agent scans per NIST guidance;,Requirement
+6.g(6),6.g,,Review and either approve or deny requests to perform external scans. Review and either approve or deny requests to modify the CVSS scoring method to prioritize remediation activities based on impact to the organization.,Requirement
+6.g(7),6.g,,Ensure that personnel identify false positive findings from inventory and vulnerability scans. Ensure that personnel report these to CPOC with explanations for the false positive findings;,Requirement
+6.g(8),6.g,,Report all critical vulnerabilities within required time frames to the Mission Area Assistant CIO and stakeholders;,Requirement
+6.g(9),6.g,,Ensure that personnel submit POA&Ms and risk-based decisions and reconcile them with CPOC;,Requirement
+6.g(10),6.g,,Ensure that missing and incorrect inventory values and vulnerability discrepancies reported by CPOC are promptly resolved;,Requirement
+6.g(11),6.g,,"Ensure that personnel correlate with Mission Area, agency, or staff office inventory of HVAs, as well as public-facing IP addresses or IP ranges for HVAs. Ensure that personnel provide these inventories to the USDA HVA Program Management Office (PMO);",Requirement
+6.g(12),6.g,,"Ensure that any USDA vulnerability scans, and scanning required by DHS BOD findings, are remediated within the mandated time frames into Cyber Hygiene reports and emergency directives.",Requirement
+6.g(13),6.g,,"If personnel cannot remediate POA&Ms for vulnerabilities, ensure that personnel enter them into the FISMA data management and reporting tool. Manage this activity to closure;",Requirement
+6.g(14),6.g,,"Ensure that personnel submit waiver requests with justification to the AO for all vulnerability findings when remediation activities are not occurring or cannot occur due to limitations. Limitations can include funding, technical requirements, dependencies, and so on;",Requirement
+6.g(15),6.g,,"Ensure that personnel encrypt and archive the monthly inventory, configuration, and patch vulnerability scan reports per the NARA GRS; and",Requirement
+6.g(16),6.g,,Ensure that appropriate staff collaborate with CPOC to establish effective information sharing.,Requirement
+6.g(17),6.g,,"Ensure collaboration to improve visibility and the detection of cybersecurity vulnerabilities and threats to the Government. This includes vendor security and patching information. This requirement appears in E.O. 14028, Improving the Nation’s Cybersecurity.",Requirement
+6.h,6,The Director of the Cyber Defense Operations Division (CDOD) will,,Domain
+6.h(1),6.h,,Manage the USDA security operations center;,Requirement
+6.h(2),6.h,,Coordinate with ACIO ensuring penetration tests and operational security assessments are performed by CPOC personnel each calendar year.,Requirement
+6.i,6,The Director of the Security Management Division will,,Domain
+6.i(1),6.i,,Serve as the USDA FedRAMP Program Management Office;,Requirement
+6.i(2),6.i,,Review continuous monitoring materials regularly that cloud service providers submit and provide timely and actionable feedback as necessary to manage risk to USDA; and,Requirement
+6.i(3),6.i,,"Along with the CISO, implement, manage, and oversee the RMF activities, processes, practices, and tasks defined in enterprise policies.",Requirement
+6.j,6,System Owners will,,Domain
+6.j(1),6.j,,Request funding to support vulnerability management activities;,Requirement
+6.j(2),6.j,,Ensure that the system security plan (SSP) includes required system documentation;,Requirement
+6.j(3),6.j,,Reconcile inventory scan information with the Departmental inventory and provide it to CPOC and appropriate service centers;,Requirement
+6.j(4),6.j,,Mitigate vulnerabilities for all components of the system to comply with priorities and required time frames;,Requirement
+6.j(5),6.j,,Follow configuration change control processes for applying patches and remediating other vulnerabilities;,Requirement
+6.j(6),6.j,,"Prepare and submit waiver requests to the Mission Area Assistant CISO or Mission Area, Agency, or Staff Office ISSM. Review the waver requests prior to forwarding them to the AO for approval;",Requirement
+6.j(7),6.j,,"Submit the scan and remediation artifacts to CPOC, the Mission Area Assistant CISO, or the Mission Area, Agency, or Staff Office ISSM, when required;",Requirement
+6.j(8),6.j,,Prepare a memorandum for any critical vulnerability identified by DHS CISA that personnel cannot remediate within the prescribed timeline;,Requirement
+6.j(9),6.j,,"Ensure that personnel collaborate with CPOC and other OCIO service centers to resolve discrepancies between Departmental and Mission Area, agency, and staff office inventory or vulnerability findings;",Requirement
+6.j(10),6.j,,Ensure that any downloaded patches are validated for authenticity and scanned for malware before testing or installing them; and,Requirement
+6.j(11),6.j,,"Perform patch installations (i.e., correcting misconfigurations or hardening) per change control and remediation testing processes.",Requirement
+7,,Penalties and Disciplinary Actions for Noncompliance,"USDA details employee responsibilities and appropriate conduct for the use of computers and telecommunications equipment in DR 4070-735-001, Employee Responsibilities and Conduct, Section 16: Computers. This DR also covers penalties and disciplinary actions for
+noncompliance with this policy. In addition, Section 21: Disciplinary or Adverse Action, states:
+1) Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action; and
+2) Any disciplinary or adverse action taken will be consistent with the applicable laws and regulations.",Requirement
+8,,Policy Exceptions,,Domain
+8.a,8,,"All Mission Areas, agencies, and staff offices will conform to this policy.",Requirement
+8.b,8,,"If any Mission Area, agency, or staff office cannot meet a specific policy requirement, request a policy exception via email.",Requirement
+9,,Inquiries,Send any questions or concerns about this DR to the OCIO CPOC via CPOC-CyberPolicy@usda.gov.,Requirement

@@ -1063,6 +1063,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on June 9, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "977e144e37a37e142470bc608dcbbb45e932ff92236254873de76012b1415761"
+    },
+    {
+      "file": "usda-dr-3530-006.csv",
+      "family": "usda-dr-3530-006",
+      "title": "USDA DR 3530-006: Scanning and Remediation of Configuration and Patch Vulnerabilities",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Jul 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-07-06",
+      "requirements": 152,
+      "source": "USDA Departmental Regulation DR 3530-006, Scanning and Remediation of Configuration and Patch Vulnerabilities, dated July 6, 2026, expiration date July 6, 2031, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 9544f1c54819c3df0b67611c39dcd702cd2f72ce06e5165cb23b48e06ebbe851) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on July 6, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "27a046d0486eea5c6411ced826d50ab61fd2fe0ef487a99d7b578e648d716ec3"
     }
   ],
   "references": [
