@@ -1168,6 +1168,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expired on September 16, 2026 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "2875ee7211ee6dfac936f6ca5b0a7b54b81bd52f64a2b51464706b67c1fab866"
+    },
+    {
+      "file": "usda-dr-3571-001.csv",
+      "family": "usda-dr-3571-001",
+      "title": "USDA DR 3571-001: Information System Contingency and Disaster Recovery Planning",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Oct 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-10-28",
+      "requirements": 145,
+      "source": "USDA Departmental Regulation DR 3571-001, Information System Contingency and Disaster Recovery Planning, dated October 28, 2026, expiration date October 28, 2031, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 94f5d8af45f08dcfd9f6f11bfa297817facfafad863b707ef474b23b3489df3f) by scripts/convert-usda-dr.mjs. Sections 1 to 10 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on October 28, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "de3d0c987f1a216b491c2a1ecca154d3063373b00756aef755497ef89cd3d8da"
     }
   ],
   "references": [
