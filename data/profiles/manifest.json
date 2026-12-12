@@ -1258,6 +1258,21 @@
       "license_note": "A Department of Transportation order, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged apart from the curly quotes the PDF's font encodes as ― and ‖).",
       "caveat": "Incomplete source: the copy supplied skips the Order's page 42 (its pages run 1 to 41 of 58, then Appendix A), so 37.10.2.4 stops mid-sentence (\"… the DOT CISO deems more\") and Section 37.11 (Approval) is missing. Replace with a complete copy when one is available. The Order dates from 2011 (FISMA 2002 era); check transportation.gov for a later edition. The Departmental Cybersecurity Compendium that supplements it is not included. Footnotes and Appendixes A to C are left out; 37.7.1 prints \"f) ASSESSMENTS (CA)\", the second line of item e), as its own item, kept as printed.",
       "sha256": "aa925f9003e18ee6e9fcee68840bbdd18a34e9a690a0a60b14caee20c85db7e9"
+    },
+    {
+      "file": "doc-software-license-mgmt-2018.csv",
+      "family": "doc-software-license-mgmt",
+      "title": "DOC Software License Management Policy",
+      "publisher": "U.S. Department of Commerce",
+      "edition": "Mar 2018",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2018-03-01",
+      "requirements": 40,
+      "source": "\"Software License Management Policy,\" OCIO-SPBM-OPG-18-0001, U.S. Department of Commerce, Office of the Chief Information Officer, signed March 1, 2018 by the Acting CIO (published at https://www.commerce.gov/sites/default/files/2022-02/Enterprise-Software-License-Management-Policy.pdf). commerce.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 e93d46cd842933c08e14714c402a3c3f4feb6e3ecf0b3a793c5a65ce6a08a0a8) by scripts/convert-doc-policies.mjs. Sections 1.0 to 7.0.",
+      "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
+      "caveat": "The policy is effective on its signature date (March 1, 2018). Printed as in the PDF: 2.1 numbers its list 1), 1), 3), 4); 4.2.2 a. ends \"resides in Enterprise\". The signature block is left out.",
+      "sha256": "f788bd0e31d87e0817de37a9ae007fccb1a6f89dc4f1bc996691e8f05f138bf9"
     }
   ],
   "references": [
