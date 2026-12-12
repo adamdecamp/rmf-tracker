@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 54);
+  assert.equal(manifest.profiles.length, 55);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -682,6 +682,19 @@ test("DoDI 8582.01 (Dec 2019): Sections 1 to 3, Table 1 in 3.2.c", () => {
   assert.match(by.get("1.1.a")!.text, /^Applies to:\n\(1\) OSD, the Military Departments/);
   assert.match(by.get("3.2.c")!.text, /\nTable 1\. Basic Safeguarding Requirements\nBASIC SAFEGUARDING REQUIREMENT: Limit information system access to authorized users, [^\n]*; NIST SP 800-171 REQUIREMENT: 3\.1\.1\n/);
   assert.match(by.get("3.2.c")!.text, /NIST SP 800-171 REQUIREMENT: 3\.14\.5$/);
+});
+
+test("DoDI 5200.48 (Mar 2020): Sections 1 to 5, tables and figures in the items they follow", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dodi-5200-48.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 148);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["1", "2", "3", "4", "5"]);
+  assert.equal(by.get("2.1")!.title, "USD(I&S)");
+  assert.equal(by.get("5.2")!.title, "Misuse or UD of CUI");
+  assert.match(by.get("3.4.f")!.text, /\nFigure 2\. CUI Designation Indicator for All Documents and Material\nControlled by: \[Name of DoD Component\] \(Only if not on letterhead\)\n/);
+  assert.match(by.get("4.3.b")!.text, /\nTable 2\. Dissemination Control and Distribution Statement Markings\nNEW LDC: NONE – Publicly Releasable AFTER Review; ALIGNMENT TO CURRENT DISTRIBUTION STATEMENTS\*: DISTRO A\n/);
+  assert.match(by.get("3.7.j")!.text, /\nTable 1\. DoD CUI Registry Category Examples\nCategory: NNPI; Proposed Defense Description: /);
+  assert.match(by.get("3.10.d")!.text, /\nFigure 3\. Notice and Consent\n"You are accessing a U\.S\. Government/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

@@ -76,6 +76,11 @@ protection in the United States (17 U.S.C. 105).
     Information Systems Agency, converted to RAMP's profile import format from the
     PDF (Sections 1 to 6 and Table D-1; text unchanged).
 
+  data/profiles/dodi-5200-48.csv
+    DoD Instruction 5200.48, "Controlled Unclassified Information (CUI)" (March 6,
+    2020), a U.S. Government work cleared for public release, converted to RAMP's
+    profile import format from the PDF (Sections 1 to 5; text unchanged).
+
   data/profiles/dodi-8582-01.csv
     DoD Instruction 8582.01, "Security of Non-DoD Information Systems Processing
     Unclassified Nonpublic DoD Information" (December 9, 2019), a U.S. Government
