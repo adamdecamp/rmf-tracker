@@ -118,6 +118,12 @@ protection in the United States (17 U.S.C. 105).
     enacting terms without Article 6, numbered as in the Directive; text
     unchanged). Only the Official Journal text is authentic.
 
+  data/profiles/fbi-cjis-6-1.csv
+    Requirements Companion Document to the FBI CJIS Security Policy Version 6.1
+    (06/25/2026), a U.S. Government work prepared by the FBI CJIS Information
+    Security Officer, converted to RAMP's profile import format from the PDF
+    (shall statements by location, IDs as printed; text unchanged).
+
   data/profiles/glba-ftc-safeguards-16cfr314.csv
     16 CFR Part 314, Standards for Safeguarding Customer Information (the
     FTC Safeguards Rule; eCFR, up to date as of 2026-12-09), a U.S. federal
