@@ -444,6 +444,13 @@ This product also bundles a third-party work under its own license:
     sections as headings, each requirement titled with its level); the
     requirement text is unchanged. This file remains under CC BY-SA 4.0.
 
+  data/profiles/secnav-5239.csv
+    SECNAVINST 5239.3C, "Department of the Navy Cybersecurity Policy" (2 May 2016),
+    and SECNAV M-5239.3, "Department of the Navy Cybersecurity Manual" (22 April
+    2022), U.S. Government works posted on the DON Issuances website, converted to
+    RAMP's profile import format from the PDFs (text unchanged but the instruction's
+    OCR corrections listed in the converter).
+
   data/profiles/section-508.csv
     The Revised Section 508 Standards, 36 CFR Part 1194 Appendices A and C
     (eCFR, up to date as of 2026-12-09), a U.S. federal regulation of the
