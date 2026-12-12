@@ -778,6 +778,21 @@
       "license_note": "A CISA publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), marked TLP:CLEAR (may be shared without restriction). Converted to RAMP's import format (layout only; each capability's NIST CSF Mapping cell is kept as a line under its column heading).",
       "caveat": "Only the Security Capabilities Catalog; the other TIC 3.0 core guidance (Program Guidebook, Reference Architecture, Use Case and Overlay Handbooks) and the use cases aren't included. Five Universal capabilities are printed 3.UNL.* rather than 3.UNI.* (likely a typo); they keep the printed IDs, under the 3.UNI heading, and \"3 UNL.SCRMA\" and \"3.PE P.EM.EDRPR\" are given without their stray spaces. The NIST CSF Mapping is CISA's, as printed (CSF 2.0 categories). Table 2 (security objectives), the prose and Appendix A are left out.",
       "sha256": "01c35f9b2eb9eb2bac9006011bc779dc19722349b4b61505f7422a471881638e"
+    },
+    {
+      "file": "dod-cc-srg-csp-v1r7.csv",
+      "family": "dod-cc-srg",
+      "title": "DoD Cloud Computing SRG: Cloud Service Provider SRG V1R7",
+      "publisher": "DISA",
+      "edition": "CSP SRG V1R7 (Jun 2026)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-06-30",
+      "requirements": 148,
+      "source": "DISA Cloud Service Provider (CSP) Security Requirements Guide (SRG), Version 1, Release 7 (30 June 2026), UNCLASSIFIED, from the Cloud Computing SRG package U_Cloud_Computing_Y26M06_SRG.zip on DoD Cyber Exchange; dl.dod.cyber.mil refuses downloads from the build environment, so this is converted from the package supplied by the user on 2026-12-11 (SHA-256 of the zip 9470b9caadd3ff44b90e608c524012fa719c9b3541b3f0bb027b38b5b9e67971; of U_Cloud_Service_Provider_V1R7_SRG.pdf fcb472f563283f293e224fcf72987584deb6019482a264a6536c2d5c1a5df51f) by scripts/convert-dod-cc-srg.mjs. Sections 1 to 6 by their printed numbers, and Appendix D's Table D-1 (FedRAMP+ parameter values) by control.",
+      "license_note": "A DISA document, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), marked UNCLASSIFIED and published for public download on cyber.mil. Converted to RAMP's import format (layout only).",
+      "caveat": "Only the CSP SRG; the package's Mission Owner NET and OS SRGs are XCCDF benchmarks, imported as STIG checklists rather than bundled. The bodies of Tables 1-1, 3-1, 4-1, 4-2 and 5-1 to 5-4 (multi-line cells that can't be kept apart in text) are left out, their captions kept; see the PDF for them. Table D-1 rows give DoW's parameter values and impact levels for the listed SP 800-53 controls as printed (IDs as printed, AC-7, SC-18 (2)); it isn't the full FedRAMP+ control list. Appendices A to C are left out.",
+      "sha256": "7b825b1d2c1b7c4d41c9a77e4884308f83149b949e933143c62fdaa0c8181bd4"
     }
   ],
   "references": [

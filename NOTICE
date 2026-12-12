@@ -70,6 +70,12 @@ protection in the United States (17 U.S.C. 105).
     import format (the clause's paragraphs, numbered as in the clause; text
     unchanged).
 
+  data/profiles/dod-cc-srg-csp-v1r7.csv
+    DISA Cloud Service Provider (CSP) Security Requirements Guide (SRG), Version 1,
+    Release 7 (June 30, 2026), a U.S. Government work published by the Defense
+    Information Systems Agency, converted to RAMP's profile import format from the
+    PDF (Sections 1 to 6 and Table D-1; text unchanged).
+
   data/profiles/doi-375-dm-19.csv
     Department of the Interior Departmental Manual 375 DM 19, Information
     Security Program (March 21, 2012), a U.S. Government work published by
