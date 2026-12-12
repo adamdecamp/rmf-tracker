@@ -12,7 +12,7 @@
 // caption, a numbered section heading or the foot of the page; it goes on on a later page only under a repeated
 // header. Footnotes at the foot of a page are left out, and so are their marks in
 // the table (listed in rows.marks). A row starts at a line whose first column holds a requirement ID (opts.id) and runs to the next one; the
-// lines before a page's first ID carry on the row before. Returns rows of { id, page, cells }, cells holding each
+// lines before a page's first ID carry on the row before. Returns rows of { id, page, table, cells } (table: the number in the table's caption), cells holding each
 // column's lines as { x, t } (x: where the line starts) under the column's name. opts.columns lists the headings as
 // [name, pattern] (matched with the heading's spaces taken out: a heading may break inside a word): the ID's and the description's first, then any others a table may have, in any order.
 // It stops on a word that crosses a gutter (the table's columns couldn't be told apart) or on first-column text that
@@ -63,7 +63,7 @@ export function tableRows(pages, opts) {
   const rows = [], marks = [];
   // An ID, or one broken after a hyphen (PSK-KA- over 1; CM- over MP- over 1).
   const isId = (t) => id.test(t) || (/-$/.test(t) && (id.test(`${t}1`) || id.test(`${t}A-1`)));
-  let cur = null, open = false, done = false, pageLines = [];
+  let cur = null, open = false, done = false, pageLines = [], table = null;
   for (const pg of pages) {
     let lines = pg.lines.filter((l) => l.y2 < pg.height - footer && !skipLine(text(l), pg.page));
     // Nothing from the line that matches opts.until on (an appendix that restates requirements).
@@ -79,6 +79,8 @@ export function tableRows(pages, opts) {
       ? { ...l, words: [{ ...l.words[0], x2: l.words[1].x2, t: l.words[0].t + l.words[1].t }, ...l.words.slice(2)] } : l));
     for (let i = 0; i < lines.length; i++) {
       const hl = lines.findIndex((l, k) => k >= i && isHeaderLine(l));
+      // The table's number, from the last "Table N." caption above its header (on this page or before).
+      for (const l of lines.slice(i, hl < 0 ? undefined : hl)) { const m = /^Table (\d+)[.:]/.exec(text(l)); if (m) table = Number(m[1]); }
       if (hl < 0) break;
       // The header: lines within a line or so of the "Req #" line, above the first row.
       let a = hl, b = hl;
@@ -129,7 +131,7 @@ export function tableRows(pages, opts) {
         }
         const first = cells[0].map((w) => w.t).join(" ");
         // An ID broken after its last hyphen (PSK-KA- / 1) is joined.
-        if (first && isId(first) && !(cur && /-$/.test(cur.id))) { cur = { id: first, page: pg.page, cells: {} }; rows.push(cur); }
+        if (first && isId(first) && !(cur && /-$/.test(cur.id))) { cur = { id: first, page: pg.page, table, cells: {} }; rows.push(cur); }
         else if (cur && /-$/.test(cur.id) && /^(?:[A-Z0-9]+-|\d+)$/.test(first)) cur.id += first;
         else if (first) throw new Error(`Page ${pg.page}: "${first}" in the ID column isn't an ID (${text(l)}).`);
         else if (!cur) throw new Error(`Page ${pg.page}: "${text(l)}" comes before the table's first row.`);
