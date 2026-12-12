@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 91);
+  assert.equal(manifest.profiles.length, 92);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -1039,6 +1039,19 @@ test("DHS 4300B.102 v10.1 (2018): sections 1.0 to 6.13 and the control table, on
   assert.match(by.get("AP-1")!.text, /\nC: H, M; I: H, M, L; A: H, M, L$/, "the privacy pages print L M H");
   assert.match(by.get("AC-2(9)")!.text, /based on an organization’s mission, a documented justification/, "a cell that runs on to the next page");
   assert.match(by.get("6.8")!.text, /Plan \(SSP\)\.$/, "the footnote mark is left out");
+});
+
+test("CISA HVA Control Overlay 2.0 (2021): the overlay's controls, one per requirement", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("cisa-hva-overlay-v2.0.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 126);
+  assert.equal(by.get("AC-2(2)")!.title, "Account Management | Automated Temporary and Emergency Account Management");
+  assert.equal(by.get("PL-10")!.title, "Baseline Selection");
+  assert.equal(by.get("AU-6(3)")!.parent_ref, "Enterprise Controls");
+  assert.match(by.get("AC-2")!.text, /^Control Selection Rationale: User and system account management/);
+  assert.match(by.get("AC-2")!.text, /\nControl Direction: The organization should:\nItem e: require approvals by at least two/);
+  assert.match(by.get("AC-2")!.text, /\nCSF Function Mapping: Protect, Detect$/);
+  assert.match(by.get("SA-11(4)")!.text, /unavailable to automated analytic tools and techniques/, "a table that runs on to the next page");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
