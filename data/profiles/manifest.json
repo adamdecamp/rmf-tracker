@@ -1138,6 +1138,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on June 23, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "3bd557e3e34c1c0c73c2140de10ab227c044c8138f282a825dec41e7914882e7"
+    },
+    {
+      "file": "usda-dr-3545-001.csv",
+      "family": "usda-dr-3545-001",
+      "title": "USDA DR 3545-001: Information Security Awareness (ISA) Program",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Sep 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-09-18",
+      "requirements": 65,
+      "source": "USDA Departmental Regulation DR 3545-001, Information Security Awareness (ISA) Program, dated September 18, 2026, expiration date September 18, 2031, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 53dc18f038e017d3d9b2c5d0beb130639fb9740ad8a58a89507621e0817fc6d2) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on September 18, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "4d3acb2ace7f1f7848df865084f41b5ccb14b627560aa166c56b5c31faeede1c"
     }
   ],
   "references": [

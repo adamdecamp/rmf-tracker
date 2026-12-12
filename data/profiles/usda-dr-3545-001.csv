@@ -1,0 +1,86 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,This Departmental Regulation (DR) establishes the United States Department of Agriculture (USDA) requirements for the USDA Information Security Awareness (ISA) Program.,Requirement
+1.b,1,,This DR guides all USDA personnel to complete ISA or non-information technology (IT) security training and required role-based training (RBT) on an annual basis.,Requirement
+2,,Scope,,Domain
+2.a,2,,"This DR applies to all Mission Areas, agencies, and staff offices, and all USDA personnel requiring access to Federal information or USDA information and information systems. The term “USDA personnel” includes USDA employees, appointees, contractors, partners, interns, fellows, affiliates, and volunteers.",Requirement
+2.b,2,,"Nothing in this policy alters the requirements for protecting national security systems or information. This includes those identified in the Federal Information Security Modernization Act of 2014 (FISMA), policies, and directives, as issued by the Committee on National Security Systems (CNSS), or by the intelligence community.",Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,,"This DR supersedes DR 3545-001, Information Security Awareness and Training Policy, dated October 25, 2023.",Requirement
+3.b,3,,This DR is effective when published. It will remain in effect until superseded or expired.,Requirement
+3.c,3,,"USDA Mission Areas, agencies, and staff offices will align their procedures with this DR within 6 months of the publication date.",Requirement
+3.d,3,This DR meets the following requirements,,Domain
+3.d(1),3.d,,"Federal Information Security Modernization Act of 2014, 44 United States Code (U.S.C.) §§ 3551-3559;",Requirement
+3.d(2),3.d,,"Office of Management and Budget (OMB) Circular A-130, Managing Information as a Strategic Resource;",Requirement
+3.d(3),3.d,,"OMB Memorandum M-16-17, OMB Circular A-123, Management’s Responsibility for Enterprise Risk Management and Internal Control;",Requirement
+3.d(4),3.d,,"National Institute of Standards and Technology (NIST) Processing Standards Publication (FIPS PUB) 200, Minimum Security Requirements for Federal Information and Information Systems;",Requirement
+3.d(5),3.d,,"NIST Special Publication (SP) 800-16, Information Technology Security Training Requirements: A Role- and Performance-Based Model;",Requirement
+3.d(6),3.d,,"NIST, SP 800-50, Revision 1, Building a Cybersecurity and Privacy Learning Program;",Requirement
+3.d(7),3.d,,"NIST SP 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations; and",Requirement
+3.d(8),3.d,,"USDA DR 3620-001, USDA AgLearn Services, Courseware, and Content.",Requirement
+4,,Background,,Domain
+4.a,4,,The ISA Program provides essential knowledge and methods to protect information systems and data. USDA personnel must complete ISA training or non-IT security training before they receive USDA system access.,Requirement
+4.b,4,,USDA personnel with significant information security responsibilities (SISR) must also complete RBT. This will support their job competency and help them develop skills tailored to their role.,Requirement
+4.c,4,,This DR will guide USDA on implementing the ISA Program for security and privacy training. The Departmental Training System of Record (DTSR) delivers and documents training completed by USDA personnel.,Requirement
+5,,Policy,,Domain
+5.a,5,,"The ISA Program will require all USDA personnel to complete ISA training or non-IT security training, annually. USDA personnel who fail to meet this requirement will lose access to USDA systems. Upon successful completion of training, access will resume.",Requirement
+5.b,5,The ISA Program will,,Domain
+5.b(1),5.b,,"Expose USDA personnel to tools that promote ISA. These may include staff meetings and forums, digital signage, phishing exercises, and warning messages;",Requirement
+5.b(2),5.b,,"Document and analyze lessons learned, control activities, procedures, and tasks;",Requirement
+5.b(3),5.b,,Use qualitative and quantitative data to assess the effectiveness of the program; and,Requirement
+5.b(4),5.b,,Guide process improvement.,Requirement
+5.c,5,The ISA Program training courses will,,Domain
+5.c(1),5.c,,"Inform USDA personnel of the Federal laws, regulations, guidelines, and Departmental directives relating to information security and privacy; and",Requirement
+5.c(2),5.c,,Promote a culture of situational and security awareness.,Requirement
+5.d,5,The RBT Completion Requirements will ensure,,Domain
+5.d(1),5.d,,USDA personnel designated for Role-Based Training (RBT) must complete the training within 45 calendar days of assignment or notification; and,Requirement
+5.d(2),5.d,,Failure to complete RBT within the required timeframe will trigger remedial actions as outlined in section 7. Penalties and Disciplinary Actions for Noncompliance.,Requirement
+5.e,5,The DTSR will,,Domain
+5.e(1),5.e,,Serve as the primary host for ISA training and RBT;,Requirement
+5.e(2),5.e,,"Store all records of completion, Rules of Behavior, etc.;",Requirement
+5.e(3),5.e,,Document the ISA training status of all USDA personnel;,Requirement
+5.e(4),5.e,,Generate FISMA training metrics; and,Requirement
+5.e(5),5.e,,"Retain records in accordance with USDA DR 3080-001, Records Management and the National Archives and Records Administration, General Records Schedule (GRS).",Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,The USDA Chief Information Officer (CIO) will,,Domain
+6.a(1),6.a,,Direct the development of the ISA Program to ensure that all USDA personnel receive annual RBT;,Requirement
+6.a(2),6.a,,"Inform the Secretary of Agriculture, senior executives and managers, system owners, and other stakeholders annually on the progress of the ISA Program implementation as required by NIST SP 800-50;",Requirement
+6.a(3),6.a,,Ensure that the ISA Program has adequate funding to maintain training for USDA personnel; and,Requirement
+6.a(4),6.a,,Ensure that the DTSR is available and maintained.,Requirement
+6.b,6,The USDA Chief Information Security Officer (CISO) will,,Domain
+6.b(1),6.b,,Develop and manage the ISA Program as part of the USDA IT Security Program. The USDA CISO may assign a designee to carry out and oversee this function;,Requirement
+6.b(2),6.b,,Direct reviews of the ISA program metrics and the ability of USDA personnel to meet the requirements;,Requirement
+6.b(3),6.b,,Deploy funds and resources needed to maintain the ISA Program in the DTSR;,Requirement
+6.b(4),6.b,,Ensure that ISA and security RBT course content is updated as needed;,Requirement
+6.b(5),6.b,,"Ensure each Mission Area, agency, and staff office maintains oversight and compliance with training requirements and this DR; and",Requirement
+6.b(6),6.b,,Document and provide annual reports to the CIO on the status and maturity of the ISA Program.,Requirement
+6.c,6,The USDA Mission Area Assistant CIOs will,,Domain
+6.c(1),6.c,,Ensure their Mission Area personnel complete the Departmental ISA training and any RBT as required by FISMA; and,Requirement
+6.c(2),6.c,,Ensure that the completion of ISA training and RBT is tracked in the DTSR.,Requirement
+6.d,6,,USDA Mission Area Assistant CISOs will coordinate with the USDA CISO to manage the ISA Program at the Mission Area level.,Requirement
+6.e,6,"Mission Area, Agency, and Staff Office Information Systems Security Managers (ISSM) will",,Domain
+6.e(1),6.e,,Ensure that all USDA personnel receive the ISA training and RBT for those with SISR;,Requirement
+6.e(2),6.e,,Coordinate with the Mission Area Assistant CIO and procurement personnel to ensure that relevant procurement documents include the USDA training requirement language; and,Requirement
+6.e(3),6.e,,Generate metrics in the DTSR to show who has and has not completed the training. Use the metrics to measure the effectiveness of the program.,Requirement
+6.f,6,The DTSR Coordinator or their designee will,,Domain
+6.f(1),6.f,,Ensure that the DTSR is available and maintained;,Requirement
+6.f(2),6.f,,Ensure that the associated personnel training data is accurate and complete;,Requirement
+6.f(3),6.f,,Maintain supporting documentation of the data recorded in the DTSR system;,Requirement
+6.f(4),6.f,,"Ensure that USDA personnel who complete security training using an alternate method (e.g., paper-based training) record course completion in the DTSR;",Requirement
+6.f(5),6.f,,Support the ISA Program in accordance with DR 3620-001;,Requirement
+6.f(6),6.f,,"Document and analyze lessons learned on their programs, control activities, procedures, and tasks; and",Requirement
+6.f(7),6.f,,Use this qualitative and quantitative data to assess effectiveness and to guide process improvement.,Requirement
+6.g,6,,Contracting Officer Representatives will ensure that all contract personnel at USDA complete the ISA training and RBT;,Requirement
+6.h,6,USDA Managers and Supervisors will,,Domain
+6.h(1),6.h,,Ensure that their personnel complete annual ISA or non-IT security training and any RBT; and,Requirement
+6.h(2),6.h,,"Ensure that their personnel report any known violation of this DR to their Mission Area, agency, or staff office ISSM.",Requirement
+6.i,6,All USDA Personnel will,,Domain
+6.i(1),6.i,,Complete annual ISA training and any RBT as required; and,Requirement
+6.i(2),6.i,,"Report any known violation of this ISA program directive to their Mission Area, agency, or staff office ISSM or supervisor.",Requirement
+7,,Penalties and Disciplinary Actions for Noncompliance,,Domain
+7.a,7,,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16: Computers, sets forth USDA-developed policies, procedures, and standards on employee responsibilities and conduct regarding the use of computers and telecommunication equipment. In addition, DR 4070-735-001, Section 21: Disciplinary or Adverse Action, states:",Domain
+7.a(1),7.a,,Any violation of the responsibilities or standards contained in this DR may be cause for disciplinary or adverse action; and,Requirement
+7.a(2),7.a,,Any disciplinary or adverse action taken will be consistent with the applicable laws and regulations.,Requirement
+7.b,7,,"Such disciplinary or adverse action will be consistent with applicable laws and regulations such as Office of Personnel Management regulations, Office of Management and Budget (OMB) regulations, and the Office of Government Ethics, 5 CFR § 2635.101, et seq., Standards of Ethical Conduct for Employees of the Executive Branch.",Requirement
+8,,Policy Exceptions,"All Mission Areas, agencies, and staff offices will conform to this policy. Any Mission Area, agency, or staff office that cannot meet a specific policy requirement, must request a policy exception.",Requirement
+9,,Inquiries,"Address inquiries concerning this DR to OCIO, CPOC via CPOC-CyberPolicy@usda.gov.",Requirement
