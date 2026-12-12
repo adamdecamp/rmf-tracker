@@ -1,0 +1,92 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,"This Departmental Regulation (DR) sets the United States Department of Agriculture (USDA) policy on reducing the unnecessary collection, use, and display of the social security number (SSN) wherever possible in USDA programs, information systems and services, and forms.",Requirement
+2,,Scope,,Domain
+2.a,2,This DR applies to all,,Domain
+2.a(1),2.a,,"USDA Mission Areas, agencies, staff offices, and USDA personnel who work for, or on behalf of, USDA. The term “USDA personnel” encompasses USDA employees, appointees, contractors, partners, interns, fellows, affiliates, and volunteers;",Requirement
+2.a(2),2.a,,"Federal data in any medium or form the USDA, or those working for or on behalf of the USDA, generates, collects, provides, transmits, stores, maintains, or accesses;",Requirement
+2.a(3),2.a,,"Systems or services, including cloud-based, that the USDA, or those on behalf of the USDA, use or operate. These include connections between or among data systems or services; and",Requirement
+2.a(4),2.a,,"Facilities from which these systems operate, whether the USDA or another entity on behalf of the USDA uses or operates them.",Requirement
+2.b,2,,Nothing in this policy alters the need to protect national security systems or data.,Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,,This DR takes effect immediately when published. It remains in effect until superseded or it expires.,Requirement
+3.b,3,,"All Mission Areas, agencies, and staff offices will align their policies and procedures with this DR upon its publication.",Requirement
+3.c,3,This DR complies with,,Domain
+3.c(1),3.c,,"The Committee on National Security Systems (CNSS) policies, directives, and instructions;",Requirement
+3.c(2),3.c,,"The Federal Information Security Modernization Act of 2014 (FISMA), 44 United States Code (U.S.C.) § 3551, et seq.;",Requirement
+3.c(3),3.c,,"National Institute of Standards and Technology (NIST), Federal Information Processing Standards Publication (FIPS PUB) 199, Standards for Security Categorization of Federal Information and Information Systems;",Requirement
+3.c(4),3.c,,"NIST, Special Publication (SP) 800-53, Revision 5, Security and Privacy Controls for Information Systems and Organizations;",Requirement
+3.c(5),3.c,,"Office of Management and Budget (OMB), A-130, Managing Information as a Strategic Resource;",Requirement
+3.c(6),3.c,,"Social Security Number Fraud Prevention Act of 2017, Public Law (P.L.) 115-59;",Requirement
+3.c(7),3.c,,"Privacy Act of 1974, 5 U.S.C. § 552a;",Requirement
+3.c(8),3.c,,"Social Security Act of 1935, 42 U.S.C. §§ 301-1397mm, Chapter 7—Social Security; and",Requirement
+3.c(9),3.c,,"USDA, DR 3515-002, Privacy Policy and Compliance for Personally Identifiable Information (PII).",Requirement
+4,,Background,,Domain
+4.a,4,,"Historically, USDA used SSNs as personal identifiers to validate individual identity and associate personnel records across programs and information systems. However, the evolving cyber threat landscape, increased risks of identity theft, and Federal privacy and security requirements now make unnecessary collection, use, or display of SSNs a significant privacy and security risk that USDA must minimize wherever practicable.",Requirement
+4.b,4,,"This guidance identifies acceptable uses of the SSN, details how to document allowed uses, and offers SSN alternatives. USDA will eliminate any uses of the SSN not specified in this DR. Use of the SSN includes the SSN in any form, including, but not limited to truncated, masked, partially masked, encrypted, or disguised SSNs.",Requirement
+5,,Policy,,Domain
+5.a,5,,All USDA personnel will adhere to this policy to ensure compliance with data protection guidance and to prioritize the security and confidentiality of individuals’ SSNs.,Requirement
+5.b,5,,All USDA personnel will reduce or eliminate the use of SSNs wherever possible.,Requirement
+5.c,5,USDA permits SSNs use only in the following cases,,Domain
+5.c(1),5.c,,Where Federal laws allow;,Requirement
+5.c(2),5.c,,When system interoperability requires it for communication with internal or external entities without viable alternatives; or,Requirement
+5.c(3),5.c,,When the USDA Senior Agency Official for Privacy (SAOP) or designee determines and documents an operational need.,Requirement
+5.d,5,,"Create and use USDA-approved enterprise or program-specific alternate identifiers, as appropriate, for programs, systems, and documents that cannot fully eliminate SSN use:",Domain
+5.d(1),5.d,,"To enhance SSN privacy protections when technical, legal, or regulatory limitations prevent full elimination of SSNs;",Requirement
+5.d(2),5.d,,"That collect, use, and display SSNs beyond uses authorized under Section 5.c.; and",Requirement
+5.d(3),5.d,,"That are not derived from, linked to, or otherwise associated with personal data about the individual.",Requirement
+5.e,5,,"All privacy compliance documents (e.g., Privacy Act Statements (PAS), Privacy Impact Assessments, Privacy Threshold Analysis, System of Records Notices, and Computer Matching Agreements) will address the requirements of 5.d, as applicable.",Requirement
+5.f,5,,"Per the Social Security Number Fraud Prevention Act of 2017, USDA will not include SSNs on any physical mailed correspondence, unless the Secretary of Agriculture or written designee approval determines it necessary. USDA will mask or redact all SSNs on approved USDA-specific forms, documents, or records when mailed.",Requirement
+5.g,5,,"USDA will use secure methods to send approved USDA-specific documents containing SSNs. Secure methods include USDA-approved encryption that complies with Federal encryption standards for electronic transmission and tracked delivery services such as certified, registered, or equivalent mail services for physical transmission.",Requirement
+5.h,5,,USDA programs and systems requesting an individual’s SSN must provide a PAS or privacy notice. The statement or notice must state:,Domain
+5.h(1),5.h,,Whether the disclosure to USDA is mandatory or voluntary;,Requirement
+5.h(2),5.h,,The solicited statute or other authority supporting disclosure to USDA;,Requirement
+5.h(3),5.h,,The purpose for which USDA intends to use the information;,Requirement
+5.h(4),5.h,,"Other ways USDA may use the information, including external disclosures; and",Requirement
+5.h(5),5.h,,"The effects, if any, to the individual for not providing their SSN to USDA.",Requirement
+5.i,5,,"The USDA Privacy Office, Assistant Privacy Officer (if the Chief Privacy Officer (CPO) authorizes), and Office of the General Counsel (or component counsel) must approve the language in the PAS or notice.",Requirement
+5.j,5,,"USDA programs and systems that collect, use, maintain, or disseminate SSNs must maintain audit logs and develop modernization plans for systems that currently lack such capability. These logs will track access to and disclosure of SSNs.",Requirement
+5.k,5,,"Mission Areas, agencies, and staff offices will categorize all systems using, storing, or transmitting SSNs as at least moderate impact systems.",Requirement
+5.l,5,USDA personnel will,,Domain
+5.l(1),5.l,,"Adhere to National Archives and Records Administration retention requirements, and any related Federal laws, regulations, and policies;",Requirement
+5.l(2),5.l,,Retain SSNs and unique identifiers only in official agency records; and,Requirement
+5.l(3),5.l,,"Coordinate with their leadership and Records Managers or designee to destroy and dispose of paper documents and sanitize or destroy electronic media containing SSNs or unique identifiers in accordance with DR 3080-001, Records Management and applicable Federal requirements.",Requirement
+6,,Instructions on Redaction,,Domain
+6.a,6,,"Only USDA personnel who complete USDA Privacy Office, ISA Program, or approved equivalent redaction training will conduct redactions.",Requirement
+6.b,6,,"Mission Areas, agencies, staff offices, and program offices will take appropriate administrative, operational, and technical actions to partially mask SSNs in mailed correspondence when provision of full SSNs is unnecessary.",Requirement
+6.c,6,,Software solutions for redaction of SSNs must guard against recovery of redacted records.,Requirement
+7,,Roles and Responsibilities,,Domain
+7.a,7,The USDA SAOP or designee will,,Domain
+7.a(1),7.a,,"Review and approve privacy compliance documentation for the collection, maintenance, and use of SSNs; and",Requirement
+7.a(2),7.a,,Review and approve any use of SSNs in any electronic or mailed correspondence.,Requirement
+7.b,7,The USDA CPO or designee will,,Domain
+7.b(1),7.b,,Ensure that Assistant Privacy Officers and Privacy Points of Contact (PPOC) comply with this policy.,Requirement
+7.b(2),7.b,,Document and archive all determinations regarding the need to use SSNs in mailed correspondence; and,Requirement
+7.b(3),7.b,,"Coordinate with Mission Area, agency, and staff office PPOCs to identify potential SSN alternatives or implement privacy-enhancing NIST controls.",Requirement
+7.c,7,"Mission Area, agency, and staff office PPOCs will",,Domain
+7.c(1),7.c,,Maintain an accurate account of their respective uses of SSNs and ensure that programs and systems implement the requirements of this policy;,Requirement
+7.c(2),7.c,,Coordinate with program and system managers to create a method of generating a unique identifier to replace SSNs or implementing privacy-enhancing SSN alternatives; and,Requirement
+7.c(3),7.c,,"Review audit logs at least annually, or upon CPO request.",Requirement
+7.d,7,Program and system managers will,,Domain
+7.d(1),7.d,,"Coordinate with the Mission Area, agency, and staff office PPOCs to:
+(a) Create a method of generating unique alternative identifiers or implementing privacy-enhancing SSN alternatives;
+(b) Prepare drafts of all privacy compliance documents when proposing, developing, implementing, or changing the use of SSNs; and
+(c) Establish administrative, technical, and physical controls for storing and safeguarding SSNs and unique identifiers. Ensure the controls remain consistent with USDA privacy, security, and records management requirements.",Requirement
+7.d(2),7.d,,"Monitor the design, deployment, operation, and retirement of programs and systems involving collection or use of SSNs. Ensure the collection or use of SSNs remains limited to what the privacy compliance documentation describes; and",Requirement
+7.d(3),7.d,,"Maintain and monitor audit logs, where technically and operationally feasible that track access to SSNs and unique identifiers. Prepare the logs for review as needed.",Requirement
+7.e,7,"USDA supervisors, personnel managers, and Contracting Officer’s Representatives will",,Domain
+7.e(1),7.e,,"Ensure all their personnel receive privacy training compliant with DR 3545-001, Information Security Awareness Program; and",Requirement
+7.e(2),7.e,,Assist their personnel with reporting suspected or actual PII incidents.,Requirement
+7.f,7,All USDA personnel will,,Domain
+7.f(1),7.f,,Comply with the requirements outlined in this policy;,Requirement
+7.f(2),7.f,,"Complete privacy training compliant with ISA Program, or an approved alternative, and complete specialized redaction training when assigned redaction duties; and",Requirement
+7.f(3),7.f,,"Immediately report violations of this DR or related privacy requirements to:
+(a) The USDA Report PII Exposure portal (authenticated USDA access required);
+(b) The PII Hotline at 1-877-PII-2YOU (877-744-2968);
+(c) The 24-Hour Cybersecurity and Privacy Operations Center incident hotline at 1-866-905-6890; or
+(d) The Cybersecurity and Privacy Operations Center incidents email at Cyber.Incidents@usda.gov.",Requirement
+8,,Penalties and Disciplinary Actions for Noncompliance,,Domain
+8.a,8,,"Per the Privacy Act, a court may find any USDA member or employee guilty of a misdemeanor and fined up to $5,000 for committing the following illegal activities:",Domain
+8.a(1),8.a,,Collecting or removing PII under false pretenses;,Requirement
+8.a(2),8.a,,Knowingly and willingly disclosing PII inappropriately; and,Requirement
+8.a(3),8.a,,Accessing or disseminating SSNs or alternative identifiers without proper authorization.,Requirement
+9,,Inquiries,"Send any questions or concerns about this DR to the USDA Privacy Office, via USDAPrivacy@usda.gov.",Requirement
