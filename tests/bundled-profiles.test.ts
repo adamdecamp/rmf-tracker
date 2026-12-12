@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 53);
+  assert.equal(manifest.profiles.length, 54);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -668,6 +668,20 @@ test("DoD Cloud Computing SRG (CSP SRG V1R7): Sections 1 to 6 and Table D-1", ()
   assert.equal(by.get("AC-7")!.parent_ref, "D-1");
   assert.match(by.get("AC-7")!.text, /^For privileged users, DoW requires an account lock after three unsuccessful attempts[^]*\nImpact Level: IL4, IL5, IL6$/);
   assert.equal(by.get("MA-5(2)")!.text, "Impact Level: IL6");
+});
+
+test("DoDI 8582.01 (Dec 2019): Sections 1 to 3, Table 1 in 3.2.c", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dodi-8582-01.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 33);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["1", "2", "3"]);
+  assert.equal(by.get("2.1")!.title, "DoD Chief Information Officer (CIO)");
+  assert.equal(by.get("3.3.a")!.title, "Cyber Incident Reporting Requirement");
+  assert.equal(by.get("3.3.a.(2)")!.parent_ref, "3.3.a");
+  assert.match(by.get("3.3")!.text, /process, store, or transmit DoD CUI as specified/, "a paragraph cut by a page break");
+  assert.match(by.get("1.1.a")!.text, /^Applies to:\n\(1\) OSD, the Military Departments/);
+  assert.match(by.get("3.2.c")!.text, /\nTable 1\. Basic Safeguarding Requirements\nBASIC SAFEGUARDING REQUIREMENT: Limit information system access to authorized users, [^\n]*; NIST SP 800-171 REQUIREMENT: 3\.1\.1\n/);
+  assert.match(by.get("3.2.c")!.text, /NIST SP 800-171 REQUIREMENT: 3\.14\.5$/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
