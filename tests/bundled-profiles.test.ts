@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 88);
+  assert.equal(manifest.profiles.length, 89);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -1004,6 +1004,17 @@ test("DOC Internet Protocol Version 6 (IPv6) Policy (2021): numbered as printed"
   assert.equal(by.get("11")!.title, "Vendors");
   assert.match(by.get("5")!.text, /\n◦ At least 50% of IP-enabled assets/);
   assert.match(by.get("13")!.text, /^Deputy Secretary \(DepSec\)\n• Ensures OMB IPv6 transition compliance and consistency across the agency; and\n• Provides agency-wide guidance for IPv6 implementation\.\nChief Information Officer \(CIO\)\n/);
+});
+
+test("DOC IT Policy Development Policy (2021): numbered as printed", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("doc-it-policy-development-2021.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 106);
+  assert.equal(by.get("7.4.1.1")!.text, "The default review cycle is once every three years.");
+  assert.equal(by.get("5.0")!.title, "Cancellation/Augmentation of Existing Policy");
+  assert.equal(by.get("5.0")!.text, "None.");
+  assert.equal(by.get("B.1")!.title, "Policy Type Style");
+  assert.equal(by.get("8.3")!.title, "Role of Responsible Office Director");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

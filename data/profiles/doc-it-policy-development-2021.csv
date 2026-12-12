@@ -1,0 +1,127 @@
+ID,Parent,Title,Text,Type
+1.0,,Purpose,"The purpose of this policy is to formalize the process by which Department of Commerce (DOC) Office of the Chief Information Officer (OCIO) develops and authorizes departmental IT policy. This policy captures the process of IT policy development, establishes a minimum standard for language, content, and format, and highlights key roles and responsibilities for those involved in departmental IT policy making.",Requirement
+2.0,,Scope,"This policy applies to each office within DOC OCIO and extends to all federal and contractor employees engaged in the development of departmental IT policy. This policy is not intended to alter, change, or otherwise negatively affect Bureau-specific policy development processes and/or practices.",Requirement
+3.0,,Background,,Domain
+3.1,3.0,,"Per DOC OCIO Internal Memorandum, Department Information Technology Policy Development, June 24, 2021, the Director of the OCIO/Office of Policy and Governance (OPG) shall manage the Department’s IT policy development process.",Requirement
+3.2,3.0,,"DOC OCIO office directors are to provide appropriate subject matter expertise and/or policy leads to develop, update, and maintain departmental IT policies.",Requirement
+3.3,3.0,,"This collaborative relationship is to ensure newly developed (or substantially revised) departmental IT policy is consistent, anticipated, and maintains appropriate levels of feedback and vetting throughout the life cycle of each policy.",Requirement
+3.4,3.0,,Departmental IT policies have Department-wide application and carry departmental force and effect.,Requirement
+4.0,,Applicable Authorities,,Domain
+4.1,4.0,,"The Privacy Act of 1974, P.L. 93-579.",Requirement
+4.2,4.0,,"The Freedom of Information Act, 5 USC Sec. 552.",Requirement
+4.3,4.0,,"Office of Management and Budget (OMB) Circular A-130, ""Management of Federal Information Resources.""",Requirement
+4.4,4.0,,Federal Information Security Modernization Act of 2014 (FISMA).,Requirement
+4.5,4.0,,"Section 508 of the Rehabilitation Act of 1973, as amended in 1998 (29 U.S.C. 794d).",Requirement
+4.6,4.0,,"Department Organization Order (DOO) 15-23, Chief Information Officer, July 2017.",Requirement
+4.7,4.0,,"OCIO Information Technology Policy Development Memorandum (Internal), June 2021.",Requirement
+5.0,,Cancellation/Augmentation of Existing Policy,None.,Requirement
+6.0,,Policy Statement(s),,Domain
+6.1,6.0,,"As specified in Section 7.2 below, each OCIO office shall collaborate with OPG throughout the lifecycle of all DOC-wide IT policies.",Requirement
+6.2,6.0,,"All departmental IT policies must meet the minimum standards for content, language, format, and style as found at Appendices A and B: Policy Format Requirements and Policy Style Requirements; respectively.",Requirement
+6.3,6.0,,"All departmental IT policies must be shared with the CIO Council for information and review, be properly vetted with the Bureaus, and receive Office of Human Resources Management (OHRM) and Office of General Counsel (OGC) evaluation before submission to the DOC CIO for approval.",Requirement
+6.4,6.0,,Each OCIO office shall adhere to the requirements of this policy.,Requirement
+7.0,,Overview: IT Policy Life Cycle Process,,Domain
+7.1,7.0,"Identification, Planning, and Initiation",,Domain
+7.1.1,7.1,,This policy development schema starts with a recommendation of a valid need for new (or substantially revised) departmental IT policy to the CIO/DCIO.,Requirement
+7.1.2,7.1,,"Anyone may identify the compelling need and recommendation for a new or updated policy. Drivers may include new regulatory requirements, technology developments, operational needs, and identification of current issues or gaps. Requests may come from any employee, Bureau, council, or functional area (e.g., Information Security) that determines a need.",Requirement
+7.1.3,7.1,,"Because of the variety of drivers and the differing supervisory structures and internal operating procedures that may exist within organizations, recommendations for new policies should be discussed with OPG and evaluated against other requirements, priorities, and existing policies to ensure a valid need exists and the proposed policy does not contradict or overlap existing policy instruments",Requirement
+7.1.4,7.1,,"With a valid need determined, the DOC CIO/ Deputy Chief Information Officer (DCIO) appoints an appropriate Responsible Office Director (ROD) within the DOC OCIO for policy analysis and development. At this point, the ROD is charged with sponsoring the policy throughout its lifecycle.",Domain
+7.1.4.1,7.1.4,,The ROD may identify a Subject Matter Expert (SME) or Manager to help with policy development.,Requirement
+7.1.5,7.1,,"The ROD captures the desired behaviors and outcomes of the policy, identifies stakeholders and potential working group members, examines the high-level impacts of the proposed policy, and establishes timelines and key milestones.",Requirement
+7.2,7.0,"Development, Review, and Approval",,Domain
+7.2.1,7.2,,The ROD team drafts an initial policy that considers items presented above (estimated time frame 3 weeks).,Requirement
+7.2.2,7.2,,"With the initial draft developed, OPG is consulted to provide relevant departmental policy and pertinent federal guidelines on Records Management (RM), Paperwork Reduction Act (PRA), Section 508 compliance, eGovernance, etc.",Requirement
+7.2.3,7.2,,"The ROD can decide to distribute the initial draft policy to a small group of stakeholders (i.e., fellow OCIO Directors, technical SMEs, etc.) for initial review and input. prior to the formal vetting process,",Requirement
+7.2.4,7.2,,The ROD adjudicates and incorporates this feedback into the initial draft as appropriate. At this point the document becomes known as the Full Policy Draft (FPD) (estimated time frame 3 weeks).,Requirement
+7.2.5,7.2,,The ROD shall share the FPD with the CIO Council membership for information and review.,Requirement
+7.2.6,7.2,,"The ROD also distributes the FPD via the DOC Data Call Management System (DCMS) to a larger group of stakeholders that include Bureaus, and other OS program offices for review and input (estimated time frame: 2- weeks).",Requirement
+7.2.7,7.2,,The ROD then adjudicates and incorporates this feedback into the FPD as appropriate.,Requirement
+7.2.8,7.2,,"The ROD then routes the FPD to Office of Human Resources Management (OHRM) for the union consultation process. If OHRM determines union consultation is required, OHRM facilitates union consultation and the ROD reviews and adjudicates any comments received from the union(s).",Requirement
+7.2.9,7.2,,The ROD then routes to OGC for legal review.,Requirement
+7.2.10,7.2,,"As applicable, feedback is adjudicated and incorporated (estimated time frame: 2-4 weeks).",Requirement
+7.2.11,7.2,,"The ROD routes the Final Draft (including attachments and any required high-level education and outreach plans) to OPG for a final procedural and format review, as well as assignment of an office tracking number.",Requirement
+7.2.12,7.2,,OPG then forwards this completed package to OCIO Internal Controls for DOC CIO approval and signature.,Requirement
+7.2.13,7.2,,The DOC CIO approves new departmental IT policy by electronic signature (estimated time frame 1-2 weeks).,Requirement
+7.3,7.0,Promulgate/Rollout,,Domain
+7.3.1,7.3,,"OPG then publishes the new IT policy on the OCIO departmental IT policy library at: https://community.max.gov/x/xos7Sg; and announces policy approval and upcoming training requirements and dates via the DCMS, the CIO Council, and DOC Broadcast message (estimated time frame: within 1 week of CIO signature).",Requirement
+7.3.2,7.3,,The ROD conducts education and training activities in accordance with published milestones.,Requirement
+7.3.3,7.3,,The ROD initiates implementation in accordance with published timelines.,Requirement
+7.4,7.0,Review and Maintenance,,Domain
+7.4.1,7.4,,"While OPG tracks the effective dates of all OCIO IT policies to determine those in need of review, the ROD is responsible for conducting the review of all assigned policies.",Domain
+7.4.1.1,7.4.1,,The default review cycle is once every three years.,Requirement
+7.4.1.2,7.4.1,,"Based on operational need, the ROD may adjust the review cycle. In such case, annotation will be made as outlined at Appendix A.",Requirement
+7.4.1.3,7.4.1,,The ROD reviews and implements modifications per specified policy review cycle.,Requirement
+7.4.1.4,7.4.1,,The ROD responds to questions and compliance related queries.,Requirement
+7.5,7.0,Policy Retirement,,Domain
+7.5.1,7.5,,"As part of the maintenance and review process policies may be identified as out-of-date and/or no longer required. The ROD will lead the retirement process, coordinating all retirement procedures closely with OPG. Policies identified for retirement will be retired via the same process by which they were approved.",Requirement
+8.0,,Roles and Responsibilities,,Domain
+8.1,8.0,Role of the DOC Chief Information Officer or designee,,Domain
+8.1.1,8.1,,Maintains overall responsibility for departmental IT policy and IT policy development.,Requirement
+8.1.2,8.1,,"Makes final decisions on approval, amendment, or rejection of proposed departmental IT policy.",Requirement
+8.1.3,8.1,,Designates appropriate OCIO ROD sponsor for proposed departmental IT policy.,Requirement
+8.1.4,8.1,,Ensures regular collaboration between OPG and other OCIO offices throughout the IT policy development lifecycle process.,Requirement
+8.1.5,8.1,,"Ensures compliance and conformance with public laws, regulations, OMB, and Government Accountability Office (GAO) regulations, policies, standards, procedures, and instructions concerning departmental IT development.",Requirement
+8.2,8.0,Role of the Office of Policy and Governance,,Domain
+8.2.1,8.2,,"Provides overall direction for the IT policy function to include the policy development process, maintenance, and review.",Requirement
+8.2.2,8.2,,Ensures adherence to CIO approved IT policy development schema.,Requirement
+8.2.3,8.2,,Plans and executes IT policy education and awareness efforts.,Requirement
+8.2.4,8.2,,"Working with RODs, manages review and analysis of all existing departmental IT policies for continued applicability and relevance.",Requirement
+8.2.5,8.2,,Guides ROD through IT policy development process by ensuring knowledge of and compliance with federal and departmental policies.,Requirement
+8.2.6,8.2,,Provides IT policy format and style requirements as well as IT policy development best practices as required.,Requirement
+8.2.7,8.2,,Promulgates (or rescinds) Enterprise IT policies as required.,Requirement
+8.2.8,8.2,,Maintains management and departmental access to all departmental IT policies via OCIO Policy Library located at: https://community.max.gov/x/xos7Sg.,Requirement
+8.3,8.0,Role of Responsible Office Director,,Domain
+8.3.1,8.3,,Collaborates directly with OPG in the development of departmental IT policy.,Requirement
+8.3.2,8.3,,"Creates, implements, and gains compliance for proposed departmental policy.",Requirement
+8.3.3,8.3,,Examines the high-level impacts of the proposed policies.,Requirement
+8.3.4,8.3,,Maintains a list of potential stakeholders to be involved at various stages in the IT policy life cycle process.,Requirement
+8.3.5,8.3,,Ensures stakeholders are engaged throughout IT policy development to ensure appropriate perspectives are accounted for and incorporated into final versions of proposed policies.,Requirement
+8.3.6,8.3,,Provides FPD to the CIO Council for review/information.,Requirement
+8.3.7,8.3,,"Along with OPG, manages review and analysis of assigned policies for continued relevance.",Requirement
+8.3.8,8.3,,"Responsible for the development, implementation, and retirement of assigned departmental IT policies.",Requirement
+8.3.9,8.3,,Identifies a Subject Matter Expert if required.,Requirement
+8.3.10,8.3,,Provides background and justification for new or revised policy.,Requirement
+8.3.11,8.3,,"Drafts initial policy document, capturing projected timelines, anticipated training requirements, and other support systems and key milestone events needed to meet new policy requirements.",Requirement
+8.3.12,8.3,,"Complies with IT policy minimum standards for content, language, format, and style as found at Appendices A and B: Policy Format Requirements and Policy Style Requirements; respectively.",Requirement
+8.3.13,8.3,,"Coordinates directly with OPG, other office, and departmental staffs as required to ensure compliance with existing legislative and departmental policies.",Requirement
+8.3.14,8.3,,Distributes the FPD to broader group of stakeholders via DCMS for final comment and approval.,Requirement
+8.3.15,8.3,,Routes the FPD to OHRM for union consultation.,Requirement
+8.3.16,8.3,,Routes the FPD to OGC for legal review.,Requirement
+8.3.17,8.3,,"Provides Final Draft to OPG for procedural review, assignment of tracking numbers, and subsequent forwarding to the CIO for review and signature.",Requirement
+8.4,8.0,Role of Department Bureaus,,Domain
+8.4.1,8.4,,Permit select employees to participate in policy development and review as outlined below:,Domain
+8.4.1.1,8.4.1,,Technical SMEs will be called upon to work with the ROD/RM in support of development of the initial draft as well as the FPD.,Requirement
+8.4.1.2,8.4.1,,Other Bureau identified employees will be called upon individually or as members of a working group to assist with development and review of the FPD.,Requirement
+8.4.2,8.4,,Disseminate and implement departmental IT policy once approved by DOC CIO.,Requirement
+8.4.3,8.4,,Implement Bureau-specific enhancements as required.,Requirement
+9.0,,Internal Office Relationship,"In summary, the ROD owns the policy and controls its content, and the OPG facilitates the comprehensive development and review of departmental IT policy.",Requirement
+10.0,,Effective Date,This policy is effective upon the date of signature.,Requirement
+11.0,,Review Cycle,The review cycle for this policy is set at 3 years.,Requirement
+12.0,,Point of Contact,Questions or concerns regarding this policy should be directed to the OPG at ocio_opg@doc.gov,Requirement
+A,,Policy Format Requirements,"Departmental IT policies shall follow the format requirements described below:
+Format:",Domain
+A.1,A,Cover Page,Optional,Requirement
+A.2,A,Table of Contents,"Optional, generally used when written policy exceeds 10 or more pages (excluding appendices and diagrams). When used, a “Table of Contents” (TOC) may be used for both new and revised policy. TOCs have the page number “i” when used. Each chapter listed in the TOC contains the start page number for that chapter.",Requirement
+A.3,A,Nature of Changes,"Required for revised policy only. A Nature of Changes describes, by chapter, the specific changes that a revised policy conveys. Revised policies contain this additional Nature of Changes page, numbered as “ii” following the TOC.",Requirement
+A.4,A,Purpose,Describes the specific reason(s) that the IT policy is being written. That detail is whatever internal or external force(s) prompted the IT policy.,Requirement
+A.5,A,Scope,"There are two standard statements in the “Scope”. The first regards to whom this policy applies: “This policy applies to all Department Operating Units, including the Office of the Secretary, and organizations conducting business for and on behalf of the Department through contractual relationships when using DOC IT resources.” The second, speaks to the effects of the policy (e.g., USPTO is exempt from the requirements of this policy).",Requirement
+A.6,A,Background,"Provides the author and/or the Subject Matter Expert with the opportunity to further clarify the need for the policy that is not mandated or legislative, as contained in the “Purpose” chapter. Perhaps there is a story, or some historic reference, that adds or further explains why this policy is being written.",Requirement
+A.7,A,Applicable Authorities,Where specific and applicable overarching references are listed. This list also serves to backup and confirm the “Scope” statement.,Requirement
+A.8,A,Cancellation/Augmentation of Existing Policy,"As applicable, this statement describes which policies may have been rescinded or in what ways existing policies may have been strengthened or updated as a result of this policy.",Requirement
+A.9,A,Policy,"Where the specific subject tasks and requirements are delineated. The delta between the mandate’s end state and where DOC is addressed in specific terms, steps, and/or tasks that will achieve the desired goal/end state. This is the heart of the IT policy and it is where both the compliance and performance criteria are set.",Requirement
+A.10,A,Roles and Responsibilities,"Where each affected functional area and each level of management/executive involved in the process is described in relationship to this specific IT policy subject. This is where a functional area and/or the management/executive develops, creates, manages, sponsors, approves, reviews, and performs a specific role in this subject IT policy process.",Requirement
+A.11,A,Summary Statement,"Optional, used to succinctly summarize the main points of the policy.",Requirement
+A.12,A,Effective Date/Implementation,"The effective date of most policies is the date the policy is approved by CIO signature. However, there may be separate and distinct dates of implementation based on published milestones and/or specific roles and responsibilities herein assigned.",Requirement
+A.13,A,Review Cycle,"The default review cycle for most IT policies is set at 3 years. However, the RM may assess a different review cycle, annotating it here.",Requirement
+A.14,A,Information and Assistance,A brief statement describing where one can go to find help with this policy or to whom to direct questions and/or comments.,Requirement
+A.15,A,Glossary,Optional.,Requirement
+A.16,A,Appendices and/or Figures,Optional.,Requirement
+B,,Policy Style Requirements,Departmental IT policies shall follow the style requirements described below:,Domain
+B.1,B,Policy Type Style,All policy text shall be in type style Times New Roman.,Requirement
+B.2,B,Policy Text Size (excluding specific headers),All policy text size (excluding specific headers) shall use font size 12.,Requirement
+B.3,B,Header 1,All “header 1” shall be bolded and in font size 14.,Requirement
+B.4,B,Header 2,All “header 2” shall be bolded and in font size 12.,Requirement
+B.5,B,Chapter Sections,All chapter sections shall be unbolded and in font size 12.,Requirement
+B.6,B,Subsections,"All subsections shall be unbolded, indented and in font size 12.",Requirement
+B.7,B,Pagination,Page numbers are in the footer at the lower center of each page.,Requirement
+B.8,B,Footers,"Footers also contain the proper name of the policy, such as: OCIO Policy for XXXXXXXXXX in the lower right-hand corner of each page.",Requirement
