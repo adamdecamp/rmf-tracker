@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 65 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 66 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -303,6 +303,7 @@ Loaded as profiles from licensed or official content. 65 are bundled because the
 | DOJ Order 0904: Cybersecurity Program | Agency policy | Optional | Implemented and verified (edition Nov 2023 bundled) | A U.S. Government work; import the issuer's official text. |
 | NASA NPD 2810.1 | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | NASA ITS-HBK 2810 handbooks | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| USDA DM 3505-005: Cybersecurity Incident Management Procedures | Agency policy | Optional | Implemented and verified (edition Nov 2018 bundled) | A U.S. Government work; import the issuer's official text. Verify: Expired November 30, 2023 by its own date; check usda.gov for a replacement. |
 | USDA DR 3500 series | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | USDA DR 3505-003: Access Control for Information and Information Systems | Agency policy | Optional | Implemented and verified (edition Aug 2026 bundled) | A U.S. Government work; import the issuer's official text. |
 | USDA DR 3505-005: Cybersecurity Incident Management | Agency policy | Optional | Implemented and verified (edition Nov 2018 bundled) | A U.S. Government work; import the issuer's official text. Verify: Expired November 30, 2023 by its own date; check usda.gov for a replacement. |
