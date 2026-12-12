@@ -2,14 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import crypto from "node:crypto";
-import { parseProfileRows, KNOWN_FAMILIES } from "../src/lib/profiles-core.ts";
+import { parseProfileRows, KNOWN_FAMILIES, PROFILE_TEXT_MAX } from "../src/lib/profiles-core.ts";
 import { parseCsv } from "../src/lib/table-core.ts";
 
 const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 92);
+  assert.equal(manifest.profiles.length, 93);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -18,6 +18,8 @@ test("each bundled profile matches its recorded hash, parses cleanly, and has th
     assert.equal(reqs.filter((r) => r.kind === "Requirement").length, p.requirements, `${p.file} requirements`);
     assert.ok(p.license_note.length > 20, `${p.file} carries its license`);
     assert.doesNotMatch(data.toString("utf8"), /&(amp|lt|gt|quot|apos|#\d+);/, `${p.file} has no undecoded character entities`);
+    const table = parseCsv(data.toString("utf8")), t = table[0].indexOf("Text");
+    for (const r of table.slice(1)) assert.ok(String(r[t] ?? "").trim().length <= PROFILE_TEXT_MAX, `${p.file} ${r[0]}: text longer than the import keeps`);
   }
 });
 
@@ -1052,6 +1054,21 @@ test("CISA HVA Control Overlay 2.0 (2021): the overlay's controls, one per requi
   assert.match(by.get("AC-2")!.text, /\nControl Direction: The organization should:\nItem e: require approvals by at least two/);
   assert.match(by.get("AC-2")!.text, /\nCSF Function Mapping: Protect, Detect$/);
   assert.match(by.get("SA-11(4)")!.text, /unavailable to automated analytic tools and techniques/, "a table that runs on to the next page");
+});
+
+test("DHS 4300A Sensitive Systems Handbook v12.0 (2015): sections 1.0 to 7.0, tables kept in the text", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("dhs-4300a-handbook-v12.0.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 208);
+  assert.equal(by.get("3.0")!.title, "MANAGEMENT POLICIES");
+  assert.equal(by.get("3.0")!.kind, "Domain");
+  assert.equal(by.get("3.9.1.2.5.7")!.parent_ref, "3.9.1.2.5");
+  assert.equal(by.get("2.1.1")!.text, "The DHS CISO acts as the DHS Senior Agency Information Security Officer (SAISO).");
+  assert.match(by.get("1.4")!.text, /\n1\.4\.14 Privacy Sensitive System\n.*\n1\.4\.1 Privileged User\n/, "the PDF's definitions restart at 1.4.1");
+  assert.match(by.get("3.3")!.text, /\nContractors and Outsourced Operations Responsibilities\nComponent CISOs\/ISSMs: Establish and maintain a contractor and outsourced operations policy for the Component\n/);
+  assert.match(by.get("3.9.13")!.text, /\nDecision: Interim Authorization to Operate \(IATO\) \(for systems in development testing and prototype systems only\); Criteria: The AO may issue an IATO/);
+  assert.match(by.get("3.15")!.text, /\nArtifact: Key Security Controls Security Assessment Results; Required Action: Key security controls are evaluated and updated; Frequency: Annual;/, "a row split over the page");
+  assert.match(by.get("5.8.2.2")!.text, /\n4\. Audience\nFor all three tiers/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

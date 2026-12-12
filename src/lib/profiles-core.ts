@@ -109,7 +109,7 @@ export const KNOWN_FAMILIES: { family: string; title: string; publisher: string;
   { family: "cms-mars-e", title: "CMS MARS-E: Minimum Acceptable Risk Standards for Exchanges", publisher: "Centers for Medicare & Medicaid Services", issuer: "CMS", kind: "Agency policy", priority: "Optional", license: "A U.S. Government work; import the issuer's official text.", notes: "Security and privacy standards for ACA exchanges and their partners.", verify: "CMS may have replaced MARS-E; check before importing." },
   { family: "dos-12-fam-600", title: "12 FAM 600: Information Security Technology (Department of State)", publisher: "U.S. Department of State", issuer: "DOS", kind: "Agency policy", priority: "Optional", license: "A U.S. Government work; import the issuer's official text.", notes: "The State Department's information security chapter of the Foreign Affairs Manual.", bundled: "CT:DS-449" },
   { family: "nasa-npr-2810", title: "NASA NPR 2810.1: Security of Information and Information Systems", publisher: "NASA", issuer: "NASA", kind: "Agency policy", priority: "Optional", license: "A U.S. Government work; import the issuer's official text.", notes: "NASA's procedural requirements for information security, implementing NPD 2810.1.", revision: "Rev. F", verify: "Reported to expire in January 2027; check for its replacement.", bundled: "Rev. F (Change 1)" },
-  { family: "dhs-4300a-handbook", title: "DHS 4300A Sensitive Systems Handbook", publisher: "U.S. Department of Homeland Security", issuer: "DHS", kind: "Agency policy", priority: "Optional", license: "A U.S. Government work; import the issuer's official text.", notes: "DHS's handbook for its sensitive systems, beside Policy Directive 4300A (bundled as dhs-4300a).", verify: "DHS may no longer issue the handbook separately from Policy Directive 4300A; confirm the current document." },
+  { family: "dhs-4300a-handbook", title: "DHS 4300A Sensitive Systems Handbook", publisher: "U.S. Department of Homeland Security", issuer: "DHS", kind: "Agency policy", priority: "Optional", license: "A U.S. Government work; import the issuer's official text.", notes: "DHS's handbook for its sensitive systems, beside Policy Directive 4300A (bundled as dhs-4300a).", verify: "DHS may no longer issue the handbook separately from Policy Directive 4300A; confirm the current document.", bundled: "Version 12.0 (Nov 2015)" },
   { family: "dhs-4300b", title: "DHS 4300B: National Security Systems Policy", publisher: "U.S. Department of Homeland Security", issuer: "DHS", kind: "Agency policy", priority: "Optional", license: "A U.S. Government work; check its distribution statement before importing.", notes: "DHS's policy series for its national security systems (Policy Directive 4300B.100 and its instructions). The bundled content is Instruction 4300B.102, National Security Systems: Control Guidance (the CNSSI 1253 baselines with DHS and CNSS values and DHS's supplemental guidance).", bundled: "4300B.102 v10.1 (Nov 2018)" },
   { family: "hhs-is2p", title: "HHS IS2P: HHS information security and privacy policy", publisher: "U.S. Department of Health and Human Services", issuer: "HHS", kind: "Agency policy", priority: "Optional", license: "A U.S. Government work; import the issuer's official text.", notes: "HHS's department-wide security and privacy policy; CMS's IS2P2 and ARS build on it.", verify: "Confirm the document's full title and current version." },
   { family: "doj-order-0904", title: "DOJ Order 0904: Cybersecurity Program", publisher: "U.S. Department of Justice", issuer: "DOJ", kind: "Agency policy", priority: "Optional", license: "A U.S. Government work; import the issuer's official text.", notes: "The Justice Department's cybersecurity program order. It replaces DOJ Order 2640.2F.", bundled: "Nov 2023" },
@@ -196,6 +196,9 @@ const COLS: Record<string, RegExp> = {
 };
 
 /** A profile spreadsheet (CSV or Excel): one row per requirement, with at least an ID column. All rows or none. */
+/** The longest requirement text kept on import (characters). Room for the longest bundled requirement (FBI CJIS IA-5, about 18,700). */
+export const PROFILE_TEXT_MAX = 20000;
+
 export function parseProfileRows(rows: string[][]): { reqs: ParsedReq[]; errors: string[] } {
   const errors: string[] = [];
   const head = (rows[0] ?? []).map((c) => norm(c ?? ""));
@@ -215,7 +218,7 @@ export function parseProfileRows(rows: string[][]): { reqs: ParsedReq[]; errors:
     const rawKind = cell(i.kind);
     const kind = rawKind ? REQ_KINDS.find((k) => k.toLowerCase() === rawKind.toLowerCase()) : "Requirement";
     if (!kind) { errors.push(`Row ${line}: type "${rawKind}" is not one of ${REQ_KINDS.join(", ")}.`); return; }
-    reqs.push({ ref, parent_ref: cell(i.parent), title: cell(i.title).slice(0, 500), text: cell(i.text).slice(0, 8000), kind, sort: reqs.length });
+    reqs.push({ ref, parent_ref: cell(i.parent), title: cell(i.title).slice(0, 500), text: cell(i.text).slice(0, PROFILE_TEXT_MAX), kind, sort: reqs.length });
   });
   for (const q of reqs) if (q.parent_ref && !seen.has(q.parent_ref)) errors.push(`${q.ref}: parent ${q.parent_ref} is not in the file.`);
   if (!reqs.length && !errors.length) errors.push("The file has no requirement rows.");
@@ -233,7 +236,7 @@ export function parseOscalCatalog(doc: any): { reqs: ParsedReq[]; errors: string
     const ref = String(id ?? "").trim();
     if (!ref) { errors.push(`An entry titled "${String(title).slice(0, 40)}" has no id.`); return; }
     if (seen.has(ref)) { errors.push(`ID ${ref} appears twice.`); return; }
-    seen.add(ref); reqs.push({ ref, parent_ref: parent, title: String(title ?? "").slice(0, 500), text: text.slice(0, 8000), kind, sort: reqs.length });
+    seen.add(ref); reqs.push({ ref, parent_ref: parent, title: String(title ?? "").slice(0, 500), text: text.slice(0, PROFILE_TEXT_MAX), kind, sort: reqs.length });
   };
   const control = (c: any, parent: string) => { add(c.id, parent, c.title, prose(c.parts), "Control"); for (const s of c.controls ?? []) control(s, c.id); };
   const group = (g: any, parent: string) => { add(g.id, parent, g.title, prose(g.parts), "Domain"); for (const s of g.groups ?? []) group(s, g.id); for (const c of g.controls ?? []) control(c, g.id); };
