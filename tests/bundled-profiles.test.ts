@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 90);
+  assert.equal(manifest.profiles.length, 91);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -1026,6 +1026,19 @@ test("DOC SPA&A Handbook 1.1 (2025): sections 1 to 5, with the RMF task tables i
   assert.match(by.get("4.1")!.text, /\nTable 4-1: Prepare Step Task Details\nTask: Task P-1: Risk Management Roles; Activity: Identify and assign individuals to specific roles associated with security and privacy risk management; Outcome: Defined formal RMF roles and responsibilities\n/);
   assert.match(by.get("4.1.2")!.text, /Tiers:\n◦ Level 1: Department\n◦ Level 2: Operating unit\n/);
   assert.match(by.get("1.3")!.text, /\(Office of the Secretary and operating units\)\./, "the footnote mark is left out");
+});
+
+test("DHS 4300B.102 v10.1 (2018): sections 1.0 to 6.13 and the control table, one requirement per row", () => {
+  const rows = parseProfileRows(parseCsv(fs.readFileSync(new URL("dhs-4300b-102-v10.1.csv", dir), "utf8")));
+  const by = new Map(rows.reqs.map((x) => [x.ref, x]));
+  assert.equal(rows.reqs.filter((x) => x.kind === "Requirement").length, 553);
+  assert.equal(by.get("AC")!.title, "Access Control");
+  assert.equal(by.get("AC-2(9)")!.title, "Account Management Restrictions On Use Of Shared / Group Accounts");
+  assert.match(by.get("AC-1")!.text, /\nProtect Function: PR\.AC-1, PR\.AC-3, PR\.AC-4, PR\.AC-6\*\nSupplemental Policy Guidance:\nThe DHS NSS 4300B Policy, along with/);
+  assert.match(by.get("AC-1")!.text, /\nC: H, M, L; I: H, M, L; A: H, M, L$/);
+  assert.match(by.get("AP-1")!.text, /\nC: H, M; I: H, M, L; A: H, M, L$/, "the privacy pages print L M H");
+  assert.match(by.get("AC-2(9)")!.text, /based on an organization’s mission, a documented justification/, "a cell that runs on to the next page");
+  assert.match(by.get("6.8")!.text, /Plan \(SSP\)\.$/, "the footnote mark is left out");
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

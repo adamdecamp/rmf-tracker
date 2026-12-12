@@ -1348,6 +1348,21 @@
       "license_note": "A Department of Commerce publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only).",
       "caveat": "The handbook is effective on final approval and issuance; the date is its approval signature (January 22, 2025). Version 1.0 was approved March 30, 2023. Section 2 refers to Appendix C (Roles and Responsibilities), which is not included, and neither are Appendixes A, B and D to G, the footnotes or Figure 3.1 (an image; its caption is kept). Each RMF task table (Tables 4-1 to 4-8) is in its section's text, one row per line. Printed as in the PDF: Table 4-2 has \"Task P17\" for P-17.",
       "sha256": "1527fa1cd69ebdda57197631f55aafd476ed04997597525601cf171ebc018bec"
+    },
+    {
+      "file": "dhs-4300b-102-v10.1.csv",
+      "family": "dhs-4300b",
+      "title": "DHS Instruction 4300B.102: National Security Systems Control Guidance",
+      "publisher": "U.S. Department of Homeland Security",
+      "edition": "4300B.102 v10.1 (Nov 2018)",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2018-11-21",
+      "requirements": 553,
+      "source": "\"DHS National Security Systems: Control Guidance,\" DHS Instruction 4300B.102, Version 10.1, issued 11/21/2018 (176 pages). DHS doesn't post it; converted from a copy attached to a federal contract solicitation (\"Attachment 20 - 4300B.102 National Security Systems Control Guidance.pdf\", https://imlive.s3.amazonaws.com/Federal%20Government/ID127592902226274077818344807456242433399/Attachment_20_-_4300B.102_National_Security_Systems_Control_Guidance.pdf, SHA-256 b2b65f4fb7c64cc02e23e54a43239d89d791f00607734c7f1d266df8e3c2cae3), chosen by the user on 2026-12-12, by scripts/convert-dhs-4300b-102.mjs. Sections 1.0 to 6.13, then the section 7.0 control table: one requirement per row, ID'd as printed.",
+      "license_note": "A Department of Homeland Security publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). It carries no distribution or handling marking. Converted to RAMP's import format (layout only).",
+      "caveat": "This copy is not from dhs.gov: it was attached to a contract solicitation, and DHS doesn't publish the instruction. It is Version 10.1 of November 2018, built on NIST SP 800-53 Revision 4 and CNSSI 1253 of that time, so check with DHS for a later version. Each row's text is its control text, then the Cybersecurity Framework subcategories its ID cell lists, then its Supplemental Policy Guidance, then the impact columns marked X (\"C: H, M, L; I: …\", the table's own letters); bold italics and purple highlighting aren't kept. The eight privacy families (AP, AR, DI, DM, IP, SE, TR, UL) have one title page, so they sit under one heading, \"Privacy Controls\". As printed: there is no section 6.9 (the paragraphs after 6.8 are kept in 6.8), and footnotes 1 and 2 are left out.",
+      "sha256": "54ac2c14f2f128ea0777e119c01f27cac42bf3c4c5955978c40c1e5077d88e4a"
     }
   ],
   "references": [
