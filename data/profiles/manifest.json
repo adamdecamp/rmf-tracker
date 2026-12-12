@@ -1228,6 +1228,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expired on November 30, 2023 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "f0269d73302ad0e73a9090af60e197a27e4b3827952ac62df22a811af52dd9e5"
+    },
+    {
+      "file": "usda-dr-3580-005.csv",
+      "family": "usda-dr-3580-005",
+      "title": "USDA DR 3580-005: Securing Client Devices for International Travel",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Nov 2018",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2018-11-30",
+      "requirements": 113,
+      "source": "USDA Departmental Regulation DR 3580-005, Securing Client Devices for International Travel, dated November 30, 2018, expiration date November 30, 2023, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 8429cf36167217c9c1205ae7fecf9c11f22b65a38418549ab7fdcba843e212ec) by scripts/convert-usda-dr.mjs. Sections 1 to 9 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expired on November 30, 2023 by its own date; check usda.gov for a replacement or extension. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "ba34e1d233321b0ba0366c25b1ae762886afd5ecadcc7962940ea704f3e88c0c"
     }
   ],
   "references": [

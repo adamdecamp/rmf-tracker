@@ -1,0 +1,187 @@
+ID,Parent,Title,Text,Type
+1,,Purpose,,Domain
+1.a,1,,"This Departmental Regulation (DR) establishes the policy for secure remote access to United States Department of Agriculture (USDA) information and information systems prior to, during, and upon return from foreign locations.",Requirement
+1.b,1,"It is USDA policy to comply with Federal requirements to establish, implement, and enforce a policy on",,Domain
+1.b(1),1.b,,USDA information systems that facilitate remote access from international locations; and,Requirement
+1.b(2),1.b,,The use of devices and removable media when used to remotely access USDA information systems from international locations.,Requirement
+1.c,1,This policy complies with the requirements of,,Domain
+1.c(1),1.c,,The Federal Information Security Modernization Act of 2014 (FISMA);,Requirement
+1.c(2),1.c,,"Federal Information Processing Standards Publication (FIPS PUB) 200, Minimum Security Requirements for Federal Information and Information Systems;",Requirement
+1.c(3),1.c,,"National Institute of Standards and Technology (NIST), Special Publication (SP) 800-53 Revision 4, Security and Privacy Controls for Federal Information Systems and Organizations;",Requirement
+1.c(4),1.c,,"NIST, SP 800-46 Revision 2, Guide to Enterprise Telework, Remote Access, and Bring Your Own Device (BYOD) Security;",Requirement
+1.c(5),1.c,,"NIST, SP 800-114 Revision 1, User’s Guide to Telework and Bring Your Own Device (BYOD) Security;",Requirement
+1.c(6),1.c,,"NIST, SP 800-124 Revision 1, Guidelines for Managing the Security of Mobile Devices in the Enterprise;",Requirement
+1.c(7),1.c,,"Office of Management and Budget (OMB), Memoranda M-11-27, Implementing the Telework Enhancement Act of 2010: Security Guidelines;",Requirement
+1.c(8),1.c,,"OMB, M-17-12, Preparing for and Responding to a Breach of Personally Identifiable Information; and",Requirement
+1.c(9),1.c,,Telework Enhancement Act of 2010.,Requirement
+1.d,1,,This policy serves as the foundation for agencies and staff offices to develop and implement foreign remote access policies and procedures that comply with Federal and Departmental requirements.,Requirement
+2,,Scope,,Domain
+2.a,2,This policy applies to,,Domain
+2.a(1),2.a,,"All USDA Mission Areas, agencies, staff offices, employees, appointees, contractors, and others who work for, or on behalf of, USDA and use, or are responsible for, maintaining USDA information systems remotely accessed by devices or use removable media from international locations; and",Requirement
+2.a(2),2.a,,"All Federal information, in any medium or form, generated, collected, provided, transmitted, stored, maintained, or accessed by, or on behalf of, USDA and all information systems or services (including cloud-based services) used or operated by USDA, USDA contractors, or other organizations on behalf of, or funded by, USDA.",Requirement
+2.b,2,,"This directive builds on other information security policies that cover application and client device security requirements used domestically. However, this DR is written with
+an emphasis on specifying requirements for ensuring the security of USDA information systems when individuals remotely access them from foreign locations. Related policies include:",Domain
+2.b(1),2.b,,"DR 3505-003, Access Control for Information and Information Systems, forthcoming;",Requirement
+2.b(2),2.b,,"DR 3580-004, Securing Remote Access to USDA Information Systems and Client Devices, November 30, 2018; and",Requirement
+2.b(3),2.b,,"DR 35xx-xxx, Bring Your Own Device, forthcoming.",Requirement
+2.c,2,,"Users should comply with DR 5400-007, Text Messaging While Driving, which provides safety guidance about the use of Government furnished equipment while driving.",Requirement
+2.d,2,,"Nothing in this policy will alter the requirements of DR 4080-811-002, Telework Program, that defines approved worksites for USDA, when those worksites may be used, and the conditions in which they may be used.",Requirement
+2.e,2,,"Nothing in this policy will alter the requirements for the protection of information associated with national security systems such as those identified in FISMA, policies, directives, instructions, and standards issued by the Committee on National Security Systems (CNSS), or the intelligence community.",Requirement
+3,,Special Instructions/Cancellations,,Domain
+3.a,3,,This policy is effective immediately and remains in effect until superseded.,Requirement
+3.b,3,,All agencies and staff offices will align their international remote access policies and procedures with this policy within 6 months of the publication date.,Requirement
+3.c,3,,This DR uses the term “remote client device” in place of NIST’s “telework client device.” The two categories of client devices used in this policy and defined by NIST are:,Domain
+3.c(1),3.c,,"Personal computers (PC) (e.g., desktops and laptops); and",Requirement
+3.c(2),3.c,,"Mobile devices (e.g., smartphones, tablets).
+Note: The term “remote client device” in this DR encompasses any device in the two categories of devices used to remotely access USDA information systems.",Requirement
+3.d,3,,USDA desktop computers within USDA facilities that access USDA information systems do not need the same security requirements as remote client devices that access USDA information systems remotely. Section 5a addresses USDA desktop requirements when they remotely access USDA facilities.,Requirement
+3.e,3,,"The term “controlled unclassified information” (CUI) replaces and encompasses all previous terms and labels for sensitive information such as for official use only (FOUO), sensitive but unclassified (SBU), Sensitive Security Information (SSI), and personally identifiable information (PII). The categories of CUI can be found in the National Archives and Records Administration (NARA) CUI Registry – Categories and Subcategories.",Requirement
+3.f,3,,"The term “burner” refers to a client device that cannot be sanitized to meet NIST SP 800-88 Revision 1, Guidelines for Media Sanitization requirements and is to be used once; the primary use is during foreign travel to a country of high risk .",Requirement
+3.g,3,,"The term “Government furnished” followed by “equipment,” “device,” or their plural forms will be used to describe the category of devices whose security posture is managed by USDA. The term is used in place of “Organization-Controlled Device,” which NIST uses and is defined in Appendix B.",Requirement
+3.h,3,,"The terms “international travel” and “foreign travel” apply to trips, as well as permanent duty assignments in any country, territory, or commonwealth outside of the United States and its territories.",Requirement
+3.i,3,,"The term “wireless” refers to client devices, (e.g., laptops, mobile devices) and networking devices (e.g., access points) exchanging data through radio communication within a limited geographic area, such as an office building.",Requirement
+3.j,3,,Wi-Fi is a trademark of the Wi-Fi Alliance.,Requirement
+4,,Background,"The USDA remote access infrastructure affords personnel convenient and efficient methods to use USDA resources from external locations. However, remote client devices used to perform work from foreign locations introduce additional risks to USDA information and information systems; therefore, these devices have additional security requirements than those operating within USDA controlled areas and those operating from remote locations within the United States and its territories.
+System owners that permit access to information systems from foreign locations must safeguard USDA information systems from threats arising from the lack of physical security controls, the use of insecure networks, and potentially compromised client devices used by personnel on foreign travel. Personnel using remote client devices are responsible for protecting them by knowing when, where, and how the devices are permitted to be used. Foreign governments are very skilled at collecting information even from devices that are turned off. Devices and sensitive information taken to foreign countries are susceptible to infection and compromise. Infected devices may not be discovered upon return and, if reconnected to USDA networks, may compromise the security of additional information. For these reasons, the Department strongly discourages personnel from taking devices to foreign countries.
+Personnel should be mindful of restrictions on electronic equipment that may be brought aboard aircraft and that the restrictions may change without notice. The Department of Homeland Security and, potentially, the Department of State websites may have updated information about restrictions on electronic equipment. Employees can obtain security and threat briefings prior to traveling by following the guidance below and, when on travel with an official U.S. passport, by scheduling a security and threat briefing at a U.S. Embassy or Consulate.",Requirement
+5,,Policy,,Domain
+5.a,5,,"Government furnished desktop computers, when used remotely from international locations to access or store USDA information, will have the same information storage, configuration, operational, and sanitization requirements as laptops in this DR.",Requirement
+5.b,5,International travel locations identified as “a country of high risk” are based on,,Domain
+5.b(1),5.b,,"The ISSPM, based on information about the traveler’s destination in the Department of State Travel Advisories or Travel to High-Risk Areas web pages;",Requirement
+5.b(2),5.b,,Information provided by the ASOD Threat Intelligence team; and,Requirement
+5.b(3),5.b,,Information provided by Office of Homeland Security (OHS) Personnel and Document Security Division (PDSD).,Requirement
+5.c,5,,Agencies and staff offices whose personnel travel to a country of high risk will have a process with OHS PDSD to obtain a high-risk travel briefing.,Domain
+5.c(1),5.c,,Personnel with security clearances will request a high-risk travel briefing by sending an email to pdsd@dm.usda.gov; and,Requirement
+5.c(2),5.c,,"All other personnel will use the OHS Foreign Travel Information web page.
+Additional responsibilities and duties described in Departmental Manual (DM) 3440-001, USDA Classified National Security Information Program Manual, apply to Information Security Coordinators (ISC) and to personnel with national security clearances traveling internationally.",Requirement
+5.d,5,,Agencies and staff offices will ensure their personnel have international travel security and threat awareness information that reflects current and relevant changes to the threat environment for the traveler’s foreign destinations and includes but is not limited to:,Domain
+5.d(1),5.d,,Unclassified threat information obtained from the Department of State’s Travel Advisories and Travel to High-Risk Areas web pages;,Requirement
+5.d(2),5.d,,Cybersecurity and physical threats in the foreign countries;,Requirement
+5.d(3),5.d,,The cybersecurity controls required for remote client devices that will be used during international travel;,Requirement
+5.d(4),5.d,,Requirements for physical protection of remote client devices and removable media contained in this policy;,Requirement
+5.d(5),5.d,,"Requirements for protection of CUI, including restrictions on printing;",Requirement
+5.d(6),5.d,,Prohibited use of public wireless networks in foreign countries; and,Requirement
+5.d(7),5.d,,Restricted use of Bluetooth in foreign countries.,Requirement
+5.e,5,,"Agencies and staff offices will provide a fully patched, securely configured USDA wireless router to personnel whose international permanent duty station is outside of a U.S. Embassy, consulate, or other U.S. Federal building. The routers will include the following settings:",Domain
+5.e(1),5.e,,"Enable Wi-Fi Protected Access 2, often displayed as “WPA2/Enterprise;”",Requirement
+5.e(2),5.e,,Disable Wi-Fi Protected Setup; and,Requirement
+5.e(3),5.e,,Enable strong shared key.,Requirement
+5.f,5,,Agencies and staff offices will use diplomatic pouches to deliver Government furnished devices and removable media to personnel whose permanent duty station is in a foreign location or when countries prohibit travelers from hand carrying electronic devices while traveling.,Requirement
+5.g,5,,Government furnished remote client devices and removable media used domestically will only be taken on international travel when:,Domain
+5.g(1),5.g,,Supporting USDA business functions;,Requirement
+5.g(2),5.g,,The USDA employee has obtained approval from their supervisor; or,Requirement
+5.g(3),5.g,,"For contract support staff, the contractor has obtained approval from the Contracting Officer’s Representative (COR); and",Requirement
+5.g(4),5.g,,When a waiver has been submitted and approved.,Requirement
+5.h,5,,An approved waiver will be required to take government furnished remote client devices and removable media to a country of high risk.,Requirement
+5.i,5,,"Personnel whose BYOD or third-party-controlled mobile device is provisioned in USDA’s BYOD program will follow the requirements in DR 35xx-xxx, Bring Your Own Device, prior to and upon return from international travel.",Requirement
+5.j,5,Agencies and staff offices that permit client devices to be taken outside the United States will,,Domain
+5.j(1),5.j,,"Maintain an inventory of loaner and burner client devices and basic cell phones (non-smartphones with only voice and text capability) to be issued and used during international travel, or have an alternate process to harden Government furnished remote client devices used domestically and authorized for use on foreign travel;",Requirement
+5.j(2),5.j,,"Assess the risk of bringing such devices and removable media into the foreign country, including the risks of theft, confiscation, breach of data confidentiality and integrity, communications intercept, the insertion of malware into the devices, and unsuccessful sanitization;",Requirement
+5.j(3),5.j,,"Have procedures to:
+(a) Assess the threat capabilities in the traveler’s destinations using threat intelligence from the ASOD’s threat intelligence team and, when necessary, their agency or staff office ISC or OHS PDSD;
+Contact ASOD, 30 days in advance of travel via email to the cyberthreat@asoc.usda.gov mailbox to determine whether a country to be visited is a country of high risk.
+(b) Ensure the devices are appropriately configured based on the threat intelligence about the foreign destination prior to being taken on international travel; and
+(c) Arrange shipment of Government furnished devices and removable media via diplomatic pouch with U.S. Embassies or U.S. consulates.",Requirement
+5.j(4),5.j,,"Configure such devices to meet domestic security controls plus the following international travel requirements:
+(a) Ensure basic cell phones only have voice and text capabilities;
+(b) Disable Bluetooth and wireless networking services, and instruct the user on how to enable these services when needed and disable them again when not needed;
+(c) Instruct users to conduct remote client device data communications to USDA information systems over cellular networks using a Virtual Private Network (VPN);
+(d) Enroll mobile devices into a Mobile Device Management (MDM) solution, and add the provisioning profile that establishes an encrypted container;
+(e) Equip laptops without an internal storage disk, but with an external hard drive or bootable disk image that the user can remove and store separately from the PC; and
+(f) When permitted by the Authorizing Official (AO), provision such devices with email and file space accessible only through an encrypted container.",Requirement
+5.j(5),5.j,,"Identify the remote client device and removable media returning from a country not of high risk and:
+(a) Quarantine them from connecting to information systems and services until the device and media have been assessed for and deemed free of malware, unauthorized executables, and other changes;
+(b) Obtain approval from the Mission Area Assistant Chief Information Security Officer (CISO) or Information Systems Security Program Manager (ISSPM) to authorize moving the information from a client device or media that has malware, unauthorized executable code, or other unauthorized changes to USDA information system;
+(c) Have techniques to securely move information from the client device or media to USDA information systems; and
+(d) Sanitize the client device or media as specified in SP 800-88 Revision 1 if it has malware, unauthorized executable code, or other unauthorized changes.",Requirement
+5.k,5,"Government furnished remote client devices, removable media, and cell phones returning from a country of high risk will",,Domain
+5.k(1),5.k,,Not be connected to USDA networks and information systems;,Requirement
+5.k(2),5.k,,"At the agency or staff office discretion, require a forensic image made by either:
+(a) The agency or staff office security operations team if one exists; or
+(b) The USDA forensics team with Agriculture Security Operations Division (ASOD) Computer Security Incident Response Team (CSIRT) by sending an email message to cyber.incidents@asoc.usda.gov.",Requirement
+5.k(3),5.k,,Be sanitized in accordance with guidance in SP 800-88 Revision 1.,Requirement
+5.l,5,Personnel on international travel will,,Domain
+5.l(1),5.l,,"Obtain foreign travel security and threat awareness information from the Department of State website, and when necessary, from OHS PDSD when traveling to a country of high risk prior to departure;",Requirement
+5.l(2),5.l,,Take the minimum amount of CUI and authorized applications needed to conduct USDA business on a loaner or burner remote client device during international travel;,Requirement
+5.l(3),5.l,,Only use removable media purchased in the 50 states or U.S. territories;,Requirement
+5.l(4),5.l,,"Not connect removable media used with Government furnished client devices, including loaners or burners, to non-Government devices;",Requirement
+5.l(5),5.l,,"Not connect Government furnished remote client devices to non-Government equipment, including removable media, in accordance with DR 3520-002, Configuration Management;",Requirement
+5.l(6),5.l,,"Keep remote client devices and removable media within sight at all times or stored in a locked office or file cabinet at a U.S. Government owned and protected building such as a U.S. military base, U.S. Embassy, or U.S. consulate; and",Requirement
+5.l(7),5.l,,Not store remote client devices in checked baggage.,Requirement
+5.m,5,,"Transmission, storage, and printing of CUI while on international travel is prohibited unless the actions take place in a pre-approved secure location such as:",Domain
+5.m(1),5.m,,"In a non-public room using a Government furnished local, non-networked printer;",Requirement
+5.m(2),5.m,,At a USDA in-country office location; or,Requirement
+5.m(3),5.m,,"At other in-country U.S. Government offices such as the U.S. Embassy, consulate, or approved telecommunications services locations.",Requirement
+5.n,5,"To minimize the opportunity for unauthorized foreign access mobile devices, and cell phones will",,Domain
+5.n(1),5.n,,"Be powered off when not in use. If possible, the battery and the subscriber identity module (SIM) card will be removed and stored separately from the device; or",Requirement
+5.n(2),5.n,,Be kept in airplane mode when in use and not transmitting or receiving information.,Requirement
+5.o,5,,"Personal Identity Verification (PIV) cards, Government furnished remote client devices, or cell phones lost, stolen, or confiscated while on international travel will be reported to the Department, agency, or staff office incident response team and the local U.S. Embassy or consulate immediately upon discovery. The ASOD CSIRT 24-hour contact information is 1-866-905-6890 or 816-823-1068, or the Cyber mailbox (cyber.incidents@asoc.usda.gov).",Requirement
+5.p,5,,Personnel will also report the loss or theft of their PIV card to their PIV credential sponsor.,Requirement
+6,,Roles and Responsibilities,,Domain
+6.a,6,The USDA Chief Information Officer (CIO) will,,Domain
+6.a(1),6.a,,Provide ongoing funding and support for the Departmental information security program and resources to support international travel; and,Requirement
+6.a(2),6.a,,"Ensure policies and procedures governing foreign travel security are developed, disseminated, and implemented.",Requirement
+6.b,6,The USDA CISO will,,Domain
+6.b(1),6.b,,"Oversee and ensure compliance with Federal and Departmental policies, procedures, and guidance on international travel issued to agencies and staff offices;",Requirement
+6.b(2),6.b,,Ensure the Department’s business continuity plans and continuity of operation plans take into consideration risks posed by international travel and risks to USDA facilities located in foreign countries and territories;,Requirement
+6.b(3),6.b,,Provide guidance to USDA agencies and staff offices to ensure implementation of and compliance with Departmental requirements for information security while on international travel;,Requirement
+6.b(4),6.b,,Adjudicate requests for waivers from device sanitizing requirements; and,Requirement
+6.b(5),6.b,,Ensure that user training includes requirements and techniques to protect and properly secure remote client devices while on international travel.,Requirement
+6.c,6,The Director of ASOD will,,Domain
+6.c(1),6.c,,"Coordinate the necessary actions to remotely track, purge, and disable lost or stolen remote client devices; and",Requirement
+6.c(2),6.c,,"Coordinate with agencies or staff offices, or conduct forensic analysis on remote client devices returning from foreign countries.",Requirement
+6.d,6,The Director of OHS will,,Domain
+6.d(1),6.d,,"Assess all requests for High-Risk Travel Briefings, and provide information only to personnel with a need-to-know and who have a national security clearance; and",Requirement
+6.d(2),6.d,,"Have a process to ensure each agency or staff office can obtain high-risk travel briefings and personal safety, security, and country threat information from OHS PDSD.",Requirement
+6.e,6,Agency and Staff Office AOs will,,Domain
+6.e(1),6.e,,Be responsible for risk-based decisions regarding use of USDA-issued remote client devices used on and returning from international travel; and,Requirement
+6.e(2),6.e,,"Adjudicate and approve, only for compelling mission and operational needs, requests for waivers from requirements that restrict:
+(a) Whether remote client devices will be taken on international travel;
+(b) Whether remote client devices taken on international travel will have email and file space access to USDA information systems; and
+(c) Whether information may be removed from remote client devices returning from international travel that have malware or unauthorized configuration changes.",Requirement
+6.f,6,Mission Area Assistant CIOs will,,Domain
+6.f(1),6.f,,"Ensure CISOs and ISSPMs have adequate resources including funding, personnel, and training to implement and support the remote access infrastructure and remote client device security for international travel requirements; and",Requirement
+6.f(2),6.f,,Ensure remote access architectures protect the agency or staff office computing environments and information resources from malicious activity.,Requirement
+6.g,6,Mission Area Assistant CISOs and ISSPMs will,,Domain
+6.g(1),6.g,,"Ensure a quarantine environment is available for remote client devices and removable media returning from international travel to ensure they have been scanned for malware, unauthorized executable code, and other unauthorized changes prior to connecting to information systems;",Requirement
+6.g(2),6.g,,Determine whether remote client devices or media returning from a country of high risk requires a forensic image before they are destroyed;,Requirement
+6.g(3),6.g,,"Determine whether to approve or deny requests:
+(a) To store CUI on a remote client device prior to it being taken to a foreign location; or
+(b) To access or use CUI in a foreign location.",Requirement
+6.g(4),6.g,,"Ensure processes and procedures are developed that:
+(a) Ensure personnel traveling internationally receive information on the secure use and protection of remote client devices and removable media specific to the countries to be visited;
+(b) Require personnel to comply with access control and training requirements prior to taking Government furnished remote client devices on foreign travel;
+(c) Implement secure configuration baselines for remote client devices taken on international travel based on threat intelligence and risk assessments;
+(d) Ensure approval is obtained prior to CUI being taken to, or used in, a foreign location;
+(e) Ensure Government furnished remote client devices that return from international travel cannot connect to information systems and services without
+having been scanned for malware, unauthorized executable code, and other unauthorized changes; and
+(f) Ensure Government furnished remote client devices are sanitized according to SP 800-88 Revision 1 requirements.",Requirement
+6.h,6,System Owners of remote client devices that are used for international travel will,,Domain
+6.h(1),6.h,,"Develop threat models and risk assessments based on risks of using such devices in foreign countries. These assessments will be:
+(a) Reviewed at least annually and updated as necessary; and
+(b) Shared with system owners of remote access methods and information systems that allow remote access from foreign locations.",Requirement
+6.h(2),6.h,,Use the results of risk assessments to implement security controls and maintain secure baseline configurations for their client devices that are taken to foreign countries; and,Requirement
+6.h(3),6.h,,"Document in the system security plans (SSP) the assumptions and limitations, security controls, maintenance requirements, and user access and privileges permitted when using such devices in foreign locations. This information will be reviewed at least annually and updated as necessary.",Requirement
+6.i,6,"System, Database, and Network Administrators will",,Domain
+6.i(1),6.i,,Comply with all Federal and Departmental requirements for configuring and updating remote client devices prior to international travel according to security requirements and controls for the expected travel destinations; and,Requirement
+6.i(2),6.i,,Provision remote client devices with the applicable country label and add the MDM profile.,Requirement
+6.j,6,Supervisors will,,Domain
+6.j(1),6.j,,Ensure personnel receive appropriate specialized remote access and remote client device security training prior to departing on international travel; and,Requirement
+6.j(2),6.j,,Approve personnel to bring Government furnished remote client devices and information on international travel only when necessary to meet mission requirements.,Requirement
+6.k,6,Users will,,Domain
+6.k(1),6.k,,"Comply with all Departmental requirements regarding:
+(a) The proper use and protection of remote client devices, removable media, and encrypted containers while on international travel;
+(b) Obtaining approval to take and use Government furnished remote client devices and Government information (particularly CUI) while on international travel; and
+(c) The proper use, storage, and transport of Government information and CUI while traveling and while in foreign locations.",Requirement
+6.k(2),6.k,,Obtain foreign travel security and threat awareness information prior to international travel; and,Requirement
+6.k(3),6.k,,"Promptly report lost or stolen remote client devices, as well as removable media containing CUI or Government information of any type.",Requirement
+7,,Penalties and Disciplinary Actions for Non-Compliance,"DR 4070-735-001, Employee Responsibilities and Conduct, Section 16, sets forth USDA policy, procedures, and standards on employee responsibilities and conduct regarding the use of computers and telecommunications equipment. In addition, DR 4070-735-001, Section 21, Disciplinary or Adverse Action, states:",Domain
+7.a,7,,A violation of any of the responsibilities and conduct standards contained in this directive may be cause for disciplinary or adverse action; and,Requirement
+7.b,7,,"Disciplinary or adverse action will be affected in accordance with applicable law and regulations.
+Such disciplinary or adverse action will be consistent with applicable law and regulations such as Office of Personnel Management regulations, OMB regulations, and the Standards of Ethical Conduct for Federal Employees of the Executive Branch.",Requirement
+8,,Policy Exceptions,,Domain
+8.a,8,,"All USDA agencies and staff offices are required to conform to this policy. If a specific policy requirement cannot meet a specific as explicitly stated, a waiver may be requested. Note that an approved waiver does not bring the system into compliance with policy. Requests for waivers:",Domain
+8.a(1),8.a,,Are an acknowledgement of a system’s non-compliance with policy and that an acceptable plan to remediate the weakness has been provided and will be implemented.,Requirement
+8.a(2),8.a,,"Must be documented as indicated in the standard operating procedure (SOP) by the Compliance and Policy Branch, CAPE-SOP-003, Plan of Action and Milestones Management Standard Operating Procedure, Revision 1.1.",Requirement
+8.b,8,,"Policy waiver request memoranda will be addressed to the USDA CISO and submitted to ISC.Outreach@wdc.usda.gov for review and decision. Unless otherwise specified, agencies and staff offices must review and renew approved policy waivers every fiscal year.",Requirement
+9,,Inquiries,"Address inquiries concerning this DR to Office of the Chief Information Officer, Information Security Center via email to the cscc@ocio.usda.gov mailbox.",Requirement

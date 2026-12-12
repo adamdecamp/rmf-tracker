@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 82);
+  assert.equal(manifest.profiles.length, 83);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -946,6 +946,14 @@ test("USDA DR 3580-004 (Nov 2018): sections and requirements", () => {
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 196);
   assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Special Instructions/Cancellations", "Background", "Scope", "Policy", "Securing USDA Information", "Remote Access Infrastructure", "Remote Client Device Security", "Physical Security Protection", "Roles and Responsibilities", "Penalties and Disciplinary Actions for Non-Compliance", "Policy Exceptions", "Inquiries"]);
   assert.ok(by.get("5.a")!.text.startsWith("Requirements and security controls for client devices will b"));
+});
+
+test("USDA DR 3580-005 (Nov 2018): sections and requirements", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("usda-dr-3580-005.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 113);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions/Cancellations", "Background", "Policy", "Roles and Responsibilities", "Penalties and Disciplinary Actions for Non-Compliance", "Policy Exceptions", "Inquiries"]);
+  assert.ok(by.get("5.a")!.text.startsWith("Government furnished desktop computers, when used remotely f"));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {
