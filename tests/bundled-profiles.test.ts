@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 63);
+  assert.equal(manifest.profiles.length, 64);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -794,6 +794,14 @@ test("USDA DR 3575-004 (Nov 2023): sections and requirements", () => {
   assert.equal(r.filter((x) => x.kind === "Requirement").length, 193);
   assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions/Cancellations", "Background", "Policy", "Roles and Responsibilities", "Penalties and Disciplinary Actions for Noncompliance", "Policy Exceptions", "Inquiries"]);
   assert.ok(by.get("5.a")!.text.startsWith("This USDA ITSB policy will assist system owners in establish"));
+});
+
+test("USDA DR 3505-003 (Aug 2026): sections and requirements", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("usda-dr-3505-003.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 215);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.title), ["Purpose", "Scope", "Special Instructions", "Background", "Policy", "Account Management", "Access Enforcement", "Information Flow Enforcement", "Separation of Duties", "Least Privilege", "Unsuccessful Login Attempts", "System Use Notification", "Concurrent Session Control", "Session Lock", "Session Termination", "Permitted Actions Without Identification or Authentication", "Remote Access", "Wireless Access", "Access Control for Mobile Devices and Laptops", "Use of External Information Systems", "Information Sharing", "Publicly Accessible Content", "Roles and Responsibilites", "Penalties and Disciplinary Actions for Noncompliance", "Policy Exceptions", "Inquiries"]);
+  assert.ok(by.get("5.a(1)")!.text.startsWith("Only individuals with an established need-to-know role recei"));
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

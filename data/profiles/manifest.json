@@ -943,6 +943,21 @@
       "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
       "caveat": "It expires on November 21, 2028. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
       "sha256": "8e5821bb49a047d369b325b71481d713ad703da8c876877b272cc56b672edce0"
+    },
+    {
+      "file": "usda-dr-3505-003.csv",
+      "family": "usda-dr-3505-003",
+      "title": "USDA DR 3505-003: Access Control for Information and Information Systems",
+      "publisher": "U.S. Department of Agriculture",
+      "edition": "Aug 2026",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2026-08-20",
+      "requirements": 215,
+      "source": "USDA Departmental Regulation DR 3505-003, Access Control for Information and Information Systems, dated August 20, 2026, expiration date August 20, 2031, Office of the Chief Information Officer. usda.gov refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 c180c7dc7645bfa8726279e4fb119b68e3b5ee1819f28450f95815e4654573a3) by scripts/convert-usda-dr.mjs. Sections 1 to 26 as numbered in the directive (5.a, 6.a(1)).",
+      "license_note": "A Department of Agriculture directive, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). Converted to RAMP's import format (layout only; text unchanged).",
+      "caveat": "It expires on August 20, 2031. The cover, table of contents and appendixes (acronyms, definitions, authorities) are left out.",
+      "sha256": "eae19bc9744c1388e3c0ab193e49f292b8201c821f20e5fac763fb236f741b16"
     }
   ],
   "references": [
