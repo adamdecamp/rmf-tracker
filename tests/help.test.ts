@@ -26,9 +26,9 @@ test("blocks: headings, nested lists, tables, code, quotes and paragraphs", () =
     "| H1 | H2 |", "| --- | --- |", "| x \\| y | z |", "", "```", "code **raw**", "```", "", "> quoted", "", "## Section",
   ].join("\n"));
   assert.deepEqual(b.map((x) => x.t), ["h", "p", "ul", "ol", "table", "pre", "quote", "h"]);
-  const ul = b[2] as Extract<Block, { t: "ul" }>;
+  const ul = b[2] as Extract<Block, { t: "ul" | "ol" }>;
   assert.equal(ul.items.length, 2);
-  assert.equal((ul.items[0].sub[0] as Extract<Block, { t: "ul" }>).items.length, 2);
+  assert.equal((ul.items[0].sub[0] as Extract<Block, { t: "ul" | "ol" }>).items.length, 2);
   assert.equal(plain((b[1] as Extract<Block, { t: "p" }>).c), "Para one continues.");
   const t = b[4] as Extract<Block, { t: "table" }>;
   assert.equal(plain(t.rows[0][0]), "x | y");
