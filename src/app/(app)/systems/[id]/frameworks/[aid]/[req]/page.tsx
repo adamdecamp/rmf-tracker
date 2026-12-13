@@ -249,6 +249,7 @@ export default async function FwRequirement({ params, searchParams }: { params: 
         </details>
       )}
       {r.discussion && <details className="card"><summary>Discussion</summary><div className="small" style={{ whiteSpace: "pre-wrap" }}>{r.discussion}</div></details>}
+      {r.further && <details className="card"><summary>DoD further discussion, examples and assessment considerations</summary><div className="small" style={{ whiteSpace: "pre-wrap" }}>{r.further}</div><p className="small mut" style={{ marginBottom: 0 }}>From DoD&apos;s CMMC Assessment Guide, Level 3.</p></details>}
     </>
   );
 }

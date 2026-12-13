@@ -13,6 +13,7 @@ The catalog ships in `data/frameworks/frameworks.json`, so it works air-gapped. 
 | NIST SP 800-171 Rev 3 OSCAL catalog (usnistgov/oscal-content) | 97 requirements in 17 families (33 withdrawn), organization-defined parameters, SP 800-171A Rev 3 objectives and methods, and the SP 800-53 Rev 5 source controls |
 | 32 CFR Part 170 (eCFR) | CMMC levels, identifiers, the Level 3 table with DoD-assigned parameters, the scoring methodology, and the POA&M, closeout and affirmation rules |
 | 48 CFR 52.204-21 (eCFR) | The 15 CMMC Level 1 requirements |
+| DoD CMMC Assessment Guide – Level 3, Version 2.13 (DoD-CIO-00004), in `data/frameworks/cmmc-l3-guide.json` | For each of the 24 Level 3 requirements: its name, the SP 800-172A assessment objectives (89, including the organization-defined parameter objectives the guide numbers [ODP1] …) and examine, interview and test methods, NIST's SP 800-172 discussion, and DoD's further discussion, examples and potential assessment considerations |
 
 CPRT titles the 800-171A export "Assessing Enhanced Security Requirements…". Its content and document link are SP 800-171A (June 2018), and the build checks this.
 
@@ -351,7 +352,7 @@ Each assessment records the details that SPRS and the CMMC instance of eMASS ask
   - **Round trip:** the assessment's own Results and Objectives CSVs are in these forms, so they can be filled in offline and imported back.
   - **Check first:** the import is a check by default and reports what would change. Unknown or repeated requirements and unreadable results are listed.
   - **What it won't change:** blank results change nothing, and results decided by recorded objectives are left alone.
-- **Objectives:** a requirement's own page takes a result for each objective. Once objectives are recorded, they decide the requirement (32 CFR 170.24(b)): it is NOT MET when any objective is NOT MET, and MET when every objective is MET or N/A. Level 1 uses the SP 800-171A objectives of its mapped requirements, reading FCI for CUI (170.15(c)(1)).
+- **Objectives:** a requirement's own page takes a result for each objective. Once objectives are recorded, they decide the requirement (32 CFR 170.24(b)): it is NOT MET when any objective is NOT MET, and MET when every objective is MET or N/A. Level 1 uses the SP 800-171A objectives of its mapped requirements, reading FCI for CUI (170.15(c)(1)). Level 3 uses the SP 800-172A objectives from DoD's Level 3 assessment guide.
 - **Notes and evidence:** a requirement can also take notes and evidence artifacts from the system's artifact store.
 - **Rev 3 source controls:** a Rev 3 requirement's page lists its SP 800-53 Rev 5 source controls as they stand on the system, to draw on as evidence. They do not decide the result. The list shows:
   - whether each control is selected or tailored out;
@@ -1104,6 +1105,15 @@ The **High Value Asset Control Overlay** (Cybersecurity and Infrastructure Secur
 - **Text:** as NIST wrote it, typos included (9.3.2 reads "FIP 140-2"). Footnote 15 (on FedRAMP, cited from 9.1.3 Compliance) is left out.
 - **Not included:** the descriptive chapters (definitions, deployment scenarios, benefits, issues and concerns, chapter 8's open issues) and the appendices, including Appendix A's table of roles and responsibilities.
 - **Edition:** NIST has not revised SP 800-146 since 2012; it predates FedRAMP's current baselines and SP 800-53 Rev. 5, and references FIPS 140-2. Map its recommendations to your controls as supporting guidance rather than treating them as requirements on their own.
+
+### DoD CMMC Assessment Guide, Level 3
+
+**DoD's CMMC Assessment Guide – Level 3** (Version 2.13, September 2024, DoD-CIO-00004) gives, for each Level 3 requirement, the SP 800-172A assessment objectives and methods the DIBCAC assesses against. 32 CFR 170 gives only the requirement text and DoD's parameters, so without the guide a Level 3 assessment could take requirement results only. It is converted by `scripts/convert-cmmc-l3-guide.mjs` from poppler's `pdftotext -layout` output of DoD's PDF, uploaded to the project; the PDF's SHA-256 is recorded in the file.
+- **Where it shows:** each Level 3 requirement's page takes a result for each objective, as Level 2 does, and the objectives decide the requirement (32 CFR 170.24(b)). The page also shows the methods, NIST's discussion and **DoD further discussion, examples and assessment considerations**. The Objectives CSV, the imports (an objective can be named 3.1.3e[odp1], [a], or ODP1 beside the requirement), the printable report and the C3PAO package's offline workbook all use them.
+- **Objective ids:** the requirement's SP 800-172 number with the guide's label, in lower case: 3.1.2e[a], 3.1.3e[odp1]. The guide numbers parameter objectives as SP 800-172A does, so one may be [ODP4] where it is the requirement's only one.
+- **Checked:** the converter stops unless all 24 requirements are found once, each statement matches 32 CFR 170's (spacing, case and punctuation aside), and each has objectives, all three methods, a discussion and a further discussion.
+- **Not included:** the guide's introduction and appendices, and its Key References (each is the SP 800-172 requirement).
+- Results recorded before this file was bundled stay as they were: a requirement result without objectives still counts.
 
 ### DoD CMMC Assessment Guides, Levels 1 and 2
 

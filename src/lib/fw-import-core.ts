@@ -31,8 +31,8 @@ export type ObjectiveRow = { line: number; req: string; obj: string; result: Res
 
 /**
  * The objective a cell names, among the requirement's: its full identifier (3.1.1[a], A.03.01.01.a, ...), the
- * requirement's own identifier with the objective's letter (AC.L2-3.1.1[a]), or the letter alone ([a], a) when the
- * requirement is in its own column.
+ * requirement's own identifier with the objective's letter (AC.L2-3.1.1[a]), or the letter alone ([a], a, or a Level 3
+ * parameter objective's ODP1) when the requirement is in its own column.
  */
 export function objectiveOf(cell: string, r: Req): string | null {
   const c = cell.trim().toLowerCase().replace(/\s+/g, "");
@@ -40,7 +40,7 @@ export function objectiveOf(cell: string, r: Req): string | null {
   const exact = r.objectives.find((o) => o.id.toLowerCase() === c);
   if (exact) return exact.id;
   const tail = (id: string) => { const m = id.toLowerCase().match(/(\[[^\]]+\]|\.[a-z0-9]+|odp\[\d+\])$/); return m ? m[1].replace(/^\./, "").replace(/^\[|\]$/g, "") : null; };
-  const want = c.match(/\[([^\]]+)\]$/)?.[1] ?? (/^[a-z]{1,3}$/.test(c) ? c : c.match(/\.([a-z]{1,3})$/)?.[1] ?? null);
+  const want = c.match(/\[([^\]]+)\]$/)?.[1] ?? (/^([a-z]{1,3}|odp\d+)$/.test(c) ? c : c.match(/\.([a-z]{1,3})$/)?.[1] ?? null);
   if (!want) return null;
   const hit = r.objectives.filter((o) => tail(o.id) === want);
   return hit.length === 1 ? hit[0].id : null;
