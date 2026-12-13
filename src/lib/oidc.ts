@@ -1,7 +1,8 @@
 import "server-only";
 import { all, get, run, tx, getSetting } from "./db";
 import { SYSTEM_ROLES } from "./rmf";
-import { parseGroupMap, claimGroups, groupsOverage, desiredAccess, roleChanges, type Desired } from "./group-map-core";
+import { parseGroupMap, claimGroups, groupsOverage, desiredAccess, type Desired } from "./group-map-core";
+import { applyGroupAccess } from "./group-access";
 import { audit, hashPassword, loginBanner, type User } from "./auth";
 import { unitRefs } from "./orgs";
 import {
@@ -184,28 +185,4 @@ export async function testIdp() {
 
 export function groupRules() {
   return parseGroupMap(oidcConfig().groupMap, all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems"), SYSTEM_ROLES.map((r) => r.id), unitRefs());
-}
-
-/** Grant what the groups give; revoke only what groups gave earlier. The last active administrator is never removed. */
-function applyGroupAccess(user: User & { admin_source?: string | null }, d: Desired) {
-  const changes: string[] = [];
-  tx(() => {
-    const me = get<{ is_admin: number; admin_source: string | null }>("SELECT is_admin, admin_source FROM users WHERE id = ?", user.id)!;
-    if (d.admin && !me.is_admin) { run("UPDATE users SET is_admin = 1, admin_source = 'sso' WHERE id = ?", user.id); changes.push("granted administrator"); }
-    else if (!d.admin && me.is_admin && me.admin_source === "sso") {
-      const others = get<{ n: number }>("SELECT COUNT(*) AS n FROM users WHERE is_admin = 1 AND active = 1 AND id <> ?", user.id)!.n;
-      if (others) { run("UPDATE users SET is_admin = 0, admin_source = NULL WHERE id = ?", user.id); changes.push("removed administrator"); }
-      else changes.push("kept administrator: no other active administrator");
-    }
-    const current = all<{ system_id: number; role: string; source: string }>("SELECT system_id, role, source FROM system_roles WHERE user_id = ?", user.id);
-    const { grant, revoke } = roleChanges(current, d.roles);
-    for (const k of grant) { const [sid, role] = k.split("|"); run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'sso')", Number(sid), user.id, role); changes.push(`granted ${role} on system ${sid}`); }
-    for (const k of revoke) { const [sid, role] = k.split("|"); run("DELETE FROM system_roles WHERE system_id = ? AND user_id = ? AND role = ? AND source = 'sso'", Number(sid), user.id, role); changes.push(`removed ${role} on system ${sid}`); }
-    // Unit roles follow the same rule: only grants the groups made are ever removed.
-    const units = all<{ system_id: number; role: string; source: string }>("SELECT org_unit_id AS system_id, role, source FROM org_roles WHERE user_id = ?", user.id);
-    const u2 = roleChanges(units, d.unitRoles);
-    for (const k of u2.grant) { const [uid, role] = k.split("|"); run("INSERT OR IGNORE INTO org_roles(org_unit_id, user_id, role, source) VALUES (?,?,?, 'sso')", Number(uid), user.id, role); changes.push(`granted ${role} on unit ${uid}`); }
-    for (const k of u2.revoke) { const [uid, role] = k.split("|"); run("DELETE FROM org_roles WHERE org_unit_id = ? AND user_id = ? AND role = ? AND source = 'sso'", Number(uid), user.id, role); changes.push(`removed ${role} on unit ${uid}`); }
-  });
-  if (changes.length) audit(user, "Roles synchronized from identity-provider groups", { details: changes });
 }

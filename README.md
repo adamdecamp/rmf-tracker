@@ -193,10 +193,11 @@ Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh
 | `RMF_IMPORT_ROOT` | unset | Folder that integration watched folders must be under (for scheduled exports); unset turns watched folders off |
 | `RMF_SYSLOG_IN_UDP_PORT` / `RMF_SYSLOG_IN_TCP_PORT` | unset | Turns on the syslog receiver for CEF and LEEF events (see docs/INTEGRATIONS.md) |
 | `RMF_AI_API_KEY` | unset | Key for the model server used to draft statements, if it needs one (see Drafting statements with AI) |
+| `RMF_LDAP_BIND_PASSWORD` | unset | Password of the service account used for directory (LDAP) sign-in (see Directory sign-in) |
 
 Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment, and set `RMF_SECURE_COOKIES=1`.
 
-**Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP, the eMASS API and the model server for drafting statements, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
+**Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP, the LDAP directory, the eMASS API and the model server for drafting statements, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
 **Outbound allow list:** in connected mode every outbound request goes only to hosts on the allow list (Settings & data). Under it, **Hosts this configuration needs** lists each host the current setup uses and whether it's allowed. The list draws on: the daily KEV download; CRL and OCSP addresses in the trusted CAs' and kept certificates; addresses in enabled connectors' settings, the Microsoft and Mimecast hosts they call for the chosen cloud or region, and ServiceNow pulls; and hosts refused recently by connectors or scheduled downloads. Missing hosts are listed first. Users' own certificates may name other OCSP responders.
 
@@ -1402,6 +1403,16 @@ pnpm restore <backup folder | .zip | .rmfbak> --yes    # restore
 - **Restoring:** it moves the current data folder aside (`data/runtime.before-restore-<time>`) instead of deleting it, then copies the backup in. Newer schema migrations run when the server starts.
 - **Options:** `RMF_DATA_DIR` selects a different data folder.
 - **Record it:** log the restore on the Reviews tab as the CP-9(1) backup restoration test.
+
+## Directory sign-in (LDAP) (IA-2, AC-2)
+
+Off by default. An administrator turns it on under **Settings & reference data → Directory sign-in (LDAP)** to let people sign in on the usual form with their Active Directory (or other LDAP v3) password. RAMP binds with a service account (its DN in the settings, its password from `RMF_LDAP_BIND_PASSWORD`), searches the search base for one person object whose login name attribute (`sAMAccountName` by default, `uid` for OpenLDAP) equals what was typed, then checks the password by binding as that entry. Passwords are never stored. The connection must be encrypted: `ldaps://`, or `ldap://` with StartTLS, with the certificate verified unless that is turned off (add internal roots with `NODE_EXTRA_CA_CERTS`). Plain `ldap://` is accepted only for a directory on the same machine. The LDAP client is built into RAMP (no added packages) and handles bind, search, StartTLS and unbind only.
+
+- **Which accounts use it.** An account linked to a directory entry signs in only through the directory. Administrators and external assessors keep their local passwords, so someone can sign in while the directory is down. **Link existing staff accounts** links a staff account whose username equals its directory login name the first time the directory accepts its password; its local password stops working. **Create an account on first sign-in** makes accounts for people the directory accepts who have none (name and email from `displayName` and `mail`); they get no roles until someone assigns them or a group grants them. An empty password is refused before anything is sent, since LDAP treats it as an anonymous bind.
+- **Safety checks.** More than one entry with the same login name is refused, never guessed. An account stays with the entry it was linked to: if its login name later points at a different entry, sign-in is refused until an administrator re-links it. An entry disabled in Active Directory (`userAccountControl` flag 2) can't sign in. Wrong directory passwords count toward RAMP's own lockout (5 tries, 15 minutes).
+- **Roles from groups.** The group mapping uses the same rules as single sign-on, matched against each `memberOf` group by full DN or by its CN. At each directory sign-in, roles are granted for the person's groups, and roles that groups granted earlier are removed once the group is gone. Roles given by hand are never removed. **Allow directory sign-in only for members of a mapped group** refuses everyone else.
+- **Account sync (AC-2).** Once a day while it is on, and on **Check linked accounts now**, RAMP looks up every active linked account. It disables any whose entry is gone or disabled in the directory, with the reason recorded, and ends their sessions. It never re-enables an account and never disables the only active administrator.
+- Every sign-in, link, account creation, group change, settings change, test and sync is in the audit log. SAML is not supported.
 
 ## CAC / PIV sign-in
 

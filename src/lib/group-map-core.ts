@@ -82,9 +82,9 @@ export function desiredAccess(groups: string[], rules: GroupRule[]): Desired {
   };
 }
 
-/** What to grant and revoke. Only grants that groups made can be revoked; roles given by hand are never touched. */
-export function roleChanges(current: { system_id: number; role: string; source: string }[], want: Set<string>) {
+/** What to grant and revoke. Only grants that groups made (through this source: "sso" or "ldap") can be revoked; roles given by hand are never touched. */
+export function roleChanges(current: { system_id: number; role: string; source: string }[], want: Set<string>, source = "sso") {
   const all = new Set(current.map((r) => roleKey(r.system_id, r.role)));
-  const fromGroups = new Set(current.filter((r) => r.source === "sso").map((r) => roleKey(r.system_id, r.role)));
+  const fromGroups = new Set(current.filter((r) => r.source === source).map((r) => roleKey(r.system_id, r.role)));
   return { grant: [...want].filter((k) => !all.has(k)), revoke: [...fromGroups].filter((k) => !want.has(k)) };
 }

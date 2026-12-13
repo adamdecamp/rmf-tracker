@@ -55,6 +55,7 @@ import { parseGroupMap } from "@/lib/group-map-core";
 import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
 import { readEmassExport, storedImport as storedEmassImport, applyFileImport as applyEmassFileImport } from "@/lib/emass-file";
 import { checkAiUrl, checkModel, testAi } from "@/lib/ai-draft";
+import { passwordSignIn, testLdap, syncLinkedAccounts, checkLdapUrl, checkAttr, checkDn } from "@/lib/ldap";
 import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, pushBaseline as pushBaselineToEmass, importBaseline as importEmassBaseline, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
 import { readTable, hasColumns } from "@/lib/table-core";
@@ -281,13 +282,14 @@ export async function accountRequestDecision(fd: FormData) {
 }
 
 export async function loginAction(fd: FormData) {
-  const r = login(s(fd, "username"), String(fd.get("password") ?? ""));
+  // The directory checks the password for accounts linked to it, when directory sign-in is on; the app checks the rest.
+  const r = await passwordSignIn(s(fd, "username"), String(fd.get("password") ?? ""));
   if (!r.user) {
     audit(null, "Login failed", { details: { username: s(fd, "username").slice(0, 64) } });
     redirect("/login?err=" + encodeURIComponent(r.error!));
   }
-  await createSession(r.user.id, "password");
-  audit(r.user, "Login", { details: { banner: loginBanner().id } });
+  await createSession(r.user.id, r.via === "ldap" ? "directory" : "password");
+  audit(r.user, r.via === "ldap" ? "Login (directory)" : "Login", { details: { banner: loginBanner().id } });
   redirect("/");
 }
 
@@ -2657,6 +2659,48 @@ export async function testAiServer(fd: FormData) {
     try { said = await testAi(); } catch (e) { audit(a, "Tested the AI model server", { details: { ok: false, error: msg(e).slice(0, 300) } }); throw e; }
     audit(a, "Tested the AI model server", { details: { ok: true } });
     return `The model server answered: "${said}".`;
+  });
+}
+
+/* ---------- Directory (LDAP) sign-in and account sync (off by default) ---------- */
+
+export async function saveLdapSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const on = s(fd, "ldap_enabled") === "1", startTls = !!fd.get("ldap_starttls");
+    const url = s(fd, "ldap_url"), bindDn = s(fd, "ldap_bind_dn"), baseDn = s(fd, "ldap_base_dn"), attr = s(fd, "ldap_user_attr") || "sAMAccountName";
+    if (url) { const u = checkLdapUrl(url, startTls); if ("problem" in u) throw new Error(u.problem); }
+    if (bindDn && !checkDn(bindDn)) throw new Error("The service account DN is not valid.");
+    if (baseDn && !checkDn(baseDn)) throw new Error("The search base DN is not valid.");
+    if (!checkAttr(attr)) throw new Error("The login name attribute is not a valid attribute name.");
+    if (on && (!url || !bindDn || !baseDn)) throw new Error("Give the directory address, service account DN and search base to turn directory sign-in on.");
+    const map = s(fd, "ldap_group_map").slice(0, 20000);
+    setSetting("ldap_enabled", on ? "1" : "0"); setSetting("ldap_url", url.replace(/\/+$/, "")); setSetting("ldap_starttls", startTls ? "1" : "0");
+    setSetting("ldap_verify", fd.get("ldap_verify") ? "1" : "0"); setSetting("ldap_bind_dn", bindDn); setSetting("ldap_base_dn", baseDn); setSetting("ldap_user_attr", attr);
+    setSetting("ldap_provision", fd.get("ldap_provision") ? "1" : "0"); setSetting("ldap_link", fd.get("ldap_link") ? "1" : "0");
+    setSetting("ldap_group_map", map); setSetting("ldap_require_group", fd.get("ldap_require_group") ? "1" : "0");
+    audit(a, "Updated directory sign-in settings", { details: { enabled: on, url, start_tls: startTls, verify: !!fd.get("ldap_verify"), bind_dn: bindDn, base_dn: baseDn, attr,
+      provision: !!fd.get("ldap_provision"), link: !!fd.get("ldap_link"), group_rules: map.split("\n").filter((l) => l.trim() && !l.trim().startsWith("#")).length, require_group: !!fd.get("ldap_require_group") } });
+    return on ? "Directory sign-in is on." : "Directory settings saved. Directory sign-in is off.";
+  });
+}
+
+export async function testLdapServer(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const probe = s(fd, "probe").slice(0, 200);
+    let r: Awaited<ReturnType<typeof testLdap>>;
+    try { r = await testLdap(probe); } catch (e) { audit(a, "Tested the directory connection", { details: { ok: false, error: msg(e).slice(0, 300) } }); throw e; }
+    audit(a, "Tested the directory connection", { details: { ok: true, probe: probe || undefined, found: r.found ?? undefined } });
+    return `The directory accepted the service account.${probe ? ` Looking up ${probe}: ${r.found}.` : ""}`;
+  });
+}
+
+export async function syncLdapAccounts(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const r = await syncLinkedAccounts(a);
+    return `Checked ${r.checked} directory-linked account(s). ${r.disabled.length ? `Disabled: ${r.disabled.join(", ")}.` : "None needed disabling."}`;
   });
 }
 

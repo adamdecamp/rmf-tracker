@@ -49,7 +49,7 @@ export function loginBanner() {
   return { text, id: bannerId(text), mode: g("login_banner_mode") ?? "generic" };
 }
 
-export type LoginMethod = "password" | "CAC/PIV" | "single sign-on";
+export type LoginMethod = "password" | "CAC/PIV" | "single sign-on" | "directory";
 
 /**
  * Start a session after a successful sign-in. Records the sign-in (time, address, method) and builds the previous logon

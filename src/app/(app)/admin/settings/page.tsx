@@ -1,6 +1,7 @@
 import { requireAdminPage } from "@/lib/auth";
 import { ReminderSettings } from "@/components/ReminderSettings";
 import { SsoSettings } from "@/components/SsoSettings";
+import { LdapSettings } from "@/components/LdapSettings";
 import { EmassSettings } from "@/components/EmassSettings";
 import { AiSettings } from "@/components/AiSettings";
 import { IavmSettings } from "@/components/IavmSettings";
@@ -77,6 +78,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       <ModuleSettings back={back} />
       <SsoSettings back={back} />
+      <LdapSettings back={back} />
       <SessionSettings back={back} me={admin.id} />
       <BannerSettings back={back} />
       <SodSettings back={back} />
