@@ -1393,6 +1393,21 @@
       "license_note": "A Department of Homeland Security publication, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105). It carries no distribution or handling marking. Converted to RAMP's import format (layout only).",
       "caveat": "This is Version 12.0 of November 2015, written around NIST SP 800-53 Revision 4 and DHS Policy Directive 4300A of that time (the bundled dhs-4300a profile is the 2023 directive, Version 13.3), so check with DHS whether a later handbook applies. Its Attachments are separate documents and aren't included. Section 1.4 (Definitions) is one requirement with its terms in its text as printed, because the PDF numbers them 1.4.1 to 1.4.14 and then 1.4.1 to 1.4.10 again and sets three headings on definition text. Tables are kept in the text: a responsibilities table as \"Role: responsibility\" lines, the others one row per line as \"Heading: cell; Heading: cell\". Footnotes and figures are left out (figure captions are kept).",
       "sha256": "65ce5803bae5a7cceb81333b556fd06cdf13478ad8f48c16a0a41fab414e867d"
+    },
+    {
+      "file": "dafi-17-101.csv",
+      "family": "dafi-17-101",
+      "title": "AFI 17-101: Risk Management Framework (RMF) for Air Force Information Technology (IT)",
+      "publisher": "Department of the Air Force",
+      "edition": "Feb 2020",
+      "kind": "Agency policy",
+      "content": "Openly licensed",
+      "effective_from": "2020-02-06",
+      "requirements": 267,
+      "source": "Air Force Instruction 17-101, \"Risk Management Framework (RMF) for Air Force Information Technology (IT)\" (6 February 2020; OPR SAF/CNZ; supersedes AFI 17-101 of 23 January 2020), \"There are no releasability restrictions on this publication,\" from Air Force e-Publishing. e-publishing.af.mil refuses downloads from the build environment, so this is converted from the PDF supplied by the user on 2026-12-11 (SHA-256 b25aadb2b57dd930280f9ac21f651f19a8554b40715fc4637001947a7fce429e) by scripts/convert-afi-17-101.mjs. Chapters 1 to 9, by their printed paragraph numbers.",
+      "license_note": "An Air Force instruction, a U.S. Government work not subject to copyright in the United States (17 U.S.C. 105), with no releasability restrictions. Converted to RAMP's import format (layout only).",
+      "caveat": "This is the 6 February 2020 issue, printed as AFI 17-101. The catalog lists it as DAFI 17-101, and AFRL's Supplement (28 August 2025) still cites \"DAFI 17-101, … 6 February 2020\" as the current issue; the supplement itself is not included. Several of its references (DoDI 8510.01, reissued in 2022; NIST SP 800-53 Rev. 4, replaced by Rev. 5) have since been revised; it is bundled as issued. Table 3.1 (AF RMF Appointment Matrix) is in 3.17's text, one row per line; Figures 1.1 and 4.1 are pictures and only their captions are kept. Attachment 1 (glossary of references and supporting information) is left out.",
+      "sha256": "196d3a367b179fa93a8f0fc1a70b4a9e708a2324e5659a1ee91749efc5b97b64"
     }
   ],
   "references": [

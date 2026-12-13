@@ -9,7 +9,7 @@ const dir = new URL("../data/profiles/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("manifest.json", dir), "utf8")) as { profiles: { file: string; sha256: string; family: string; edition: string; requirements: number; license_note: string }[] };
 
 test("each bundled profile matches its recorded hash, parses cleanly, and has the published number of requirements", () => {
-  assert.equal(manifest.profiles.length, 93);
+  assert.equal(manifest.profiles.length, 94);
   for (const p of manifest.profiles) {
     const data = fs.readFileSync(new URL(p.file, dir));
     assert.equal(crypto.createHash("sha256").update(data).digest("hex"), p.sha256, `${p.file} hash`);
@@ -1069,6 +1069,20 @@ test("DHS 4300A Sensitive Systems Handbook v12.0 (2015): sections 1.0 to 7.0, ta
   assert.match(by.get("3.9.13")!.text, /\nDecision: Interim Authorization to Operate \(IATO\) \(for systems in development testing and prototype systems only\); Criteria: The AO may issue an IATO/);
   assert.match(by.get("3.15")!.text, /\nArtifact: Key Security Controls Security Assessment Results; Required Action: Key security controls are evaluated and updated; Frequency: Annual;/, "a row split over the page");
   assert.match(by.get("5.8.2.2")!.text, /\n4\. Audience\nFor all three tiers/);
+});
+
+test("AFI 17-101 (Feb 2020): chapters 1 to 9, Table 3.1 in 3.17", () => {
+  const r = parseProfileRows(parseCsv(fs.readFileSync(new URL("dafi-17-101.csv", dir), "utf8"))).reqs;
+  const by = new Map(r.map((x) => [x.ref, x]));
+  assert.equal(r.filter((x) => x.kind === "Requirement").length, 267);
+  assert.deepEqual(r.filter((x) => !x.parent_ref).map((x) => x.ref), ["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+  assert.equal(by.get("3")!.title, "RMF Roles and Responsibilities");
+  assert.equal(by.get("3.3")!.title, "Authorizing Official (AO)");
+  assert.equal(by.get("3.3")!.kind, "Domain");
+  assert.equal(by.get("3.3.15")!.text, "Will not delegate authorization decision authority (i.e., to formally accept risk for a system) in accordance with DoDI 8510.01. (T-0)");
+  assert.equal(by.get("5.1.1")!.title, "PIT");
+  assert.match(by.get("3.17")!.text, /\nRole: ISSM\*\+; Appointed\/ Identified By: PM or ISO; Rank Minimum: Any; Reference\(s\): DoDI 8510\.01\n/);
+  assert.match(by.get("9.4.2")!.text, /FM%20Control%20Implementation%20Guidance\.xlsx$/);
 });
 
 test("CSF 2.0 has its six Functions and no withdrawn CSF 1.1 subcategories; ASVS has chapters V1 to V17", () => {

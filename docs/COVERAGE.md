@@ -220,7 +220,7 @@ Generated from the code by `pnpm docs:coverage`; a test fails if this file falls
 
 ## Framework profiles
 
-Loaded as profiles from licensed or official content. 93 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
+Loaded as profiles from licensed or official content. 94 are bundled because their licenses allow it, from the publishers' official files (data/profiles, each checked against its recorded hash); an administrator loads them with one click. The rest stay awaiting content until an edition is imported in the app (the in-app Framework profiles page shows what is loaded on that installation).
 
 | Profile | Kind | Priority | Coverage | License |
 | --- | --- | --- | --- | --- |
@@ -277,7 +277,7 @@ Loaded as profiles from licensed or official content. 93 are bundled because the
 | Army Regulation 25-2: Army Cybersecurity | Agency policy | Optional | Implemented and verified (edition Apr 2019 (rev. Feb 2023) bundled) | A U.S. Government work; import the issuer's official text. |
 | SECNAVINST 5239.3 / SECNAV M-5239.3: Department of the Navy Cybersecurity | Agency policy | Optional | Implemented and verified (edition 5239.3C (May 2016) + M-5239.3 (Apr 2022) bundled) | A U.S. Government work; check its distribution statement before importing. |
 | MCO 5239.2: Marine Corps Cybersecurity | Agency policy | Optional | Implemented and verified (edition 5239.2B (Nov 2015) bundled) | A U.S. Government work; import the issuer's official text. |
-| DAFI 17-101: Risk Management Framework for Department of the Air Force Information Technology | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
+| DAFI 17-101: Risk Management Framework for Department of the Air Force Information Technology | Agency policy | Optional | Implemented and verified (edition Feb 2020 bundled) | A U.S. Government work; import the issuer's official text. |
 | NSA Commercial Solutions for Classified (CSfC) Capability Packages | Agency policy | Optional | Awaiting licensed or official framework content | A U.S. Government work; import the issuer's official text. |
 | NSA CSfC Mobile Access Capability Package | Agency policy | Optional | Implemented and verified (edition MA CP 2.8.0 (Mar 2026) bundled) | A U.S. Government work; import the issuer's official text. |
 | NSA CSfC Data-at-Rest Capability Package | Agency policy | Optional | Implemented and verified (edition DAR CP 5.1.0 (Mar 2026) bundled) | A U.S. Government work; import the issuer's official text. |
