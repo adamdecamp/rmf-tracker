@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   // No telemetry, fonts, or image CDN calls: everything is served locally.
   images: { unoptimized: true },
   poweredByHeader: false,
+  // The calendar feed's address carries its token: keep it out of the development server's request log. (A production
+  // server logs no requests.)
+  logging: { incomingRequests: { ignore: [/^\/api\/v1\/calendar\.ics/] } },
   // Browser protections on every response: no framing by other sites (clickjacking), no content-type guessing, no
   // full URLs (which can carry ids and search terms) sent to other sites, and no camera, microphone or location.
   // HSTS is set where TLS ends: the bundled TLS front end, or the organization's reverse proxy.

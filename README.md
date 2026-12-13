@@ -24,7 +24,7 @@ RAMP does not replace eMASS, Xacta or other accreditation platforms. They remain
 
 **Personnel, PKI and physical security:** each account's eligibility, investigation and SF 312, checked against the classification of the systems it holds roles on, with PS-4 cleanup when someone leaves; each system's PKI certificates with expiry, key strength and issuer checks; and the facilities a classified system runs in with their approvals. Each has an owner, reminders, cross-system views, exports and readiness checks; see the sections below.
 
-Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable security categorization, SSP, SAP, SAR, RAR, contingency plan summary, security impact analysis, interconnection agreement summary and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, and a full audit log.
+Also: every SP 800-37 task tracked per system, POA&M with milestones and AO risk acceptance, artifact store with SHA-256, printable security categorization, SSP, SAP, SAR, RAR, contingency plan summary, security impact analysis, interconnection agreement summary and POA&M (printed pages carry the classification banner at the top and bottom of every page), OSCAL 1.1 export (SSP, POA&M, assessment results), CSV exports, a [calendar of due dates](#calendar-of-due-dates) for Outlook and other calendar programs, and a full audit log.
 
 ### SP 800-53 Rev. 4 or Rev. 5
 
@@ -1136,7 +1136,7 @@ API connectors are read-only, run only in connected mode against allow-listed ho
 A small REST API lets scripts read from the app and feed scans into it, for example an ACAS server pushing each week's results. It is **off by default**; an administrator turns it on under **Settings & data → API access** and sets the longest token lifetime (90 days by default, at most 365).
 
 **Tokens:** users create personal access tokens on their **Account** page.
-- Each token has a name, a scope and a lifetime. The scope is **read**, or **read and import**.
+- Each token has a name, a scope and a lifetime. The scope is **read**, **read and import**, or **calendar feed only**. A calendar token reads its owner's [calendar of due dates](#calendar-of-due-dates) and nothing else, and is the only kind that may be sent in an address instead of a header.
 - A token is shown once. Only its SHA-256 fingerprint is stored.
 - It acts as its owner, with the same systems and roles. A disabled account's tokens stop working, and so do tokens of users who haven't acknowledged the current rules of behavior when that is required.
 - Owners see each token's last use and address, and can revoke it. Administrators see and can revoke every active token.
@@ -1196,6 +1196,7 @@ A small REST API lets scripts read from the app and feed scans into it, for exam
 | `GET /api/v1/profiles/assessments/{id}` | read | One assessment: each requirement's result and statuses, owner, due date and POA&M item, the three coverages and the gaps. Audited. |
 | `GET /api/v1/control-library` | read | Library controls with their mappings, evidence (visible systems only) and linked tool findings counted from visible systems. `status=all` includes retired controls. |
 | `GET /api/v1/integrations/assets` | read | Correlated assets with their sources. Filters: `system`, `q`, `review=1`. Paging as above. |
+| `GET /api/v1/calendar.ics[?kinds=poam,review]` | calendar | The owner's calendar of due dates as an iCalendar feed (see [Calendar of due dates](#calendar-of-due-dates)). A read or import token works too, in the header. A calendar token may instead be sent as `?token=rmft_…`, for calendar programs that can't send a header. Audited: a calendar token's first use each day, every use of another token. |
 | `POST /api/v1/integrations/connectors/{id}/import` | import | Push files into a file connector, such as SARIF or Trivy output from a build pipeline. Add `preview=1` to parse without storing, `force=1` to re-import a file already seen. Needs an editor or SCA role on the connector's system. |
 
 Uploads take `multipart/form-data` with one or more `file` fields, or the raw file as the body with `?filename=`. Add `link_components=1` to add hosts to the inventory. Imports follow the same rules as the Scans and STIGs tabs, including duplicate detection.
@@ -1306,6 +1307,38 @@ Under **Settings & data → Email reminders**, an administrator sets the SMTP re
 - Users set their own address and can opt out on the **Account** page.
 - The settings card previews who would get a digest. It can send a test email or run the reminders now, and keeps a log of sends.
 - The scheduler runs inside the server process and starts with the first page load after a restart. A run is claimed in the database, so only one server sends. Set `RMF_DISABLE_SCHEDULER=1` to turn it off on extra instances.
+
+## Calendar of due dates
+
+**My work → Calendar of due dates** puts the dates on the systems a person can see into Outlook or another calendar program, as all-day events that don't block time.
+
+**What is in it** (untick the kinds you don't want):
+- authorization expiry of each authorized system, and open ATO conditions with a due date;
+- open and ongoing POA&M items on their scheduled completion, their milestones not yet complete, and the day an AO's risk acceptance expires;
+- active recurring reviews on their next due date;
+- RMF schedule milestones planned and not yet done;
+- agreements on active interconnections, on the day they expire;
+- with the SP 800-171 and CMMC module on: a Conditional status's POA&M closeout, the day a Final status ends, the next affirmation, and the yearly update of the published system security plan;
+- with the PKI certificates module on: certificates in use, on the day they expire;
+- with the security directives module on: an open directive's compliance date (or the extension the issuer granted) for each system still to respond.
+
+**What an event says:** the system and the record, such as "DMA: ATO expires" or "DMA: POA&M #57 due", with a link back to the record. A weakness, a condition's wording or a directive's title is never put in a calendar, because calendars are shared, delegated and copied to phones. Each event's description carries the classification banner at its top and bottom.
+
+**Who sees what:** the same systems as in the app (a person's roles, direct or through an organization unit; every system for an administrator). Decommissioned systems are left out. An external assessor's account has no calendar.
+
+**Download (.ics):** a copy as of now, to import once. It is always available to a signed-in user.
+
+**Subscription link:** keeps the calendar up to date. It needs **API access** turned on (Settings & data), since the calendar program fetches the address on its own every few hours.
+- **Create a subscription link** makes a calendar token that lasts as long as the administrator allows (90 days by default) and opens the **Account** page, which shows the address once. Paste it into the calendar program as a calendar "from the internet" (in Outlook: Add calendar, then Subscribe from web or From Internet).
+- A web calendar fetches the address from its own servers, so those must be able to reach the site; a desktop program fetches it from the person's computer.
+- Anyone holding the address can read that person's due dates until the token expires or is revoked, on the Account page or by an administrator. The token can do nothing else: it is refused by every other endpoint.
+- The token is part of the address, so a reverse proxy in front of RAMP that logs request addresses records it. Leave the query string of `/api/v1/calendar.ics` out of that log, or protect the log as you would the tokens. RAMP's own audit log holds only the first characters of a token.
+- The calendar shows two notices of its own: a week before the link expires, and on the day.
+- The kinds ticked go into the address as `kinds=`, for example `kinds=authorization,cmmc` for a calendar of authorizations and CMMC dates only.
+
+**Links** in the events use the site address set under Settings & data (email reminders or single sign-on), or else the address the request came to.
+
+**Audit log:** each download is recorded. A subscription is recorded on its token's first use each day rather than every few hours, and a refused one (expired, revoked, API turned off, or a read or import token sent in the address) once a day.
 
 ## Backup and restore
 

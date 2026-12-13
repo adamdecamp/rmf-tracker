@@ -43,7 +43,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             {p?.valid && <button className="pri">Link this certificate to my account</button>}
           </form>
         )}
-        <ApiTokens u={u} />
+        <ApiTokens u={u} kinds={sp.kinds} />
         <form action={saveMyNotifications} className="card">
           <Back to="/account" />
           <h2>Email reminders</h2>

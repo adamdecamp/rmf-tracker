@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bearer, allows, createProblem, useProblem } from "../src/lib/api-core.ts";
+import { bearer, queryToken, allows, createProblem, useProblem } from "../src/lib/api-core.ts";
 
 const tok = "rmft_" + "A".repeat(43);
 
@@ -18,6 +18,23 @@ test("scopes", () => {
   assert.ok(allows("read", "read"));
   assert.ok(!allows("read", "import"));
   assert.ok(allows("import", "import"));
+  // A calendar token reads the calendar and nothing else; a read or import token can read the calendar too.
+  assert.ok(allows("calendar", "calendar"));
+  assert.ok(allows("read", "calendar"));
+  assert.ok(allows("import", "calendar"));
+  assert.ok(!allows("calendar", "read"));
+  assert.ok(!allows("calendar", "import"));
+  assert.ok(!allows("admin", "calendar"));
+});
+
+test("reading the token from a calendar address", () => {
+  assert.equal(queryToken(tok), tok);
+  assert.equal(queryToken(`Bearer ${tok}`), null);
+  assert.equal(queryToken(`${tok} `), null);
+  assert.equal(queryToken("rmft_short"), null);
+  assert.equal(queryToken(`xyz_${"A".repeat(43)}`), null);
+  assert.equal(queryToken(""), null);
+  assert.equal(queryToken(null), null);
 });
 
 test("creating tokens", () => {
@@ -25,7 +42,8 @@ test("creating tokens", () => {
   assert.equal(createProblem(ok), null);
   assert.match(createProblem({ ...ok, enabled: false })!, /turned off/);
   assert.match(createProblem({ ...ok, name: " " })!, /Name the token/);
-  assert.match(createProblem({ ...ok, scope: "admin" })!, /read or import/);
+  assert.match(createProblem({ ...ok, scope: "admin" })!, /read, import or calendar/);
+  assert.equal(createProblem({ ...ok, scope: "calendar" }), null);
   assert.match(createProblem({ ...ok, days: 91 })!, /1 to 90 days/);
   assert.match(createProblem({ ...ok, active: 10 })!, /10 active tokens/);
 });

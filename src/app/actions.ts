@@ -86,7 +86,7 @@ import { saveMilestones as saveCapMilestones } from "@/lib/cap";
 import { saveSnapshot as saveMetricsSnapshot, deleteSnapshot as deleteMetricsSnapshot } from "@/lib/metrics";
 import { CATEGORIES as ARTIFACT_CATEGORIES } from "@/lib/artifact-core";
 import { reviewDateFor as artifactReviewDate, updateArtifact, reviewArtifact, supersede as supersedeArtifact, artifactById } from "@/lib/artifacts";
-import { createToken, revokeToken, saveApiSettings } from "@/lib/api";
+import { createToken, revokeToken, saveApiSettings, apiSettings } from "@/lib/api";
 import { cookies } from "next/headers";
 import { named, personNamed } from "@/lib/name-match-core";
 import { isLocalPath } from "@/lib/action-dest-core";
@@ -100,6 +100,7 @@ import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknow
 import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } from "@/lib/schedule";
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { agencyProblem } from "@/lib/agencies-core";
+import { parseKinds as parseCalendarKinds } from "@/lib/calendar-core";
 import { bulkUpdate, bulkMessage, type BulkChange } from "@/lib/control-bulk";
 import { saveRegistration, initialRegistration, EMPTY as EMPTY_REGISTRATION, inputProblem as registrationProblem, type Registration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
@@ -3878,13 +3879,31 @@ export async function readinessGateAction(fd: FormData) {
 
 /* ---------- API tokens ---------- */
 
+/** A new token is shown once on the account page through a short-lived cookie, never in a URL. */
+async function showTokenOnce(secret: string) {
+  (await cookies()).set("rmf_new_token", secret, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/account", maxAge: 60 });
+}
+
+/**
+ * My work → Calendar of due dates → Create a subscription link: a calendar token lasting as long as the administrator
+ * allows, then the account page, which shows the address to subscribe to once, with the kinds of event ticked.
+ */
+export async function calendarLinkAction(fd: FormData) {
+  // The button sits in the download's GET form, which carries no return address so that the download's address stays short.
+  if (!fd.get("_back")) fd.set("_back", "/my-work#calendar");
+  await handle(fd, async (u) => {
+    const k = parseCalendarKinds(fd.getAll("kinds").map(String));
+    if (k.problem) throw new Error(k.problem);
+    await showTokenOnce(createToken(u, `Calendar link ${todayIso()}`, "calendar", apiSettings().maxDays));
+    return `/account${k.kinds ? `?kinds=${[...k.kinds].join(",")}` : ""}#api`;
+  });
+}
+
 export async function apiTokenAction(fd: FormData) {
   await handle(fd, async (u) => {
     const op = s(fd, "op");
     if (op === "create") {
-      const secret = createToken(u, s(fd, "name"), s(fd, "scope"), n(fd, "days"));
-      // Shown once on the account page through a short-lived cookie, never in a URL.
-      (await cookies()).set("rmf_new_token", secret, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/account", maxAge: 60 });
+      await showTokenOnce(createToken(u, s(fd, "name"), s(fd, "scope"), n(fd, "days")));
       return "Token created. Copy it now; it won't be shown again.";
     }
     if (op === "revoke") { revokeToken(u, n(fd, "token_id")); return "Token revoked."; }
