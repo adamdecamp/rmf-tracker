@@ -6,6 +6,7 @@ import { ensureSyslogReceiver } from "@/lib/syslog-rx";
 import { ensureBackupScheduler } from "@/lib/backup";
 import { ensureSyslogForwarder } from "@/lib/syslog";
 import { ensureAuditArchiver } from "@/lib/audit-archive";
+import { ensureLdapSync } from "@/lib/ldap";
 import { ensureAccountScheduler } from "@/lib/account-review";
 import { ensureConmonSnapshots } from "@/lib/conmon";
 import { ensureCrlScheduler } from "@/lib/pki";
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   ensureBackupScheduler();
   ensureSyslogForwarder();
   ensureAuditArchiver();
+  ensureLdapSync();
   ensureAccountScheduler();
   ensureConmonSnapshots();
   ensureCrlScheduler();

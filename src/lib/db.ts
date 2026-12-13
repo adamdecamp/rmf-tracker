@@ -2221,6 +2221,10 @@ function migrate(db: DatabaseSync) {
       WHEN OLD.copied_from IS NOT NULL AND NEW.impl_statement IS NOT OLD.impl_statement
       BEGIN UPDATE system_controls SET copied_from = NULL, copied_at = NULL WHERE system_id = NEW.system_id AND control_id = NEW.control_id; END;`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("141", 141);
+  // v142: the directory entry (LDAP DN) an account signs in through; null for local accounts. One account per entry.
+  add("users", { ldap_dn: "TEXT" });
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_ldap_dn ON users(ldap_dn COLLATE NOCASE) WHERE ldap_dn IS NOT NULL;");
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("142", 142);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */
