@@ -11,7 +11,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   { id: "evidence", label: "Evidence", tabs: [["/artifacts", "Artifacts"], ["/evidence", "Evidence requests"], ["/reviews", "Reviews"], ["/pentest", "Penetration tests"]] },
   { id: "risk", label: "Risk", tabs: [["/poam", "POA&M"], ["/risks", "Risks"], ["/privacy", "Privacy"], ["/supply-chain", "Supply chain"]] },
   { id: "operations", label: "Operations", tabs: [["/conmon", "ConMon"], ["/scans", "Scans"], ["/stigs", "STIGs"], ["/incidents", "Incidents"], ["/contingency", "Contingency"]] },
-  { id: "assets", label: "Assets", tabs: [["/inventory", "Inventory"], ["/crypto", "Cryptography"], ["/interconnections", "Interconnections"], ["/ppsm", "PPSM"], ["/audit-status", "A.U.D.I.T."]] },
+  { id: "assets", label: "Assets", tabs: [["/inventory", "Inventory"], ["/crypto", "Cryptography"], ["/interconnections", "Interconnections"], ["/ppsm", "PPSM"], ["/diagram", "Boundary diagram"], ["/audit-status", "A.U.D.I.T."]] },
   { id: "reports", label: "Reports", tabs: [["/reports", "Reports & export"], ["/emass", "eMASS"]] },
 ];
 

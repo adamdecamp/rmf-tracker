@@ -96,3 +96,8 @@ test("guides: steps point at real topics, the right guides come first, and links
   assert.equal(stepHref("/systems/{sys}/poam", null), "/systems");
   assert.equal(stepHref("/my-work", null), "/my-work");
 });
+
+test("more specific pages come before the page they sit under", () => {
+  assert.equal(helpFor("/systems/3/implement/quality"), "statement-quality-checks-s-4-i-1");
+  assert.equal(helpFor("/systems/3/diagram"), "boundary-and-data-flow-diagram-pl-2-ca-3-cm-8");
+});

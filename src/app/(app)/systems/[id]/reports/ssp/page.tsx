@@ -30,10 +30,13 @@ import { cryptoPicture } from "@/lib/crypto";
 import { iaPicture } from "@/lib/niap";
 import { facilityPicture, facilityState } from "@/lib/facility";
 import { appointments, appointmentKey } from "@/lib/appointments";
+import { diagram } from "@/lib/boundary-diagram";
+import { BoundaryDiagram } from "@/components/BoundaryDiagram";
 export const metadata = { title: "System security plan" };
 
 export default async function Ssp({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { sys } = await loadSystem(params);
+  const boundary = await diagram(sys.id);
   const showValues = (await searchParams).values === "1";
   const roles = all<{ role: string; user_id: number; display_name: string; email: string | null }>("SELECT r.role, r.user_id, u.display_name, u.email FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? AND u.active = 1 ORDER BY r.role", sys.id);
   const types = all<{ code: string; name: string; conf: string; integ: string; avail: string; justification: string }>("SELECT t.code, t.name, s.conf, s.integ, s.avail, s.justification FROM system_info_types s JOIN info_types t ON t.id = s.info_type_id WHERE s.system_id = ?", sys.id);
@@ -87,6 +90,7 @@ export default async function Ssp({ params, searchParams }: { params: Promise<{ 
       <h3>Privacy</h3>
       {priv.rec ? <p className="small">{priv.det.headline}. PTA/PIA status {priv.p.status}{priv.p.approved_at ? `, approved ${priv.p.approved_at}` : ""}{priv.p.next_review ? `, next review ${priv.p.next_review}` : ""}.{priv.p.pii_impact && ` PII confidentiality impact level ${priv.p.pii_impact}.`}{priv.p.sorn_id && ` System of records notice ${priv.p.sorn_id}.`}{priv.p.omb_control && ` OMB control number ${priv.p.omb_control}.`} See the PTA/PIA report for detail.</p> : <p className="small">No privacy threshold analysis recorded.</p>}
       <h2>5. Components</h2>
+      {boundary && <><h3>Authorization boundary and data flows</h3><p className="small">Drawn from the records below on the day this plan was generated; the engineering diagram is kept under Artifacts.</p><BoundaryDiagram sc={boundary} /></>}
       <div className="tx"><table className="small"><thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Vendor / model / version</th><th scope="col">Operating system</th><th scope="col">Location</th><th scope="col">End of support</th></tr></thead><tbody>{comps.map((c, i) => <tr key={i}><td>{c.name}</td><td>{c.kind}</td><td>{[c.vendor, c.model, c.version].filter(Boolean).join(" ")}</td><td>{c.os}</td><td>{c.location}</td><td>{c.eol_date ?? ""}</td></tr>)}</tbody></table></div>
       <h3>Interconnections</h3>
       {ics.list.some((c) => c.status !== "Disconnected") ? <div className="tx"><table className="small"><thead><tr><th scope="col">Interconnection</th><th scope="col">Partner</th><th scope="col">Partner authorization</th><th scope="col">Direction / method</th><th scope="col">Data</th><th scope="col">Agreement</th><th scope="col">Signed</th><th scope="col">Expires</th><th scope="col">Status</th></tr></thead><tbody>{ics.list.filter((c) => c.status !== "Disconnected").map((c) => <tr key={c.id}><td>{c.name}</td><td>{[c.partner_system, c.partner_org].filter(Boolean).join(", ")}</td><td>{c.partner_ato}</td><td>{c.direction}, {c.method}{c.cds_product && <div>CDS: {c.cds_product}{c.cds_baseline ? ` (${c.cds_baseline})` : ""}</div>}</td><td>{c.data_types}{c.pii_shared ? " (PII)" : ""}</td><td>{c.agreement_type} {c.agreement_ref}</td><td>{c.signed_date ?? ""}</td><td>{c.expiration_date ?? ""}</td><td>{c.status} · {ics.check.get(c.id)!.state}</td></tr>)}</tbody></table></div> : <p className="small">None recorded.</p>}

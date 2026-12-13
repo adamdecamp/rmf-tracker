@@ -1176,6 +1176,17 @@ The **Authorize** step opens with a readiness check of everything the package to
 
 An administrator can turn on **Don't allow a package to be submitted while a required check fails** under Settings & data. Submission is then refused with the list of missing items.
 
+## Boundary and data flow diagram (PL-2, CA-3, CM-8)
+
+**Reports & export → Boundary and data flow diagram** (`/systems/<id>/diagram`) draws the authorization boundary from the system's records, so it changes when they do:
+- **Inside the boundary:** hardware as boxes (name, address and operating system; public-facing ones in amber), with software and services listed.
+- **On the left:** the ports and services registered in the PPSM registry, grouped by the other end, with arrows for the direction, and the networks in the registration profile.
+- **On the right:** interconnections that aren't disconnected, with the partner system and organization, classification, cross-domain and PII marks, and the method and ports on each line. Planned ones are dashed.
+- **Below:** external (cloud) providers the system inherits controls from.
+- **Banner:** the classification banner sits at the top and bottom.
+
+Large systems are capped per group, with a count of the rest. The diagram prints, downloads as an SVG file for a drawing tool or the package, and appears in section 5 of the printable SSP. A text description goes with it for screen readers and the Word copy, which leaves drawings out. It shows what the records say, not how the network is wired: keep the engineering diagram under Artifacts as well.
+
 ## Word copies of the reports
 
 Every printable report of a system (the SSP, SAR, POA&M, security assessment plan, categorization, PTA/PIA, contingency plan, authorization decision and the others under **Reports & export**, and the SP 800-171 plan) has **Download as Word** beside **Print / save as PDF**. It gives a .docx to edit in Word or LibreOffice, for an organization's own template or for reviewers who mark up documents.
