@@ -13,6 +13,9 @@ updates:
       # versions wait until the runtime moves; minor and patch updates still come.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 drops the JavaScript compiler API that tests/conventions.test.ts uses; stay on 5 until that is ported.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
