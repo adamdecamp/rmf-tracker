@@ -33,6 +33,12 @@ test("the package holds the plan, scope, results, hash list and every linked art
   assert.match(files.get("results/artifacts.csv")!.toString(), new RegExp(`${sha},SHA-256`));
   assert.match(files.get("results/assessment-process.csv")!.toString(), /Kickoff meeting,,2026-11-01,TEST lead/);
   assert.match(files.get("results/results.csv")!.toString(), /^\uFEFFCUI\r\n/, "classification banner on each CSV");
+  // The offline workbook: the requirements with their results, and the evidence linked to each by its path in the package.
+  const wb = files.get("assess/offline-workbook.html")!.toString();
+  const data = JSON.parse(wb.match(/<script id="data" type="application\/json">([\s\S]*?)<\/script>/)![1]);
+  assert.equal(data.reqs.length, reqs("l2").length);
+  assert.deepEqual([data.reqs[0].result, data.reqs[0].evidence], ["MET", [{ title: "TEST policy", path: `evidence/${art}-policy_v1.txt` }]]);
+  assert.match(wb, /<div class="banner">CUI<\/div>/);
   assert.match(files.get("README.txt")!.toString(), /No system security plan is published/);
   // Every file but SHA256SUMS.txt itself is listed with the right hash.
   const sums = files.get("SHA256SUMS.txt")!.toString().trim().split("\n").map((l) => l.split("  "));
