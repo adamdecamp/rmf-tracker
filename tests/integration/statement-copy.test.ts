@@ -200,15 +200,15 @@ test("the review mark stays until the statement changes or someone marks it revi
   assert.deepEqual([row(to, "zy-4").impl_statement, row(to, "zy-4").copied_from], ["Four, reworded at the source.", `system:${from}`]);
 
   // Who is told the source's name: someone who can open it. Anyone else reads "another system".
-  assert.equal(sourceNamer(isso)(`system:${from}`), "TEST mark from");
-  assert.equal(sourceNamer(admin)(`system:${from}`), "TEST mark from");
-  assert.equal(sourceNamer(stranger)(`system:${from}`), "another system");
-  assert.equal(sourceNamer(admin)("system:987654"), "another system", "a source that no longer exists");
-  assert.equal(sourceNamer(stranger)("org"), "the organization's standard statements");
-  assert.equal(sourceNamer(isso)(null), "");
-  assert.deepEqual(copiedSource(isso, `system:${from}`, "zy-4"), { name: "TEST mark from", href: `/systems/${from}/controls/zy-4` });
-  assert.deepEqual(copiedSource(stranger, `system:${from}`, "zy-4"), { name: "another system", href: null });
-  assert.equal(copiedSource(isso, null, "zy-4"), null);
+  assert.equal((await sourceNamer(isso))(`system:${from}`), "TEST mark from");
+  assert.equal((await sourceNamer(admin))(`system:${from}`), "TEST mark from");
+  assert.equal((await sourceNamer(stranger))(`system:${from}`), "another system");
+  assert.equal((await sourceNamer(admin))("system:987654"), "another system", "a source that no longer exists");
+  assert.equal((await sourceNamer(stranger))("org"), "the organization's standard statements");
+  assert.equal((await sourceNamer(isso))(null), "");
+  assert.deepEqual(await copiedSource(isso, `system:${from}`, "zy-4"), { name: "TEST mark from", href: `/systems/${from}/controls/zy-4` });
+  assert.deepEqual(await copiedSource(stranger, `system:${from}`, "zy-4"), { name: "another system", href: null });
+  assert.equal(await copiedSource(isso, null, "zy-4"), null);
 });
 
 test("the organization's standard statements: administrators write them, everyone copies them, across revisions too", async () => {
@@ -243,14 +243,14 @@ test("the organization's standard statements: administrators write them, everyon
   const r = copyStatements(isso, five, src, p5.rows.filter((x) => x.action === "fill").map(pickValue), [], { role: true, params: true });
   assert.equal(r.name, "the organization's standard statements");
   assert.deepEqual(["zy-1", "zy-3", "zy-4"].map((c) => [row(five, c).impl_statement, row(five, c).copied_from]), [["Standard one.", "org"], ["Standard three, Rev. 5.", "org"], ["Standard four, Rev. 4 only.", "org"]]);
-  assert.deepEqual(copiedSource(isso, "org", "zy-4"), { name: "the organization's standard statements", href: "/catalog/r4_zy-4" });
+  assert.deepEqual(await copiedSource(isso, "org", "zy-4"), { name: "the organization's standard statements", href: "/catalog/r4_zy-4" });
 
   // Changing or removing a standard statement changes no system.
   assert.equal(saveOrgStatement(admin, "zy-1", "Standard one, second edition.", "Policy 1"), "saved");
   assert.equal(saveOrgStatement(admin, "zy-3", " ", "ignored"), "removed");
   assert.deepEqual([row(five, "zy-1").impl_statement, row(five, "zy-3").impl_statement, row(five, "zy-1").copied_from], ["Standard one.", "Standard three, Rev. 5.", "org"]);
   assert.equal(orgStatement("zy-3"), undefined);
-  assert.deepEqual(copiedSource(isso, "org", "zy-3"), { name: "the organization's standard statements", href: "/catalog/r4_zy-3" }, "the other revision's statement is still there to compare with");
+  assert.deepEqual(await copiedSource(isso, "org", "zy-3"), { name: "the organization's standard statements", href: "/catalog/r4_zy-3" }, "the other revision's statement is still there to compare with");
   assert.deepEqual(orgAudits(), [
     "Set the organization's standard statement for a control: zy-1", "Set the organization's standard statement for a control: zy-3", "Set the organization's standard statement for a control: r4_zy-3",
     "Set the organization's standard statement for a control: r4_zy-4", "Set the organization's standard statement for a control: zy-1", "Removed the organization's standard statement for a control: zy-3",

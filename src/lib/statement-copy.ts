@@ -1,5 +1,5 @@
 import "server-only";
-import { all, get, run, tx } from "./db";
+import { all, get, q, run, tx } from "./db";
 import { audit, assertRole, canView, visibleSystemIds, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { getSystem, systemControls } from "./systems";
@@ -8,6 +8,7 @@ import {
   planCopy, chooseCopies, classificationProblem, groupOffers, orgStatementProblem, parseSource, sourceTag, ORG_SOURCE_NAME,
   type CopyFrom, type CopyOptions, type CopyPlan, type CopyRow, type CopySource, type CopyTarget,
 } from "./statement-copy-core";
+import { parseTemplateTag } from "./system-template-core";
 
 export * from "./statement-copy-core";
 
@@ -202,24 +203,32 @@ export const copiedWaiting = (systemId: number) => all<{ label: string }>(
  * Where a control's copied statement came from, for this user: the source's name and, where they can open it and it
  * still has the control, the page to compare with. A system they cannot open is "another system".
  */
-export function copiedSource(u: User, tag: string | null | undefined, controlId: string): { name: string; href: string | null } | null {
+export async function copiedSource(u: User, tag: string | null | undefined, controlId: string): Promise<{ name: string; href: string | null } | null> {
+  const tid = parseTemplateTag(tag);
+  if (tid) {
+    const t = await q.get<{ name: string }>("SELECT name FROM system_templates WHERE id = ?", tid);
+    return t ? { name: `the template ${t.name}`, href: `/organization/templates#t-${tid}` } : { name: "a deleted template", href: null };
+  }
   const s = parseSource(tag);
   if (!s) return null;
   if (s.kind === "org") {
-    const ids = all<{ control_id: string }>("SELECT control_id FROM org_statements WHERE control_id IN (?, ?)", withRev("rev5", controlId), withRev("rev4", controlId)).map((r) => r.control_id);
+    const ids = (await q.all<{ control_id: string }>("SELECT control_id FROM org_statements WHERE control_id IN (?, ?)", withRev("rev5", controlId), withRev("rev4", controlId))).map((r) => r.control_id);
     const id = ids.find((x) => revOf(x) === revOf(controlId)) ?? ids[0];
     return { name: ORG_SOURCE_NAME, href: id ? `/catalog/${id}` : null };
   }
   const sys = canView(u, s.id) ? getSystem(s.id) : undefined;
   if (!sys) return { name: "another system", href: null };
   const there = withRev(sys.control_rev, controlId);
-  return { name: shortName(sys), href: get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND control_id = ?", sys.id, there) ? `/systems/${sys.id}/controls/${there}` : null };
+  return { name: shortName(sys), href: (await q.get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND control_id = ?", sys.id, there)) ? `/systems/${sys.id}/controls/${there}` : null };
 }
 
 /** Names the source a statement was copied from, for this user: a system they cannot open is "another system". */
-export function sourceNamer(u: User): (tag: string | null | undefined) => string {
+export async function sourceNamer(u: User): Promise<(tag: string | null | undefined) => string> {
   const vis = visibleSystemIds(u);
+  const templates = new Map((await q.all<{ id: number; name: string }>("SELECT id, name FROM system_templates")).map((r) => [r.id, r.name]));
   return (tag) => {
+    const tid = parseTemplateTag(tag);
+    if (tid) return templates.has(tid) ? `template ${templates.get(tid)}` : "a deleted template";
     const s = parseSource(tag);
     if (!s) return "";
     if (s.kind === "org") return ORG_SOURCE_NAME;

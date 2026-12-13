@@ -32,6 +32,10 @@ export default async function Organization({ searchParams }: { searchParams: Pro
         <h2>Policy and procedure library (the -1 controls) <Link className="small" href="/organization/policies">Open the library</Link></h2>
         <p className="small">{covered} of {cov.length} control families have an approved, in-date policy and procedures.{cov.some((c) => c.state === "Review overdue") && <> <Chip v={`${cov.filter((c) => c.state === "Review overdue").length} review(s) overdue`} tone="bad" /></>}</p>
       </div>
+      <div className="card">
+        <h2>System templates (S-1 to S-3) <Link className="small" href="/organization/templates">Open the templates</Link></h2>
+        <p className="small">Saved control selections, with statements where chosen, that a new system can start from on its Select step.</p>
+      </div>
       <div className="card tight">
         <h2>Organization-level tasks</h2>
         <table>

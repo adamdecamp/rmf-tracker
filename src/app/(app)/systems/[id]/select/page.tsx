@@ -74,6 +74,9 @@ export default async function Select({ params, searchParams }: { params: Promise
               <p className="small mut" style={{ marginTop: 8 }}>Applying adds the baseline's controls. Existing controls and their implementation data are never overwritten. CNSSI 1253 baselines come from CNSSI 1253 Appendix D (2022): "by C/I/A" selects per objective from the system&apos;s categorization, as CNSSI 1253 does; Low, Moderate and High apply one level to all three. FedRAMP baselines come from FedRAMP's legacy Security Controls Baseline workbook, which FedRAMP marks as being replaced by the FedRAMP Consolidated Rules for 2026; check current FedRAMP requirements before relying on them. Tailored LI-SaaS adds the Low controls except those tailored FED or NSO.</p>
             </form>
           ) : <p>{baselineName(sys.baseline)}</p>}
+          <p className="small" style={{ marginTop: 8 }}>{rows.length === 0
+            ? <>Or <Link href={`/systems/${sys.id}/select/template`}>start from a system template</Link>: another system&apos;s selection, tailoring and inheritance, with its statements if it was saved with them.</>
+            : <><Link href={`/systems/${sys.id}/select/template`}>System templates</Link>: save this selection for new systems of the same kind to start from.</>}</p>
         </div>
         <div className="card">
           <h2>Overlays &amp; tailoring (S-2)</h2>
