@@ -26,7 +26,7 @@ export function safeName(name: string, max = 120) {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Print layout for snapshots: the app chrome is hidden, as when printing; the classification banner stays. */
-export const SNAPSHOT_CSS = ".side,.noprint,.steps,.tabs{display:none!important}.shell{display:block!important}main{padding:24px!important;max-width:1100px;margin:0 auto}";
+export const SNAPSHOT_CSS = ".side,.noprint,.steps,.tabs,.subtabs{display:none!important}.shell{display:block!important}main{padding:24px!important;max-width:1100px;margin:0 auto}";
 
 /**
  * Make a rendered app page standalone: drop scripts and preload hints, inline stylesheets (via the given lookup),

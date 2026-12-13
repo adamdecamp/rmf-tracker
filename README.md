@@ -505,6 +505,11 @@ Administrators manage the library. Everyone signed in can read it and download t
 
 Every save, review, deletion and download is audited.
 
+## A system's pages
+
+A system's page shows the RMF steps, then its other pages in seven groups: **Overview** (overview, schedule, approvals, history), **Controls** (controls, frameworks, accreditation, FedRAMP, Zero Trust), **Evidence** (artifacts, evidence requests, reviews, penetration tests), **Risk** (POA&M, risks, privacy, supply chain), **Operations** (ConMon, scans, STIGs, incidents, contingency), **Assets** (inventory, cryptography, interconnections, PPSM, A.U.D.I.T.) and **Reports** (reports and export, eMASS). Choosing a group shows its pages in a second row.
+- **Pages that don't apply are left out:** those of a module that is turned off, Accreditation when no program is on, and PPSM and eMASS for a system whose registration profile and supported agency say it is not a DoD system, unless it already has PPSM entries or an eMASS system ID. A group with no pages left goes. PPSM and eMASS hidden this way still open from a link, and come back once the system has an entry or an eMASS ID.
+
 ## Modules
 
 Each organization turns on only the parts of RAMP it uses, at first-time setup or later under **Settings → Modules**. A module that is off disappears from the sidebar and the system tabs, its pages answer "not found", its accreditation programs and sign-offs leave the Accreditation and Approvals tabs, it sends no reminders, its API routes answer 404 saying the module is turned off, and its reports and CSV exports leave the Reports tab and the package, and the dashboard, My work, search, security metrics, the portfolio report and the continuous monitoring page leave out its sections, figures and results. Its data is kept: turning it back on brings everything back. Changes are audited. Everything ships in one build, since RAMP must run air-gapped, so a module is enabled rather than downloaded.

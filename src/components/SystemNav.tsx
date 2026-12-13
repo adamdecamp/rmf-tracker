@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { visibleGroups, activeGroup, onTab } from "@/lib/system-nav-core";
 
 type Step = { id: string; name: string; short: string; done: number; total: number };
 
 export function SystemNav({ id, steps, current, hidden = [] }: { id: number; steps: Step[]; current: string; hidden?: string[] }) {
   const p = usePathname();
   const base = `/systems/${id}`;
-  const tabs: [string, string][] = [["", "Overview"], ["/schedule", "Schedule"], ["/controls", "Controls"], ["/frameworks", "Frameworks"], ["/accreditation", "Accreditation"], ["/fedramp", "FedRAMP 2026"], ["/poam", "POA&M"], ["/risks", "Risks"], ["/reviews", "Reviews"], ["/conmon", "ConMon"], ["/incidents", "Incidents"], ["/pentest", "Penetration tests"], ["/contingency", "Contingency"], ["/supply-chain", "Supply chain"], ["/evidence", "Evidence requests"], ["/artifacts", "Artifacts"], ["/inventory", "Inventory"], ["/crypto", "Cryptography"], ["/privacy", "Privacy"], ["/interconnections", "Interconnections"], ["/stigs", "STIGs"], ["/scans", "Scans"], ["/ppsm", "PPSM"], ["/zero-trust", "Zero Trust"], ["/audit-status", "A.U.D.I.T."], ["/approvals", "Approvals"], ["/reports", "Reports & export"], ["/emass", "eMASS"], ["/audit", "History"]];
+  const groups = visibleGroups(hidden), cur = activeGroup(groups, p, base);
   return (
     <>
       <div className="steps">
@@ -23,13 +24,20 @@ export function SystemNav({ id, steps, current, hidden = [] }: { id: number; ste
           );
         })}
       </div>
-      <div className="tabs">
-        {tabs.filter(([t]) => !hidden.includes(t)).map(([t, l]) => {
-          const href = base + t;
-          const on = t === "" ? p === base : p.startsWith(href);
-          return <Link key={t} href={href} className={on ? "on" : undefined}>{l}</Link>;
+      <nav className="tabs" aria-label="System sections">
+        {groups.map((g) => {
+          const on = cur?.id === g.id;
+          return <Link key={g.id} href={base + g.tabs[0][0]} className={on ? "on" : undefined} aria-current={on && g.tabs.length === 1 && onTab(p, base, g.tabs[0][0]) ? "page" : undefined}>{g.label}</Link>;
         })}
-      </div>
+      </nav>
+      {cur && cur.tabs.length > 1 && (
+        <nav className="subtabs" aria-label={`${cur.label} pages`}>
+          {cur.tabs.map(([t, l]) => {
+            const on = onTab(p, base, t);
+            return <Link key={t} href={base + t} className={on ? "on" : undefined} aria-current={on ? "page" : undefined}>{l}</Link>;
+          })}
+        </nav>
+      )}
     </>
   );
 }
