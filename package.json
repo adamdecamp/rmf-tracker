@@ -17,6 +17,7 @@
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts",
     "package": "node scripts/package.mjs",
     "seed:dev": "node --no-warnings scripts/seed-dev.mjs",
+    "sample": "node --experimental-strip-types --no-warnings --import ./scripts/page-check/load.mjs scripts/sample-org/run.ts",
     "dev:tls": "node scripts/tls-front.mjs --dev",
     "pki:test": "node tests/pki/make-test-pki.mjs data/runtime/test-pki",
     "restore": "node --experimental-strip-types --no-warnings scripts/restore-backup.mjs",
