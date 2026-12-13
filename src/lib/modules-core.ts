@@ -8,7 +8,7 @@ export type ModuleId =
   | "fedramp" | "govramp" | "txramp" | "icd503" | "jsig" | "dhs" | "cms"
   | "frameworks" | "profiles" | "zerotrust" | "audit" | "emass" | "stigs" | "scans" | "ppsm" | "crypto"
   | "pki" | "facilities" | "personnel" | "privacy" | "supply" | "packages" | "incidents" | "contingency"
-  | "inventory" | "directives" | "integrations" | "pentest";
+  | "inventory" | "directives" | "integrations" | "pentest" | "threats";
 
 export type Module = {
   id: ModuleId; name: string; group: string; summary: string;
@@ -46,6 +46,8 @@ export const MODULES: Module[] = [
   { id: "ppsm", group: "Security operations", name: "PPSM", summary: "Ports, protocols and services registry with CAL results.", nav: ["/ppsm"], tabs: ["/ppsm"], reminders: ["PPSM"] },
   { id: "incidents", group: "Security operations", name: "Incident handling", summary: "Incident records and reporting (IR-4 to IR-8), and incident response tests and exercises (IR-3).", nav: ["/incidents"], tabs: ["/incidents"], reminders: ["Incident"] },
   { id: "pentest", group: "Security operations", name: "Penetration testing", summary: "Penetration tests and red team exercises (CA-8): scope, rules of engagement, independence, findings and their POA&M items, and when the next test is due.", nav: ["/pentest"], tabs: ["/pentest"], reminders: ["Penetration test"] },
+  { id: "threats", group: "Security operations", name: "Threat modeling", summary: "MITRE ATT&CK with the Center for Threat-Informed Defense's SP 800-53 mappings: which adversary techniques each system's controls answer, and which they leave open.",
+    nav: ["/threats"], tabs: ["/threats"] },
   { id: "contingency", group: "Security operations", name: "Contingency planning", summary: "Contingency plans, tests and the printable summary (CP family).", nav: ["/contingency"], tabs: ["/contingency"], reminders: ["Contingency plan"] },
   { id: "directives", group: "Security operations", name: "Security directives", summary: "TASKORDs, CISA directives and other orders, with each system's response.", nav: ["/directives"], reminders: ["Directive"] },
   { id: "crypto", group: "Assets", name: "Cryptographic inventory", summary: "Each cryptographic use with algorithms, modules, validation and quantum exposure.", nav: ["/crypto"], tabs: ["/crypto"], reminders: ["Cryptography"] },

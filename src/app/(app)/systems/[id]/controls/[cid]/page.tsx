@@ -11,6 +11,8 @@ import { dhsFor, dhsData } from "@/lib/dhs-baselines";
 import { cmsFor } from "@/lib/cms-ars";
 import { freqDays } from "@/lib/agency-frequency-core";
 import { moduleOn } from "@/lib/modules";
+import { attackData } from "@/lib/attack";
+import { techniquesByControl, mappingId } from "@/lib/attack-core";
 import { cnssiRow } from "@/lib/cnssi";
 import { cnssiWhy, type Level as CnssiLevel } from "@/lib/cnssi-core";
 import { registrationPicture, registration } from "@/lib/registration";
@@ -93,6 +95,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const cadence = cadenceForControl(sys.id, bareId(cid));
   const pol = coverageForControl(cid);
   const zt = ztForControl(cid);
+  const attackFor = moduleOn("threats") ? techniquesByControl(attackData()).get(mappingId(cid)) ?? [] : [];
   const fr = c.rev === "rev5" ? fedrampFor(sys.baseline, cid) : null;
   const dhs = c.rev === "rev5" && moduleOn("dhs") ? dhsFor(sys.baseline, cid) : null;
   const dhsCols = dhs ? dhsData().columns : null;
@@ -324,6 +327,14 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
                   : <p className="small mut">Categorize the system to see whether CNSSI 1253 selects this control at its levels.</p>}
               </> : <p className="small mut">Not in any CNSSI 1253 baseline.</p>}
               <p className="small mut" style={{ marginTop: 8 }}>X: in the SP 800-53B baseline for NSS; +: added for NSS. The system&apos;s level is outlined. From CNSSI 1253 Appendix D (2022); its parameter values and justifications aren&apos;t bundled.</p>
+            </div>
+          )}
+
+          {attackFor.length > 0 && (
+            <div className="card">
+              <h2>MITRE ATT&amp;CK</h2>
+              <p className="small">Helps mitigate <b>{attackFor.length}</b> ATT&amp;CK technique{attackFor.length === 1 ? "" : "s"} and sub-techniques, according to the Center for Threat-Informed Defense&apos;s mappings{c.rev === "rev4" ? " (published against Rev. 5, matched by control number)" : ""}.</p>
+              <Link className="small" href={`/threats/attack?control=${mappingId(cid)}`}>See the techniques →</Link>{" · "}<Link className="small" href={`/systems/${sys.id}/threats`}>System threat coverage →</Link>
             </div>
           )}
 

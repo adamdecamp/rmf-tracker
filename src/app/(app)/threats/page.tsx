@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { requireUser, visibleSystemIds } from "@/lib/auth";
+import { q } from "@/lib/db";
+import { attackData, coverageTallies, techniquesInIntel } from "@/lib/attack";
+import { Kpi } from "@/components/ui";
+
+export const metadata = { title: "Threat modeling" };
+
+export default async function Threats() {
+  const u = await requireUser();
+  const data = attackData();
+  const intel = await techniquesInIntel();
+  const vis = visibleSystemIds(u);
+  const systems = (await q.all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems WHERE disposed_at IS NULL ORDER BY name"))
+    .filter((s) => vis === "all" || vis.includes(s.id));
+  const tallies = await coverageTallies(systems.map((s) => s.id));
+  const rows = systems.map((s) => ({ s, t: tallies.get(s.id)! }));
+  const mapped = Object.keys(data.mitigatedBy).length;
+  return (
+    <>
+      <div className="head">
+        <div><h1>Threat modeling</h1><div className="sub">Adversary behavior against each system&apos;s controls (RA-3, PM-16, SA-8, CA-7)</div></div>
+      </div>
+      <div className="grid g4">
+        <Kpi l="ATT&CK techniques" v={data.techniques.length} h={`Enterprise v${data.version}, ${data.tactics.length} tactics`} />
+        <Kpi l="Mapped to SP 800-53" v={mapped} h={`${data.unmappable.length} have no 800-53 mitigation`} />
+        <Kpi l="In your threat intelligence" v={intel.size} h={<Link href="/threats/attack?intel=1">Techniques named in imported intel</Link>} />
+        <Kpi l="Systems" v={systems.length} h="Each system's Threats tab" />
+      </div>
+      <div className="card">
+        <h2>MITRE ATT&amp;CK <Link className="small" href="/threats/attack">Browse the techniques</Link></h2>
+        <p className="small">ATT&amp;CK describes what adversaries do, tactic by tactic. The Center for Threat-Informed Defense maps each technique to the SP 800-53 Rev. 5 controls that mitigate it. From those mappings each system&apos;s <b>Threats</b> tab shows which techniques its implemented controls answer, which wait on planned controls, and which no selected control addresses. A gap is a prompt for the risk assessment (RA-3), not a finding: the mappings are a starting point, and a technique may not apply to the system at all.</p>
+        <table>
+          <thead><tr><th scope="col">Tactic</th><th scope="col" className="num">Techniques</th><th scope="col" className="num">In threat intel</th></tr></thead>
+          <tbody>{data.tactics.map((t) => {
+            const ts = data.techniques.filter((x) => x.tactics.includes(t.short));
+            return (
+              <tr key={t.id}>
+                <td><Link href={`/threats/attack?tactic=${t.short}`}><b>{t.name}</b></Link> <span className="small mut mono">{t.id}</span><div className="small mut">{t.summary}</div></td>
+                <td className="num">{ts.length}</td>
+                <td className="num">{ts.filter((x) => intel.has(x.id)).length || "—"}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      <div className="card tight">
+        <h2 style={{ padding: "16px 16px 0" }}>Systems</h2>
+        {rows.length ? (
+          <table>
+            <thead><tr><th scope="col">System</th><th scope="col" className="num">Gaps</th><th scope="col" className="num">Planned</th><th scope="col" className="num">Mitigated</th></tr></thead>
+            <tbody>{rows.map(({ s, t }) => (
+              <tr key={s.id}>
+                <td><Link href={`/systems/${s.id}/threats`}>{s.name}</Link>{s.acronym && <span className="mut"> ({s.acronym})</span>}</td>
+                <td className="num">{t.gap}</td><td className="num">{t.planned}</td><td className="num">{t.mitigated}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        ) : <div className="empty">No systems you can open.</div>}
+      </div>
+      <p className="small mut">{data.notice}</p>
+    </>
+  );
+}
