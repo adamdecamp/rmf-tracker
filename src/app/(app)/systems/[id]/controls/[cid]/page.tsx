@@ -33,6 +33,8 @@ import { requestsFor } from "@/lib/evidence";
 import { Discussion } from "@/components/Discussion";
 import { coverageForControl, stateOf as policyState } from "@/lib/policies";
 import { OwnerPicker } from "@/components/OwnerPicker";
+import { AiDraftButton } from "@/components/AiDraftButton";
+import { aiReady, aiConfig } from "@/lib/ai-draft";
 
 import { cryptoPicture, isCryptoPlugin } from "@/lib/crypto";
 import { sanitizationPicture } from "@/lib/sanitize";
@@ -170,6 +172,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               </div>
             )}
             <label className="f">Implementation statement<textarea name="impl_statement" defaultValue={row.impl_statement} style={{ minHeight: 160 }} disabled={!edit} placeholder="Describe how the control is implemented: who, what, how, where, and how often." /></label>
+            {edit && !!row.included && aiReady() && <AiDraftButton systemId={sys.id} controlId={cid} model={aiConfig().model} />}
             <div className="row">
               <label className="f">Responsible role<input name="responsible_role" defaultValue={row.responsible_role} disabled={!edit} /></label>
               <label className="f">Planned completion<input type="date" name="planned_date" defaultValue={row.planned_date ?? ""} disabled={!edit} /></label>

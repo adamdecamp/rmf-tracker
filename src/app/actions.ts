@@ -54,6 +54,7 @@ import { validAddress } from "@/lib/smtp";
 import { parseGroupMap } from "@/lib/group-map-core";
 import { testIdp as testOidcIdp, allowedUrl as oidcAllowedUrl, isLoopback as oidcIsLoopback, MATCH_FIELDS as OIDC_MATCH_FIELDS } from "@/lib/oidc";
 import { readEmassExport, storedImport as storedEmassImport, applyFileImport as applyEmassFileImport } from "@/lib/emass-file";
+import { checkAiUrl, checkModel, testAi } from "@/lib/ai-draft";
 import { testEmassConnection, emassSystems, pushPoams as pushPoamsToEmass, pushTests as pushTestsToEmass, fetchApMap as fetchEmassApMap, saveApPairs as saveEmassApPairs, apMapFromRows as emassApMapFromRows, saveSlcm as saveEmassSlcm, pushControls as pushControlsToEmass, importProfile as importEmassProfile, importControls as importEmassControls, importPoams as importEmassPoams, pushBaseline as pushBaselineToEmass, importBaseline as importEmassBaseline, SLCM_FREQUENCIES, SLCM_METHODS } from "@/lib/emass-api";
 import { suggestedTemplates as suggestedReviewTemplates, addMonths as addReviewMonths, OUTCOMES as REVIEW_OUTCOMES } from "@/lib/reviews";
 import { readTable, hasColumns } from "@/lib/table-core";
@@ -2630,6 +2631,32 @@ export async function testSso(fd: FormData) {
     try { r = await testOidcIdp(); } catch (e) { audit(a, "Tested single sign-on connection", { details: { ok: false, error: msg(e).slice(0, 300) } }); throw e; }
     audit(a, "Tested single sign-on connection", { details: { ok: true, issuer: r.issuer, keys: r.keys } });
     return `The IdP answered: issuer ${r.issuer}, ${r.keys} signing key(s)${r.algs.length ? `, algorithms ${r.algs.join(", ")}` : ""}.`;
+  });
+}
+
+/* ---------- Drafting statements with a model server (off by default) ---------- */
+
+export async function saveAiSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const checked = checkAiUrl(s(fd, "ai_url"));
+    if ("problem" in checked) throw new Error(checked.problem);
+    const model = s(fd, "ai_model"), on = !!fd.get("ai_enabled");
+    if (model && !checkModel(model)) throw new Error("The model name has characters that are not allowed.");
+    if (on && (!checked.url || !model)) throw new Error("Give the model server address and the model name to turn drafting on.");
+    setSetting("ai_enabled", on ? "1" : "0"); setSetting("ai_url", checked.url); setSetting("ai_model", model.trim()); setSetting("ai_verify", fd.get("ai_verify") ? "1" : "0");
+    audit(a, "Updated AI drafting settings", { details: { enabled: on, url: checked.url, model: model.trim(), verify: !!fd.get("ai_verify") } });
+    return on ? "Drafting with AI is on." : "Drafting settings saved. Drafting is off.";
+  });
+}
+
+export async function testAiServer(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    let said: string;
+    try { said = await testAi(); } catch (e) { audit(a, "Tested the AI model server", { details: { ok: false, error: msg(e).slice(0, 300) } }); throw e; }
+    audit(a, "Tested the AI model server", { details: { ok: true } });
+    return `The model server answered: "${said}".`;
   });
 }
 
