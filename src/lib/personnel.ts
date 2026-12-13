@@ -88,7 +88,7 @@ export function disabledRoleHolders(systemId: number) {
 export function exportPersonnel(): string {
   const recs = personRecords();
   const users = all<{ id: number; username: string; display_name: string; email: string | null; active: number; edipi: string | null; roles: string | null }>(`SELECT u.id, u.username, u.display_name, u.email, u.active, u.cert_edipi AS edipi,
-     (SELECT group_concat(x, '; ') FROM (SELECT DISTINCT e.role || ' on ' || s.name AS x FROM effective_roles e JOIN systems s ON s.id = e.system_id WHERE e.user_id = u.id ORDER BY s.name)) AS roles
+     (SELECT string_agg(x, '; ') FROM (SELECT DISTINCT e.role || ' on ' || s.name AS x FROM effective_roles e JOIN systems s ON s.id = e.system_id WHERE e.user_id = u.id ORDER BY s.name)) AS roles
      FROM users u ORDER BY u.username COLLATE NOCASE`);
   return csv([PERSON_CSV_HEAD, ...users.map((u) => personCsvRow(u, recs.get(u.id)))]);
 }

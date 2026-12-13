@@ -18,7 +18,7 @@ export function accountSettings() {
 export function accounts(): Account[] {
   return all<Account>(
     `SELECT u.id, u.username, u.display_name, u.email, u.is_admin, u.active, u.created_at, u.last_login_at, u.reenabled_at, u.inactivity_exempt,
-      (SELECT group_concat(r.role || '@' || s.name, ', ') FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) AS roles
+      (SELECT string_agg(r.role || '@' || s.name, ', ') FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id WHERE r.user_id = u.id) AS roles
      FROM users u ORDER BY u.display_name COLLATE NOCASE`);
 }
 
@@ -78,7 +78,7 @@ function tick() {
     const now = new Date();
     if (!runDue("Daily", 2, now, cfg.lastRun)) return;
     const day = localDay(now);
-    run("INSERT OR IGNORE INTO settings(key, value) VALUES ('inactive_last_run', '')");
+    run("INSERT INTO settings(key, value) VALUES ('inactive_last_run', '') ON CONFLICT DO NOTHING");
     if (!Number(run("UPDATE settings SET value = ? WHERE key = 'inactive_last_run' AND value <> ?", day, day).changes)) return;
     runInactivity("Scheduled", null, now);
   } catch (e) {

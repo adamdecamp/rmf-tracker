@@ -223,7 +223,7 @@ export function assignSystems(u: User, id: number, systemIds: number[]) {
     if (!canAssign(u, s)) throw new Error(`You need to be the system owner or ISSM of ${sys.name} to add it.`);
   }
   let added = 0;
-  tx(() => { for (const s of ids) added += Number(run("INSERT OR IGNORE INTO directive_systems(directive_id, system_id, updated_by) VALUES (?, ?, ?)", id, s, u.id).changes); });
+  tx(() => { for (const s of ids) added += Number(run("INSERT INTO directive_systems(directive_id, system_id, updated_by) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", id, s, u.id).changes); });
   for (const s of ids) audit(u, "Applied security directive to system", { system: s, entity: "directive", id, details: { number: d.number } });
   return added;
 }

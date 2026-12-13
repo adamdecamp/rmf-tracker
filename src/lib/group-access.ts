@@ -16,12 +16,12 @@ export function applyGroupAccess(user: User & { admin_source?: string | null }, 
     }
     const current = all<{ system_id: number; role: string; source: string }>("SELECT system_id, role, source FROM system_roles WHERE user_id = ?", user.id);
     const { grant, revoke } = roleChanges(current, d.roles, source);
-    for (const k of grant) { const [sid, role] = k.split("|"); run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?,?)", Number(sid), user.id, role, source); changes.push(`granted ${role} on system ${sid}`); }
+    for (const k of grant) { const [sid, role] = k.split("|"); run("INSERT INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?,?) ON CONFLICT DO NOTHING", Number(sid), user.id, role, source); changes.push(`granted ${role} on system ${sid}`); }
     for (const k of revoke) { const [sid, role] = k.split("|"); run("DELETE FROM system_roles WHERE system_id = ? AND user_id = ? AND role = ? AND source = ?", Number(sid), user.id, role, source); changes.push(`removed ${role} on system ${sid}`); }
     // Unit roles follow the same rule: only grants the groups made are ever removed.
     const units = all<{ system_id: number; role: string; source: string }>("SELECT org_unit_id AS system_id, role, source FROM org_roles WHERE user_id = ?", user.id);
     const u2 = roleChanges(units, d.unitRoles, source);
-    for (const k of u2.grant) { const [uid, role] = k.split("|"); run("INSERT OR IGNORE INTO org_roles(org_unit_id, user_id, role, source) VALUES (?,?,?,?)", Number(uid), user.id, role, source); changes.push(`granted ${role} on unit ${uid}`); }
+    for (const k of u2.grant) { const [uid, role] = k.split("|"); run("INSERT INTO org_roles(org_unit_id, user_id, role, source) VALUES (?,?,?,?) ON CONFLICT DO NOTHING", Number(uid), user.id, role, source); changes.push(`granted ${role} on unit ${uid}`); }
     for (const k of u2.revoke) { const [uid, role] = k.split("|"); run("DELETE FROM org_roles WHERE org_unit_id = ? AND user_id = ? AND role = ? AND source = ?", Number(uid), user.id, role, source); changes.push(`removed ${role} on unit ${uid}`); }
   });
   if (changes.length) audit(user, source === "ldap" ? "Roles synchronized from directory groups" : "Roles synchronized from identity-provider groups", { details: changes });

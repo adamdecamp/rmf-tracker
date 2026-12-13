@@ -93,7 +93,7 @@ export function proposeSuggested(u: User, pid: number, picks: string[], x: { rel
 export function dismissSuggested(u: User, pid: number, picks: string[], note: string): string {
   MANAGE(u);
   const { found, gone } = chosen(pid, picks);
-  tx(() => { for (const s of found) run("INSERT OR IGNORE INTO lib_suggest_dismissed(control_id, profile_id, req_ref, note, dismissed_by) VALUES (?,?,?,?,?)", s.control_id, pid, s.req_ref, note.trim().slice(0, 1000), u.id); });
+  tx(() => { for (const s of found) run("INSERT INTO lib_suggest_dismissed(control_id, profile_id, req_ref, note, dismissed_by) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", s.control_id, pid, s.req_ref, note.trim().slice(0, 1000), u.id); });
   audit(u, "Dismissed mapping suggestions", { entity: "profile", id: pid, details: { dismissed: found.length } });
   return `Dismissed ${found.length} suggestion(s).${gone ? ` ${gone} no longer offered.` : ""}`;
 }

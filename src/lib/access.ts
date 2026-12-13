@@ -104,7 +104,7 @@ export function decideAccessRequest(u: User, id: number, approve: boolean, note:
   if (p) throw new Error(p);
   tx(() => {
     run("UPDATE access_requests SET status = ?, approver_id = ?, approved_at = datetime('now'), approver_note = ? WHERE id = ?", approve ? "Approved" : "Denied", u.id, note.trim().slice(0, 2000), id);
-    if (approve) run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'request')", a.system_id, a.user_id, a.role);
+    if (approve) run("INSERT INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'request') ON CONFLICT DO NOTHING", a.system_id, a.user_id, a.role);
   });
   audit(u, approve ? "Approved access request; role granted" : "Denied access request", { system: a.system_id, entity: "access_request", id, details: { requester: a.requester_username, role: a.role, note: note.trim() || undefined } });
   const m = accessNotice("decided", { ...a, status: approve ? "Approved" : "Denied", note });

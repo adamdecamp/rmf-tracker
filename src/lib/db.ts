@@ -1722,7 +1722,7 @@ function open(): DatabaseSync {
   const db = new DatabaseSync(path.join(DATA_DIR, "rmf.db"));
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   db.exec(SCHEMA);
-  db.prepare("INSERT OR IGNORE INTO settings(key, value) VALUES ('schema_version', ?)").run(String(SCHEMA_VERSION));
+  db.prepare("INSERT INTO settings(key, value) VALUES ('schema_version', ?) ON CONFLICT DO NOTHING").run(String(SCHEMA_VERSION));
   migrate(db);
   return db;
 }
@@ -2129,7 +2129,7 @@ function migrate(db: DatabaseSync) {
   if (db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'raptor_imports'").get()) {
     const n = (db.prepare("SELECT COUNT(*) AS n FROM raptor_imports").get() as { n: number }).n;
     db.exec("DROP TABLE raptor_imports");
-    db.prepare("INSERT OR REPLACE INTO settings(key, value) VALUES ('retired_snapshots_removed', ?)").run(String(n));
+    db.prepare("INSERT INTO settings(key, value) VALUES ('retired_snapshots_removed', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(n));
   }
   {
     const off = db.prepare("SELECT value FROM settings WHERE key = 'modules_off'").get() as { value: string } | undefined;
@@ -2223,7 +2223,8 @@ function migrate(db: DatabaseSync) {
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("141", 141);
   // v142: the directory entry (LDAP DN) an account signs in through; null for local accounts. One account per entry.
   add("users", { ldap_dn: "TEXT" });
-  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS users_ldap_dn ON users(ldap_dn COLLATE NOCASE) WHERE ldap_dn IS NOT NULL;");
+  // Unique ignoring case, as an index on lower() so PostgreSQL would accept it too.
+  db.exec("DROP INDEX IF EXISTS users_ldap_dn; CREATE UNIQUE INDEX IF NOT EXISTS users_ldap_dn_lower ON users(lower(ldap_dn)) WHERE ldap_dn IS NOT NULL;");
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("142", 142);
 }
 

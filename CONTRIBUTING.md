@@ -45,6 +45,7 @@ CI runs the same checks on every pull request.
 - **Cite the source** for compliance logic (the NIST publication, DoD instruction or DISA document and section) in a code comment, and say in the UI when a result is a suggestion an assessor should confirm.
 - **Keep the UI wording plain and specific.** Say what happened and what to do next.
 - Tests cover the rule, its edge cases and what it rejects, not only the happy path.
+- **Keep SQL portable.** RAMP runs on SQLite, but may one day also run on PostgreSQL. Don't add SQLite-only syntax that PostgreSQL can't accept: use `ON CONFLICT DO NOTHING` instead of `INSERT OR IGNORE`, and `string_agg(x, ', ')` instead of `group_concat(x, ', ')`. Each rule, with what to use instead, is in `src/lib/sql-portability-core.ts`, and `tests/sql-portability.test.ts` fails when uses grow. SQLite functions marked "shim" there, such as `datetime('now')`, are fine to keep.
 
 ## Pull requests
 

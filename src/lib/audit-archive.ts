@@ -114,7 +114,7 @@ function tick() {
     const now = new Date();
     if (!runDue("Daily", 1, now, cfg.lastRun)) return;
     const day = localDay(now);
-    run("INSERT OR IGNORE INTO settings(key, value) VALUES ('audit_archive_last_run', '')");
+    run("INSERT INTO settings(key, value) VALUES ('audit_archive_last_run', '') ON CONFLICT DO NOTHING");
     if (!Number(run("UPDATE settings SET value = ? WHERE key = 'audit_archive_last_run' AND value <> ?", day, day).changes)) return;
     runArchive("Scheduled", null);
   } catch (e) {

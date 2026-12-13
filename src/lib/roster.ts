@@ -54,11 +54,11 @@ export function importRoster(a: User, rows: string[][], checkOnly: boolean) {
       audit(a, "Updated user (roster import)", { entity: "user", id: e.username, details: { fields } });
     }
     for (const g of plan.grants) {
-      run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'manual')", g.systemId, ids.get(g.username.toLowerCase())!, g.role);
+      run("INSERT INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'manual') ON CONFLICT DO NOTHING", g.systemId, ids.get(g.username.toLowerCase())!, g.role);
       audit(a, "Assigned role (roster import)", { system: g.systemId, entity: "user", id: g.username, details: { role: g.role } });
     }
     for (const g of plan.unitGrants) {
-      run("INSERT OR IGNORE INTO org_roles(org_unit_id, user_id, role, granted_by, source) VALUES (?,?,?,?, 'manual')", g.unitId, ids.get(g.username.toLowerCase())!, g.role, a.id);
+      run("INSERT INTO org_roles(org_unit_id, user_id, role, granted_by, source) VALUES (?,?,?,?, 'manual') ON CONFLICT DO NOTHING", g.unitId, ids.get(g.username.toLowerCase())!, g.role, a.id);
       audit(a, "Granted unit role (roster import)", { entity: "org_unit", id: g.unitId, details: { user: g.username, role: g.role } });
     }
   });

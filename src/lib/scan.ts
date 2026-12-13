@@ -165,7 +165,7 @@ export function scanCounts() {
   const of = (id: number) => { let c = by.get(id); if (!c) by.set(id, c = { ...NO_SCANS }); return c; };
   for (const g of all<{ system_id: number; first_seen: string; catr: number; high: number; iavm: string | null; cves: string | null }>(
     `SELECT h.system_id, MIN(f.first_seen) AS first_seen, MIN(CASE f.cat WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END) AS catr, SUM(f.cat = 'high') AS high,
-       group_concat(CASE WHEN f.iavm NOT IN ('', '[]') THEN f.iavm END, '|') AS iavm, group_concat(CASE WHEN f.cves NOT IN ('', '[]') THEN f.cves END, '|') AS cves
+       string_agg(CASE WHEN f.iavm NOT IN ('', '[]') THEN f.iavm END, '|') AS iavm, string_agg(CASE WHEN f.cves NOT IN ('', '[]') THEN f.cves END, '|') AS cves
      FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.superseded = 0 GROUP BY h.system_id, f.plugin_id`)) {
     const iavm = [...new Set(list(g.iavm))], cves = [...new Set(list(g.cves))], c = of(g.system_id);
     const late = effectiveDue(g.first_seen, CAT_BY_RANK[g.catr], iavm, notices, cves, kev, days).due < today, onKev = kevMatches(cves, kev).length > 0;
