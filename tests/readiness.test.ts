@@ -46,6 +46,15 @@ test("long lists are shortened", () => {
   assert.match(by({ ...ready, statementsMissing: ids }).get("statements")!.detail, /AC-8 and 4 more/);
 });
 
+test("copied statements waiting for review are a warning, and nothing to check when there are none", () => {
+  assert.equal(by(ready).get("copied-statements")!.status, "na", "no fact");
+  assert.equal(by({ ...ready, statementsCopied: [] }).get("copied-statements")!.status, "na");
+  const c = by({ ...ready, statementsCopied: ["AC-2", "AC-3"] }).get("copied-statements")!;
+  assert.deepEqual([c.status, c.required, c.path], ["warn", false, "controls?copied=1"]);
+  assert.match(c.detail, /^2 statement\(s\) copied from another system or the organization's standard statements have not been reviewed for this system: AC-2, AC-3\./);
+  assert.equal(summary(checks({ ...ready, statementsCopied: ["AC-2"] })).ready, true, "a warning does not hold the package");
+});
+
 test("role appointments in writing are recommended, not required", () => {
   assert.equal(by(ready).get("appointments")!.status, "na", "no appointment facts");
   assert.equal(by({ ...ready, appointments: { required: 0, missing: [], ended: [] } }).get("appointments")!.status, "na");

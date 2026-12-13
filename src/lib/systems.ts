@@ -178,6 +178,8 @@ export type SysControlRow = {
   inherited_status: string | null; inherited_assess: string | null; provider_name: string | null;
   provider_id: number | null; provider_statement: string; customer_responsibility: string; owner_id: number | null;
   reassess_change_id: number | null;
+  /** Where the statement was copied from ("system:12" or "org") and when, while nobody has reviewed it for this system. */
+  copied_from: string | null; copied_at: string | null;
 };
 
 /** System controls joined to the catalog, resolving status from the common control provider when inherited. */

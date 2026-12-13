@@ -17,7 +17,8 @@ import { registrationPicture, registration } from "@/lib/registration";
 import { fr26 } from "@/lib/fedramp26";
 import { frProfile, frCtl, frKsis, frRules } from "@/lib/fedramp26-core";
 import { auditEvidence, CONTROL_MAP } from "@/lib/audit-status";
-import { updateControl, tailorControl, uploadArtifact } from "@/app/actions";
+import { updateControl, tailorControl, uploadArtifact, copyStatementsAction } from "@/app/actions";
+import { copiedSource, statementOffers, copyKey, pickValue, excerpt } from "@/lib/statement-copy";
 import { bareId, revName } from "@/lib/rev";
 import { currentFindings, effSeverity, catOf } from "@/lib/stig";
 import { scanResults, scanSummary, vulnsByPlugin } from "@/lib/scan";
@@ -112,6 +113,10 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const rapMap = CONTROL_MAP.find((m) => m.control === bareId(cid));
   const rap = rapMap ? auditEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
   const inheritors = sys.is_ccp ? get<{ n: number }>("SELECT COUNT(*) n FROM system_controls WHERE inherited_from = ? AND control_id = ?", sys.id, cid)?.n ?? 0 : 0;
+  // A statement copied from elsewhere says so until it is reviewed; a control with none can start from one.
+  const copied = copiedSource(u, row.copied_from, cid);
+  const offers = edit && !!row.included && !row.impl_statement.trim() ? statementOffers(u, sys.id, cid) : null;
+  const pick = (from: string) => pickValue({ control_id: cid, key: copyKey(from, row.impl_statement) });
   return (
     <>
       <Flash sp={sp} />
@@ -158,6 +163,12 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
                 ))}</div>
               </details>
             )}
+            {copied && (
+              <div className="note">
+                The statement below was copied from {copied.href ? <Link href={copied.href}><b>{copied.name}</b></Link> : <b>{copied.name}</b>} on {fmtDate(row.copied_at)} and has not been reviewed for this system. Read it against the control statement above. This note goes when the statement is changed, or when it is saved as reviewed.
+                {edit && <label className="chk" style={{ margin: "6px 0 0" }}><input type="checkbox" name="copy_reviewed" /> Reviewed: the statement is right for this system as it stands</label>}
+              </div>
+            )}
             <label className="f">Implementation statement<textarea name="impl_statement" defaultValue={row.impl_statement} style={{ minHeight: 160 }} disabled={!edit} placeholder="Describe how the control is implemented: who, what, how, where, and how often." /></label>
             <div className="row">
               <label className="f">Responsible role<input name="responsible_role" defaultValue={row.responsible_role} disabled={!edit} /></label>
@@ -167,6 +178,30 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
             {!!sys.is_ccp && <label className="chk"><input type="checkbox" name="offered_as_common" defaultChecked={!!row.offered_as_common} disabled={!edit} /> Offer this control as a common control for other systems to inherit {inheritors > 0 && <span className="mut">({inheritors} system(s) inherit it)</span>}</label>}
             {edit && <button className="pri">Save implementation</button>}
           </form>
+
+          {offers && (offers.org || offers.groups.length > 0) && (
+            <div className="card">
+              <h2>Statements to start from</h2>
+              <p className="small mut" style={{ marginTop: 0 }}>This control has no statement yet. Using one of these copies it here, marked for review, for you to fit to this system. Nothing else about the control changes.</p>
+              {[
+                ...(offers.org ? [{ key: "org", source: "org", who: "The organization's standard statement", use: "Use the organization's statement", note: offers.org.note, text: offers.org.statement }] : []),
+                ...offers.groups.map((g) => ({
+                  key: `s${g.systems[0].id}`, source: String(g.systems[0].id), note: "", text: g.statement, use: `Use the statement from ${g.systems[0].name}`,
+                  who: `${g.systems.slice(0, 4).map((x) => x.name).join(", ")}${g.systems.length > 4 ? ` and ${g.systems.length - 4} more` : ""}${g.systems.length > 1 ? ` (${g.systems.length} systems word it this way)` : ""}`,
+                })),
+              ].map((o) => (
+                <form key={o.key} action={copyStatementsAction} style={{ borderTop: "1px solid var(--line)", paddingTop: 8, marginTop: 8 }}>
+                  <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="source" value={o.source} /><Hidden name="ids" value={pick(o.text)} />
+                  <p className="small" style={{ margin: "0 0 4px" }}><b>{o.who}</b>{o.note && <span className="mut"> · {o.note}</span>}</p>
+                  {o.text.trim().length > 700
+                    ? <details><summary className="small">{excerpt(o.text, 300)}</summary><div className="stmt small" style={{ marginTop: 6 }}>{o.text.trim()}</div></details>
+                    : <div className="stmt small">{o.text.trim()}</div>}
+                  <div className="actions" style={{ marginTop: 6 }}><button className="sm">{o.use}</button></div>
+                </form>
+              ))}
+              {offers.more > 0 && <p className="small mut" style={{ marginBottom: 0 }}>{offers.more} more system{offers.more === 1 ? " words" : "s word"} it another way. <Link href={`/systems/${sys.id}/controls/copy`}>Copy statements</Link> lists every system you can copy from.</p>}
+            </div>
+          )}
 
           {objectives.length > 0 && (
             <div className="card">

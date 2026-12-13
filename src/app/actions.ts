@@ -102,6 +102,7 @@ import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc
 import { agencyProblem } from "@/lib/agencies-core";
 import { parseKinds as parseCalendarKinds } from "@/lib/calendar-core";
 import { bulkUpdate, bulkMessage, type BulkChange } from "@/lib/control-bulk";
+import { copyStatements, copyMessage, parseSource, sameText, orgStatement, saveOrgStatement } from "@/lib/statement-copy";
 import { saveRegistration, initialRegistration, EMPTY as EMPTY_REGISTRATION, inputProblem as registrationProblem, type Registration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
 import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondCheck as respondEvidenceCheck } from "@/lib/evidence";
@@ -890,9 +891,15 @@ export async function updateControl(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd), c = s(fd, "control_id");
     editor(u, id, "document control implementation");
-    const cur = get<{ control_type: string; impl_status: string; updated_at: string | null }>("SELECT control_type, impl_status, updated_at FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
+    const cur = get<{ control_type: string; impl_status: string; updated_at: string | null; impl_statement: string; copied_from: string | null }>(
+      "SELECT control_type, impl_status, updated_at, impl_statement, copied_from FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
     if (!cur) throw new Error("Control is not selected for this system.");
     assertFresh(fd, cur.updated_at, "This control's implementation");
+    // A copied statement keeps its mark until its text changes (the database clears it then) or the person says it is
+    // right for this system. A browser sends a text box's line endings its own way, so text that reads the same is
+    // stored as it was, and is not taken for a change.
+    const statement = cur.copied_from && sameText(s(fd, "impl_statement"), cur.impl_statement) ? cur.impl_statement : s(fd, "impl_statement");
+    const reviewed = !!cur.copied_from && !!fd.get("copy_reviewed");
     const implStatus = pickOne(fd, "impl_status", IMPL_STATUSES, "Implementation status", cur.impl_status as (typeof IMPL_STATUSES)[number]);
     const params: Record<string, string> = {};
     for (const [k, v] of fd.entries()) if (k.startsWith("param:") && String(v).trim()) params[k.slice(6)] = String(v).trim();
@@ -913,17 +920,18 @@ export async function updateControl(fd: FormData) {
     }
     run(
       `UPDATE system_controls SET impl_status = ?, impl_statement = ?, responsible_role = ?, param_values = ?, planned_date = ?, control_type = ?, inherited_from = ?,
-         offered_as_common = ?, assess_frequency_days = ?, provider_id = ?, updated_at = datetime('now') WHERE system_id = ? AND control_id = ?`,
-      implStatus, s(fd, "impl_statement"), s(fd, "responsible_role"), JSON.stringify(params), optDate(fd, "planned_date", "Planned date"), type, from,
+         offered_as_common = ?, assess_frequency_days = ?, provider_id = ?,${reviewed ? " copied_from = NULL, copied_at = NULL," : ""} updated_at = datetime('now') WHERE system_id = ? AND control_id = ?`,
+      implStatus, statement, s(fd, "responsible_role"), JSON.stringify(params), optDate(fd, "planned_date", "Planned date"), type, from,
       fd.get("offered_as_common") ? 1 : 0, Math.max(1, n(fd, "assess_frequency_days") || 365), ext, id, c,
     );
-    audit(u, "Updated control implementation", { system: id, entity: "control", id: c, details: { impl_status: s(fd, "impl_status"), control_type: type } });
+    audit(u, "Updated control implementation", { system: id, entity: "control", id: c, details: { impl_status: s(fd, "impl_status"), control_type: type, ...(reviewed ? { copy_reviewed: cur.copied_from } : {}) } });
   });
 }
 
 /**
  * Change the controls ticked on the Controls tab in one go: implementation status, responsible role, planned completion,
- * assessment frequency and inheritance. The rules are in bulkUpdate; the controls left alone are named in the message.
+ * assessment frequency and inheritance, or mark their copied statements as reviewed. The rules are in bulkUpdate; the
+ * controls left alone are named in the message.
  */
 export async function bulkUpdateControls(fd: FormData) {
   await handle(fd, (u) => {
@@ -942,7 +950,33 @@ export async function bulkUpdateControls(fd: FormData) {
       if (!m) throw new Error("Inheritance: choose one of the listed values.");
       change.inherit = { type: m[1] === "common" ? "Common" : "Hybrid", provider: Number(m[2]) };
     }
+    if (fd.get("bulk_reviewed")) change.reviewed = true;
     return bulkMessage(bulkUpdate(u, id, fd.getAll("ids").map((x) => String(x).trim()).filter(Boolean), change));
+  });
+}
+
+/**
+ * Copy the ticked implementation statements into a system, from another system or from the organization's standard
+ * statements. The rules are in copyStatements; what was copied and what was left alone are named in the message.
+ */
+export async function copyStatementsAction(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    const source = parseSource(s(fd, "source"));
+    if (!source) throw new Error("Choose where to copy from.");
+    const { plan, name } = copyStatements(u, id, source, fd.getAll("ids").map(String), fd.getAll("replace").map(String), { role: !!fd.get("with_role"), params: !!fd.get("with_params") });
+    return copyMessage(plan, name);
+  });
+}
+
+/** Set, change or (left blank) remove the organization's standard implementation statement for a catalog control. Administrators only. */
+export async function orgStatementAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const cid = s(fd, "control_id");
+    assertFresh(fd, orgStatement(cid)?.updated_at, "This standard statement");
+    const r = saveOrgStatement(a, cid, String(fd.get("statement") ?? ""), s(fd, "note"));
+    return r === "saved" ? "Standard statement saved." : r === "removed" ? "Standard statement removed." : "No changes to save.";
   });
 }
 

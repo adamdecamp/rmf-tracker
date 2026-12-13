@@ -49,6 +49,7 @@ export function facts(systemId: number): Facts {
   return {
     registered: !!s.registered_at, categorizationApproved: s.categorization_status === "approved", controls: rows.length,
     statementsMissing: rows.filter((r) => r.control_type !== "Common" && !r.impl_statement.trim() && effImpl(r) !== "Not Applicable").map((r) => r.label),
+    statementsCopied: rows.filter((r) => r.copied_from).map((r) => r.label),
     notImplemented: rows.filter((r) => ["Planned", "Partially Implemented", "Not Implemented"].includes(effImpl(r))).length,
     sspApproved: approved(systemId, "ssp"), conmonStrategy: !!s.conmon_strategy.trim(), sapApproved: approved(systemId, "sap"),
     assessmentsComplete: get<{ n: number }>("SELECT COUNT(*) AS n FROM assessments WHERE system_id = ? AND status = 'Complete'", systemId)!.n,

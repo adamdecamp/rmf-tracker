@@ -10,11 +10,12 @@ import { systemControls, effImpl, effAssess } from "@/lib/systems";
 import { families } from "@/lib/catalog";
 import { IMPL_STATUSES, ASSESS_RESULTS, EDITOR_ROLES } from "@/lib/rmf";
 import { toZtId, ztData } from "@/lib/zt";
-import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, KeyedSelect, fmtDate } from "@/components/ui";
 import { systemParamFill, orgParams } from "@/lib/params";
 import { fillParamsAction, bulkUpdateControls } from "@/app/actions";
 import { CheckAll, BulkSubmit } from "@/components/CheckAll";
 import { BULK_MAX_FREQUENCY, bulkProviders } from "@/lib/control-bulk";
+import { sourceNamer } from "@/lib/statement-copy";
 import { agencyMarksFor } from "@/lib/agency-frequency";
 import { assessedTooRarely, markLabels } from "@/lib/agency-marks-core";
 
@@ -35,6 +36,9 @@ export default async function Controls({ params, searchParams }: { params: Promi
   const zt = ztData().ctrls;
   const fams = families(sys.control_rev);
   let rows = systemControls(sys.id);
+  // Statements copied from another system or the organization's standard ones that nobody has reviewed for this system yet.
+  const waiting = rows.filter((r) => r.included && r.copied_from).length;
+  const copiedFrom = sourceNamer(u);
   const am = agencyMarksFor(sys, rows.map((r) => r.control_id));
   const mk = (id: string) => am?.marks[id];
   if (am && sp.agency) {
@@ -50,6 +54,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
   if (sp.zt === "1") rows = rows.filter((r) => zt[toZtId(r.control_id)]);
   if (sp.out === "1") rows = rows.filter((r) => !r.included);
   if (sp.mine === "1") rows = rows.filter((r) => r.owner_id === u.id);
+  if (sp.copied === "1") rows = rows.filter((r) => r.included && r.copied_from);
   const ownGap = new Map(ownerPicture(sys.id).controls.map((g) => [g.key, g]));
   if (sp.owner === "gap") rows = rows.filter((r) => ownGap.has(r.control_id));
   const evGap = new Map(ctlEvidencePicture(sys.id).gaps.map((g) => [g.control_id, g.gap]));
@@ -86,6 +91,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <label className="chk auto"><input type="checkbox" name="mine" value="1" defaultChecked={sp.mine === "1"} /> Owned by me</label>
         <label className="chk auto"><input type="checkbox" name="evidence" value="gap" defaultChecked={sp.evidence === "gap"} /> Satisfied without current evidence</label>
         <label className="chk auto"><input type="checkbox" name="owner" value="gap" defaultChecked={sp.owner === "gap"} /> Owner can no longer own it</label>
+        <label className="chk auto"><input type="checkbox" name="copied" value="1" defaultChecked={sp.copied === "1"} /> Copied statement, not reviewed</label>
         <button className="auto" style={{ marginBottom: 10 }}>Filter</button>
       </form>
       {(() => {
@@ -100,6 +106,13 @@ export default async function Controls({ params, searchParams }: { params: Promi
           </form>
         );
       })()}
+      {canEdit && (rows.length > 0 || waiting > 0) && (
+        <div className="card row" style={{ alignItems: "center" }}>
+          <p className="small" style={{ margin: 0, flex: 1 }}>Statements can be copied from another system, or from the organization&apos;s standard statements. You see each one before it is copied.
+            {waiting > 0 && <> <Link href={`/systems/${sys.id}/controls?copied=1`}>{waiting} copied statement{waiting === 1 ? " is" : "s are"} waiting for review</Link>.</>}</p>
+          <Link className="btn auto" href={`/systems/${sys.id}/controls/copy`}>Copy statements</Link>
+        </div>
+      )}
       {canEdit && rows.length > 0 && (
         <form id="bulk" action={bulkUpdateControls} className="card">
           <Back to={here} /><Hidden name="system_id" value={sys.id} />
@@ -115,6 +128,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
                 {providers.map((p) => <optgroup key={p.id} label={`${p.name} (offers ${p.n} of this system's controls)`}><option value={`common:${p.id}`}>Common, inherited from {p.name}</option><option value={`hybrid:${p.id}`}>Hybrid, shared with {p.name}</option></optgroup>)}
               </KeyedSelect></label>
             </div>
+            {waiting > 0 && <label className="chk"><input type="checkbox" name="bulk_reviewed" /> Copied statements: reviewed, and right for this system as they stand</label>}
             <p className="small mut" style={{ margin: "0 0 8px" }}>Each control is checked as on its own page. Inheritance applies only to the controls the provider offers as common, and a Common control keeps its provider&apos;s status. Controls left alone are named after you save.</p>
             <BulkSubmit form="bulk" what="controls">Change the selected controls</BulkSubmit>
           </details>
@@ -128,7 +142,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
             <tbody>{rows.map((r) => (
               <tr key={r.control_id} className={r.included ? undefined : "dim"}>
                 {canEdit && <td><input type="checkbox" form="bulk" name="ids" value={r.control_id} aria-label={`Select ${r.label}`} /></td>}
-                <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><b className="mono">{r.label}</b> {r.title}</Link>{!r.included && <> <Chip v="Tailored out" /></>}{ownGap.get(r.control_id) && <div title={`Owned by ${ownGap.get(r.control_id)!.owner}`}><Chip v={ownGap.get(r.control_id)!.gap} tone="warn" /></div>}</td>
+                <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><b className="mono">{r.label}</b> {r.title}</Link>{!r.included && <> <Chip v="Tailored out" /></>}{!!r.included && r.copied_from && <div title={`Copied from ${copiedFrom(r.copied_from)} on ${fmtDate(r.copied_at)}; not reviewed for this system yet`}><Chip v="Copied: review" tone="warn" /></div>}{ownGap.get(r.control_id) && <div title={`Owned by ${ownGap.get(r.control_id)!.owner}`}><Chip v={ownGap.get(r.control_id)!.gap} tone="warn" /></div>}</td>
                 <td className="small">{r.origin.replace("overlay:", "")}</td>
                 <td className="small">{r.control_type}{r.provider_name && <div className="mut">from {r.provider_name}</div>}{inh.get(r.control_id) && <div title={`At the provider: ${inheritText[inh.get(r.control_id)!]}`}><Chip v={`Provider: ${inh.get(r.control_id)}`} tone={inh.get(r.control_id) === "Assessment overdue" ? "warn" : "bad"} /></div>}</td>
                 <td><Chip v={effImpl(r)} />{(() => { const ps = planState({ ...r, impl_status: effImpl(r) }, today); return ps && ps !== "Scheduled" ? <div><Chip v={ps === "Late" ? `Planned ${r.planned_date} (late)` : ps === "No date" ? "No planned date" : `Planned ${r.planned_date}`} tone={planTone(ps)} /></div> : ps ? <div className="small mut">Planned {r.planned_date}</div> : null; })()}</td>
