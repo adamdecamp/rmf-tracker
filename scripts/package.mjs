@@ -21,6 +21,9 @@ copy(path.join(root, "data", "zt"), path.join(out, "data", "zt"));
 copy(path.join(root, "data", "cci"), path.join(out, "data", "cci"));
 copy(path.join(root, "data", "frameworks"), path.join(out, "data", "frameworks"));
 copy(path.join(root, "data", "profiles"), path.join(out, "data", "profiles"));
+// The manual, which the app shows under Help.
+fs.copyFileSync(path.join(root, "README.md"), path.join(out, "README.md"));
+copy(path.join(root, "docs"), path.join(out, "docs"));
 fs.rmSync(path.join(out, "data", "runtime"), { recursive: true, force: true });
 // Source, dev scripts (including the test-account seeder) and tooling config are not needed to run.
 for (const p of ["dist", "AGENTS.md", "pnpm-workspace.yaml", "tests", "src", "scripts", "public/__devtest", "tsconfig.json", "tsconfig.tsbuildinfo", "next.config.ts", "pnpm-lock.yaml", ".env", ".env.local"]) fs.rmSync(path.join(out, p), { recursive: true, force: true });
