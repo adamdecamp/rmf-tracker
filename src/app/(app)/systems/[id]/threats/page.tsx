@@ -4,6 +4,8 @@ import { q } from "@/lib/db";
 import { attackData, systemCoverage, techniquesInIntel } from "@/lib/attack";
 import { COVERAGE, COVERAGE_ORDER, tally, tallyByTactic, type Coverage } from "@/lib/attack-core";
 import { Chip, Kpi, KeyedSelect } from "@/components/ui";
+import { modelsFor } from "@/lib/threat-models";
+import { methodById } from "@/lib/threat-model-core";
 
 export const metadata = { title: "Threats" };
 
@@ -16,6 +18,7 @@ export default async function SystemThreats({ params, searchParams }: { params: 
   const rows = await systemCoverage(sys.id);
   const intel = await techniquesInIntel();
   const counts = tally(rows);
+  const models = await modelsFor(sys.id);
   const byTactic = tallyByTactic(data, rows);
   const status = (COVERAGE_ORDER as string[]).includes(sp.status) ? (sp.status as Coverage) : COVERAGE_ORDER.find((c) => counts[c] > 0) ?? "gap";
   const tactic = data.tactics.find((t) => t.short === sp.tactic) ?? null;
@@ -33,6 +36,10 @@ export default async function SystemThreats({ params, searchParams }: { params: 
     <>
       {sys.control_rev === "rev4" && <div className="note">The mappings are to SP 800-53 Rev. 5. This Rev. 4 system&apos;s controls are matched by their identifier, which is close but not exact where Rev. 5 renamed or withdrew a control.</div>}
       {!selected && <div className="note">No controls are selected yet, so every mapped technique shows as a gap. Select a baseline on the <Link href={`/systems/${sys.id}/select`}>Select</Link> step first.</div>}
+      <div className="card">
+        <h2>Threat models <Link className="small" href={`/systems/${sys.id}/threats/models`}>Open</Link></h2>
+        <p className="small">{models.length ? <>{models.length} threat model{models.length === 1 ? "" : "s"} ({[...new Set(models.map((m) => methodById(m.method)?.name ?? m.method))].join(", ")}), {models.reduce((a, m) => a + (m.open ?? 0), 0)} open entries.</> : <>None yet.</>} Work through the system&apos;s threats with STRIDE, LINDDUN, PASTA, an attack tree, OCTAVE Allegro, VAST or Trike, score them with DREAD if wanted, and send them to the risk register.</p>
+      </div>
       <div className="grid g4">
         <Kpi l="Gaps" v={counts.gap} h="No selected control mitigates it" />
         <Kpi l="Planned" v={counts.planned} h="Selected, not implemented yet" />
