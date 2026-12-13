@@ -160,7 +160,7 @@ function failed(u: Local | undefined) {
  */
 export async function passwordSignIn(username: string, password: string): Promise<{ user?: User; error?: string; via?: "password" | "ldap" }> {
   const cfg = ldapConfig();
-  const local = get<Local>("SELECT * FROM users WHERE username = ? COLLATE NOCASE", username);
+  const local = get<Local>("SELECT * FROM users WHERE lower(username) = lower(?)", username);
   const route = signInRoute(local, { enabled: ldapReady(), provision: cfg.provision, link: cfg.link });
   if (route !== "ldap") { const r = login(username, password); return { ...r, via: "password" }; }
   if (local?.locked_until && local.locked_until > new Date().toISOString()) { failed(local); return { error: "Account locked after 5 failed attempts. Try again later or ask an administrator." }; }
@@ -184,9 +184,9 @@ export async function passwordSignIn(username: string, password: string): Promis
     let user: Local | undefined = local;
     if (!user) {
       if (!usernameOk(username)) return { error: `Cannot make an account named ${username}. Ask an administrator to create it.` };
-      if (p.email && get("SELECT 1 AS x FROM users WHERE email = ? COLLATE NOCASE", p.email)) return { error: "An account with your email address already exists. Ask an administrator to link it." };
-      const id = Number(run("INSERT INTO users(username, display_name, email, password_hash, ldap_dn) VALUES (?,?,?,?,?)",
-        username, (p.displayName || username).slice(0, 200), p.email, hashPassword(randomToken(32)), entry.dn).lastInsertRowid);
+      if (p.email && get("SELECT 1 AS x FROM users WHERE lower(email) = lower(?)", p.email)) return { error: "An account with your email address already exists. Ask an administrator to link it." };
+      const id = get<{ id: number }>("INSERT INTO users(username, display_name, email, password_hash, ldap_dn) VALUES (?,?,?,?,?) RETURNING id",
+        username, (p.displayName || username).slice(0, 200), p.email, hashPassword(randomToken(32)), entry.dn)!.id;
       user = get<Local>("SELECT * FROM users WHERE id = ?", id)!;
       audit(user, "Account created from the directory", { details: { dn: entry.dn } });
     } else {

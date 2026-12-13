@@ -106,7 +106,7 @@ export function applySsp(systemId: number, imp: StoredSsp, u: User, mode: "fill"
       }
       if (f.field === "info-types") {
         for (const t of newInfoTypes(systemId, imp.data).add)
-          run("INSERT OR IGNORE INTO system_info_types(system_id, info_type_id, conf, integ, avail, justification) VALUES (?,?,?,?,?,?)", systemId, t.id, t.conf, t.integ, t.avail, t.justification ? `${t.justification} (from ${imp.filename})` : "");
+          run("INSERT INTO system_info_types(system_id, info_type_id, conf, integ, avail, justification) VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING", systemId, t.id, t.conf, t.integ, t.avail, t.justification ? `${t.justification} (from ${imp.filename})` : "");
         continue;
       }
       if (f.field === "cia") { const [c, i, a] = f.value.split(" / "); run("UPDATE systems SET conf = ?, integ = ?, avail = ?, categorization_justification = CASE WHEN categorization_justification = '' THEN ? ELSE categorization_justification END WHERE id = ? AND conf IS NULL AND integ IS NULL AND avail IS NULL", c, i, a, `From OSCAL SSP ${imp.filename}.`, systemId); }

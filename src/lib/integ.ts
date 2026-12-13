@@ -199,7 +199,7 @@ function exposureFor(assetId: number | null, systemId: number | null) {
 export function dailyMaintenance(u: User | null, force = false) {
   const today = new Date().toISOString().slice(0, 10);
   if (!force) {
-    run("INSERT OR IGNORE INTO settings(key, value) VALUES ('integ_daily_last', '')");
+    run("INSERT INTO settings(key, value) VALUES ('integ_daily_last', '') ON CONFLICT DO NOTHING");
     if (!run("UPDATE settings SET value = ? WHERE key = 'integ_daily_last' AND value <> ?", today, today).changes) return null;
   }
   const expired = all<{ id: number; system_id: number | null; title: string; owner_id: number | null; exception_until: string }>(
@@ -451,7 +451,7 @@ export function mergeAssets(u: User, from: number, into: number) {
   tx(() => {
     run("UPDATE integ_assets SET merged_into = ?, review = 0 WHERE id = ?", into, from);
     run("UPDATE integ_assets SET seen_by = trim(COALESCE(seen_by, '') || ',' || COALESCE((SELECT seen_by FROM integ_assets WHERE id = ?), ''), ',') WHERE id = ?", from, into);
-    run("INSERT OR IGNORE INTO integ_asset_ids(asset_id, kind, value, environment, first_seen, last_seen) SELECT ?, kind, value, environment, first_seen, last_seen FROM integ_asset_ids WHERE asset_id = ?", into, from);
+    run("INSERT INTO integ_asset_ids(asset_id, kind, value, environment, first_seen, last_seen) SELECT ?, kind, value, environment, first_seen, last_seen FROM integ_asset_ids WHERE asset_id = ? ON CONFLICT DO NOTHING", into, from);
     run("DELETE FROM integ_asset_ids WHERE asset_id = ?", from);
     // Keys embed the asset, so re-key them; otherwise the next report of the same host would duplicate everything.
     // Where both assets already had the same observation, the older copy keeps its source record under a unique key.
@@ -512,7 +512,7 @@ export function separateAsset(u: User, fromId: number, x: { obsIds: number[]; so
         `Separated from ${from.name} by ${u.username}.`, [...new Set(moving.map((o) => o.connector_id))].join(",") || null).lastInsertRowid);
     }
     for (const i of idents) {
-      run("INSERT OR IGNORE INTO integ_asset_ids(asset_id, kind, value, environment, first_seen, last_seen) SELECT ?, kind, value, environment, first_seen, last_seen FROM integ_asset_ids WHERE asset_id = ? AND kind = ? AND value = ? AND environment = ?", target, fromId, i.kind, i.value, from.environment);
+      run("INSERT INTO integ_asset_ids(asset_id, kind, value, environment, first_seen, last_seen) SELECT ?, kind, value, environment, first_seen, last_seen FROM integ_asset_ids WHERE asset_id = ? AND kind = ? AND value = ? AND environment = ? ON CONFLICT DO NOTHING", target, fromId, i.kind, i.value, from.environment);
       run("DELETE FROM integ_asset_ids WHERE asset_id = ? AND kind = ? AND value = ? AND environment = ?", fromId, i.kind, i.value, from.environment);
       // The asset's own columns stop claiming an identifier that was never its own.
       const col = ({ ip: "ip", hostname: "hostname", fqdn: "fqdn", mac: "mac" } as Record<string, string>)[i.kind];

@@ -614,7 +614,7 @@ export async function createSystem(fd: FormData) {
       if (mayAssign) for (const a of assign) {
         const t = get<{ id: number; active: number; username: string }>("SELECT id, active, username FROM users WHERE id = ?", a.user);
         if (!t || !t.active) throw new Error(`The person chosen as ${a.role} isn't an active account.`);
-        run("INSERT OR IGNORE INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'manual')", id, t.id, a.role);
+        run("INSERT INTO system_roles(system_id, user_id, role, source) VALUES (?,?,?, 'manual') ON CONFLICT DO NOTHING", id, t.id, a.role);
       }
       if (hasReg) initialRegistration(u, id, reg);
       return id;
@@ -732,7 +732,7 @@ export async function addInfoType(fd: FormData) {
     const t = get<{ conf: string; integ: string; avail: string; name: string; retired: number }>("SELECT * FROM info_types WHERE id = ?", typeId);
     if (!t) throw new Error("Choose an information type.");
     if (t.retired) throw new Error("That information type is no longer offered: it doesn't match SP 800-60. Choose its SP 800-60 type.");
-    run("INSERT OR IGNORE INTO system_info_types(system_id, info_type_id, conf, integ, avail) VALUES (?,?,?,?,?)", id, typeId, t.conf, t.integ, t.avail);
+    run("INSERT INTO system_info_types(system_id, info_type_id, conf, integ, avail) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", id, typeId, t.conf, t.integ, t.avail);
     recomputeCategorization(id);
     run("UPDATE systems SET categorization_status = 'draft' WHERE id = ?", id);
     audit(u, "Added information type", { system: id, details: { type: t.name } });

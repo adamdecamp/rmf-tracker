@@ -222,7 +222,7 @@ export function controlsCsv(s: System) {
 
 export function poamCsv(s: System) {
   const items = all<{ id: number; control_id: string | null; weakness: string; description: string; source: string; severity: string; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; acceptance_expires: string | null; created_at: string; completed_at: string | null; milestones: string | null }>(
-    "SELECT p.*, (SELECT group_concat(COALESCE(m.due_date,'') || ' ' || m.description || ' [' || m.status || ']', '; ') FROM poam_milestones m WHERE m.poam_id = p.id) milestones FROM poam_items p WHERE p.system_id = ? ORDER BY p.id", s.id);
+    "SELECT p.*, (SELECT string_agg(COALESCE(m.due_date,'') || ' ' || m.description || ' [' || m.status || ']', '; ') FROM poam_milestones m WHERE m.poam_id = p.id) milestones FROM poam_items p WHERE p.system_id = ? ORDER BY p.id", s.id);
   return csv([
     ["POA&M ID", "Control", "Weakness", "Description", "Source", "Severity", "Status", "POC", "Resources", "Scheduled Completion", "Milestones", "Remediation Plan", "Risk Acceptance", "Created", "Completed", "Risk Acceptance Expires"],
     ...items.map((p) => [p.id, p.control_id ? bareId(p.control_id).toUpperCase() : "", p.weakness, p.description, p.source, p.severity, p.status, p.poc, p.resources, p.scheduled_completion, p.milestones, p.remediation_plan, p.risk_acceptance, p.created_at, p.completed_at, p.status === "Risk Accepted" ? p.acceptance_expires : ""]),

@@ -169,7 +169,7 @@ function tick() {
     const now = new Date();
     if (!runDue(cfg.frequency, cfg.hour, now, cfg.lastRun)) return;
     const day = localDay(now);
-    run("INSERT OR IGNORE INTO settings(key, value) VALUES ('backup_last_run', '')");
+    run("INSERT INTO settings(key, value) VALUES ('backup_last_run', '') ON CONFLICT DO NOTHING");
     if (!Number(run("UPDATE settings SET value = ? WHERE key = 'backup_last_run' AND value <> ?", day, day).changes)) return;
     runBackup("Scheduled", null);
   } catch (e) {

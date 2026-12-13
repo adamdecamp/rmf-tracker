@@ -355,7 +355,7 @@ async function tick() {
     if (!runDue(cfg.frequency, cfg.hour, now, cfg.lastRun)) return;
     const day = localDay(now);
     // Claim today's run atomically, so two server processes cannot both send.
-    run("INSERT OR IGNORE INTO settings(key, value) VALUES ('reminders_last_run', '')");
+    run("INSERT INTO settings(key, value) VALUES ('reminders_last_run', '') ON CONFLICT DO NOTHING");
     const claimed = run("UPDATE settings SET value = ? WHERE key = 'reminders_last_run' AND value <> ?", day, day);
     if (!Number(claimed.changes)) return;
     await runReminders("Scheduled");

@@ -69,7 +69,7 @@ export function addComment(u: User, systemId: number, x: { entity: Entity; ref: 
   const body = x.body.trim().slice(0, MAX_BODY);
   const id = Number(run("INSERT INTO comments(system_id, entity, ref, parent_id, author_id, body) VALUES (?,?,?,?,?,?)", systemId, x.entity, x.ref, parent?.id ?? null, u.id, body).lastInsertRowid);
   const notify = users.filter((m) => m.id !== u.id);
-  for (const m of notify) run("INSERT OR IGNORE INTO comment_mentions(comment_id, user_id) VALUES (?,?)", id, m.id);
+  for (const m of notify) run("INSERT INTO comment_mentions(comment_id, user_id) VALUES (?,?) ON CONFLICT DO NOTHING", id, m.id);
   const root = parent?.id ?? id;
   // Replying settles your own mentions in this thread, and a reply reopens a resolved thread.
   run("UPDATE comment_mentions SET seen_at = datetime('now') WHERE user_id = ? AND seen_at IS NULL AND comment_id IN (SELECT id FROM comments WHERE id = ? OR parent_id = ?)", u.id, root, root);
