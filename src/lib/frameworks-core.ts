@@ -452,6 +452,10 @@ export type FwReminderInput = {
 /** Reassessments and affirmations due within this many days are flagged as due soon. */
 export const FW_LEAD_DAYS = 60;
 
+/** A required level already met through another assessment (e.g. Level 1 by a Final Level 2): this one's dates are moot. */
+export const metElsewhere = (x: Pick<FwReminderInput, "required">, a: { id: number; target: string }) =>
+  !!x.required?.some((r) => r.target === a.target && r.standing.state === "Met" && !!r.standing.via && r.standing.via.id !== a.id);
+
 /** Closeout deadlines, affirmations and reassessments for a system's latest completed CMMC assessment of each kind. */
 export function fwReminders(x: FwReminderInput, today: string): Reminder[] {
   const out: Reminder[] = [];
@@ -487,8 +491,7 @@ export function fwReminders(x: FwReminderInput, today: string): Reminder[] {
   for (const a of x.assessments) {
     const t = target(a.target);
     if (!t?.level) continue;
-    // A required level already met through another assessment (e.g. Level 1 by a Final Level 2): this one's dates are moot.
-    if (x.required?.some((r) => r.target === a.target && r.standing.state === "Met" && r.standing.via && r.standing.via.id !== a.id)) continue;
+    if (metElsewhere(x, a)) continue;
     const l = lifecycle(t, a.dates, a.affirmed, today);
     const path = `/systems/${x.system_id}/frameworks/${a.id}`;
     const soon = (d: string | null, lead: number) => !!d && days(today, d) <= lead;

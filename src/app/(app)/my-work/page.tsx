@@ -4,7 +4,10 @@ import { myWork } from "@/lib/assign";
 import { myFrameworkItems } from "@/lib/compliance";
 import { ownedConditions } from "@/lib/ato-conditions";
 import { conditionState } from "@/lib/ato-conditions-core";
-import { Chip, Kpi } from "@/components/ui";
+import { Chip, Flash, Hidden, Kpi } from "@/components/ui";
+import { offeredKinds } from "@/lib/calendar";
+import { apiSettings } from "@/lib/api";
+import { calendarLinkAction } from "@/app/actions";
 
 import { APPOINTMENT_LEAD_DAYS } from "@/lib/appointments-core";
 import { all } from "@/lib/db";
@@ -19,8 +22,9 @@ export const metadata = { title: "My work" };
 const TONE: Record<string, string> = { Late: "bad", "Milestone overdue": "warn", "Due soon": "warn", "No date": "", Open: "info", "Past planned date": "bad", "Not implemented": "warn", "Assessment overdue": "bad", "Never assessed": "",
   "Exception expired": "bad", "Exception expiring": "warn", Exception: "", Verify: "info" };
 
-export default async function MyWork() {
+export default async function MyWork({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
+  const sp = await searchParams;
   const w = myWork(u);
   const mods = enabledModules();
   const fw = myFrameworkItems(u);
@@ -206,6 +210,32 @@ export default async function MyWork() {
           </table>
         </section>
       )}
+      <section className="card" id="calendar" aria-labelledby="h-cal">
+        <h2 id="h-cal">Calendar of due dates</h2>
+        {/* The only messages this page gets are this card's, and the address that brings them scrolls here. */}
+        <Flash sp={sp} />
+        <p className="small mut" style={{ marginTop: 0 }}>
+          The dates on every system you can see, as events for Outlook or another calendar program. Each event names its record, such as a system&apos;s authorization or &quot;POA&amp;M #57&quot;, and links back here;
+          a weakness or a condition&apos;s wording is never put in a calendar. Untick the kinds you don&apos;t want.
+        </p>
+        <form method="get" action="/api/calendar">
+          {/* Sent even when every box is unticked, so that choosing nothing is not read as asking for everything. */}
+          <Hidden name="kinds" value="" />
+          <fieldset style={{ border: 0, padding: 0, margin: "0 0 10px" }}>
+            <legend className="small"><b>Include</b></legend>
+            <div className="actions">{offeredKinds().map((k) => <label key={k.id} className="chk" style={{ margin: 0 }}><input type="checkbox" name="kinds" value={k.id} defaultChecked /> {k.label}</label>)}</div>
+          </fieldset>
+          <div className="actions">
+            <button className="pri">Download (.ics)</button>
+            {apiSettings().enabled && <button formAction={calendarLinkAction}>Create a subscription link</button>}
+          </div>
+          <p className="small mut" style={{ margin: "8px 0 0" }}>
+            The download is a copy as of now, to import once. {apiSettings().enabled
+              ? "A subscription link keeps the calendar up to date: your calendar program fetches it every few hours until the link expires, and you can revoke it on your Account page."
+              : "A subscription link that keeps the calendar up to date needs API access, which is off. An administrator turns it on under Settings & data."}
+          </p>
+        </form>
+      </section>
     </>
   );
 }
