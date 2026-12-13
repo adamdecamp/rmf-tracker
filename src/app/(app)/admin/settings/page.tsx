@@ -2,6 +2,7 @@ import { requireAdminPage } from "@/lib/auth";
 import { ReminderSettings } from "@/components/ReminderSettings";
 import { SsoSettings } from "@/components/SsoSettings";
 import { EmassSettings } from "@/components/EmassSettings";
+import { AiSettings } from "@/components/AiSettings";
 import { IavmSettings } from "@/components/IavmSettings";
 import { BackupSettings } from "@/components/BackupSettings";
 import { SyslogSettings } from "@/components/SyslogSettings";
@@ -89,6 +90,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <ReminderSettings back={back} adminEmail={admin.email} />
 
       <EmassSettings back={back} />
+      <AiSettings back={back} />
 
       <IavmSettings back={back} />
       <KevSettings back={back} />

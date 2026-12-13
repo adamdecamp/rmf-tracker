@@ -192,10 +192,11 @@ Copy `dist/rmf-tracker` to the server and run `start.cmd` (Windows) or `start.sh
 | `RMF_CRL_DIR` | `data/runtime/pki/crls` | CRL drop folder |
 | `RMF_IMPORT_ROOT` | unset | Folder that integration watched folders must be under (for scheduled exports); unset turns watched folders off |
 | `RMF_SYSLOG_IN_UDP_PORT` / `RMF_SYSLOG_IN_TCP_PORT` | unset | Turns on the syslog receiver for CEF and LEEF events (see docs/INTEGRATIONS.md) |
+| `RMF_AI_API_KEY` | unset | Key for the model server used to draft statements, if it needs one (see Drafting statements with AI) |
 
 Put it behind an HTTPS reverse proxy (IIS, nginx) for any multi-user deployment, and set `RMF_SECURE_COOKIES=1`.
 
-**Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP and the eMASS API, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
+**Network modes.** *Air-gapped* (the default): the server opens no outbound connection except to the mail relay, the single sign-on IdP, the eMASS API and the model server for drafting statements, if those are set up. Catalog or ZT updates are imported as files under **Settings & data**. *Connected*: administrators may also pull NIST catalog updates from allow-listed hosts (default `raw.githubusercontent.com`). Next.js telemetry is disabled in both modes.
 
 **Outbound allow list:** in connected mode every outbound request goes only to hosts on the allow list (Settings & data). Under it, **Hosts this configuration needs** lists each host the current setup uses and whether it's allowed. The list draws on: the daily KEV download; CRL and OCSP addresses in the trusted CAs' and kept certificates; addresses in enabled connectors' settings, the Microsoft and Mimecast hosts they call for the chosen cloud or region, and ServiceNow pulls; and hosts refused recently by connectors or scheduled downloads. Missing hosts are listed first. Users' own certificates may name other OCSP responders.
 
@@ -354,6 +355,12 @@ Systems in one organization often implement a control the same way. **Copy state
 - **Starting one control:** for the same roles, a selected control with no statement shows *Statements to start from* on its page: the organization's standard statement, and the wording other systems in service use, grouped where systems say the same thing. Unreviewed copies are not offered.
 - **The organization's standard statements:** an administrator writes one for a control on its page in the catalog, with a note on where it comes from or when it applies (the policy, the enclave). **Standard implementation statements** on the catalog lists them by revision. Every signed-in user can read them and a system at any classification can copy them, so they should hold nothing particular to one system. Changing or removing one changes no system.
 - **Audit:** a copy writes one entry naming the source and the controls filled and replaced, and each change to a standard statement writes one. Neither holds the wording.
+
+## Drafting statements with AI (S-4, I-1)
+
+Off by default, and nothing is sent anywhere while it is off. An administrator turns it on under **Settings & reference data → Drafting statements with AI**, giving the address of a model server the organization has approved (one it runs itself, for example) and the model's name. The server must offer the OpenAI-compatible chat completions API (`POST <address>/chat/completions`), as vLLM, llama.cpp's server, Ollama and LM Studio do. The address must use https, except for a server on the same machine; a key, if the server needs one, comes from `RMF_AI_API_KEY`, never the database. **Test the model server** sends a one-line request.
+
+When it is on, people who can edit a control (SO, ISSM, ISSO, CCP, PO) see **Draft with AI** under its implementation statement. RAMP sends the control's statement with this system's parameter values, any text already in the box, the implementation status, responsible role and inheritance, and the system's name, type, description, boundary and environment. Nothing else is sent: no findings, POA&M items, inventory, people, evidence or other systems. The answer replaces the text in the box and is not saved: the person reads it, fills in anything the model marked `[TO CONFIRM: …]` (it is told to mark facts it wasn't given rather than invent them), and saves as usual. Each request is in the audit log with the control, model and draft length, but not the text. Each person can ask for 20 drafts in 10 minutes. Assessors and external assessors never see the button.
 
 ## Remediation timelines (RA-5 d, SI-2)
 
