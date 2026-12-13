@@ -100,6 +100,7 @@ import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknow
 import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } from "@/lib/schedule";
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { agencyProblem } from "@/lib/agencies-core";
+import { bulkUpdate, bulkMessage, type BulkChange } from "@/lib/control-bulk";
 import { saveRegistration, initialRegistration, EMPTY as EMPTY_REGISTRATION, inputProblem as registrationProblem, type Registration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
 import { createRequest as createEvidenceRequest, respondRequest as respondEvidenceRequest, reviewRequest as reviewEvidenceRequest, cancelRequest as cancelEvidenceRequest, requestById as evidenceRequestById, requestFiles as evidenceFiles, respondCheck as respondEvidenceCheck } from "@/lib/evidence";
@@ -916,6 +917,31 @@ export async function updateControl(fd: FormData) {
       fd.get("offered_as_common") ? 1 : 0, Math.max(1, n(fd, "assess_frequency_days") || 365), ext, id, c,
     );
     audit(u, "Updated control implementation", { system: id, entity: "control", id: c, details: { impl_status: s(fd, "impl_status"), control_type: type } });
+  });
+}
+
+/**
+ * Change the controls ticked on the Controls tab in one go: implementation status, responsible role, planned completion,
+ * assessment frequency and inheritance. The rules are in bulkUpdate; the controls left alone are named in the message.
+ */
+export async function bulkUpdateControls(fd: FormData) {
+  await handle(fd, (u) => {
+    const id = sysId(fd);
+    const change: BulkChange = {};
+    const status = pickOne(fd, "bulk_impl_status", IMPL_STATUSES, "Implementation status");
+    if (status) change.impl_status = status;
+    if (s(fd, "bulk_role")) change.responsible_role = s(fd, "bulk_role");
+    const date = optDate(fd, "bulk_planned_date", "Planned completion");
+    if (date) change.planned_date = date;
+    if (s(fd, "bulk_frequency")) change.assess_frequency_days = Number(s(fd, "bulk_frequency"));
+    const inherit = s(fd, "bulk_inherit");
+    if (inherit === "own") change.inherit = "own";
+    else if (inherit) {
+      const m = /^(common|hybrid):(\d+)$/.exec(inherit);
+      if (!m) throw new Error("Inheritance: choose one of the listed values.");
+      change.inherit = { type: m[1] === "common" ? "Common" : "Hybrid", provider: Number(m[2]) };
+    }
+    return bulkMessage(bulkUpdate(u, id, fd.getAll("ids").map((x) => String(x).trim()).filter(Boolean), change));
   });
 }
 
