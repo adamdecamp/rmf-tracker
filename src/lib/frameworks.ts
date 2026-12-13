@@ -17,24 +17,27 @@ import { capPicture, overdueMilestones } from "./cap-core";
 import { capRows } from "./cap";
 import {
   requirements, target, score, outcome, lifecycle, fromObjectives, poamFields, poamProblem, isResult, addDays, standing, holdsFrom, withRetained, retainUntil, RETAIN_YEARS, TARGETS,
-  type Req, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done, type Hold,
+  type Req, type L3Guide, type Entry, type Result, type SetId, type Target, type FwReminderInput, type Done, type Hold,
 } from "./frameworks-core";
 
 /* ---------------- the bundled catalog ---------------- */
 
 const BUNDLE = path.join(APP_ROOT, "data", "frameworks", "frameworks.json");
-type G = typeof globalThis & { __rmfFw?: { b: Bundle; sets: Map<SetId, Req[]>; all: Map<SetId, Req[]> } };
+const L3_GUIDE = path.join(APP_ROOT, "data", "frameworks", "cmmc-l3-guide.json");
+type G = typeof globalThis & { __rmfFw?: { b: Bundle; l3: L3Guide | null; sets: Map<SetId, Req[]>; all: Map<SetId, Req[]> } };
 
 function cache() {
   const g = globalThis as G;
-  if (!g.__rmfFw) g.__rmfFw = { b: JSON.parse(fs.readFileSync(BUNDLE, "utf8")), sets: new Map(), all: new Map() };
+  if (!g.__rmfFw) g.__rmfFw = { b: JSON.parse(fs.readFileSync(BUNDLE, "utf8")), l3: fs.existsSync(L3_GUIDE) ? JSON.parse(fs.readFileSync(L3_GUIDE, "utf8")) : null, sets: new Map(), all: new Map() };
   return g.__rmfFw;
 }
+/** The edition of DoD's Level 3 guide the objectives come from, or null when it isn't bundled. */
+export const l3GuideSource = () => cache().l3?.source ?? null;
 export const bundle = (): Bundle => cache().b;
 /** The requirements of a set; `withdrawn` adds the withdrawn Rev 3 requirements (the catalog view only). */
 export function reqs(set: SetId, withdrawn = false): Req[] {
   const c = cache(), m = withdrawn ? c.all : c.sets;
-  if (!m.has(set)) m.set(set, requirements(c.b, set, { withdrawn }));
+  if (!m.has(set)) m.set(set, requirements(c.b, set, { withdrawn, l3Guide: c.l3 }));
   return m.get(set)!;
 }
 

@@ -29,6 +29,8 @@ export type Req = {
   /** The SP 800-171 R2 requirement(s) it corresponds to (Level 1: 32 CFR 170.15 Table 2). */
   nist: string[];
   discussion: string; objectives: { id: string; text: string }[]; examine: string; interview: string; test: string;
+  /** Level 3: DoD's Further Discussion, examples and assessment considerations from its CMMC Assessment Guide. */
+  further?: string;
   /** Points deducted when NOT MET (Level 2 per 32 CFR 170.24(c)(2); Level 3 one each); null where nothing is scored. */
   points: number | null;
   partial: { points: number; when: string; poam: boolean } | null;
@@ -46,7 +48,10 @@ export const statementText = (s: StmtItem[]) => flat(s).replace(/\s+/g, " ").tri
 const fci = (s: string) => s.replace(/\bCUI\b/g, "FCI");
 
 /** The requirements of one set, in catalog order. Withdrawn Rev 3 requirements are included only when asked for (the catalog view). */
-export function requirements(b: Bundle, set: SetId, opts: { withdrawn?: boolean } = {}): Req[] {
+/** DoD's CMMC Assessment Guide for Level 3 (data/frameworks/cmmc-l3-guide.json): objectives, methods and discussion per requirement. */
+export type L3Guide = { source: { title: string; version: string; sha256: string }; reqs: Record<string, { name: string; objectives: { id: string; text: string }[]; examine: string; interview: string; test: string; discussion: string; further: string }> };
+
+export function requirements(b: Bundle, set: SetId, opts: { withdrawn?: boolean; l3Guide?: L3Guide | null } = {}): Req[] {
   const fam = new Map(b.r2.families.map((f) => [f.id, f]));
   const byDd = new Map(b.r2.families.map((f) => [f.dd, f]));
   const r2 = new Map(b.r2.reqs.map((r) => [r.id, r]));
@@ -70,7 +75,10 @@ export function requirements(b: Bundle, set: SetId, opts: { withdrawn?: boolean 
   });
   if (set === "l3") return b.cmmc.l3.map((r) => {
     const f = byDd.get(r.id.slice(0, 2))!;
-    return { ...none, id: r.id, family: f.id, familyTitle: f.title, title: r.name ?? "", text: r.text, nist: [], discussion: "", objectives: [], examine: "", interview: "", test: "",
+    // The objectives (SP 800-172A, as DoD's Level 3 guide gives them) are assessed as at Level 2 (32 CFR 170.24(b)).
+    const g = opts.l3Guide?.reqs[r.id];
+    return { ...none, id: r.id, family: f.id, familyTitle: f.title, title: r.name ?? g?.name ?? "", text: r.text, nist: [], discussion: g?.discussion ?? "", objectives: g?.objectives ?? [],
+      examine: g?.examine ?? "", interview: g?.interview ?? "", test: g?.test ?? "", further: g?.further ?? "",
       points: 1, poam: r.poam, excluded: !r.poam, odps: r.odps };
   });
   const f3 = new Map(b.r3.families.map((f) => [f.id, f.title]));

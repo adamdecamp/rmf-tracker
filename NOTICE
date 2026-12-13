@@ -377,6 +377,15 @@ protection in the United States (17 U.S.C. 105).
     requirement's further discussion, examples, potential assessment
     considerations and key references; footnotes left out, text unchanged).
 
+  data/frameworks/cmmc-l3-guide.json
+    DoD CMMC Assessment Guide – Level 3, Version 2.13 (September 2024,
+    DoD-CIO-00004), a U.S. Government work published by the DoD CIO
+    (Distribution Statement A: approved for public release, distribution
+    unlimited), converted to JSON (each requirement's NIST SP 800-172A
+    assessment objectives and methods, NIST SP 800-172 discussion, and DoD's
+    further discussion, examples and potential assessment considerations;
+    running headers and footers left out, text unchanged).
+
   data/profiles/doe-c2m2-2.1.csv
     Cybersecurity Capability Maturity Model (C2M2), Version 2.1 (June
     2022), © 2022 Carnegie Mellon University, released and maintained by
