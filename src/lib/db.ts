@@ -2351,6 +2351,43 @@ export function tx<T>(fn: () => T): T {
   }
 }
 
+/*
+ * The asynchronous database API (PostgreSQL plan, phase 2). Every PostgreSQL client is asynchronous, so code moves from
+ * all/get/run/tx above to q.all/q.get/q.run/q.tx, module by module; tests/db-async.test.ts counts what is left. On
+ * SQLite these answer at once, with the same results as the synchronous calls.
+ */
+export const q = {
+  all: async <T = Row>(sql: string, ...params: Param[]): Promise<T[]> => all<T>(sql, ...params),
+  get: async <T = Row>(sql: string, ...params: Param[]): Promise<T | undefined> => get<T>(sql, ...params),
+  run: async (sql: string, ...params: Param[]) => run(sql, ...params),
+  tx: txAsync,
+};
+
+/**
+ * A transaction whose body is asynchronous. On SQLite there is one connection, so the body may await only the database
+ * (q.*): those answers come back before the server turns to any other request, which keeps other requests' statements
+ * out of this transaction. A body that waits on anything else (the network, a timer, a file) would let them in, so it
+ * is rolled back with an error instead, which tests catch. On PostgreSQL each transaction will have its own connection.
+ */
+async function txAsync<T>(fn: () => Promise<T>): Promise<T> {
+  const d = db();
+  if (d.isTransaction) return fn(); // nested: the outer transaction commits or rolls back
+  d.exec("BEGIN IMMEDIATE");
+  let escaped = false;
+  const watch = setImmediate(() => { escaped = true; });
+  try {
+    const r = await fn();
+    if (escaped) throw new Error("A database transaction waited on something other than the database, so other requests could have run inside it. It was rolled back: do that work before or after the transaction.");
+    d.exec("COMMIT");
+    return r;
+  } catch (e) {
+    if (d.isTransaction) d.exec("ROLLBACK");
+    throw e;
+  } finally {
+    clearImmediate(watch);
+  }
+}
+
 export function getSetting(key: string): string | undefined {
   return get<{ value: string }>("SELECT value FROM settings WHERE key = ?", key)?.value;
 }

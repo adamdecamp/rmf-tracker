@@ -1,7 +1,7 @@
 import "server-only";
 import http from "node:http";
 import https from "node:https";
-import { get, getSetting } from "./db";
+import { getSetting, q } from "./db";
 import { audit, hasRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
 import { getControl, statementText, type Param, type StatementItem } from "./catalog";
@@ -76,8 +76,8 @@ const recent = new Map<number, number[]>();
 export async function draftStatement(u: User, systemId: number, controlId: string, current: string) {
   if (!aiReady()) throw new Error("Drafting with a model server is not turned on.");
   if (!hasRole(u, systemId, EDITOR_ROLES)) throw new Error("You need a role that can edit this control to draft its statement.");
-  const sys = get<{ name: string; system_type: string; description: string; boundary: string; environment: string }>("SELECT * FROM systems WHERE id = ? AND disposed_at IS NULL", systemId);
-  const row = get<{ impl_status: string; responsible_role: string; control_type: string; param_values: string; provider: string | null }>(
+  const sys = await q.get<{ name: string; system_type: string; description: string; boundary: string; environment: string }>("SELECT * FROM systems WHERE id = ? AND disposed_at IS NULL", systemId);
+  const row = await q.get<{ impl_status: string; responsible_role: string; control_type: string; param_values: string; provider: string | null }>(
     `SELECT sc.*, p.name AS provider FROM system_controls sc LEFT JOIN systems p ON p.id = sc.inherited_from WHERE sc.system_id = ? AND sc.control_id = ? AND sc.included = 1`, systemId, controlId);
   const c = getControl(controlId);
   if (!sys || !row || !c) throw new Error("This control is not selected for this system.");

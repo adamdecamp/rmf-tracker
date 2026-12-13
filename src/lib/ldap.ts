@@ -1,7 +1,7 @@
 import "server-only";
 import net from "node:net";
 import tls from "node:tls";
-import { all, get, getSetting, run, setSetting } from "./db";
+import { all, getSetting, q, run, setSetting } from "./db";
 import { audit, hashPassword, login, type User } from "./auth";
 import { SYSTEM_ROLES } from "./rmf";
 import { parseGroupMap, desiredAccess } from "./group-map-core";
@@ -160,7 +160,7 @@ function failed(u: Local | undefined) {
  */
 export async function passwordSignIn(username: string, password: string): Promise<{ user?: User; error?: string; via?: "password" | "ldap" }> {
   const cfg = ldapConfig();
-  const local = get<Local>("SELECT * FROM users WHERE lower(username) = lower(?)", username);
+  const local = await q.get<Local>("SELECT * FROM users WHERE lower(username) = lower(?)", username);
   const route = signInRoute(local, { enabled: ldapReady(), provision: cfg.provision, link: cfg.link });
   if (route !== "ldap") { const r = login(username, password); return { ...r, via: "password" }; }
   if (local?.locked_until && local.locked_until > new Date().toISOString()) { failed(local); return { error: "Account locked after 5 failed attempts. Try again later or ask an administrator." }; }
@@ -184,20 +184,20 @@ export async function passwordSignIn(username: string, password: string): Promis
     let user: Local | undefined = local;
     if (!user) {
       if (!usernameOk(username)) return { error: `Cannot make an account named ${username}. Ask an administrator to create it.` };
-      if (p.email && get("SELECT 1 AS x FROM users WHERE lower(email) = lower(?)", p.email)) return { error: "An account with your email address already exists. Ask an administrator to link it." };
-      const id = get<{ id: number }>("INSERT INTO users(username, display_name, email, password_hash, ldap_dn) VALUES (?,?,?,?,?) RETURNING id",
-        username, (p.displayName || username).slice(0, 200), p.email, hashPassword(randomToken(32)), entry.dn)!.id;
-      user = get<Local>("SELECT * FROM users WHERE id = ?", id)!;
+      if (p.email && await q.get("SELECT 1 AS x FROM users WHERE lower(email) = lower(?)", p.email)) return { error: "An account with your email address already exists. Ask an administrator to link it." };
+      const id = (await q.get<{ id: number }>("INSERT INTO users(username, display_name, email, password_hash, ldap_dn) VALUES (?,?,?,?,?) RETURNING id",
+        username, (p.displayName || username).slice(0, 200), p.email, hashPassword(randomToken(32)), entry.dn))!.id;
+      user = (await q.get<Local>("SELECT * FROM users WHERE id = ?", id))!;
       audit(user, "Account created from the directory", { details: { dn: entry.dn } });
     } else {
       if (!user.active) return { error: "This account is disabled." };
       const linking = !user.ldap_dn;
-      run("UPDATE users SET ldap_dn = ?, display_name = CASE WHEN ? <> '' THEN ? ELSE display_name END, email = COALESCE(?, email), failed_logins = 0, locked_until = NULL WHERE id = ?",
+      await q.run("UPDATE users SET ldap_dn = ?, display_name = CASE WHEN ? <> '' THEN ? ELSE display_name END, email = COALESCE(?, email), failed_logins = 0, locked_until = NULL WHERE id = ?",
         entry.dn, p.displayName, p.displayName.slice(0, 200), p.email, user.id);
       if (linking) audit(user, "Account linked to the directory", { details: { dn: entry.dn } });
     }
     if (desired) applyGroupAccess(user, desired, "ldap");
-    return { user: get<User>("SELECT * FROM users WHERE id = ?", user.id)!, via: "ldap" };
+    return { user: (await q.get<User>("SELECT * FROM users WHERE id = ?", user.id))!, via: "ldap" };
   } catch (e) {
     const why = e instanceof Error ? e.message : String(e);
     audit(local ?? null, "Directory sign-in failed", { details: { username: username.slice(0, 64), error: why.slice(0, 300) } });
@@ -225,7 +225,7 @@ export async function testLdap(probe = "") {
 export async function syncLinkedAccounts(by: User | null) {
   const c = ldapConfig();
   if (!ldapReady()) throw new Error("Directory sign-in is not set up.");
-  const linked = all<{ id: number; username: string; ldap_dn: string; active: number }>("SELECT id, username, ldap_dn, active FROM users WHERE ldap_dn IS NOT NULL AND active = 1");
+  const linked = await q.all<{ id: number; username: string; ldap_dn: string; active: number }>("SELECT id, username, ldap_dn, active FROM users WHERE ldap_dn IS NOT NULL AND active = 1");
   const conn = await Conn.open();
   const disabled: string[] = [];
   try {
@@ -235,10 +235,10 @@ export async function syncLinkedAccounts(by: User | null) {
       const same = found.find((e) => e.dn.toLowerCase() === u.ldap_dn.toLowerCase());
       const why = !same ? "no longer in the directory" : entryProfile(same).disabled ? "disabled in the directory" : null;
       if (!why) continue;
-      const lastAdmin = get<{ is_admin: number }>("SELECT is_admin FROM users WHERE id = ?", u.id)?.is_admin && !get("SELECT 1 AS x FROM users WHERE is_admin = 1 AND active = 1 AND id <> ?", u.id);
+      const lastAdmin = (await q.get<{ is_admin: number }>("SELECT is_admin FROM users WHERE id = ?", u.id))?.is_admin && !(await q.get("SELECT 1 AS x FROM users WHERE is_admin = 1 AND active = 1 AND id <> ?", u.id));
       if (lastAdmin) { disabled.push(`${u.username} (${why}; kept: the only active administrator)`); continue; }
-      run("UPDATE users SET active = 0, disabled_reason = ? WHERE id = ?", `Directory: ${why}`, u.id);
-      run("DELETE FROM sessions WHERE user_id = ?", u.id);
+      await q.run("UPDATE users SET active = 0, disabled_reason = ? WHERE id = ?", `Directory: ${why}`, u.id);
+      await q.run("DELETE FROM sessions WHERE user_id = ?", u.id);
       disabled.push(`${u.username} (${why})`);
     }
   } finally { conn.close(); }
