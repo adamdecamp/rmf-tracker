@@ -47,6 +47,7 @@ export function readme(x: ReadmeInfo) {
     "  scope/      the CMMC Assessment Scope: each asset's category, and the external service providers",
     "  results/    the results, the objective results, the artifact hash list (SHA-256), and the assessment process milestones",
     "  evidence/   every artifact linked as evidence, named <artifact number>-<file name>",
+    "  assess/     offline-workbook.html: open it in a browser to record results and notes without the app; it saves a CSV to import on the assessment",
     "  manifest.json and SHA256SUMS.txt: every file's size and SHA-256. Check them with `sha256sum -c SHA256SUMS.txt` (or Get-FileHash on Windows).",
     "",
     ...(x.notes.length ? ["Notes:", ...x.notes.map((n) => `  - ${n}`), ""] : []),
