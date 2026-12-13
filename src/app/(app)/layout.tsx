@@ -68,6 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {section("Security operations", [
               navOn("/incidents") && <NavLink key="incidents" href="/incidents">Incidents</NavLink>,
               navOn("/pentest") && <NavLink key="pentest" href="/pentest">Penetration tests</NavLink>,
+              navOn("/threats") && <NavLink key="threats" href="/threats">Threat modeling</NavLink>,
               navOn("/contingency") && <NavLink key="contingency" href="/contingency">Contingency plans</NavLink>,
               navOn("/scans") && <NavLink key="scans" href="/scans">Vulnerability scans</NavLink>,
               navOn("/stigs") && <NavLink key="stigs" href="/stigs">STIG checklists</NavLink>,
