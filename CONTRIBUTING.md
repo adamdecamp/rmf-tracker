@@ -46,6 +46,7 @@ CI runs the same checks on every pull request.
 - **Keep the UI wording plain and specific.** Say what happened and what to do next.
 - Tests cover the rule, its edge cases and what it rejects, not only the happy path.
 - **Keep SQL portable.** RAMP runs on SQLite, but may one day also run on PostgreSQL. Don't add SQLite-only syntax that PostgreSQL can't accept: use `ON CONFLICT DO NOTHING` instead of `INSERT OR IGNORE`, and `string_agg(x, ', ')` instead of `group_concat(x, ', ')`. Each rule, with what to use instead, is in `src/lib/sql-portability-core.ts`, and `tests/sql-portability.test.ts` fails when uses grow. SQLite functions marked "shim" there, such as `datetime('now')`, are fine to keep.
+- **Use the asynchronous database calls in new code**: `await q.all(…)`, `q.get`, `q.run` and `q.tx` from `src/lib/db.ts`, not `all`, `get`, `run` and `tx`. `tests/db-async.test.ts` counts the synchronous calls left and fails when they grow. A `q.tx` body may wait only on `q.*` calls; anything else (network, files, timers) belongs before or after the transaction.
 
 ## Pull requests
 
