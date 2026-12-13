@@ -1072,6 +1072,15 @@ CREATE TABLE IF NOT EXISTS fw_ssp_versions (
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (system_id, rev, version)
 );
+-- The organization's standard implementation statement for a control (one per control; the id carries the revision),
+-- which a system's control can start from. Shown to every user, so it holds nothing particular to one system.
+CREATE TABLE IF NOT EXISTS org_statements (
+  control_id TEXT PRIMARY KEY,                 -- rev5: ac-2.1, rev4: r4_ac-2.1
+  statement TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',               -- where it comes from or when it applies: the policy, the enclave
+  updated_by INTEGER,
+  updated_at TEXT
+);
 -- The organization's values for SP 800-53 parameters (policy, or values DoD, CNSSI 1253 or a customer assigns), per
 -- catalog revision, which each system's controls can start from.
 CREATE TABLE IF NOT EXISTS org_params (
@@ -2202,6 +2211,16 @@ function migrate(db: DatabaseSync) {
   // the question was asked, until someone answers it on the Prepare step.
   add("systems", { supported_agency: "TEXT" });
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("140", 140);
+  // v141: an implementation statement copied from another system ("system:12") or from the organization's standard
+  // statements ("org", org_statements created with the schema above) says where it came from and when, until someone
+  // reviews it for this system. A statement that then changes is no longer that copy, so the mark goes with it,
+  // whichever path changed it (the control's page, an import, a redaction). Copying sets the mark in a second
+  // statement, after the text, so this does not undo it.
+  add("system_controls", { copied_from: "TEXT", copied_at: "TEXT" });
+  db.exec(`CREATE TRIGGER IF NOT EXISTS system_controls_copy_changed AFTER UPDATE OF impl_statement ON system_controls
+      WHEN OLD.copied_from IS NOT NULL AND NEW.impl_statement IS NOT OLD.impl_statement
+      BEGIN UPDATE system_controls SET copied_from = NULL, copied_at = NULL WHERE system_id = NEW.system_id AND control_id = NEW.control_id; END;`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("141", 141);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

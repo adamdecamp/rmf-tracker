@@ -35,6 +35,8 @@ export const EMPTY: Registration = {
 
 const RANK: Record<string, number> = { Unclassified: 0, CUI: 1, Confidential: 2, Secret: 3, "Top Secret": 4 };
 export const isClassified = (c: string) => (RANK[c] ?? 0) >= 2;
+/** Where a classification stands, lowest first; one not recorded counts as the lowest. */
+export const classRank = (c: string | null | undefined) => RANK[c ?? ""] ?? 0;
 
 /** DoD-specific checks apply when anything in the profile marks the system as DoD. */
 export const isDod = (r: Registration) =>

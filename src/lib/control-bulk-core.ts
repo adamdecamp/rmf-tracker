@@ -1,10 +1,11 @@
 // Changing several of a system's controls at once on the Controls tab (S-3, I-1): implementation status, responsible
-// role, planned completion, assessment frequency, and inheritance from a common control provider. Pure: it turns the
+// role, planned completion, assessment frequency, inheritance from a common control provider, and marking copied
+// statements as reviewed. Pure: it turns the
 // selected controls and the requested change into the columns to set for each control, and lists the controls it leaves
 // alone with the reason. Each control is held to the same rules as on its own page.
 import { IMPL_STATUSES } from "./rmf.ts";
 
-export type BulkRow = { control_id: string; label: string; control_type: string; inherited_from: number | null; provider_id: number | null };
+export type BulkRow = { control_id: string; label: string; control_type: string; inherited_from: number | null; provider_id: number | null; /** Where its statement was copied from, while not reviewed. */ copied_from?: string | null };
 /** What to change; a field left out is left as it is on every control. */
 export type BulkChange = {
   impl_status?: string;
@@ -14,15 +15,17 @@ export type BulkChange = {
   assess_frequency_days?: number;
   /** "own" makes the controls system-specific; a provider makes them Common or Hybrid, inherited from that system. */
   inherit?: "own" | { type: "Common" | "Hybrid"; provider: number };
+  /** The statements copied from another system or the organization's standard ones are right for this system as they stand. */
+  reviewed?: true;
 };
-export type BulkSet = Partial<{ impl_status: string; responsible_role: string; planned_date: string; assess_frequency_days: number; control_type: string; inherited_from: number | null; provider_id: number | null }>;
+export type BulkSet = Partial<{ impl_status: string; responsible_role: string; planned_date: string; assess_frequency_days: number; control_type: string; inherited_from: number | null; provider_id: number | null; copied_from: null; copied_at: null }>;
 export type BulkPlan = { apply: { control_id: string; label: string; set: BulkSet }[]; skipped: { label: string; reason: string }[] };
 
 export const BULK_MAX_FREQUENCY = 3650;
 
 /** What is wrong with the requested change itself, or null. */
 export function bulkProblem(c: BulkChange): string | null {
-  if (c.impl_status === undefined && c.responsible_role === undefined && c.planned_date === undefined && c.assess_frequency_days === undefined && c.inherit === undefined)
+  if (c.impl_status === undefined && c.responsible_role === undefined && c.planned_date === undefined && c.assess_frequency_days === undefined && c.inherit === undefined && !c.reviewed)
     return "Choose at least one thing to change.";
   if (c.impl_status !== undefined && !(IMPL_STATUSES as readonly string[]).includes(c.impl_status)) return "Implementation status: choose one of the listed values.";
   if (c.planned_date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(c.planned_date)) return "Planned completion: enter a date.";
@@ -41,6 +44,7 @@ export function bulkProblem(c: BulkChange): string | null {
  *   so a control is never half changed.
  * - A Common control takes its implementation status from its provider (SP 800-37 S-3), so a status asked for on one that
  *   stays Common is left out, and the control is skipped if nothing else was asked for.
+ * - Marking as reviewed applies to the controls whose statement is a copy nobody has reviewed yet.
  * - A control that already holds every requested value is skipped as unchanged.
  */
 export function planBulk(rows: (BulkRow & Partial<Record<"impl_status" | "responsible_role" | "planned_date", string | null>> & { assess_frequency_days?: number })[], selected: string[], c: BulkChange, offered: ReadonlySet<string> = new Set()): BulkPlan {
@@ -67,20 +71,24 @@ export function planBulk(rows: (BulkRow & Partial<Record<"impl_status" | "respon
     if (c.responsible_role !== undefined && (r.responsible_role ?? "") !== c.responsible_role) set.responsible_role = c.responsible_role;
     if (c.planned_date !== undefined && (r.planned_date ?? "").slice(0, 10) !== c.planned_date) set.planned_date = c.planned_date;
     if (c.assess_frequency_days !== undefined && r.assess_frequency_days !== c.assess_frequency_days) set.assess_frequency_days = c.assess_frequency_days;
+    if (c.reviewed && r.copied_from) { set.copied_from = null; set.copied_at = null; }
+    const onlyReview = !!c.reviewed && c.impl_status === undefined && c.responsible_role === undefined && c.planned_date === undefined && c.assess_frequency_days === undefined && c.inherit === undefined;
     if (Object.keys(set).length) out.apply.push({ control_id: id, label: r.label, set });
-    else out.skipped.push({ label: r.label, reason: statusLeftOut ? "inherited: its status comes from the provider" : "already as requested" });
+    else out.skipped.push({ label: r.label, reason: statusLeftOut ? "inherited: its status comes from the provider" : onlyReview ? "no copied statement waiting for review" : "already as requested" });
   }
   return out;
+}
+
+/** The controls left alone, by reason, the first few of each by name: " 3 skipped: AC-2, AC-3 (reason); AC-4 (other reason)." */
+export function skippedText(skipped: { label: string; reason: string }[], show = 8): string {
+  if (!skipped.length) return "";
+  const byReason = new Map<string, string[]>();
+  for (const s of skipped) byReason.set(s.reason, [...(byReason.get(s.reason) ?? []), s.label]);
+  return ` ${skipped.length} skipped: ` + [...byReason].map(([reason, labels]) => `${labels.slice(0, show).join(", ")}${labels.length > show ? ` and ${labels.length - show} more` : ""} (${reason})`).join("; ") + ".";
 }
 
 /** The message shown after a bulk change: how many changed, and which were skipped and why (the first few by name). */
 export function bulkMessage(p: BulkPlan, show = 8): string {
   const n = p.apply.length;
-  let m = `${n} control${n === 1 ? "" : "s"} updated.`;
-  if (p.skipped.length) {
-    const byReason = new Map<string, string[]>();
-    for (const s of p.skipped) byReason.set(s.reason, [...(byReason.get(s.reason) ?? []), s.label]);
-    m += ` ${p.skipped.length} skipped: ` + [...byReason].map(([reason, labels]) => `${labels.slice(0, show).join(", ")}${labels.length > show ? ` and ${labels.length - show} more` : ""} (${reason})`).join("; ") + ".";
-  }
-  return m;
+  return `${n} control${n === 1 ? "" : "s"} updated.` + skippedText(p.skipped, show);
 }

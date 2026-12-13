@@ -7,7 +7,7 @@ import { planBulk, bulkProblem, type BulkChange, type BulkSet, type BulkPlan } f
 export * from "./control-bulk-core";
 
 /** The columns a bulk change may set, so nothing but these reaches the statement. */
-const COLUMNS = ["impl_status", "responsible_role", "planned_date", "assess_frequency_days", "control_type", "inherited_from", "provider_id"] as const satisfies readonly (keyof BulkSet)[];
+const COLUMNS = ["impl_status", "responsible_role", "planned_date", "assess_frequency_days", "control_type", "inherited_from", "provider_id", "copied_from", "copied_at"] as const satisfies readonly (keyof BulkSet)[];
 
 /** The common control providers a system's controls could be inherited from in bulk: other live providers offering at
  * least one of this system's controls as common, with how many they offer. */
@@ -19,7 +19,8 @@ export const bulkProviders = (systemId: number) => all<{ id: number; name: strin
 /**
  * Change several of a system's controls at once (the Controls tab). The user needs an editor role on the system. Each
  * control is held to the rules of its own page: a provider must be a live common control provider that offers the
- * control, and an inherited control's status stays the provider's. Returns what was changed and what was left alone.
+ * control, and an inherited control's status stays the provider's. Marking as reviewed clears the copy mark of the
+ * controls that carry one. Returns what was changed and what was left alone.
  */
 export function bulkUpdate(u: User, systemId: number, ids: string[], change: BulkChange): BulkPlan {
   assertRole(u, systemId, EDITOR_ROLES, "document control implementation");
@@ -34,8 +35,8 @@ export function bulkUpdate(u: User, systemId: number, ids: string[], change: Bul
     if (p.disposed_at) throw new Error("The selected provider has been decommissioned.");
     offered = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND offered_as_common = 1", from).map((r) => r.control_id));
   }
-  const rows = all<{ control_id: string; label: string; control_type: string; inherited_from: number | null; provider_id: number | null; impl_status: string; responsible_role: string; planned_date: string | null; assess_frequency_days: number }>(
-    `SELECT sc.control_id, c.label, sc.control_type, sc.inherited_from, sc.provider_id, sc.impl_status, sc.responsible_role, sc.planned_date, sc.assess_frequency_days
+  const rows = all<{ control_id: string; label: string; control_type: string; inherited_from: number | null; provider_id: number | null; impl_status: string; responsible_role: string; planned_date: string | null; assess_frequency_days: number; copied_from: string | null }>(
+    `SELECT sc.control_id, c.label, sc.control_type, sc.inherited_from, sc.provider_id, sc.impl_status, sc.responsible_role, sc.planned_date, sc.assess_frequency_days, sc.copied_from
      FROM system_controls sc JOIN controls c ON c.id = sc.control_id WHERE sc.system_id = ?`, systemId);
   const plan = planBulk(rows, ids, change, offered);
   tx(() => {

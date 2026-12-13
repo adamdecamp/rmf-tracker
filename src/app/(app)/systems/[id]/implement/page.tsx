@@ -44,6 +44,12 @@ export default async function Implement({ params, searchParams }: { params: Prom
         </form>
       )}
       {edit && (
+        <div className="card row" style={{ alignItems: "center" }}>
+          <div style={{ flex: 1 }}><h2>Copy statements from another system</h2><p className="small mut" style={{ margin: 0 }}>Start from a similar system&apos;s implementation statements, or from the organization&apos;s standard statements. You see each one before it is copied, and a copy is marked until someone reviews it for this system.</p></div>
+          <Link className="btn auto" href={`/systems/${sys.id}/controls/copy`}>Copy statements</Link>
+        </div>
+      )}
+      {edit && (
         <div className="card">
           <h2>Import an OSCAL system security plan</h2>
           <p className="small mut">Bring control implementations in from another tool, or another RAMP instance, as an OSCAL SSP in JSON (OSCAL 1.0 or 1.1). Implementation status, narrative (including statement-level text), responsible role, control origination and parameter values are read for each implemented requirement. You see what would change before anything is saved.</p>

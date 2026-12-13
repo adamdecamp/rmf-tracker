@@ -10,6 +10,8 @@ export type Facts = {
   contingencyGaps: number; components: number; unsupported: number; scanHosts: number; staleHosts: number; stigChecklists: number;
   registrationConflicts: number; reviewsOverdue: number; dod: boolean; csspCurrent: boolean;
   artifactsOverdue?: number;
+  /** Selected controls whose statement was copied from another system or the organization's standard statements and has not been reviewed for this system. */
+  statementsCopied?: string[];
   /** Information types (P-12, used by C-2): how many, those from RAMP's earlier list that SP 800-60 doesn't define as named, and
    *  those whose levels differ from the provisional ones with no rationale. */
   infoTypes?: { total: number; retired: string[]; unjustified: string[] };
@@ -67,6 +69,8 @@ export function checks(f: Facts): Check[] {
   add("conmon", "S-5", "Continuous monitoring strategy", true, f.conmonStrategy, "Documented.", "Document the system's ConMon strategy on the Select step.", "select");
   add("statements", "S-4, I-1", "Implementation statements", true, f.controls > 0 && !f.statementsMissing.length, "Every control the system implements has a statement.",
     `${f.statementsMissing.length} control(s) have no implementation statement: ${list(f.statementsMissing)}.`, "controls");
+  add("copied-statements", "S-4, I-1", "Copied statements reviewed", false, f.statementsCopied?.length ? false : null, "No statement is a copy waiting for review.",
+    `${f.statementsCopied?.length ?? 0} statement(s) copied from another system or the organization's standard statements have not been reviewed for this system: ${list(f.statementsCopied ?? [])}. Read each against its control, then change it or mark it reviewed.`, "controls?copied=1");
   add("ssp", "S-6", "Security and privacy plan approved", true, f.sspApproved, "Approved.", "Route the SSP for ISSM and AO approval.", "select");
   add("implemented", "I-2", "Controls implemented", false, f.controls > 0 && f.notImplemented === 0, "No control is planned or not implemented.", `${f.notImplemented} control(s) are planned, partially or not implemented; each needs a POA&M item or a risk decision.`, "implement");
   add("sap", "A-2", "Assessment plan approved", true, f.sapApproved, "Approved.", "Route the security assessment plan for approval.", "assess");
