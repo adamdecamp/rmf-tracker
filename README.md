@@ -1130,6 +1130,14 @@ The **Authorize** step opens with a readiness check of everything the package to
 
 An administrator can turn on **Don't allow a package to be submitted while a required check fails** under Settings & data. Submission is then refused with the list of missing items.
 
+## Word copies of the reports
+
+Every printable report of a system (the SSP, SAR, POA&M, security assessment plan, categorization, PTA/PIA, contingency plan, authorization decision and the others under **Reports & export**, and the SP 800-171 plan) has **Download as Word** beside **Print / save as PDF**. It gives a .docx to edit in Word or LibreOffice, for an organization's own template or for reviewers who mark up documents.
+- **What it holds:** the report as it is shown, which is what printing gives: its headings (as Word headings, so the navigation pane and a table of contents work), paragraphs, lists and tables, with bold, italic and fixed-width text. Filters and choices on the page (an assessment, the agency values) carry over. Pictures and charts are left out.
+- **Marking:** the classification banner from Settings is at the top and bottom of every page, with the page number. The POA&M is laid out landscape.
+- **Audit:** each download is recorded with the report's name. The document is built on the server for the signed-in user, from the report they are viewing, and the request must come from the app's own pages.
+- It needs JavaScript; without it, print to PDF. No add-in or other software is involved, and nothing leaves the server.
+
 ## Authorization package
 
 **Reports & export → Authorization package** downloads one ZIP for an AO, an assessor or a receiving enclave.
