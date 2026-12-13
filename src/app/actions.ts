@@ -147,6 +147,7 @@ import { setModules } from "@/lib/modules";
 import { importPostureReport, deletePostureReport, setPostureViewer, saveExpectedReporter, deleteExpectedReporter, setPostureTargets, importUpstreamTargets, clearUpstreamTargets, setPostureStatement, setPostureRemark, setReportingDuty, trustKey, trustReportKey, trustUpstreamKey, untrustKey, setRequireSigned } from "@/lib/posture-report";
 import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource, saveUpstreamSource, clearUpstreamSource, pullUpstreamTargets } from "@/lib/posture-pull";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
+import { takeBaseline, recordBaselineNow } from "@/lib/ato-baseline";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -1234,7 +1235,7 @@ export async function deleteArtifact(fd: FormData) {
 /* ---------- Authorize ---------- */
 
 export async function recordDecision(fd: FormData) {
-  await handle(fd, (u) => {
+  await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, ["AO"], "render an authorization decision");
     // A decision would overwrite the Decommissioned status and move the system back to Monitor.
     if (getSystem(id)!.disposed_at) throw new Error("This system is decommissioned, so it can't be authorized.");
@@ -1249,9 +1250,9 @@ export async function recordDecision(fd: FormData) {
     if (ends && ends <= decided) throw new Error("The termination date must be after the decision date.");
     const risk = pickOne(fd, "risk_level", SEVERITIES, "Risk determination", "Moderate");
     if (decision === "ATO with Conditions" && !s(fd, "conditions")) throw new Error("List the conditions for this authorization.");
-    let listed = 0;
+    let listed = 0, aid = 0;
     tx(() => {
-      const aid = Number(run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date, termination_date, conditions, rationale, decided_by, workflow_id) VALUES (?,?,?,?,?,?,?,?,?)",
+      aid = Number(run("INSERT INTO authorizations(system_id, decision, risk_level, decision_date, termination_date, conditions, rationale, decided_by, workflow_id) VALUES (?,?,?,?,?,?,?,?,?)",
         id, decision, risk, decided, ends, s(fd, "conditions"), s(fd, "rationale"), u.id, w.id).lastInsertRowid);
       // Each line of the terms and conditions becomes a condition to track to closure (SP 800-37 Task R-4).
       if (decision !== "DATO" && s(fd, "conditions")) listed = conditionsFromDecision(u, id, aid, s(fd, "conditions"));
@@ -1261,8 +1262,21 @@ export async function recordDecision(fd: FormData) {
       run("INSERT INTO workflow_events(workflow_id, stage, role, action, user_id, comment) VALUES (?,?,?,?,?,?)", w.id, w.stage, "AO", decision === "DATO" ? "Denied" : "Approved", u.id, `${decision}: ${s(fd, "rationale")}`);
       for (const t of ["R-1", "R-2", "R-3", "R-4"]) setTask(id, t, "Complete", u.id);
     });
-    audit(u, "Authorization decision", { system: id, details: { decision, termination: s(fd, "termination_date"), risk: s(fd, "risk_level") } });
-    return `Decision recorded: ${decision}.${listed ? ` ${listed} condition(s) listed to track; set their due dates and owners under Conditions of authorization.` : ""}`;
+    // Keep what was authorized, to list the changes since (CA-7, CM-4). The decision stands if this fails; the AO or
+    // ISSM can record the baseline afterwards from the Changes since authorization page.
+    let kept: { sha256: string } | null = null;
+    try { kept = await takeBaseline(id, aid, u.id); } catch (e) { console.error("Authorization baseline not taken:", e instanceof Error ? e.message : e); }
+    audit(u, "Authorization decision", { system: id, details: { decision, termination: s(fd, "termination_date"), risk: s(fd, "risk_level"), baseline: kept?.sha256 ?? null } });
+    return `Decision recorded: ${decision}.${kept ? "" : " The baseline of what was authorized could not be kept; record it under Changes since authorization."}${listed ? ` ${listed} condition(s) listed to track; set their due dates and owners under Conditions of authorization.` : ""}`;
+  });
+}
+
+/** Record the baseline for a decision made before baselines were kept (it holds today's records, and says so). */
+export async function recordAtoBaseline(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd);
+    await recordBaselineNow(u, id);
+    return "Baseline recorded. Changes from today on will be listed here.";
   });
 }
 

@@ -2226,6 +2226,20 @@ function migrate(db: DatabaseSync) {
   // Unique ignoring case, as an index on lower() so PostgreSQL would accept it too.
   db.exec("DROP INDEX IF EXISTS users_ldap_dn; CREATE UNIQUE INDEX IF NOT EXISTS users_ldap_dn_lower ON users(lower(ldap_dn)) WHERE ldap_dn IS NOT NULL;");
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("142", 142);
+  // v143: what an authorization rested on, kept as it stood (ato-baseline-core.ts), to list the changes since. One per
+  // decision; taken when the AO decides, or later by hand for a decision made before this version ("recorded_late").
+  db.exec(`CREATE TABLE IF NOT EXISTS ato_baselines (
+    id INTEGER PRIMARY KEY,
+    system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    authorization_id INTEGER NOT NULL UNIQUE REFERENCES authorizations(id) ON DELETE CASCADE,
+    data TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    recorded_late INTEGER NOT NULL DEFAULT 0,
+    taken_by INTEGER,
+    taken_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS ato_baselines_system ON ato_baselines(system_id);`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("143", 143);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

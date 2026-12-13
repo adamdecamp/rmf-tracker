@@ -14,6 +14,8 @@ import { reciprocityFor } from "@/lib/reciprocity";
 import { conditionsFor } from "@/lib/ato-conditions";
 
 import { ownerChoices } from "@/lib/assign";
+import { compare, latestDecision } from "@/lib/ato-baseline";
+import { summarize } from "@/lib/ato-baseline-core";
 export const metadata = { title: "Authorize" };
 
 export default async function Authorize({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -36,6 +38,8 @@ export default async function Authorize({ params, searchParams }: { params: Prom
   ];
   const defaultEnd = new Date(Date.now() + 3 * 365 * 86400000).toISOString().slice(0, 10);
   const conds = conditionsFor(sys.id);
+  const [since, latest] = await Promise.all([compare(sys.id), latestDecision(sys.id)]);
+  const sinceSum = since?.base ? summarize(since.changes) : null;
   return (
     <>
       <Flash sp={sp} />
@@ -81,6 +85,17 @@ export default async function Authorize({ params, searchParams }: { params: Prom
             people={ownerChoices(sys.id, conds.map((c) => c.owner_id)).map((p) => ({ id: p.id, display_name: p.name }))}
             canPlan={can(["ISSM", "SO", "ISSO", "AO", "AODR"])} canAdd={can(["ISSM", "SO", "AO", "AODR"])} isAo={can(["AO", "AODR"])} canReopen={can(["ISSM", "AO", "AODR"])} />
           <ReciprocityCard sysId={sys.id} list={reciprocityFor(sys.id)} atoExpiration={sys.ato_expiration} back={back} edit={can(["ISSM", "SO", "ISSO", "AO", "AODR"])} />
+          {(since || latest) && (
+            <div className="card" id="changes">
+              <h2>Changes since authorization</h2>
+              {sinceSum ? (
+                <p className="small">{sinceSum.total ? <>{sinceSum.total} change{sinceSum.total === 1 ? "" : "s"} since the {since!.row.decision} of {fmtDate(since!.row.decision_date)}{sinceSum.review ? <>, <b>{sinceSum.review} of the kinds that commonly need a security impact analysis</b></> : ""}.</> : <>Nothing has changed since the {since!.row.decision} of {fmtDate(since!.row.decision_date)}.</>}{" "}
+                  <Link href={`/systems/${sys.id}/authorize/changes`}>See the changes</Link></p>
+              ) : (
+                <p className="small mut">{since && !since.base ? "The baseline can no longer be read." : "The latest decision has no baseline of what was authorized."} <Link href={`/systems/${sys.id}/authorize/changes`}>Changes since authorization</Link></p>
+              )}
+            </div>
+          )}
           <div className="card tight">
             <h2>Decision history (R-5)</h2>
             <table><thead className="sr-only"><tr><th scope="col">Decision</th><th scope="col">Period and risk</th><th scope="col">Conditions and rationale</th></tr></thead><tbody>{hist.map((h) => (

@@ -1112,6 +1112,26 @@ Once the AO records a decision, **Reports → Authorization decision document** 
 - **Signature and integrity:** the AO's signature block, the classification banner at the top and bottom of the printed page, and a SHA-256 fingerprint of the decision record. Any change to the decision, dates, conditions or rationale changes the fingerprint, so a printed copy can be checked against the record.
 - **Earlier decisions** for the same system can be opened from the same page.
 
+## Changes since authorization (CA-7, CM-3, CM-4)
+
+When the AO records a decision, RAMP keeps a copy of what was authorized, the decision's **baseline**: the system description, boundary and environment, the categorization and information types, the registration profile (classification, networks, cloud), every selected control with its status, statement, responsible role, parameter values, inheritance and latest result, the hardware and software inventory, interconnections, ports, protocols and services, external providers, and the POA&M items open that day. Its SHA-256 is recorded in the audit log with the decision.
+
+**Authorize → Changes since authorization** compares that baseline with today's records, area by area: each record added, removed or changed, with the fields that changed (long text such as a statement or the boundary opens to show then and now). Changes of the kinds that commonly need a security impact analysis are marked, with the reason (SP 800-37 Task M-2 and Appendix F; SP 800-128):
+- a higher categorization, a new information type, a changed boundary or operating environment, or the system now processing PII;
+- a higher classification, a change in the networks the system connects to, its hosting or cloud service, or becoming a high value asset;
+- a control tailored out, no longer selected, no longer implemented, or provided by someone else;
+- a new public-facing component, new software or service, a new operating system or major version, or a component moved;
+- a new or newly active connection, or one now carrying higher-classified data, sharing PII, crossing domains, or connecting differently;
+- a new port or service at an external boundary, or one now CAL Red;
+- a new external provider or a changed provider authorization;
+- a new high-severity POA&M item, or one rated more severe.
+
+The marks are prompts for the change board, not decisions: whether a change is significant stays with the ISSM and AO, through change requests on the Monitor step. The page also counts the change requests opened since the decision, can show only the marked changes, and downloads the list as CSV. Earlier decisions' baselines can be compared too. A denial (DATO) is not what changes are measured from.
+
+**Decisions made before this version, or imported from eMASS,** have no baseline. The AO, AODR or ISSM can **record the baseline now**: it holds the records as they are that day and is marked as recorded late, so changes between the decision and then are not listed.
+
+A spillage cleanup can redact a baseline; it then can no longer be compared, and the page says so.
+
 ## Authorization package readiness
 
 The **Authorize** step opens with a readiness check of everything the package to the AO should contain, each with its RMF task and a link to where it's fixed.
