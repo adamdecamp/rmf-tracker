@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-const SYNC_BASELINE = 2104;
+const SYNC_BASELINE = 2102;
 
 /** Calls of the synchronous all/get/run/tx in one file that imports them from the database module. */
 function syncCalls(text: string): number {

@@ -38,7 +38,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
   let rows = systemControls(sys.id);
   // Statements copied from another system or the organization's standard ones that nobody has reviewed for this system yet.
   const waiting = rows.filter((r) => r.included && r.copied_from).length;
-  const copiedFrom = sourceNamer(u);
+  const copiedFrom = await sourceNamer(u);
   const am = agencyMarksFor(sys, rows.map((r) => r.control_id));
   const mk = (id: string) => am?.marks[id];
   if (am && sp.agency) {

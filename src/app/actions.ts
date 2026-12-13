@@ -148,6 +148,7 @@ import { importPostureReport, deletePostureReport, setPostureViewer, saveExpecte
 import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource, saveUpstreamSource, clearUpstreamSource, pullUpstreamTargets } from "@/lib/posture-pull";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 import { takeBaseline, recordBaselineNow } from "@/lib/ato-baseline";
+import { saveTemplate, applyTemplate, updateTemplate, deleteTemplate } from "@/lib/system-templates";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -849,6 +850,35 @@ export async function selectBaseline(fd: FormData) {
     audit(u, "Applied control baseline", { system: id, details: { baseline: s(fd, "baseline"), ...r } });
     return `Baseline applied: ${r.added} controls added${r.skipped ? `, ${r.skipped} not in catalog` : ""}.`;
   });
+}
+
+/** Starts a system with no controls yet from a saved template (system-templates.ts). */
+export async function applySystemTemplate(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); editor(u, id, "select controls");
+    const sys = getSystem(id)!;
+    if (sys.categorization_status !== "approved" && !fd.get("force")) throw new Error("The security categorization has not been approved (C-3). Tick 'proceed anyway' to apply a template before approval.");
+    const msg = await applyTemplate(u, id, n(fd, "template_id"));
+    setTask(id, "S-1", "Complete", u.id);
+    return withParam(`/systems/${id}/select`, "ok", msg);
+  });
+}
+
+/** Saves a system's control selection as a template (administrators and the system's ISSM). */
+export async function saveSystemTemplate(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd);
+    const tid = await saveTemplate(u, id, { name: s(fd, "name"), description: s(fd, "description"), statements: !!fd.get("statements"), params: !!fd.get("params") });
+    return withParam(`/organization/templates#t-${tid}`, "ok", `Saved the template ${s(fd, "name")}.`);
+  });
+}
+
+export async function updateSystemTemplate(fd: FormData) {
+  await handle(fd, async (u) => { await updateTemplate(u, n(fd, "id"), s(fd, "name"), s(fd, "description")); return "Template saved."; });
+}
+
+export async function deleteSystemTemplate(fd: FormData) {
+  await handle(fd, async (u) => `Deleted the template ${await deleteTemplate(u, n(fd, "id"))}.`);
 }
 
 export async function selectOverlay(fd: FormData) {

@@ -118,7 +118,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const rap = rapMap ? auditEvidence(sys.id).controls.find((x) => x.control === bareId(cid)) : undefined;
   const inheritors = sys.is_ccp ? get<{ n: number }>("SELECT COUNT(*) n FROM system_controls WHERE inherited_from = ? AND control_id = ?", sys.id, cid)?.n ?? 0 : 0;
   // A statement copied from elsewhere says so until it is reviewed; a control with none can start from one.
-  const copied = copiedSource(u, row.copied_from, cid);
+  const copied = await copiedSource(u, row.copied_from, cid);
   const offers = edit && !!row.included && !row.impl_statement.trim() ? statementOffers(u, sys.id, cid) : null;
   const pick = (from: string) => pickValue({ control_id: cid, key: copyKey(from, row.impl_statement) });
   const quality = row.included ? (await statementQuality(sys.id)).findings.find((f) => f.control_id === cid) : undefined;

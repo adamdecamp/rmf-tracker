@@ -2240,6 +2240,22 @@ function migrate(db: DatabaseSync) {
   );
   CREATE INDEX IF NOT EXISTS ato_baselines_system ON ato_baselines(system_id);`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("143", 143);
+  // v144: system templates, a saved control selection (and, if chosen, statements) to start new systems from
+  // (system-template-core.ts). The source system may be deleted later; the template keeps its own copy.
+  db.exec(`CREATE TABLE IF NOT EXISTS system_templates (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    control_rev TEXT NOT NULL,
+    baseline TEXT,
+    data TEXT NOT NULL,
+    source_system_id INTEGER REFERENCES systems(id) ON DELETE SET NULL,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS system_templates_name ON system_templates(lower(name));`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("144", 144);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */
