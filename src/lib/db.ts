@@ -2256,6 +2256,46 @@ function migrate(db: DatabaseSync) {
   );
   CREATE UNIQUE INDEX IF NOT EXISTS system_templates_name ON system_templates(lower(name));`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("144", 144);
+  // v145: threat model worksheets (threat-model-core.ts): a model per method, its entries, and the risk each became.
+  db.exec(`CREATE TABLE IF NOT EXISTS threat_models (
+    id INTEGER PRIMARY KEY,
+    system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    method TEXT NOT NULL,
+    title TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT '',
+    stage_notes TEXT NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL DEFAULT 'Draft',
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS threat_models_system ON threat_models(system_id);
+  CREATE TABLE IF NOT EXISTS threat_entries (
+    id INTEGER PRIMARY KEY,
+    model_id INTEGER NOT NULL REFERENCES threat_models(id) ON DELETE CASCADE,
+    system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    parent_id INTEGER,
+    gate TEXT NOT NULL DEFAULT 'OR',
+    element TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL,
+    threat TEXT NOT NULL,
+    attack_id TEXT NOT NULL DEFAULT '',
+    likelihood TEXT NOT NULL DEFAULT '',
+    impact TEXT NOT NULL DEFAULT '',
+    dread TEXT NOT NULL DEFAULT '',
+    mitigation TEXT NOT NULL DEFAULT '',
+    controls TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'Open',
+    risk_id INTEGER,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS threat_entries_model ON threat_entries(model_id);
+  CREATE INDEX IF NOT EXISTS threat_entries_system ON threat_entries(system_id);`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("145", 145);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

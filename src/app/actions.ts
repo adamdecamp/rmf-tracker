@@ -149,6 +149,8 @@ import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPo
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
 import { takeBaseline, recordBaselineNow } from "@/lib/ato-baseline";
 import { saveTemplate, applyTemplate, updateTemplate, deleteTemplate } from "@/lib/system-templates";
+import { saveModel, saveStages, setModelStatus, deleteModel, saveEntry, deleteEntry, entryToRisk } from "@/lib/threat-models";
+import { DREAD } from "@/lib/threat-model-core";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -3645,6 +3647,46 @@ export async function saveRiskAction(fd: FormData) {
       status: s(fd, "status") || "Open", controls: s(fd, "controls").slice(0, 500), notes: s(fd, "notes").slice(0, 4000), residual_likelihood: rl, residual_impact: ri,
     });
     return r.voided ? "Risk saved. Its rating or response changed, so the earlier acceptance no longer applies: it must be accepted again." : "Risk saved.";
+  });
+}
+
+/* ---------- threat models (threat-model-core.ts) ---------- */
+
+export async function threatModelAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "id") || 0;
+    if (op === "save") {
+      const sid = sysId(fd);
+      const mid = await saveModel(u, sid, id, { method: s(fd, "method"), title: s(fd, "title"), scope: s(fd, "scope") });
+      return id ? "Threat model saved." : withParam(`/systems/${sid}/threats/models/${mid}`, "ok", "Threat model added.");
+    }
+    if (op === "stages") {
+      const notes: Record<string, string> = {};
+      for (const [k, v] of fd.entries()) if (k.startsWith("stage_") && typeof v === "string") notes[k.slice(6)] = v;
+      await saveStages(u, id, notes);
+      return "Notes saved.";
+    }
+    if (op === "status") { await setModelStatus(u, id, s(fd, "status")); return s(fd, "status") === "Reviewed" ? "Marked reviewed." : "Back to draft."; }
+    if (op === "delete") { const m = await deleteModel(u, id); return withParam(`/systems/${m.system_id}/threats/models`, "ok", "Threat model deleted."); }
+    throw new Error("Unknown action.");
+  });
+}
+
+export async function threatEntryAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const op = s(fd, "op"), id = n(fd, "id") || 0;
+    if (op === "save") {
+      const parent = s(fd, "parent_id");
+      await saveEntry(u, n(fd, "model_id"), id, {
+        element: s(fd, "element"), category: s(fd, "category"), threat: s(fd, "threat"), attack_id: s(fd, "attack_id").toUpperCase(),
+        likelihood: s(fd, "likelihood"), impact: s(fd, "impact"), mitigation: s(fd, "mitigation"), controls: s(fd, "controls"),
+        status: s(fd, "status") || "Open", parent_id: parent ? Number(parent) : null, gate: s(fd, "gate") || "OR",
+      }, Object.fromEntries(DREAD.map((d) => [d.key, s(fd, `dread_${d.key}`)])));
+      return id ? "Entry saved." : "Entry added.";
+    }
+    if (op === "delete") { await deleteEntry(u, id); return "Entry deleted."; }
+    if (op === "risk") { await entryToRisk(u, id); return "Added to the risk register. Review its rating and response there."; }
+    throw new Error("Unknown action.");
   });
 }
 

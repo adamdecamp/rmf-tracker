@@ -854,6 +854,18 @@ A risk assessment asks what an adversary could do to the system. **Threat modeli
 - **What it is not:** the mappings are a starting point maintained by MITRE, not a requirement. A gap is a prompt for the risk assessment, not a finding: a technique may not apply to the system, and a mitigated technique is not proof of defense. Rev. 4 systems are matched by control number. Groups, software, campaigns and detection content are not bundled; a technique's page gives its address on attack.mitre.org.
 - **Source and licenses:** `scripts/convert-attack.mjs` builds the file from MITRE's STIX release and the Mappings Explorer CSV, recording both files' SHA-256. ATT&CK is used under MITRE's terms of use, reproduced in NOTICE; the mappings are Apache-2.0.
 
+## Threat model worksheets (RA-3, SA-8, SA-11(2))
+
+**Threat models** (on a system's Threats tab) record a threat modeling exercise in one of seven methods, each described in the app in our own words (none of their publications is bundled):
+- **STRIDE** (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege) and **LINDDUN** (its privacy counterpart: linking, identifying, non-repudiation, detecting, data disclosure, unawareness, non-compliance): ask each question of each element. Elements can be picked from the system's components and interconnections.
+- **PASTA** (seven stages) and **OCTAVE Allegro** (eight steps, asset-centric): notes per stage or step, and the threats or areas of concern as entries.
+- **Attack trees:** entries nest under a goal with AND or OR gates. A node's likelihood follows from its children (the highest under OR, the lowest under AND), shown beside its own rating.
+- **VAST** (application and operational models) and **Trike** (actor, asset and action; elevation of privilege and denial of service).
+- **Each entry** names the element, category, an optional ATT&CK technique (checked against the bundled list and linked), likelihood and impact on SP 800-30's five levels, the mitigation, controls and a status (Open, Mitigated, Accepted, Not applicable).
+- **DREAD**, in any method: five scores from 0 to 10. A likelihood or impact left unrated is filled from them (likelihood from reproducibility, exploitability and discoverability; impact from damage and affected users), as a suggestion to confirm.
+- **To the risk register:** one click records an entry as a risk on the system's Risks tab (adversarial, response Mitigate, with the threat, technique, mitigation and controls), linked both ways. The rating, response and any AO acceptance are then handled there.
+- A model can be marked **reviewed**. Editors of the system and its assessor (SCA) keep threat models, as they keep risks. Every change is audited without the text, and spillage cleanup covers models and entries. Deleting a model leaves the risks already sent.
+
 ## Supply chain risk management (SR-3, SR-4, SR-5, SR-6, SR-11)
 
 Each system has a **Supply chain** tab.

@@ -277,6 +277,7 @@ export const PAGE_HELP: [string, string][] = [
   ["/systems/:id/artifacts", "artifacts-versions-and-reviews"],
   ["/systems/:id/reports", "word-copies-of-the-reports"],
   ["/systems/:id/emass", "emass-rest-api-push"],
+  ["/systems/:id/threats/models", "threat-model-worksheets-ra-3-sa-8-sa-112"],
   ["/systems/:id/threats", "threat-modeling-with-mitre-attck-ra-3-pm-16"],
   ["/systems/:id/risks", "risk-register-ra-3-pm-9-pm-28"],
   ["/systems/:id/supply-chain", "supply-chain-risk-management-sr-3-sr-4-sr-5-sr-6-sr-11"],
