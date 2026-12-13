@@ -13,6 +13,10 @@ import { systemStandings } from "@/lib/frameworks";
 import Link from "next/link";
 import { enabledModules, MODULES } from "@/lib/modules";
 import { activePrograms } from "@/lib/accred";
+import { registration, isDod } from "@/lib/registration";
+import { agencyChain } from "@/lib/agencies-core";
+import { notApplicable } from "@/lib/system-nav-core";
+import { get } from "@/lib/db";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const u = await currentUser();
@@ -31,7 +35,13 @@ export default async function SystemLayout({ children, params }: { children: Rea
   const fwMet = fws.filter((r) => r.standing.tone === "ok").length;
   // Tabs of turned-off modules, and Accreditation when no program is on.
   const on = enabledModules();
-  const hidden = [...MODULES.filter((m) => !on.has(m.id)).flatMap((m) => m.tabs ?? []), ...(activePrograms().length ? [] : ["/accreditation"])];
+  // Pages that don't apply to this system (DoD-only ones for a registered non-DoD system with nothing in them).
+  const reg = registration(sys.id);
+  const na = notApplicable({
+    registered: !!reg.updated_at, dod: isDod(reg) || agencyChain(sys.supported_agency).includes("DoD"),
+    ppsmEntries: get<{ n: number }>("SELECT COUNT(*) AS n FROM ppsm_entries WHERE system_id = ?", sys.id)?.n ?? 0, emassId: sys.emass_system_id ?? null,
+  });
+  const hidden = [...MODULES.filter((m) => !on.has(m.id)).flatMap((m) => m.tabs ?? []), ...(activePrograms().length ? [] : ["/accreditation"]), ...na];
   return (
     <>
       <div className="head">

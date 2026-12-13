@@ -35,7 +35,7 @@ test("the registry names only programs, workflows, reminder kinds, tabs and page
   for (const [k, w] of Object.entries(WORKFLOWS)) if (w.program) assert.equal(moduleOfWorkflow(k), moduleOfProgram(w.program), `${k} is with its program`);
   const kinds = /export type ReminderKind = ([^;]+);/.exec(fs.readFileSync(path.join(SRC, "lib", "reminder-core.ts"), "utf8"))![1];
   for (const m of MODULES) for (const r of m.reminders ?? []) assert.ok(kinds.includes(`"${r}"`), `${m.id}: reminder kind ${r}`);
-  const nav = fs.readFileSync(path.join(SRC, "components", "SystemNav.tsx"), "utf8");
+  const nav = fs.readFileSync(path.join(SRC, "lib", "system-nav-core.ts"), "utf8");
   for (const m of MODULES) for (const t of m.tabs ?? []) assert.ok(nav.includes(`["${t}",`), `${m.id}: tab ${t}`);
   const app = path.join(SRC, "app", "(app)");
   for (const m of MODULES) for (const n of m.nav ?? []) assert.ok(fs.existsSync(path.join(app, n, "page.tsx")), `${m.id}: page ${n}`);
