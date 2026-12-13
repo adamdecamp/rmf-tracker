@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { get } from "@/lib/db";
+import { get, q } from "@/lib/db";
 import { portfolio } from "@/lib/portfolio";
 import { myQueue } from "@/lib/systems";
 import { directiveList, reportState, canManageDirectives } from "@/lib/directives";
@@ -28,6 +28,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     requests: get<{ n: number }>("SELECT COUNT(*) AS n FROM account_requests WHERE status = 'Pending'")!.n, kev: get<{ n: number }>("SELECT COUNT(*) AS n FROM kev_catalog")!.n,
   } : null;
   const showStart = !!start && (sp.welcome === "1" || start.systems === 0 || start.users < 2);
+  // People in their first two weeks get a pointer to the first-week guide for their role.
+  const isNew = !showStart && !!(await q.get<{ n: number }>("SELECT 1 AS n FROM users WHERE id = ? AND created_at >= datetime('now', '-14 days')", u.id));
   // Sections of turned-off modules don't show.
   const mods = enabledModules();
   const rows = portfolio(u);
@@ -77,7 +79,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <li>{start.systems ? <span className="mut">Systems: {start.systems} registered. </span> : null}<Link href="/systems/new">Register your first system</Link>, then work through its RMF steps from Prepare.</li>
           <li>{start.kev ? <span className="mut">KEV catalog loaded. </span> : null}<Link href="/admin/settings#kev">Load reference data</Link>: the CISA KEV catalog, and the FedRAMP Marketplace data if you use FedRAMP cloud services.</li>
         </ol>
-        <p className="small mut" style={{ marginBottom: 0 }}>This card goes away once there is a system and a second account.</p>
+        <p className="small mut" style={{ marginBottom: 0 }}>This card goes away once there is a system and a second account. New people can start from the <Link href="/help/start">first-week guide</Link> for their role.</p>
+      </div>}
+      {isNew && <div className="card">
+        <h2>New to RAMP?</h2>
+        <p className="small" style={{ marginBottom: 0 }}>The <Link href="/help/start">first-week guide</Link> lists what to do first in your role, with the page for each step. <Link href="/help">Help</Link> in the sidebar has the whole manual, and each page links to its own topic.</p>
       </div>}
       <div className="grid g4">
         <Kpi l="Systems" v={live.length} h={`${rows.length - live.length} decommissioned`} />

@@ -6,6 +6,7 @@ import { closuresWaitingOn } from "@/lib/sod";
 import { changesWaitingOn } from "@/lib/changes";
 import { logoutAction, dismissLoginNotice } from "@/app/actions";
 import { NavLink } from "@/components/NavLink";
+import { HelpNav } from "@/components/HelpNav";
 import { printMarkCss } from "@/lib/print-core";
 import { IdleWatcher } from "@/components/IdleWatcher";
 import { evidenceWaitingOn } from "@/lib/evidence";
@@ -92,6 +93,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             {navOn("/control-library") && <NavLink href="/control-library">Control library</NavLink>}
             {navOn("/evidence-library") && <NavLink href="/evidence-library">Evidence library</NavLink>}
             {navOn("/zero-trust") && <NavLink href="/zero-trust">Zero Trust reference</NavLink>}
+            <HelpNav />
             {!!u.is_admin && (
               <>
                 <div className="sec">Administration</div>
