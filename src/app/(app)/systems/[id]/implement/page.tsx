@@ -9,6 +9,8 @@ import { TaskList } from "@/components/TaskList";
 import { CrmImport } from "@/components/CrmImport";
 import { OscalResultsImport } from "@/components/OscalResultsImport";
 import { Back, Bar, Chip, Flash, Hidden, Kpi } from "@/components/ui";
+import { statementQuality } from "@/lib/statement-quality";
+import { tally } from "@/lib/statement-quality-core";
 
 export const metadata = { title: "Implement" };
 
@@ -21,6 +23,7 @@ export default async function Implement({ params, searchParams }: { params: Prom
   const omode = sp.omode === "overwrite" ? "overwrite" : "fill";
   const pv = imp ? sspPreview(sys.id, imp, omode) : null;
   const cnt = (a: string) => pv?.plan.filter((r) => r.action === a).length ?? 0;
+  const quality = await statementQuality(sys.id), qt = tally(quality.findings);
   const FIELD: Record<string, string> = { impl_status: "status", impl_statement: "statement", responsible_role: "responsible", control_type: "designation", param_values: "parameters" };
   return (
     <>
@@ -35,6 +38,16 @@ export default async function Implement({ params, searchParams }: { params: Prom
           ))}</tbody></table>
         </div>
       </div>
+      {quality.checked > 0 && (
+        <div className="card" id="quality">
+          <h2>Statement quality</h2>
+          <p className="small" style={{ marginBottom: qt.length ? 6 : 0 }}>
+            {quality.findings.length ? <><b>{quality.findings.length}</b> of {quality.checked} statements need another look before an assessor reads them.</> : <>No common problems in the {quality.checked} statements this system writes itself.</>}
+            {" "}<Link href={`/systems/${sys.id}/implement/quality`}>See the checks</Link>
+          </p>
+          {qt.length > 0 && <div className="actions small">{qt.map((x) => <Link key={x.issue} href={`/systems/${sys.id}/implement/quality?issue=${x.issue}`}><Chip v={`${x.label}: ${x.n}`} tone="warn" /></Link>)}</div>}
+        </div>
+      )}
       {edit && (
         <form action={importSctm} className="card">
           <Back to={back} /><Hidden name="system_id" value={sys.id} />

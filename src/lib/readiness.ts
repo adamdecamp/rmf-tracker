@@ -106,8 +106,9 @@ export function facts(systemId: number): Facts {
   };
 }
 
-export function readiness(systemId: number) {
-  const cs = checks(facts(systemId));
+/** `extra` adds facts read asynchronously by the caller (statement quality). */
+export function readiness(systemId: number, extra: Partial<Facts> = {}) {
+  const cs = checks({ ...facts(systemId), ...extra });
   return { checks: cs, ...summary(cs) };
 }
 

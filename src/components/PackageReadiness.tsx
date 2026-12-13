@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { readiness, readinessGateOn, type Status } from "@/lib/readiness";
 import { Chip } from "@/components/ui";
+import { statementQuality } from "@/lib/statement-quality";
+import { ISSUES } from "@/lib/statement-quality-core";
 
 const TONE: Record<Status, string> = { pass: "ok", fail: "bad", warn: "warn", na: "" };
 const LABEL: Record<Status, string> = { pass: "Ready", fail: "Missing", warn: "Check", na: "N/A" };
 
 /** What the authorization package still lacks, required items first. */
-export function PackageReadiness({ systemId }: { systemId: number }) {
-  const r = readiness(systemId);
+export async function PackageReadiness({ systemId }: { systemId: number }) {
+  const sq = await statementQuality(systemId);
+  const r = readiness(systemId, { statementQuality: { checked: sq.checked, flagged: sq.findings.map((f) => `${f.label}: ${f.issues.map((i) => ISSUES[i].label.toLowerCase()).join(", ")}`) } });
   const gate = readinessGateOn();
   const order: Record<Status, number> = { fail: 0, warn: 1, pass: 2, na: 3 };
   const rows = [...r.checks].sort((a, b) => order[a.status] - order[b.status] || Number(b.required) - Number(a.required));

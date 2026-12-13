@@ -12,6 +12,8 @@ export type Facts = {
   artifactsOverdue?: number;
   /** Selected controls whose statement was copied from another system or the organization's standard statements and has not been reviewed for this system. */
   statementsCopied?: string[];
+  /** Controls whose implementation statement an assessor would likely send back (statement-quality-core.ts), as "AC-2: Too short to assess". */
+  statementQuality?: { checked: number; flagged: string[] };
   /** Information types (P-12, used by C-2): how many, those from RAMP's earlier list that SP 800-60 doesn't define as named, and
    *  those whose levels differ from the provisional ones with no rationale. */
   infoTypes?: { total: number; retired: string[]; unjustified: string[] };
@@ -71,6 +73,10 @@ export function checks(f: Facts): Check[] {
     `${f.statementsMissing.length} control(s) have no implementation statement: ${list(f.statementsMissing)}.`, "controls");
   add("copied-statements", "S-4, I-1", "Copied statements reviewed", false, f.statementsCopied?.length ? false : null, "No statement is a copy waiting for review.",
     `${f.statementsCopied?.length ?? 0} statement(s) copied from another system or the organization's standard statements have not been reviewed for this system: ${list(f.statementsCopied ?? [])}. Read each against its control, then change it or mark it reviewed.`, "controls?copied=1");
+  const sq = f.statementQuality;
+  add("statement-quality", "S-4, I-1", "Statements an assessor can assess", false, sq && sq.checked ? !sq.flagged.length : null,
+    sq && sq.checked ? `None of the ${sq.checked} statement(s) the system writes itself has a placeholder, repeated control text, an unfilled parameter or another common problem.` : "Not checked.",
+    `${sq?.flagged.length ?? 0} statement(s) need another look: ${list(sq?.flagged ?? [], 6)}.`, "implement/quality");
   add("ssp", "S-6", "Security and privacy plan approved", true, f.sspApproved, "Approved.", "Route the SSP for ISSM and AO approval.", "select");
   add("implemented", "I-2", "Controls implemented", false, f.controls > 0 && f.notImplemented === 0, "No control is planned or not implemented.", `${f.notImplemented} control(s) are planned, partially or not implemented; each needs a POA&M item or a risk decision.`, "implement");
   add("sap", "A-2", "Assessment plan approved", true, f.sapApproved, "Approved.", "Route the security assessment plan for approval.", "assess");
