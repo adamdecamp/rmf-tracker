@@ -14,6 +14,7 @@ import { csv } from "./table-core";
 import { zip } from "./zip";
 import { manifest, sha256, sha256sums, safeName, MAX_PACKAGE_BYTES, type PkgFile } from "./package-core";
 import { sspHtml, readme } from "./c3pao-package-core";
+import { offlineWorkbook } from "./offline-workbook-core";
 
 export function c3paoPackage(u: User, a: FwAssessment, now = new Date()) {
   const s = getSystem(a.system_id)!;
@@ -51,18 +52,33 @@ export function c3paoPackage(u: User, a: FwAssessment, now = new Date()) {
     ...capView(a).flatMap((p) => p.milestones.map((m) => [p.label, p.state, m.label, m.planned_on ?? "", m.done_on ?? "", m.owner, m.note]))]) });
 
   let total = files.reduce((k, f) => k + f.data.length, 0);
-  const ev = evidenceList(a), skipped: string[] = [];
+  const ev = evidenceList(a), skipped: string[] = [], evPath = new Map<number, { title: string; path: string }>();
   for (const x of ev) {
     try {
       const data = fs.readFileSync(path.join(UPLOAD_DIR, path.basename(x.stored_name)));
       if (total + data.length > MAX_PACKAGE_BYTES) { skipped.push(`#${x.id} ${x.title}: the package would exceed 500 MB`); continue; }
       if (sha256(data) !== x.sha256) notes.push(`Evidence #${x.id} ${x.title}: its SHA-256 no longer matches the hash recorded at upload.`);
       files.push({ path: `evidence/${x.id}-${safeName(x.filename)}`, title: x.title, group: "Evidence", data });
+      evPath.set(x.id, { title: x.title, path: `evidence/${x.id}-${safeName(x.filename)}` });
       total += data.length;
     } catch { skipped.push(`#${x.id} ${x.title}: missing from storage`); }
   }
   notes.push(`${ev.length - skipped.length} of ${ev.length} evidence artifact(s) included.${skipped.length ? ` Left out: ${skipped.join("; ")}.` : ""}`);
 
+  // The offline workbook: record results on site without the app, and import the CSV it saves.
+  files.push({ path: "assess/offline-workbook.html", title: "Offline assessment workbook", group: "Documents", data: Buffer.from(offlineWorkbook({
+    key: `${getSetting("org_name") ?? ""}:${s.id}:${a.id}`, banner, organization: getSetting("org_name") ?? "", system: `${s.name}${s.acronym ? ` (${s.acronym})` : ""}`,
+    assessment: a.name, target: v.t.label, uid: a.assessment_uid, generatedAt: stamp,
+    reqs: v.reqs.map((r) => {
+      const res = v.res.get(r.id), objs = JSON.parse(res?.objectives ?? "{}") as Record<string, string>;
+      return {
+        id: r.id, family: r.family, familyTitle: r.familyTitle, title: r.title, text: r.text, examine: r.examine, interview: r.interview, test: r.test,
+        objectives: r.objectives.map((o) => ({ id: o.id, text: o.text, result: objs[o.id] ?? "" })),
+        result: res?.result ?? "", note: res?.note ?? "", partial: r.partial ? { when: r.partial.when } : null, partialSet: !!res?.partial,
+        evidence: (JSON.parse(res?.artifact_ids ?? "[]") as number[]).map((id) => evPath.get(id)).filter((e): e is { title: string; path: string } => !!e),
+      };
+    }),
+  })) });
   const m = manifest(files);
   const by = `${u.display_name} (${u.username}${u.external_org ? `, ${u.external_org}` : ""})`;
   const manifestJson = Buffer.from(JSON.stringify({ format: "rmf-tracker-c3pao-package/1", organization: getSetting("org_name") ?? "", classification_banner: banner || null,
