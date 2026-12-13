@@ -2,6 +2,7 @@ node_modules/
 .next/
 out/
 data/runtime/
+data/sample/
 *.db
 *.db-wal
 *.db-shm
