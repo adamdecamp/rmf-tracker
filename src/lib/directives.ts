@@ -98,6 +98,9 @@ export function closeDirective(u: User, id: number, close: boolean, note: string
   if (!canManageDirectives(u)) throw new Error("Only administrators and ISSMs close directives.");
   const d = getDirective(id);
   if (!d) throw new Error("Directive not found.");
+  // Closing again would overwrite when and why it was closed; reopening an open one would audit a reopen that didn't happen.
+  if (close && d.status === "Closed") throw new Error("That directive is already closed.");
+  if (!close && d.status !== "Closed") throw new Error("That directive is already open.");
   if (close && !note.trim()) throw new Error("Say why it is closed: finished, rescinded, or superseded by another order.");
   run("UPDATE directives SET status = ?, closed_note = ?, closed_at = ?, updated_at = datetime('now') WHERE id = ?", close ? "Closed" : "Open", close ? note.trim().slice(0, 2000) : "", close ? new Date().toISOString() : null, id);
   audit(u, close ? "Closed security directive" : "Reopened security directive", { entity: "directive", id, details: { number: d.number, note: close ? note.trim().slice(0, 300) : undefined } });
