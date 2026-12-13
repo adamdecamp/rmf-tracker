@@ -12,7 +12,9 @@ import { IMPL_STATUSES, ASSESS_RESULTS, EDITOR_ROLES } from "@/lib/rmf";
 import { toZtId, ztData } from "@/lib/zt";
 import { Back, Chip, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { systemParamFill, orgParams } from "@/lib/params";
-import { fillParamsAction } from "@/app/actions";
+import { fillParamsAction, bulkUpdateControls } from "@/app/actions";
+import { CheckAll, BulkSubmit } from "@/components/CheckAll";
+import { BULK_MAX_FREQUENCY, bulkProviders } from "@/lib/control-bulk";
 import { agencyMarksFor } from "@/lib/agency-frequency";
 import { assessedTooRarely, markLabels } from "@/lib/agency-marks-core";
 
@@ -61,6 +63,11 @@ export default async function Controls({ params, searchParams }: { params: Promi
   const PLAN: Record<string, PlanState> = { late: "Late", soon: "Due soon", nodate: "No date" };
   if (PLAN[sp.plan ?? ""]) rows = rows.filter((r) => planState({ ...r, impl_status: effImpl(r) }, today) === PLAN[sp.plan!]);
   if (q) rows = rows.filter((r) => (r.label + " " + r.title + " " + r.impl_statement).toLowerCase().includes(q));
+  // Changing several controls at once: the form sits above the list and each row's checkbox belongs to it.
+  const canEdit = can(EDITOR_ROLES);
+  const qs = new URLSearchParams(Object.entries(sp).filter(([k, v]) => k !== "ok" && k !== "err" && typeof v === "string" && v) as [string, string][]).toString();
+  const here = `/systems/${sys.id}/controls${qs ? `?${qs}` : ""}`;
+  const providers = canEdit ? bulkProviders(sys.id) : [];
   return (
     <>
       <Flash sp={sp} />
@@ -93,13 +100,34 @@ export default async function Controls({ params, searchParams }: { params: Promi
           </form>
         );
       })()}
+      {canEdit && rows.length > 0 && (
+        <form id="bulk" action={bulkUpdateControls} className="card">
+          <Back to={here} /><Hidden name="system_id" value={sys.id} />
+          <details style={{ margin: 0 }}>
+            <summary>Change several controls at once</summary>
+            <p className="small mut" style={{ margin: "8px 0" }}>Tick controls in the list below; the box in its heading ticks every control shown, so filter the list first. Then choose what to change. Anything left blank stays as it is on each control.</p>
+            <div className="row">
+              <label className="f">Implementation status<KeyedSelect name="bulk_impl_status" defaultValue=""><option value="">No change</option>{IMPL_STATUSES.map((s) => <option key={s}>{s}</option>)}</KeyedSelect></label>
+              <label className="f">Responsible role<input name="bulk_role" maxLength={200} placeholder="No change" /></label>
+              <label className="f">Planned completion<input type="date" name="bulk_planned_date" /></label>
+              <label className="f">Assessment frequency (days)<input type="number" min={1} max={BULK_MAX_FREQUENCY} name="bulk_frequency" placeholder="No change" /></label>
+              <label className="f">Inheritance<KeyedSelect name="bulk_inherit" defaultValue=""><option value="">No change</option><option value="own">System-specific (not inherited)</option>
+                {providers.map((p) => <optgroup key={p.id} label={`${p.name} (offers ${p.n} of this system's controls)`}><option value={`common:${p.id}`}>Common, inherited from {p.name}</option><option value={`hybrid:${p.id}`}>Hybrid, shared with {p.name}</option></optgroup>)}
+              </KeyedSelect></label>
+            </div>
+            <p className="small mut" style={{ margin: "0 0 8px" }}>Each control is checked as on its own page. Inheritance applies only to the controls the provider offers as common, and a Common control keeps its provider&apos;s status. Controls left alone are named after you save.</p>
+            <BulkSubmit form="bulk" what="controls">Change the selected controls</BulkSubmit>
+          </details>
+        </form>
+      )}
       <div className="card tight">
         <h2>{rows.length} controls</h2>
         {rows.length === 0 ? <div className="empty">No controls. <Link href={`/systems/${sys.id}/select`}>Select a baseline</Link> first.</div> : (
           <div className="tw"><table>
-            <thead><tr><th scope="col">Control</th><th scope="col">Origin</th><th scope="col">Type</th><th scope="col">Implementation</th><th scope="col">Assessment</th><th scope="col">Last assessed</th>{am && <th scope="col">{am.kind === "cms" ? "CMS ARS" : "DHS 4300A"}</th>}<th scope="col">ZT</th></tr></thead>
+            <thead><tr>{canEdit && <th scope="col"><CheckAll form="bulk" what="controls" /></th>}<th scope="col">Control</th><th scope="col">Origin</th><th scope="col">Type</th><th scope="col">Implementation</th><th scope="col">Assessment</th><th scope="col">Last assessed</th>{am && <th scope="col">{am.kind === "cms" ? "CMS ARS" : "DHS 4300A"}</th>}<th scope="col">ZT</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.control_id} className={r.included ? undefined : "dim"}>
+                {canEdit && <td><input type="checkbox" form="bulk" name="ids" value={r.control_id} aria-label={`Select ${r.label}`} /></td>}
                 <td><Link href={`/systems/${sys.id}/controls/${r.control_id}`}><b className="mono">{r.label}</b> {r.title}</Link>{!r.included && <> <Chip v="Tailored out" /></>}{ownGap.get(r.control_id) && <div title={`Owned by ${ownGap.get(r.control_id)!.owner}`}><Chip v={ownGap.get(r.control_id)!.gap} tone="warn" /></div>}</td>
                 <td className="small">{r.origin.replace("overlay:", "")}</td>
                 <td className="small">{r.control_type}{r.provider_name && <div className="mut">from {r.provider_name}</div>}{inh.get(r.control_id) && <div title={`At the provider: ${inheritText[inh.get(r.control_id)!]}`}><Chip v={`Provider: ${inh.get(r.control_id)}`} tone={inh.get(r.control_id) === "Assessment overdue" ? "warn" : "bad"} /></div>}</td>

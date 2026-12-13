@@ -330,6 +330,15 @@ A control that is planned, partially implemented or not implemented can have a p
 - **My work:** a control someone owns that is past its planned date is listed first, as "Past planned date".
 - **Security metrics:** counts controls past their planned date and those not yet implemented with no date.
 
+## Changing several controls at once (S-3, I-1)
+
+On a system's **Controls** tab, **Change several controls at once** sets the same values on every control ticked in the list. It is for the system owner, ISSM, ISSO, common control provider and privacy officer roles; other roles see the list without checkboxes.
+- **Choosing controls:** tick them one by one, or tick the box in the list's heading to take every control shown. Filter the list first (a family, a status, "Owned by me") to change just that group. The heading says how many are ticked.
+- **What can change:** implementation status, responsible role, planned completion, assessment frequency in days, and inheritance. Anything left blank stays as it is on each control. Statements and parameters are not touched.
+- **Inheritance:** make the controls system-specific, or Common or Hybrid from a common control provider. Only providers that offer at least one of this system's controls are listed, with how many they offer. The change applies to the controls that provider offers as common; the others are skipped whole.
+- **Inherited status:** a Common control takes its status from its provider, so a status chosen in bulk leaves it alone.
+- **Afterwards:** the message says how many controls changed and names the ones skipped, with the reason. The audit log gets one entry listing the change and the controls.
+
 ## Remediation timelines (RA-5 d, SI-2)
 
 Administrators set, under **Settings & data**, how many days a weakness of each severity has to be remediated. The defaults are the ones RAMP used before: 30 days for Very High and High, 90 for Moderate, 180 for Low and Very Low; for security tool findings 30 for critical and high, 90 for medium, 180 for low and 365 for informational.
