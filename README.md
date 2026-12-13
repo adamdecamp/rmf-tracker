@@ -359,6 +359,20 @@ Systems in one organization often implement a control the same way. **Copy state
 - **The organization's standard statements:** an administrator writes one for a control on its page in the catalog, with a note on where it comes from or when it applies (the policy, the enclave). **Standard implementation statements** on the catalog lists them by revision. Every signed-in user can read them and a system at any classification can copy them, so they should hold nothing particular to one system. Changing or removing one changes no system.
 - **Audit:** a copy writes one entry naming the source and the controls filled and replaced, and each change to a standard statement writes one. Neither holds the wording.
 
+## Statement quality checks (S-4, I-1)
+
+**Implement → Statement quality** reads every implementation statement the system writes itself (fully inherited controls are the provider's) and lists those an assessor would likely send back. Fixed rules, no AI:
+- **Placeholder text:** TBD, TODO, "not yet documented", "see SSP", "N/A" on its own, or a fill-in such as "[Insert …]".
+- **Too short to assess:** under 60 characters.
+- **Repeats the control's own text:** most of the statement's word pairs come straight from the control requirement.
+- **Future tense on an implemented control:** planning words ("will be implemented", "plans to", "not yet deployed") on a control marked Implemented or Alternative Implementation. Behavior ("the system will lock the account") is not flagged.
+- **Unfilled parameter:** an [Assignment: …] or [Selection: …] placeholder left in the text.
+- **No responsible role:** the responsible role is blank and the statement names no role or team.
+- **Same text on many controls:** the same statement on four or more controls.
+- **Not applicable without a reason:** a control marked Not Applicable with no justification.
+
+Each finding is a prompt for the writer, not a verdict on the control. The page filters by check and links each control. The Implement step shows the counts, a control's page shows its own findings under the statement, and package readiness carries a recommended (never required) check, so nothing is blocked by it. A missing statement stays with the required "Implementation statements" readiness check.
+
 ## Drafting statements with AI (S-4, I-1)
 
 Off by default, and nothing is sent anywhere while it is off. An administrator turns it on under **Settings & reference data → Drafting statements with AI**, giving the address of a model server the organization has approved (one it runs itself, for example) and the model's name. The server must offer the OpenAI-compatible chat completions API (`POST <address>/chat/completions`), as vLLM, llama.cpp's server, Ollama and LM Studio do. The address must use https, except for a server on the same machine; a key, if the server needs one, comes from `RMF_AI_API_KEY`, never the database. **Test the model server** sends a one-line request.

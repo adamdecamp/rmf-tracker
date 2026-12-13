@@ -45,6 +45,8 @@ import { iaPicture } from "@/lib/niap";
 import { personnelCounts, personnelControlLine, PERSONNEL_CONTROLS } from "@/lib/personnel";
 import { certPicture, certControlLine, CERT_CONTROLS } from "@/lib/certs";
 import { facilityPicture, facilityControlLine, FACILITY_CONTROLS } from "@/lib/facility";
+import { statementQuality } from "@/lib/statement-quality";
+import { ISSUES } from "@/lib/statement-quality-core";
 export async function generateMetadata({ params }: { params: Promise<{ cid: string }> }) { const cid = decodeURIComponent((await params).cid); return { title: getControl(cid)?.label ?? cid.toUpperCase() }; }
 
 export default async function ControlPage({ params, searchParams }: { params: Promise<{ id: string; cid: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -119,6 +121,7 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const copied = copiedSource(u, row.copied_from, cid);
   const offers = edit && !!row.included && !row.impl_statement.trim() ? statementOffers(u, sys.id, cid) : null;
   const pick = (from: string) => pickValue({ control_id: cid, key: copyKey(from, row.impl_statement) });
+  const quality = row.included ? (await statementQuality(sys.id)).findings.find((f) => f.control_id === cid) : undefined;
   return (
     <>
       <Flash sp={sp} />
@@ -172,6 +175,11 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               </div>
             )}
             <label className="f">Implementation statement<textarea name="impl_statement" defaultValue={row.impl_statement} style={{ minHeight: 160 }} disabled={!edit} placeholder="Describe how the control is implemented: who, what, how, where, and how often." /></label>
+            {quality && (
+              <div className="note small" role="note">
+                <b>Statement check:</b> {quality.issues.map((i) => ISSUES[i].why).join(" ")} <Link href={`/systems/${sys.id}/implement/quality`}>About these checks</Link>
+              </div>
+            )}
             {edit && !!row.included && aiReady() && <AiDraftButton systemId={sys.id} controlId={cid} model={aiConfig().model} />}
             <div className="row">
               <label className="f">Responsible role<input name="responsible_role" defaultValue={row.responsible_role} disabled={!edit} /></label>
