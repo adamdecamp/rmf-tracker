@@ -18,7 +18,7 @@ const people: Person[] = [
   { dn: `CN=Off User,OU=Staff,${BASE}`, login: "offuser", password: "off-pass", attrs: { userAccountControl: ["514"] } },
   { dn: `CN=Twin A,OU=Staff,${BASE}`, login: "twin", password: "a", attrs: {} },
   { dn: `CN=Twin B,OU=Staff,${BASE}`, login: "twin", password: "b", attrs: {} },
-  { dn: `CN=Kim Local,OU=Staff,${BASE}`, login: "kimlocal", password: "kim-directory-pass", attrs: { displayName: ["Kim Local"] } },
+  { dn: `CN=Kim Local,OU=Staff,${BASE}`, login: "kimlocal", password: "kim-directory-pass", attrs: { displayName: ["Kim Local"], mail: ["kim@example.test"] } },
 ];
 const binds: string[] = [];
 const msg = (id: number, op: Buffer) => tlv(0x30, Buffer.concat([int(id), op]));
@@ -100,8 +100,14 @@ test("groups the person left take away the roles they gave, but not roles given 
 
 test("an existing staff account is linked on its first directory sign-in, and its local password stops working", async () => {
   const kim = user({ name: "kimlocal" });
-  run("UPDATE users SET username = 'kimlocal', password_hash = ? WHERE id = ?", hashPassword("kim-local-password-long"), kim.id);
+  run("UPDATE users SET username = 'kimlocal', email = 'someone.else@example.test', password_hash = ? WHERE id = ?", hashPassword("kim-local-password-long"), kim.id);
   assert.equal((await passwordSignIn("kimlocal", "kim-local-password-long")).user, undefined);
+  // The same login name alone doesn't make the directory entry this account's person: the emails must match too.
+  assert.match((await passwordSignIn("kimlocal", "kim-directory-pass")).error!, /email doesn't match/);
+  assert.equal(get<{ ldap_dn: string | null }>("SELECT ldap_dn FROM users WHERE id = ?", kim.id)!.ldap_dn, null);
+  run("UPDATE users SET email = NULL WHERE id = ?", kim.id);
+  assert.match((await passwordSignIn("kimlocal", "kim-directory-pass")).error!, /email doesn't match/, "no email on the account: not linked");
+  run("UPDATE users SET email = 'Kim@Example.test' WHERE id = ?", kim.id);
   const r = await passwordSignIn("kimlocal", "kim-directory-pass");
   assert.equal(r.user!.id, kim.id);
   assert.equal(get<{ ldap_dn: string }>("SELECT ldap_dn FROM users WHERE id = ?", kim.id)!.ldap_dn, people[4].dn);

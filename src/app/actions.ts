@@ -348,6 +348,8 @@ export async function updateUser(fd: FormData) {
     else if (op === "grant_admin" || op === "revoke_admin") run("UPDATE users SET is_admin = ?, admin_source = ? WHERE id = ?", op === "grant_admin" ? 1 : 0, op === "grant_admin" ? "manual" : null, id);
     else if (op === "unlock") run("UPDATE users SET locked_until = NULL, failed_logins = 0 WHERE id = ?", id);
     else if (op === "unlink_sso") run("UPDATE users SET oidc_iss = NULL, oidc_sub = NULL WHERE id = ?", id);
+    // The next directory sign-in links it again, to whatever entry then holds its login name and email.
+    else if (op === "unlink_ldap") await q.run("UPDATE users SET ldap_dn = NULL WHERE id = ?", id);
     else if (op === "reset") {
       const pw = String(fd.get("password") ?? ""); const p = passwordProblem(pw); if (p) throw new Error(p);
       run("UPDATE users SET password_hash = ?, locked_until = NULL, failed_logins = 0 WHERE id = ?", hashPassword(pw), id);
