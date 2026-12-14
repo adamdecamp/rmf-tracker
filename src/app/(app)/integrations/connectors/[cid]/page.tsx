@@ -46,8 +46,8 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
               <div className="actions" style={{ marginTop: 10 }}>
                 {im?.kind === "api" && <><F op="test" label="Test connection" /><F op="preview" label="Preview sample (stores nothing)" /><F op="sync" label="Sync now" pri /></>}
                 {(c.impl === "acas_app" || c.impl === "stig_app" || c.impl === "syslog_spool") && <F op="sync" label="Sync now" pri />}
-                {im?.kind === "file" && cfg.watchDir && u.is_admin && <F op="sync" label="Check the watched folder now" />}
-                {u.is_admin && <F op={c.enabled ? "disable" : "enable"} label={c.enabled ? "Disable" : "Enable"} />}
+                {im?.kind === "file" && cfg.watchDir && !!u.is_admin && <F op="sync" label="Check the watched folder now" />}
+                {!!u.is_admin && <F op={c.enabled ? "disable" : "enable"} label={c.enabled ? "Disable" : "Enable"} />}
               </div>
             )}
             {im?.kind === "file" && cfg.watchDir && (() => { const w = watchedStatus(c); return w && (
@@ -113,7 +113,7 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
         </div>
 
         <div>
-          {u.is_admin && im && (
+          {!!u.is_admin && im && (
             <form action={integConnectorAction} className="card">
               <Back to={back} /><Hidden name="connector_id" value={c.id} /><Hidden name="op" value="update" /><Hidden name="impl" value={c.impl} /><Hidden name="product" value={c.product} />
               <h2>Settings</h2>
@@ -137,7 +137,7 @@ export default async function ConnectorPage({ params, searchParams }: { params: 
               <button className="pri sm">Save settings</button>
             </form>
           )}
-          {u.is_admin && <form action={integConnectorAction} className="card"><Back to={back} /><Hidden name="connector_id" value={c.id} /><Hidden name="op" value="delete" /><h2>Delete connector</h2><p className="small mut" style={{ marginTop: 0 }}>Observations it delivered stay as evidence on their findings.</p><button className="sm danger">Delete connector</button></form>}
+          {!!u.is_admin && <form action={integConnectorAction} className="card"><Back to={back} /><Hidden name="connector_id" value={c.id} /><Hidden name="op" value="delete" /><h2>Delete connector</h2><p className="small mut" style={{ marginTop: 0 }}>Observations it delivered stay as evidence on their findings.</p><button className="sm danger">Delete connector</button></form>}
           <div className="card"><h2>Formats</h2><p className="small mut" style={{ marginTop: 0 }}>Other connector types: {IMPLS.filter((i) => i.kind !== "internal").map((i) => i.label).join("; ")}. See <Link href="/integrations/catalog">Catalog and status</Link>.</p><p className="small mut">Created {fmtDate(c.created_at)}.</p></div>
         </div>
       </div>

@@ -71,7 +71,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             <h3>Start an assessment</h3>
             <div className="grid g3" style={{ gap: 10 }}>
               <Field label="Name"><input name="name" required maxLength={200} placeholder={`${p.title} ${p.edition} readiness`} /></Field>
-              <Field label="Scope"><KeyedSelect name="system_id" defaultValue={u.is_admin ? "" : String(systems[0]?.id ?? "")}>{u.is_admin && <option value="">Organization</option>}{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></Field>
+              <Field label="Scope"><KeyedSelect name="system_id" defaultValue={u.is_admin ? "" : String(systems[0]?.id ?? "")}>{!!u.is_admin && <option value="">Organization</option>}{systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</KeyedSelect></Field>
               <Field label="Type" hint="SOC 2 Type 1 is as of a date; Type 2 covers a period"><KeyedSelect name="type" defaultValue="Internal readiness">{ASSESS_TYPES.map((t) => <option key={t}>{t}</option>)}</KeyedSelect></Field>
               <Field label="As of"><input type="date" name="as_of" /></Field>
               <Field label="Period start"><input type="date" name="period_start" /></Field>
@@ -119,7 +119,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             <td className="small">{ms.length ? ms.map((m) => <div key={m.id}><Link href={`/control-library/${m.control_id}`}>{m.control_ref}</Link> {m.relation} · {m.review}{m.limitations && <span className="mut"> · limits: {m.limitations.slice(0, 120)}</span>}</div>) : <span className="mut">—</span>}</td>
           </tr>); })}</tbody>
       </table></div></div>
-      {u.is_admin && (
+      {!!u.is_admin && (
         <div className="card row" style={{ gap: 12 }}>
           <form action={profileAction} className="row" style={{ gap: 8 }}><Back to={back} /><Hidden name="op" value="status" /><Hidden name="profile_id" value={p.id} />
             <label className="f">Status<KeyedSelect name="status" defaultValue={p.status}><option>Active</option><option>Superseded</option><option>Withdrawn</option></KeyedSelect></label><button className="sm">Save status</button></form>

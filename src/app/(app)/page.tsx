@@ -48,8 +48,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // The org-wide module pages with systems their "Need attention" filter would show, for modules that are on.
   const attn = moduleAttention(u, mods).filter((x) => x.n > 0);
   // Administrators keep personnel records: counts only.
-  const ps = u.is_admin && mods.has("personnel") ? allPersonnel() : [];
-  const psShort = ps.filter((p) => p.highest && p.check.tone === "bad").length, psLeavers = u.is_admin && mods.has("personnel") ? disabledPersonnel().length : 0;
+  const ps = !!u.is_admin && mods.has("personnel") ? allPersonnel() : [];
+  const psShort = ps.filter((p) => p.highest && p.check.tone === "bad").length, psLeavers = !!u.is_admin && mods.has("personnel") ? disabledPersonnel().length : 0;
   // Open here, though the organization above closed or rescinded it: for those who record directives.
   const closedAbove = canManageDirectives(u) ? allDirs.filter((d) => d.status !== "Closed" && d.closed_above_at) : [];
   const lateReports = canManageDirectives(u) ? allDirs.filter((d) => reportState(d, new Date().toISOString().slice(0, 10))?.state === "Overdue") : [];

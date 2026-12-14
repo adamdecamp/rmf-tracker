@@ -216,3 +216,14 @@ test("no regular expression has lost a backslash (a bare s, d or w where \\s, \\
   }
   assert.deepEqual(found, []);
 });
+
+test("no JSX shows a numeric flag with && (it renders a stray 0 when the flag is 0)", () => {
+  // users.is_admin is a SQLite integer: {u.is_admin && <X/>} printed "0" on Approvals, Integrations and other pages for
+  // everyone who isn't an administrator. Write {!!u.is_admin && ...} or a comparison instead.
+  const bad: string[] = [];
+  for (const f of files(SRC)) {
+    const t = fs.readFileSync(f, "utf8");
+    for (const m of t.matchAll(/(?<![!\w.])\b\w+\.is_admin\s*&&/g)) bad.push(`${path.relative(SRC, f)}:${t.slice(0, m.index).split("\n").length}`);
+  }
+  assert.deepEqual(bad, []);
+});

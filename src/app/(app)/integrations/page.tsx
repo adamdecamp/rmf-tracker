@@ -87,7 +87,7 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
         </table>
       </section>
 
-      {u.is_admin && (
+      {!!u.is_admin && (
         <div className="grid g2">
           <form action={integConnectorAction} className="card">
             <Back to="/integrations" /><Hidden name="op" value="create" />

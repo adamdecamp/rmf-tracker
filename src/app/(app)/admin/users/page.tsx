@@ -86,7 +86,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
         )}
       </div>
       <div className="card tight" id="accounts">
-        <form method="get" action="/admin/users#accounts" className="row" role="search" style={{ alignItems: "flex-end", padding: "10px 12px 0" }}>
+        <form method="get" action="/admin/users#accounts" className="row" role="search" aria-label="Find a user" style={{ alignItems: "flex-end", padding: "10px 12px 0" }}>
           <label className="f">Find an account<input name="q" defaultValue={q} placeholder="Username, name, email or DoD ID" /></label>
           <button className="auto sm" style={{ marginBottom: 10 }}>Search</button>
           {q && <Link className="auto small" href="/admin/users#accounts" style={{ marginBottom: 14 }}>Clear</Link>}

@@ -25,7 +25,7 @@ export default async function AssessorLayout({ children }: { children: React.Rea
   return (
     <>
       <a className="skip" href="#main">Skip to main content</a>
-      {banner && <div className="banner">{banner}</div>}
+      {banner && <div className="banner" role="region" aria-label="Classification">{banner}</div>}
       {banner && <style>{printMarkCss(banner)}</style>}
       <div className="shell">
         <aside className="side">

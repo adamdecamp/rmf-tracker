@@ -7,6 +7,7 @@ import { changesWaitingOn } from "@/lib/changes";
 import { logoutAction, dismissLoginNotice } from "@/app/actions";
 import { NavLink } from "@/components/NavLink";
 import { HelpNav } from "@/components/HelpNav";
+import { MenuToggle } from "@/components/MenuToggle";
 import { printMarkCss } from "@/lib/print-core";
 import { IdleWatcher } from "@/components/IdleWatcher";
 import { evidenceWaitingOn } from "@/lib/evidence";
@@ -39,17 +40,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <a className="skip" href="#main">Skip to main content</a>
-      {banner && <div className="banner">{banner}</div>}
+      {banner && <div className="banner" role="region" aria-label="Classification">{banner}</div>}
       {banner && <style>{printMarkCss(banner)}</style>}
       <div className="shell">
-        <aside className="side">
+        <aside className="side" id="side">
           <a href="/" className="brand" title="RAMP: Risk Assessment Management Platform"><span className="brand-row"><img src={mark.src} alt="" width={28} height={Math.round(28 * mark.height / mark.width)} />RAMP</span><small>{getSetting("org_name")}</small></a>
+          <MenuToggle />
           <span className={`mode ${mode === "airgapped" ? "air" : "con"}`} title="Network mode">{mode === "airgapped" ? "Air-gapped" : "Connected"}</span>
-          <form action="/search" method="get" role="search" className="side-search">
+          <form action="/search" method="get" role="search" aria-label="Site search" className="side-search">
             <label htmlFor="q-side" className="sr-only">Search</label>
             <input id="q-side" name="q" type="search" placeholder="Search…" autoComplete="off" />
           </form>
-          <nav>
+          <nav id="side-nav" aria-label="Main">
             <div className="sec">Work</div>
             <NavLink href="/" exact>Dashboard</NavLink>
             <NavLink href="/my-work">My work {mine > 0 && <span className="count">{mine}</span>}</NavLink>

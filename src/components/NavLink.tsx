@@ -5,5 +5,5 @@ import { usePathname } from "next/navigation";
 export function NavLink({ href, children, exact }: { href: string; children: React.ReactNode; exact?: boolean }) {
   const p = usePathname();
   const on = exact ? p === href : p === href || p.startsWith(href + "/");
-  return <Link href={href} className={on ? "on" : undefined}>{children}</Link>;
+  return <Link href={href} className={on ? "on" : undefined} aria-current={on ? "page" : undefined}>{children}</Link>;
 }

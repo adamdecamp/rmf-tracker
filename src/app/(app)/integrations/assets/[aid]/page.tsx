@@ -49,8 +49,8 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
           <section className="card tight" aria-labelledby="h-ids">
             <h2 id="h-ids" style={{ padding: "10px 12px 0" }}>Identifiers</h2>
             <p className="small mut" style={{ padding: "0 12px", margin: 0 }}>How sources are matched to this asset, strongest first: agent and cloud IDs, then FQDN, MAC, NetBIOS or host name, and IP address last (addresses get reassigned). Matching never crosses environments.</p>
-            <table className="small"><thead><tr>{u.is_admin && <th scope="col"><span className="sr-only">Move</span></th>}<th scope="col">Kind</th><th scope="col">Value</th><th scope="col">First seen</th><th scope="col">Last seen</th></tr></thead>
-              <tbody>{ids.map((i) => <tr key={`${i.kind}${i.value}`}>{u.is_admin && <td><input type="checkbox" form="sep" name="ident" value={`${i.kind}|${encodeURIComponent(i.value)}`} aria-label={`Move identifier ${i.kind} ${i.value} to the other asset`} /></td>}<td>{i.kind}</td><td className="mono">{i.value}</td><td>{i.first_seen.slice(0, 10)}</td><td>{i.last_seen.slice(0, 10)}</td></tr>)}</tbody></table>
+            <table className="small"><thead><tr>{!!u.is_admin && <th scope="col"><span className="sr-only">Move</span></th>}<th scope="col">Kind</th><th scope="col">Value</th><th scope="col">First seen</th><th scope="col">Last seen</th></tr></thead>
+              <tbody>{ids.map((i) => <tr key={`${i.kind}${i.value}`}>{!!u.is_admin && <td><input type="checkbox" form="sep" name="ident" value={`${i.kind}|${encodeURIComponent(i.value)}`} aria-label={`Move identifier ${i.kind} ${i.value} to the other asset`} /></td>}<td>{i.kind}</td><td className="mono">{i.value}</td><td>{i.first_seen.slice(0, 10)}</td><td>{i.last_seen.slice(0, 10)}</td></tr>)}</tbody></table>
           </section>
           {ports.length > 0 && <div className="card"><h2>Open services (discovery scan)</h2><p className="small">{ports.map((p) => `${p.port}/${p.protocol}${p.service ? ` ${p.service}` : ""}${p.product ? ` (${p.product})` : ""}`).join(" · ")}</p></div>}
           <section className="card tight" aria-labelledby="h-f">
@@ -69,7 +69,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
             {a.review ? <label className="chk"><input type="checkbox" name="reviewed" /> I checked the match; it is correct</label> : null}
             <button className="pri sm">Save</button>
           </form>
-          {u.is_admin && obs.length + ids.length > 0 && (
+          {!!u.is_admin && obs.length + ids.length > 0 && (
             <form action={integAssetAction} className="card" id="sep">
               <Back to={back} /><Hidden name="asset_id" value={a.id} /><Hidden name="op" value="separate" />
               <h2>Separate wrongly matched records</h2>
@@ -91,7 +91,7 @@ export default async function AssetPage({ params, searchParams }: { params: Prom
               <button className="sm">Separate</button>
             </form>
           )}
-          {u.is_admin && others.length > 0 && (
+          {!!u.is_admin && others.length > 0 && (
             <form action={integAssetAction} className="card">
               <Back to={back} /><Hidden name="asset_id" value={a.id} /><Hidden name="op" value="merge" />
               <h2>Merge into another asset</h2>

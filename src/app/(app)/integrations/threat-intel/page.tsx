@@ -22,7 +22,7 @@ export default async function ThreatIntel({ searchParams }: { searchParams: Prom
         <p className="small" style={{ margin: 0 }}>Import STIX 2.1 bundles exported from a threat-intelligence platform or feed. Indicators, vulnerabilities, malware, threat actors, intrusion sets, campaigns, attack patterns, tools and reports are kept with their markings (TLP), dates and source file; other object types are counted and skipped. Indicator patterns are stored as text and never run. A finding whose CVE an object names shows that object as context. Import exported bundles (works offline), or pull from a TAXII 2.1 collection below (connected mode).</p>
         <p className="small mut" style={{ margin: "6px 0 0" }}>{counts.length ? counts.map((c) => `${c.n} ${c.type}`).join(" · ") : "Nothing imported yet."}</p>
       </div>
-      {u.is_admin && (
+      {!!u.is_admin && (
         <form action={threatIntelAction} className="card row" style={{ gap: 8 }}>
           <Back to="/integrations/threat-intel" />
           <label className="f">STIX 2.1 bundle (.json)<input type="file" name="file" required accept=".json,application/json" /></label>
@@ -34,18 +34,18 @@ export default async function ThreatIntel({ searchParams }: { searchParams: Prom
         <p className="small mut" style={{ marginTop: 0 }}>Read-only: the app lists collections and gets objects, nothing else. Feeds use the outbound rules for API connectors: connected mode, HTTPS, a host on the allow list (Settings &amp; data), no redirects. Secrets are environment variables named RMF_INTEG_…, never stored here. Each pull continues from where the last one stopped (the server&apos;s date-added marker).{mode !== "connected" && <b> Air-gapped mode is on, so feeds can&apos;t be pulled.</b>}</p>
         {feeds.length === 0 ? <p className="small mut">No feeds.</p> : (
           <div className="tw"><table>
-            <thead><tr><th scope="col">Feed</th><th scope="col">Collection</th><th scope="col">Last pull</th><th scope="col">Objects</th>{u.is_admin && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
+            <thead><tr><th scope="col">Feed</th><th scope="col">Collection</th><th scope="col">Last pull</th><th scope="col">Objects</th>{!!u.is_admin && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
             <tbody>{feeds.map((f) => (
               <tr key={f.id} className={f.enabled ? undefined : "dim"}>
                 <td><b>{f.name}</b>{!f.enabled && <> <Chip v="Disabled" /></>}<div className="small mut mono" style={{ wordBreak: "break-all" }}>{f.api_root}</div><div className="small mut">{f.auth === "none" ? "No authentication" : `${f.auth} · ${f.secret_env}`}{f.schedule_hours ? ` · every ${f.schedule_hours} h` : " · manual"}</div></td>
                 <td className="small mono">{f.collection_id}<div className="mut">{f.added_after ? `added after ${f.added_after}` : "from the start"}</div></td>
                 <td className="small">{f.last_attempt_at ? f.last_attempt_at.slice(0, 16) : "Never"}{f.last_result && <div className={f.last_error ? "" : "mut"} style={f.last_error ? { color: "var(--bad)" } : undefined}>{f.last_result}</div>}</td>
                 <td className="num">{f.objects}</td>
-                {u.is_admin && <td><div className="actions"><F id={f.id} op="feed-check" label="Check" /><F id={f.id} op="feed-pull" label="Pull now" pri /><F id={f.id} op={f.enabled ? "feed-disable" : "feed-enable"} label={f.enabled ? "Disable" : "Enable"} /><F id={f.id} op="feed-reset" label="Start over" /><F id={f.id} op="feed-delete" label="Delete" danger /></div></td>}
+                {!!u.is_admin && <td><div className="actions"><F id={f.id} op="feed-check" label="Check" /><F id={f.id} op="feed-pull" label="Pull now" pri /><F id={f.id} op={f.enabled ? "feed-disable" : "feed-enable"} label={f.enabled ? "Disable" : "Enable"} /><F id={f.id} op="feed-reset" label="Start over" /><F id={f.id} op="feed-delete" label="Delete" danger /></div></td>}
               </tr>))}</tbody>
           </table></div>
         )}
-        {u.is_admin && (
+        {!!u.is_admin && (
           <form action={threatIntelAction} style={{ marginTop: 10 }}>
             <Back to={back} /><Hidden name="op" value="feed-add" />
             <h3>Add a feed</h3>

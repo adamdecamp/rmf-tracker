@@ -158,7 +158,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
           </table>
         </div>
       )}
-      {u.is_admin && (
+      {!!u.is_admin && (
         <div className="card tight">
           <h2 style={{ padding: "10px 12px 0" }}>Control library reviews (two-person)</h2>
           <p className="small mut" style={{ padding: "0 12px" }}>Mappings and evidence someone else proposed. Neither counts until an administrator other than its author accepts it. Your own are waiting on someone else and aren&apos;t listed.</p>
