@@ -34,7 +34,7 @@ export default async function CryptoAcrossPage({ searchParams }: { searchParams:
       <div className="card">
         <nav className="actions" aria-label="Show systems" style={{ marginBottom: 8 }}>
           {CRYPTO_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`/crypto${qs(k)}`}>{label} ({count((x) => cryptoMatches(x.sum, k))})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={`/crypto${qs(k)}`}>{label} ({count((x) => cryptoMatches(x.sum, k))})</Link>
           ))}
           <a className="btn sm" href={`/api/crypto/systems/csv${qs(show)}`}>Download CSV</a>
           <a className="btn sm" href={`/api/crypto/csv${unit ? `?unit=${unit}` : ""}`}>Every use (CSV)</a>

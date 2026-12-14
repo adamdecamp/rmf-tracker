@@ -44,8 +44,8 @@ export default async function Portfolio({ searchParams }: { searchParams: Promis
       {mix.length > 0 && (
         <div className="card row noprint" style={{ alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <span className="small"><b>Baselines in use:</b></span>
-          <Link className={`btn sm ${!bl ? "pri" : ""}`} href={`/portfolio${q(null)}`}>All ({inUnit.filter((x) => !x.disposed).length})</Link>
-          {mix.map((f) => <Link key={f.id} className={`btn sm ${bl === f.id ? "pri" : ""}`} href={`/portfolio${q(f.id)}`}>{f.name} ({f.n})</Link>)}
+          <Link className={`btn sm ${!bl ? "on" : ""}`} href={`/portfolio${q(null)}`}>All ({inUnit.filter((x) => !x.disposed).length})</Link>
+          {mix.map((f) => <Link key={f.id} className={`btn sm ${bl === f.id ? "on" : ""}`} href={`/portfolio${q(f.id)}`}>{f.name} ({f.n})</Link>)}
         </div>
       )}
       {(() => {

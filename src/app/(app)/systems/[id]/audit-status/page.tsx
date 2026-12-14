@@ -82,7 +82,7 @@ export default async function AuditStatus({ params, searchParams }: { params: Pr
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>Users</h2>
-          {[["gaps", "Active with gaps"], ["all", "All"], ["disabled", "Disabled"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "pri" : ""}`} href={`${back}?show=${k}${org ? `&org=${encodeURIComponent(org)}` : ""}`}>{l}</Link>)}
+          {[["gaps", "Active with gaps"], ["all", "All"], ["disabled", "Disabled"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "on" : ""}`} href={`${back}?show=${k}${org ? `&org=${encodeURIComponent(org)}` : ""}`}>{l}</Link>)}
           <form method="get" className="actions"><input type="hidden" name="show" value={show} /><KeyedSelect name="org" aria-label="Filter by organization" defaultValue={org} style={{ width: 180 }}><option value="">All organizations</option>{ev.snaps.map((s) => <option key={s.id}>{s.organization}</option>)}</KeyedSelect><button className="sm">Filter</button></form>
         </div>
         <div className="tw"><table>

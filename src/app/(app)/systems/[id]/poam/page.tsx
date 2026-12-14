@@ -41,8 +41,8 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>Plan of action &amp; milestones</h2>
-          {[["open", "Open"], ["closed", "Closed / accepted"], ["all", "All"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k && sp.own !== "gap" ? "pri" : ""}`} href={`${back}?show=${k}`}>{l}</Link>)}
-          {(gaps.size > 0 || sp.own === "gap") && <Link className={`btn sm ${sp.own === "gap" ? "pri" : ""}`} href={`${back}?own=gap`}>Needs an owner ({gaps.size})</Link>}
+          {[["open", "Open"], ["closed", "Closed / accepted"], ["all", "All"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k && sp.own !== "gap" ? "on" : ""}`} href={`${back}?show=${k}`}>{l}</Link>)}
+          {(gaps.size > 0 || sp.own === "gap") && <Link className={`btn sm ${sp.own === "gap" ? "on" : ""}`} href={`${back}?own=gap`}>Needs an owner ({gaps.size})</Link>}
           <a className="btn sm" href={`/api/systems/${sys.id}/export/poam.csv`}>CSV</a>
           {counts.some((c) => c.n > 0) ? <a className="btn sm" href={`/api/systems/${sys.id}/oscal/poam`}>OSCAL</a> : <span className="small mut" title="OSCAL requires at least one POA&M item">OSCAL: no items yet</span>}
         </div>

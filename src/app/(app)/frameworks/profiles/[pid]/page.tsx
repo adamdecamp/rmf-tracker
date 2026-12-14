@@ -106,7 +106,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         )}
       </div>
       {xref && <p className="small mut" style={{ margin: 0 }}>{xref.kind === "listed" ? "Each Subcategory shows the informative references in " : "Requirements listed by CSF 2.0 Subcategories in "}{xref.label} (bundled; identifiers only). {xref.caveat} Mapping suggestions use them to carry accepted mappings across profiles; nothing is mapped automatically. <a href={`/api/profiles/${p.id}/references/csv`}>Download as CSV</a></p>}
-      <nav className="row small" aria-label="Filter requirements" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>
+      <nav className="row small" aria-label="Filter requirements" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Requirement</th><th scope="col">Mapping</th><th scope="col">Library controls</th></tr></thead>
         <tbody>{shown.map((r) => { const ms = maps.filter((m) => m.req_ref === r.ref), st = cov.state.get(r.ref); return (

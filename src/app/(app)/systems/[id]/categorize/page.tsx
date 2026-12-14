@@ -33,7 +33,7 @@ export default async function Categorize({ params, searchParams }: { params: Pro
         <div>
           <div className="card">
             <h2>Security categorization (FIPS 199)</h2>
-            <p className="small mut">SC <i>system</i> = {"{"}(confidentiality, {sys.conf ?? "—"}), (integrity, {sys.integ ?? "—"}), (availability, {sys.avail ?? "—"}){"}"} · overall (high-water mark): <Chip v={overall ?? "Not categorized"} /> · status <Chip v={sys.categorization_status} /></p>
+            <p className="small mut">SC <i>system</i> = {"{"}(confidentiality, {sys.conf ?? "—"}), (integrity, {sys.integ ?? "—"}), (availability, {sys.avail ?? "—"}){"}"} · overall (high-water mark): <Chip v={overall ?? "Not categorized"} tone="" /> · status <Chip v={sys.categorization_status} /></p>
             <form action={saveCategorization}>
               <Back to={back} /><Hidden name="system_id" value={sys.id} />
               <div className="row">

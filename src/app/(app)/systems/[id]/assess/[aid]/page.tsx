@@ -122,7 +122,7 @@ export default async function AssessmentPage({ params, searchParams }: { params:
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>Controls in scope</h2>
-          {[["all", "All"], ["todo", "Not yet assessed"], ["ots", "Other than satisfied"]].map(([k, l]) => <Link key={k} className={`btn sm ${filter === k ? "pri" : ""}`} href={`${back}?f=${k}`}>{l}</Link>)}
+          {[["all", "All"], ["todo", "Not yet assessed"], ["ots", "Other than satisfied"]].map(([k, l]) => <Link key={k} className={`btn sm ${filter === k ? "on" : ""}`} href={`${back}?f=${k}`}>{l}</Link>)}
         </div>
         {!isSca && <p className="small mut" style={{ padding: "8px 16px 0" }}>Only users with the SCA role on this system can record results.</p>}
         {/* Layout only: one control's whole assessment block per row, so no header cells. */}

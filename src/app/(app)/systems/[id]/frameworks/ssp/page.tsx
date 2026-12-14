@@ -41,7 +41,7 @@ export default async function Ssp171({ params, searchParams }: { params: Promise
         <div className="actions" style={{ justifyContent: "space-between" }}>
           <h2 style={{ margin: "2px 0" }}>System security plan ({SSP_REVS[rev]})</h2>
           <div className="actions">
-            <nav className="actions" aria-label="Revision">{(["r2", "r3"] as const).map((x) => <Link key={x} className={`btn sm ${x === rev ? "pri" : ""}`} aria-current={x === rev ? "page" : undefined} href={`${base}?rev=${x}`}>{x === "r2" ? "Rev 2" : "Rev 3"}</Link>)}</nav>
+            <nav className="actions" aria-label="Revision">{(["r2", "r3"] as const).map((x) => <Link key={x} className={`btn sm ${x === rev ? "on" : ""}`} aria-current={x === rev ? "page" : undefined} href={`${base}?rev=${x}`}>{x === "r2" ? "Rev 2" : "Rev 3"}</Link>)}</nav>
             <Link className="btn sm" href={`${base}/print?rev=${rev}`}>Print the draft</Link>
           </div>
         </div>

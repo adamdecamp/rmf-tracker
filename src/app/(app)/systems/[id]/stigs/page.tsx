@@ -105,7 +105,7 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>Findings <span className="small mut" style={{ fontWeight: 400 }}>{findings.length}</span></h2>
-          {Object.entries(STATUS_LABEL).map(([k, l]) => <Link key={k} className={`btn sm ${status === k ? "pri" : ""}`} href={q({ status: k })}>{l}</Link>)}
+          {Object.entries(STATUS_LABEL).map(([k, l]) => <Link key={k} className={`btn sm ${status === k ? "on" : ""}`} href={q({ status: k })}>{l}</Link>)}
           <form method="get" className="actions">
             <input type="hidden" name="status" value={status} />
             <KeyedSelect name="sev" aria-label="Filter by category" defaultValue={sev} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></KeyedSelect>

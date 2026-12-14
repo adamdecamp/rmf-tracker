@@ -115,9 +115,9 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
         <div className="card">
           <h2>Process rules (FRR) <span style={{ float: "right" }} className="actions"><Link className="btn sm" href={`/systems/${sys.id}/reports/cpo`}>Package Overview</Link><Link className="btn sm" href={`/systems/${sys.id}/reports/sdr`}>Security Decision Record</Link><a className="btn sm" href={`/api/systems/${sys.id}/export/fedramp-rules.csv`}>CSV</a></span></h2>
           <div className="actions small" style={{ marginBottom: 8 }}>
-            <span>Affects:</span>{[...AFFECTS, "all"].map((a) => <Link key={a} className={`btn sm ${who === a ? "pri" : ""}`} href={q({ affects: a })}>{a === "all" ? "Anyone" : a}</Link>)}
-            <span style={{ marginLeft: 12 }}>Show:</span>{(["all", "open"] as const).map((v) => <Link key={v} className={`btn sm ${show === v ? "pri" : ""}`} href={q({ show: v })}>{v === "all" ? "All" : "Needing a response"}</Link>)}
-            <span style={{ marginLeft: 12 }}>Force:</span>{["", "MUST", "SHOULD", "MAY"].map((f) => <Link key={f || "any"} className={`btn sm ${force === f ? "pri" : ""}`} href={`${back}?${new URLSearchParams({ affects: who, ...(f ? { force: f } : {}), ...(show === "open" ? { show } : {}) })}`}>{f || "Any"}</Link>)}
+            <span>Affects:</span>{[...AFFECTS, "all"].map((a) => <Link key={a} className={`btn sm ${who === a ? "on" : ""}`} href={q({ affects: a })}>{a === "all" ? "Anyone" : a}</Link>)}
+            <span style={{ marginLeft: 12 }}>Show:</span>{(["all", "open"] as const).map((v) => <Link key={v} className={`btn sm ${show === v ? "on" : ""}`} href={q({ show: v })}>{v === "all" ? "All" : "Needing a response"}</Link>)}
+            <span style={{ marginLeft: 12 }}>Force:</span>{["", "MUST", "SHOULD", "MAY"].map((f) => <Link key={f || "any"} className={`btn sm ${force === f ? "on" : ""}`} href={`${back}?${new URLSearchParams({ affects: who, ...(f ? { force: f } : {}), ...(show === "open" ? { show } : {}) })}`}>{f || "Any"}</Link>)}
           </div>
           {!rules.length && <p className="small mut">No rules match.</p>}
           {[...byProc.entries()].map(([proc, rs]) => {

@@ -34,7 +34,7 @@ export default async function ScansAcross({ searchParams }: { searchParams: Prom
       <div className="card">
         <nav className="actions" aria-label="Show systems" style={{ marginBottom: 8 }}>
           {SCAN_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`/scans${qs(k)}`}>{label} ({count((x) => scanMatches(x.sum, k))})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={`/scans${qs(k)}`}>{label} ({count((x) => scanMatches(x.sum, k))})</Link>
           ))}
           <a className="btn sm" href={`/api/scans/csv${qs(show)}`}>Download CSV</a>
         </nav>

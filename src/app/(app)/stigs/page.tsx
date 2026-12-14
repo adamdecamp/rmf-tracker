@@ -34,7 +34,7 @@ export default async function StigsAcross({ searchParams }: { searchParams: Prom
       <div className="card">
         <nav className="actions" aria-label="Show systems" style={{ marginBottom: 8 }}>
           {STIG_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`/stigs${qs(k)}`}>{label} ({count((x) => stigMatches(x.sum, k))})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={`/stigs${qs(k)}`}>{label} ({count((x) => stigMatches(x.sum, k))})</Link>
           ))}
           <a className="btn sm" href={`/api/stigs/csv${qs(show)}`}>Download CSV</a>
         </nav>

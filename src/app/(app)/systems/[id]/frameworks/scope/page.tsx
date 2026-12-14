@@ -37,7 +37,7 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
           how the assessor treats it. Components come from the system&apos;s <Link href={`/systems/${sys.id}/inventory`}>inventory</Link>; record external services there as components of kind Service.
         </p>
         <nav className="actions" aria-label="CMMC level">
-          {([1, 2, 3] as Level[]).map((l) => <Link key={l} className={`btn sm ${l === level ? "pri" : ""}`} aria-current={l === level ? "page" : undefined} href={`${base}?level=${l}`}>Level {l}</Link>)}
+          {([1, 2, 3] as Level[]).map((l) => <Link key={l} className={`btn sm ${l === level ? "on" : ""}`} aria-current={l === level ? "page" : undefined} href={`${base}?level=${l}`}>Level {l}</Link>)}
           <span className="small mut">Showing the Level {level} rules{level === scopeLevel(sys.id) ? " (the highest CMMC level this system must meet, or Level 2 when none is recorded)" : ""}.</span>
         </nav>
       </div>
@@ -77,7 +77,7 @@ export default async function CmmcScope({ params, searchParams }: { params: Prom
       <div className="card tight">
         <h2>Assets</h2>
         <nav className="actions" aria-label="Filter assets" style={{ padding: "0 12px 8px" }}>
-          {[["", "All"], ["gaps", "With gaps"], ["none", "Not categorized"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "pri" : ""}`} href={`${base}?${new URLSearchParams({ level: String(level), ...(k ? { show: k } : {}) })}`}>{l}</Link>)}
+          {[["", "All"], ["gaps", "With gaps"], ["none", "Not categorized"]].map(([k, l]) => <Link key={k} className={`btn sm ${show === k ? "on" : ""}`} href={`${base}?${new URLSearchParams({ level: String(level), ...(k ? { show: k } : {}) })}`}>{l}</Link>)}
         </nav>
         {rows.length ? (
           <form action={fwScopeAction} key={`assets|${show}|${dataKey}`}>

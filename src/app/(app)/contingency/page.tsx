@@ -34,7 +34,7 @@ export default async function ContingencyAcross({ searchParams }: { searchParams
       <div className="card">
         <nav className="actions" aria-label="Show systems" style={{ marginBottom: 8 }}>
           {CP_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`/contingency${qs(k)}`}>{label} ({count((x) => cpMatches(x.sum, k))})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={`/contingency${qs(k)}`}>{label} ({count((x) => cpMatches(x.sum, k))})</Link>
           ))}
           <a className="btn sm" href={`/api/contingency/csv${qs(show)}`}>Download CSV</a>
         </nav>

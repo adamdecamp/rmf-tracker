@@ -17,7 +17,7 @@ export default async function StandardStatements({ searchParams }: { searchParam
     <>
       <div className="head">
         <div><h1>Standard implementation statements</h1><div className="sub">Wording for the controls the organization implements one way everywhere. A system copies a statement on its Controls tab (Copy statements) or on a control&apos;s page, marked for review, and fits it to itself. <Link href={`/catalog?rev=${rev}`}>Catalog</Link></div></div>
-        <div className="actions">{REVS.map((r) => <Link key={r.id} className={`btn sm ${rev === r.id ? "pri" : ""}`} href={`/catalog/statements?rev=${r.id}`}>{r.name} ({counts.get(r.id) ?? 0})</Link>)}</div>
+        <div className="actions">{REVS.map((r) => <Link key={r.id} className={`btn sm ${rev === r.id ? "on" : ""}`} href={`/catalog/statements?rev=${r.id}`}>{r.name} ({counts.get(r.id) ?? 0})</Link>)}</div>
       </div>
       <div className="card tight">
         {rows.length === 0 ? (

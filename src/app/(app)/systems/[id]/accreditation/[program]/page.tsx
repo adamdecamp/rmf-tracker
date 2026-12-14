@@ -34,7 +34,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
         <p className="small">{p.summary}</p>
         {!st.applies && <div className="note small">Nothing on this system indicates this program applies yet ({p.appliesNote}). The workflow is shown so it can be prepared.</div>}
         <ol className="small" style={{ display: "flex", gap: 6, flexWrap: "wrap", listStyle: "none", padding: 0, margin: "8px 0 0" }}>
-          {st.stages.map((s, i) => <li key={s.stage.id}><a href={`#${s.stage.id}`} className={`btn sm ${s.done ? "" : st.current?.stage.id === s.stage.id ? "pri" : ""}`}>{i + 1}. {s.stage.title} {s.done ? "✓" : `(${s.open})`}</a></li>)}
+          {st.stages.map((s, i) => <li key={s.stage.id}><a href={`#${s.stage.id}`} className={`btn sm ${s.done ? "" : st.current?.stage.id === s.stage.id ? "on" : ""}`}>{i + 1}. {s.stage.title} {s.done ? "✓" : `(${s.open})`}</a></li>)}
         </ol>
         <p className="small mut" style={{ marginBottom: 0 }}>Source: {p.source.url ? <a href={p.source.url} target="_blank" rel="noreferrer">{p.source.title}</a> : p.source.title}, {p.source.version}{p.source.note ? `. ${p.source.note}` : ""} Authority: {p.authority}, which decides; RAMP records. <Link href={`/systems/${sys.id}/reports/accreditation?program=${p.id}`}>Printable report</Link></p>
       </div>
