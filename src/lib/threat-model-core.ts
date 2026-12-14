@@ -1,7 +1,7 @@
 /**
  * Threat model worksheets: a system's threats worked out with one of the common methods (STRIDE, LINDDUN, PASTA, attack
  * trees, OCTAVE Allegro, VAST, Trike, NIST SP 800-154) or attack models (the Lockheed Martin Cyber Kill Chain, the Unified
- * Kill Chain, the ODNI Cyber Threat Framework, the Diamond Model), optionally scored with DREAD, and carried into the SP 800-30 risk register (RA-3,
+ * Kill Chain, the ODNI Cyber Threat Framework, the NSA/CSS Technical Cyber Threat Framework, the Diamond Model), optionally scored with DREAD, and carried into the SP 800-30 risk register (RA-3,
  * PM-16, SA-8, SA-11(2)). The methods are described here in our own words; none of their publications is bundled. Pure.
  */
 import { LEVELS, type Level } from "./risk-core.ts";
@@ -21,7 +21,7 @@ export type Method = {
   kind?: "method" | "attack model";
 };
 export type MethodId = "stride" | "linddun" | "pasta" | "attack-tree" | "octave-allegro" | "vast" | "trike"
-  | "sp800-154" | "kill-chain" | "unified-kill-chain" | "odni-ctf" | "diamond";
+  | "sp800-154" | "kill-chain" | "unified-kill-chain" | "odni-ctf" | "nsa-ntctf" | "diamond";
 
 const STRIDE: Category[] = [
   { key: "S", label: "Spoofing", question: "Can someone pretend to be another user, service or device?" },
@@ -111,7 +111,7 @@ export const METHODS: Method[] = [
       { key: "4", label: "4. Analyze the threat model", prompt: "Weigh the vectors and controls together and decide which controls to add or change." },
     ] },
   { id: "kill-chain", name: "Cyber Kill Chain®", origin: "Lockheed Martin (Hutchins, Cloppert and Amin, 2011)", element: "Intrusion or campaign", kind: "attack model",
-    summary: "Seven phases an intrusion moves through. Breaking any one phase stops the intrusion, so defenders plan, phase by phase, how to detect, deny, disrupt, degrade, deceive or contain the adversary (the course of action matrix). Record what the adversary would do in each phase and the mitigation.",
+    summary: "Seven phases an intrusion moves through. Breaking any one phase stops the intrusion, so defenders plan, phase by phase, how to detect, deny, disrupt, degrade, deceive or destroy (the course of action matrix). Record what the adversary would do in each phase and the mitigation.",
     categories: [
       { key: "recon", label: "1. Reconnaissance", question: "How would the adversary research and select this system?" },
       { key: "weaponization", label: "2. Weaponization", question: "What payload or exploit would they prepare?" },
@@ -121,7 +121,7 @@ export const METHODS: Method[] = [
       { key: "c2", label: "6. Command and Control", question: "How would they control it remotely?" },
       { key: "actions", label: "7. Actions on Objectives", question: "What would they do with the access (steal, change, destroy, move on)?" },
     ], stages: [] },
-  { id: "unified-kill-chain", name: "Unified Kill Chain", origin: "Paul Pols (2017, revised 2022)", element: "Attack scenario", kind: "attack model",
+  { id: "unified-kill-chain", name: "Unified Kill Chain", origin: "Paul Pols (2017; white paper version 1.3, February 2023)", element: "Attack scenario", kind: "attack model",
     summary: "Eighteen phases in three cycles that combine the Cyber Kill Chain and ATT&CK: getting In (initial foothold), Through (propagation across the network) and Out (action on objectives). Phases can repeat and be skipped. Record the attack path phase by phase and the defenses at each.",
     categories: [
       { key: "1", group: "In", label: "1. Reconnaissance", question: "Researching and choosing targets, actively or passively. What would it look like here, and what would detect or stop it?" },
@@ -165,6 +165,31 @@ export const METHODS: Method[] = [
       { key: "eff-extract", group: "Effect/Consequence", label: "Extract data", question: "What data could they take?" },
       { key: "eff-alter", group: "Effect/Consequence", label: "Alter data and/or computer, network or system behavior", question: "What could they change?" },
       { key: "eff-destroy", group: "Effect/Consequence", label: "Destroy HW/SW/data", question: "What could they destroy?" },
+    ], stages: [] },
+  { id: "nsa-ntctf", name: "Technical Cyber Threat Framework v2", origin: "NSA/CSS (NTCTF v2, November 2018)", element: "Threat actor or activity", kind: "attack model",
+    summary: "NSA's technical extension of the ODNI framework: the adversary lifecycle in five stages (Administration, Preparation, Engagement, Presence, Effect) with twenty-one objectives, three of them ongoing throughout (analysis and feedback, command and control, evasion). Use it to describe activity at the level of detail of NSA cybersecurity reporting.",
+    categories: [
+      { key: "planning", group: "Administration", label: "Planning", question: "How would the adversary set strategy, pick targets and get approval to act?" },
+      { key: "research", group: "Administration", label: "Research", question: "What gaps in tools or knowledge would they need to fill first?" },
+      { key: "resource-development", group: "Administration", label: "Resource Development", question: "What infrastructure, software, data or people would they build or acquire?" },
+      { key: "reconnaissance", group: "Preparation", label: "Reconnaissance", question: "What would they learn about this system, passively or by scanning it?" },
+      { key: "staging", group: "Preparation", label: "Staging", question: "Where would they position tools, accounts and command and control before acting?" },
+      { key: "delivery", group: "Engagement", label: "Delivery", question: "How would a payload reach the system or its people (phishing, a website, a remote exploit, an insider)?" },
+      { key: "exploitation", group: "Engagement", label: "Exploitation", question: "Which weakness in technology, people or process would give them access?" },
+      { key: "installation-execution", group: "Presence", label: "Installation & Execution", question: "What code would they install or run on the system?" },
+      { key: "internal-reconnaissance", group: "Presence", label: "Internal Reconnaissance", question: "How would they map the network, directory and users from inside?" },
+      { key: "privilege-escalation", group: "Presence", label: "Privilege Escalation", question: "How would they get administrative rights?" },
+      { key: "credential-access", group: "Presence", label: "Credential Access", question: "How would they obtain or hijack legitimate credentials?" },
+      { key: "lateral-movement", group: "Presence", label: "Lateral Movement", question: "How would they reach other hosts and connected networks?" },
+      { key: "persistence", group: "Presence", label: "Persistence", question: "How would they keep access?" },
+      { key: "monitor", group: "Effect", label: "Monitor", question: "Would they sit quietly, using the system as a listening post?" },
+      { key: "exfiltrate", group: "Effect", label: "Exfiltrate", question: "What would they collect and send out, and how?" },
+      { key: "modify", group: "Effect", label: "Modify", question: "What configuration, data or behavior could they change?" },
+      { key: "deny", group: "Effect", label: "Deny", question: "What systems, resources or information could they make unavailable?" },
+      { key: "destroy", group: "Effect", label: "Destroy", question: "What could they damage beyond recovery?" },
+      { key: "analysis", group: "Ongoing", label: "Analysis, Evaluation, and Feedback", question: "How would they assess results and adjust the operation?" },
+      { key: "c2", group: "Ongoing", label: "Command and Control", question: "How would they direct implants and receive status?" },
+      { key: "evasion", group: "Ongoing", label: "Evasion", question: "How would they avoid detection at each stage?" },
     ], stages: [] },
   { id: "diamond", name: "Diamond Model", origin: "Caltagirone, Pendergast and Betz (2013)", element: "Event (what happened, when)", kind: "attack model",
     summary: "Every intrusion event joins four features: an adversary uses a capability over infrastructure against a victim. Knowing one feature lets an analyst pivot to the others; events chain into activity threads. Record each feature of an event as an entry under the event's name, and keep the activity thread and meta-features in the notes.",
