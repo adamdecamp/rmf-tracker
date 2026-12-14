@@ -92,3 +92,15 @@ export function bulkMessage(p: BulkPlan, show = 8): string {
   const n = p.apply.length;
   return `${n} control${n === 1 ? "" : "s"} updated.` + skippedText(p.skipped, show);
 }
+
+/**
+ * Why a system can't be chosen as the common control provider a control inherits from, or null. The same rule on a
+ * control's page and in a bulk change: it must be a common control provider and not decommissioned. `current` is the
+ * provider the control inherits from now: a control already inheriting from a provider since decommissioned keeps it,
+ * so its other fields can still be saved while a new provider is found.
+ */
+export function providerProblem(p: { is_ccp: number; disposed_at: string | null } | undefined, current: number | null = null, from?: number): string | null {
+  if (!p?.is_ccp) return "The selected provider is not a common control provider.";
+  if (p.disposed_at && (from === undefined || from !== current)) return "The selected provider has been decommissioned.";
+  return null;
+}

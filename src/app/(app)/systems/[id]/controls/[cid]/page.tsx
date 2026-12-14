@@ -65,7 +65,11 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const smt: StatementItem | null = JSON.parse(c.statement);
   const objectives: Objective[] = JSON.parse(c.objectives);
   const providers = all<{ id: number; name: string; impl_status: string; assess_status: string }>(
-    "SELECT s.id, s.name, sc.impl_status, sc.assess_status FROM systems s JOIN system_controls sc ON sc.system_id = s.id WHERE s.is_ccp = 1 AND s.id <> ? AND sc.control_id = ? AND sc.offered_as_common = 1", sys.id, cid);
+    // Live providers, and a decommissioned one only while this control still inherits from it (then named as such).
+    `SELECT s.id, s.name || CASE WHEN s.disposed_at IS NOT NULL THEN ' (decommissioned)' ELSE '' END AS name, sc.impl_status, sc.assess_status
+     FROM systems s JOIN system_controls sc ON sc.system_id = s.id
+     WHERE s.is_ccp = 1 AND s.id <> ? AND sc.control_id = ? AND sc.offered_as_common = 1
+       AND (s.disposed_at IS NULL OR s.id = (SELECT inherited_from FROM system_controls WHERE system_id = ? AND control_id = ?))`, sys.id, cid, sys.id, cid);
   const results = all<{ assessment_id: number; name: string; objective_id: string; result: string; finding: string; assessed_at: string }>(
     "SELECT r.*, a.name FROM assessment_results r JOIN assessments a ON a.id = r.assessment_id WHERE a.system_id = ? AND r.control_id = ? ORDER BY r.assessed_at DESC", sys.id, cid);
   const poams = all<{ id: number; weakness: string; status: string; severity: string; scheduled_completion: string | null }>("SELECT * FROM poam_items WHERE system_id = ? AND control_id = ? ORDER BY id DESC", sys.id, cid);

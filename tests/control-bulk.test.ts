@@ -1,7 +1,7 @@
 // Changing several controls at once: what each selected control is set to, which are skipped and why, and the message.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { planBulk, bulkProblem, bulkMessage, BULK_MAX_FREQUENCY, type BulkRow } from "../src/lib/control-bulk-core.ts";
+import { planBulk, bulkProblem, bulkMessage, providerProblem, BULK_MAX_FREQUENCY, type BulkRow } from "../src/lib/control-bulk-core.ts";
 
 type Row = BulkRow & { impl_status: string; responsible_role: string; planned_date: string | null; assess_frequency_days: number };
 const r = (label: string, o: Partial<Row> = {}): Row => ({
@@ -98,4 +98,14 @@ test("the message counts what changed and names what was skipped, by reason", ()
   assert.equal(bulkMessage(p), "1 control updated. 3 skipped: AC-2 (already as requested); AC-3 (inherited: its status comes from the provider); ZZ-9 (not selected for this system).");
   const many = { apply: [], skipped: Array.from({ length: 11 }, (_, i) => ({ label: `AC-${i + 1}`, reason: "already as requested" })) };
   assert.equal(bulkMessage(many), "0 controls updated. 11 skipped: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8 and 3 more (already as requested).");
+});
+
+test("a provider must be a live common control provider, unless the control already inherits from it", () => {
+  const live = { is_ccp: 1, disposed_at: null }, gone = { is_ccp: 1, disposed_at: "2026-11-01" };
+  assert.equal(providerProblem(live), null);
+  assert.match(providerProblem({ is_ccp: 0, disposed_at: null })!, /not a common control provider/);
+  assert.match(providerProblem(undefined)!, /not a common control provider/);
+  assert.match(providerProblem(gone)!, /decommissioned/, "bulk: never newly chosen");
+  assert.match(providerProblem(gone, 4, 7)!, /decommissioned/, "control page: a different, decommissioned provider");
+  assert.equal(providerProblem(gone, 7, 7), null, "control page: the one it already inherits from keeps saving");
 });
