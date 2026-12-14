@@ -24,6 +24,11 @@ test("assigning an assessor creates a role-less external account; staff accounts
   assert.equal(ext.is_admin, 0);
   assert.deepEqual(assessorAssessments(ext.id).map((x) => x.id), [aid]);
   assert.equal(assignedAssessment(ext, aid)?.id, aid);
+  // While the SP 800-171 and CMMC module is off, the assessor reaches none of it.
+  setSetting("modules_off", JSON.stringify(["frameworks"]));
+  assert.deepEqual(assessorAssessments(ext.id), []);
+  assert.equal(assignedAssessment(ext, aid), undefined);
+  setSetting("modules_off", "[]");
   // It sees no system, and the database refuses it any role, whatever path grants one.
   assert.equal(canView(ext, sys), false);
   assert.equal(hasRole(ext, sys, ["ISSM"]), false);
