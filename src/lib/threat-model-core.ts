@@ -325,6 +325,16 @@ export function entryProblem(m: Method, x: EntryInput, attackIds: Set<string>): 
 }
 
 /** The risk register entry a threat becomes: the person reviews it there. */
+/**
+ * Why an entry can't go to the risk register yet, or null. A risk needs a rating, and the register would otherwise
+ * record a made-up Moderate/Moderate; an entry judged not applicable isn't a risk to the system.
+ */
+export function toRiskProblem(e: { likelihood: string; impact: string; status: string }): string | null {
+  if (e.status === "Not applicable") return "This entry is marked not applicable, so it isn't a risk to record.";
+  if (!e.likelihood || !e.impact) return "Rate the entry's likelihood and impact (or score DREAD) before adding it to the risk register.";
+  return null;
+}
+
 export function riskFromEntry(m: Method, e: { element: string; category: string; threat: string; attack_id: string; likelihood: string; impact: string; mitigation: string; controls: string }, modelTitle: string) {
   const what = `${categoryLabel(m, e.category)}${e.element ? `: ${e.element}` : ""}`;
   return {

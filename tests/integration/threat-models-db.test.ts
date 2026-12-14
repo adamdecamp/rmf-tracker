@@ -23,6 +23,10 @@ test("editors and the assessor keep threat models; entries go to the risk regist
   assert.deepEqual([row.likelihood, row.impact, JSON.parse(row.dread).damage], ["Low", "Very High", 8], "the typed likelihood stays; the empty impact comes from DREAD");
   await assert.rejects(saveModel(isso, s, mid, { method: "linddun", title: "Web tier", scope: "" }), /can't change once the model has entries/);
 
+  const unrated = await saveEntry(isso, mid, 0, entry({ likelihood: "", impact: "" }), null);
+  await assert.rejects(entryToRisk(isso, unrated), /Rate the entry/);
+  assert.equal(get<{ n: number }>("SELECT COUNT(*) AS n FROM risk_assessments WHERE system_id = ?", s)!.n, 0, "nothing added");
+  await deleteEntry(isso, unrated);
   const rid = await entryToRisk(isso, e1);
   const risk = get<{ system_id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; notes: string }>("SELECT system_id, title, threat, likelihood, impact, risk, notes FROM risk_assessments WHERE id = ?", rid)!;
   assert.deepEqual({ ...risk }, { system_id: s, title: "Spoofing: Web server (STRIDE)", threat: "Replayed session cookie\nATT&CK T1539", likelihood: "Low", impact: "Very High", risk: risk.risk, notes: 'From the threat model "Web tier".' });

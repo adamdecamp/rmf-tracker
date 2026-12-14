@@ -4,7 +4,7 @@ import { loadSystem } from "@/lib/page";
 import { modelById, entriesFor, elementOptions, canEditThreats, type ThreatEntry } from "@/lib/threat-models";
 import { attackData } from "@/lib/attack";
 import {
-  methodById, categoryLabel, categoryGroups, buildTrees, dreadSuggestion, parseDread, DREAD, ENTRY_STATUSES, TITLE_MAX, TEXT_MAX,
+  methodById, categoryLabel, categoryGroups, buildTrees, dreadSuggestion, parseDread, toRiskProblem, DREAD, ENTRY_STATUSES, TITLE_MAX, TEXT_MAX,
   type Method, type TreeNode,
 } from "@/lib/threat-model-core";
 import { LEVELS } from "@/lib/risk-core";
@@ -91,9 +91,12 @@ export default async function ThreatModelPage({ params, searchParams }: { params
         <td className="small">{d ? <>{dreadSuggestion(d).score}<div className="mut mono">{DREAD.map((x) => d[x.key]).join("/")}</div></> : "—"}</td>
         <td><Chip v={e.status} tone={STATUS_TONE[e.status]} /></td>
         <td className="small">
-          {e.risk_id ? (e.risk_title ? <Link href={`/systems/${sys.id}/risks#risk-${e.risk_id}`}>In the register</Link> : <span className="mut">Risk deleted</span>) : edit && (
-            <form action={threatEntryAction}><Back to={`${back}#entry-${e.id}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="risk" /><Hidden name="id" value={e.id} /><button className="sm">To risk register</button></form>
-          )}
+          {e.risk_id && e.risk_title ? <Link href={`/systems/${sys.id}/risks#risk-${e.risk_id}`}>In the register</Link> : <>
+            {e.risk_id && <div className="mut">Risk deleted</div>}
+            {edit && (toRiskProblem(e)
+              ? <span className="mut" title={toRiskProblem(e)!}>{e.status === "Not applicable" ? "Not applicable" : "Rate it to add to the register"}</span>
+              : <form action={threatEntryAction}><Back to={`${back}#entry-${e.id}`} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="risk" /><Hidden name="id" value={e.id} /><button className="sm">To risk register</button></form>)}
+          </>}
           {edit && <div style={{ marginTop: 4 }}><Link className="small" href={`${back}?edit=${e.id}#edit`}>Edit</Link></div>}
         </td>
       </tr>
