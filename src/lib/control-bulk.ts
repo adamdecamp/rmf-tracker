@@ -2,7 +2,7 @@ import "server-only";
 import { all, get, run, tx } from "./db";
 import { audit, assertRole, type User } from "./auth";
 import { EDITOR_ROLES } from "./rmf";
-import { planBulk, bulkProblem, type BulkChange, type BulkSet, type BulkPlan } from "./control-bulk-core";
+import { planBulk, bulkProblem, providerProblem, type BulkChange, type BulkSet, type BulkPlan } from "./control-bulk-core";
 
 export * from "./control-bulk-core";
 
@@ -31,8 +31,8 @@ export function bulkUpdate(u: User, systemId: number, ids: string[], change: Bul
   if (change.inherit && change.inherit !== "own") {
     const from = change.inherit.provider;
     const p = get<{ is_ccp: number; disposed_at: string | null }>("SELECT is_ccp, disposed_at FROM systems WHERE id = ?", from);
-    if (from === systemId || !p?.is_ccp) throw new Error("The selected provider is not a common control provider.");
-    if (p.disposed_at) throw new Error("The selected provider has been decommissioned.");
+    const problem = from === systemId ? "The selected provider is not a common control provider." : providerProblem(p);
+    if (problem) throw new Error(problem);
     offered = new Set(all<{ control_id: string }>("SELECT control_id FROM system_controls WHERE system_id = ? AND offered_as_common = 1", from).map((r) => r.control_id));
   }
   const rows = all<{ control_id: string; label: string; control_type: string; inherited_from: number | null; provider_id: number | null; impl_status: string; responsible_role: string; planned_date: string | null; assess_frequency_days: number; copied_from: string | null }>(

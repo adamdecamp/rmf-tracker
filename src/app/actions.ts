@@ -103,7 +103,7 @@ import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } fro
 import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
 import { agencyProblem } from "@/lib/agencies-core";
 import { parseKinds as parseCalendarKinds } from "@/lib/calendar-core";
-import { bulkUpdate, bulkMessage, type BulkChange } from "@/lib/control-bulk";
+import { bulkUpdate, bulkMessage, providerProblem, type BulkChange } from "@/lib/control-bulk";
 import { copyStatements, copyMessage, parseSource, sameText, orgStatement, saveOrgStatement } from "@/lib/statement-copy";
 import { saveRegistration, initialRegistration, EMPTY as EMPTY_REGISTRATION, inputProblem as registrationProblem, type Registration } from "@/lib/registration";
 import { addComment, deleteComment, resolveThread, readMention, readAllMentions, linkFor as commentLink, isEntity as isCommentEntity } from "@/lib/comments";
@@ -938,8 +938,8 @@ export async function updateControl(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd), c = s(fd, "control_id");
     editor(u, id, "document control implementation");
-    const cur = get<{ control_type: string; impl_status: string; updated_at: string | null; impl_statement: string; copied_from: string | null }>(
-      "SELECT control_type, impl_status, updated_at, impl_statement, copied_from FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
+    const cur = get<{ control_type: string; impl_status: string; updated_at: string | null; impl_statement: string; copied_from: string | null; inherited_from: number | null }>(
+      "SELECT control_type, impl_status, updated_at, impl_statement, copied_from, inherited_from FROM system_controls WHERE system_id = ? AND control_id = ?", id, c);
     if (!cur) throw new Error("Control is not selected for this system.");
     assertFresh(fd, cur.updated_at, "This control's implementation");
     // A copied statement keeps its mark until its text changes (the database clears it then) or the person says it is
@@ -960,8 +960,10 @@ export async function updateControl(fd: FormData) {
     let from: number | null = ext ? null : Number(rawFrom) || null;
     if (type === "Common" && !from && !ext) throw new Error("Choose the common control provider this control is inherited from.");
     if (from) {
-      const p = get<{ is_ccp: number }>("SELECT is_ccp FROM systems WHERE id = ?", from);
-      if (!p?.is_ccp) throw new Error("The selected provider is not a common control provider.");
+      const p = get<{ is_ccp: number; disposed_at: string | null }>("SELECT is_ccp, disposed_at FROM systems WHERE id = ?", from);
+      // The rule of a bulk change: a decommissioned provider can't be newly chosen (one the control already has stays).
+      const problem = providerProblem(p, cur.inherited_from, from);
+      if (problem) throw new Error(problem);
       if (!get("SELECT 1 AS x FROM system_controls WHERE system_id = ? AND control_id = ? AND offered_as_common = 1", from, c)) throw new Error("That provider does not offer this control as common.");
       if (from === id) from = null;
     }
