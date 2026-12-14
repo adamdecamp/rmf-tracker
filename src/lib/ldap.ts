@@ -166,7 +166,7 @@ export async function passwordSignIn(username: string, password: string): Promis
   if (local?.locked_until && local.locked_until > new Date().toISOString()) {
     // Counted for the next sign-in's notice (AC-9), as a password sign-in does, but the lock itself stays: failed() would
     // start a new count from the reset one and lift it.
-    run("UPDATE users SET failed_since_success = failed_since_success + 1, last_failed_at = ? WHERE id = ?", new Date().toISOString(), local.id);
+    await q.run("UPDATE users SET failed_since_success = failed_since_success + 1, last_failed_at = ? WHERE id = ?", new Date().toISOString(), local.id);
     return { error: "Account locked after 5 failed attempts. Try again later or ask an administrator." };
   }
   if (!password) return { error: GENERIC };

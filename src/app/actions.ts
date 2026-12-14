@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { all, get, run, tx, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
+import { all, get, run, tx, q, setSetting, getSetting, UPLOAD_DIR } from "@/lib/db";
 import { openPoamByPrefix } from "@/lib/poam-match";
 import { personFromForm, WHO } from "@/lib/people";
 import {
@@ -2723,7 +2723,7 @@ export async function saveLdapSettings(fd: FormData) {
     const map = String(fd.get("ldap_group_map") ?? "").replace(/\r\n/g, "\n").trim().slice(0, 20000);
     // The same checks as single sign-on's: a mistyped rule would otherwise be dropped without a word at each sign-in, and
     // "only members of a mapped group" with no rules would let everyone in.
-    const parsedMap = parseGroupMap(map, all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems"), SYSTEM_ROLES.map((r) => r.id), unitRefs());
+    const parsedMap = parseGroupMap(map, await q.all<{ id: number; name: string; acronym: string | null }>("SELECT id, name, acronym FROM systems"), SYSTEM_ROLES.map((r) => r.id), unitRefs());
     if (parsedMap.errors.length) throw new Error(`Group mapping: ${parsedMap.errors.slice(0, 3).join(" ")}`);
     if (fd.get("ldap_require_group") && !parsedMap.rules.length) throw new Error("Add at least one group mapping before requiring a mapped group.");
     setSetting("ldap_enabled", on ? "1" : "0"); setSetting("ldap_url", url.replace(/\/+$/, "")); setSetting("ldap_starttls", startTls ? "1" : "0");
