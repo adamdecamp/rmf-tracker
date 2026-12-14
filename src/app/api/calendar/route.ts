@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
   const k = parseKinds(new URL(req.url).searchParams.getAll("kinds"));
-  if (k.problem) redirect(`/my-work?err=${encodeURIComponent(k.problem)}#calendar`);
+  if (k.problem) redirect(`/inbox?err=${encodeURIComponent(k.problem)}#calendar`);
   const f = calendarFile(u, k.kinds, { baseUrl: siteAddress(req) });
   audit(u, "Downloaded the calendar of due dates", { details: { events: f.events, kinds: k.kinds ? [...k.kinds] : "all" } });
   return new Response(f.body, {

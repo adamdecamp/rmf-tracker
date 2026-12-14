@@ -9,12 +9,12 @@ export const GUIDES: Guide[] = [
     id: "isso", title: "Information System Security Officer (ISSO)", roles: ["ISSO"],
     intro: "You keep a system's security record current day to day: controls, evidence, findings and POA&M items.",
     steps: [
-      { title: "See what is yours", text: "My work lists the controls, POA&M items, reviews and requests you own that need attention.", href: "/my-work", anchor: "owners-and-my-work" },
+      { title: "See what is yours", text: "Your Inbox lists the reviews waiting on your role, then the controls, POA&M items and requests you own that need attention.", href: "/inbox", anchor: "owners-and-my-work" },
       { title: "Read the system's next actions", text: "The overview says what stands between the system and its next RMF step.", href: "/systems/{sys}", anchor: "a-systems-pages" },
       { title: "Write and review implementation statements", text: "Copy a statement from another system or the organization's standard text, then review it for this system.", href: "/systems/{sys}/implement", anchor: "reusing-implementation-statements-s-4-i-1" },
       { title: "Import scans and checklists", text: "Load ACAS/Nessus scans and STIG checklists so findings and POA&M items come from the tools.", href: "/systems/{sys}/scans", anchor: "integrations" },
       { title: "Keep the POA&M moving", text: "Set milestones and owners, and close items with evidence.", href: "/systems/{sys}/poam", anchor: "poam-across-systems" },
-      { title: "Put due dates in your calendar", text: "Download or subscribe to the calendar of due dates for Outlook.", href: "/my-work", anchor: "calendar-of-due-dates" },
+      { title: "Put due dates in your calendar", text: "Download or subscribe to the calendar of due dates for Outlook.", href: "/inbox", anchor: "calendar-of-due-dates" },
     ],
   },
   {
@@ -53,7 +53,7 @@ export const GUIDES: Guide[] = [
     id: "ao", title: "Authorizing Official (AO or AODR)", roles: ["AO", "AODR"],
     intro: "You decide whether a system's risk is acceptable, and keep watch on it after.",
     steps: [
-      { title: "See what waits for you", text: "Approvals lists packages, risk acceptances and reports waiting on your decision.", href: "/approvals", anchor: "access-requests-and-rules-of-behavior-ac-2-pl-4" },
+      { title: "See what waits for you", text: "Your Inbox lists packages, risk acceptances and reports waiting on your decision.", href: "/inbox", anchor: "owners-and-my-work" },
       { title: "Read the package", text: "The Authorize step links the SSP, SAR and POA&M, and shows readiness.", href: "/systems/{sys}/authorize", anchor: "authorization-package-readiness" },
       { title: "Record the decision", text: "Decide, set the termination date and conditions; RAMP keeps a copy of what you authorized.", href: "/systems/{sys}/authorize", anchor: "authorization-decision-document" },
       { title: "Watch for changes", text: "Changes since authorization marks the kinds that commonly need an impact analysis.", href: "/systems/{sys}/authorize/changes", anchor: "changes-since-authorization-ca-7-cm-3-cm-4" },

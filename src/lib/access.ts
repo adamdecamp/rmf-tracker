@@ -77,7 +77,7 @@ export function createAccessRequest(u: User, x: { system_id: number; role: strin
   audit(u, "Requested system access", { system: x.system_id, entity: "access_request", id, details: { role: x.role, supervisor: x.supervisor_id, rules_of_behavior: r.version } });
   const a = accessRequest(id)!;
   const m = accessNotice("to-supervisor", a);
-  notifyUsers([x.supervisor_id!], m.subject, m.body, "/approvals");
+  notifyUsers([x.supervisor_id!], m.subject, m.body, "/inbox");
   return id;
 }
 
@@ -96,7 +96,7 @@ export function decideAccessRequest(u: User, id: number, approve: boolean, note:
     run("UPDATE access_requests SET status = ?, supervisor_decided_by = ?, supervisor_decided_at = datetime('now'), supervisor_note = ? WHERE id = ?", approve ? "Pending approval" : "Denied", u.id, note.trim().slice(0, 2000), id);
     audit(u, approve ? "Supervisor approved access request" : "Supervisor denied access request", { system: a.system_id, entity: "access_request", id, details: { requester: a.requester_username, role: a.role, note: note.trim() || undefined, as_admin: u.id !== a.supervisor_id || undefined } });
     const after = accessRequest(id)!;
-    if (approve) { const m = accessNotice("to-approver", { ...after, approverRoles: approverRoles(a.role) }); notifyUsers(approversFor(after), m.subject, m.body, "/approvals"); }
+    if (approve) { const m = accessNotice("to-approver", { ...after, approverRoles: approverRoles(a.role) }); notifyUsers(approversFor(after), m.subject, m.body, "/inbox"); }
     else { const m = accessNotice("decided", { ...after, note }); notifyUsers([a.user_id], m.subject, m.body, "/access"); }
     return approve ? "Approved; it now goes to the system's approver." : "Request denied.";
   }

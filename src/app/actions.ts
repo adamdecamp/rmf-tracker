@@ -185,7 +185,7 @@ function msg(e: unknown) {
  * would still run its action, so each of the module's actions starts here.
  */
 function moduleForm(id: ModuleId) {
-  if (!moduleOn(id)) redirect(withParam("/my-work", "err", `${moduleById(id)?.name ?? "That module"} is turned off. An administrator can turn it on under Settings, Modules.`));
+  if (!moduleOn(id)) redirect(withParam("/inbox", "err", `${moduleById(id)?.name ?? "That module"} is turned off. An administrator can turn it on under Settings, Modules.`));
 }
 
 /**
@@ -4184,7 +4184,7 @@ async function showTokenOnce(secret: string) {
  */
 export async function calendarLinkAction(fd: FormData) {
   // The button sits in the download's GET form, which carries no return address so that the download's address stays short.
-  if (!fd.get("_back")) fd.set("_back", "/my-work#calendar");
+  if (!fd.get("_back")) fd.set("_back", "/inbox#calendar");
   await handle(fd, async (u) => {
     const k = parseCalendarKinds(fd.getAll("kinds").map(String));
     if (k.problem) throw new Error(k.problem);

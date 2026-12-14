@@ -4,8 +4,10 @@ import { get, q } from "@/lib/db";
 import { portfolio } from "@/lib/portfolio";
 import { myQueue } from "@/lib/systems";
 import { directiveList, reportState, canManageDirectives } from "@/lib/directives";
-import { STEPS, WORKFLOWS } from "@/lib/rmf";
+import { WORKFLOWS } from "@/lib/rmf";
+import { inboxCount } from "@/lib/inbox";
 import { Chip, Kpi, Bar, fmtDate } from "@/components/ui";
+import { SystemsTable } from "@/components/SystemsTable";
 
 import { certsAcross, EXPIRY_URGENT_DAYS } from "@/lib/certs";
 import { facilitiesAcross } from "@/lib/facility";
@@ -35,6 +37,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const rows = portfolio(u);
   const live = rows.filter((r) => !r.s.disposed_at);
   const queue = myQueue(u.id, !!u.is_admin);
+  // One primary action: the Inbox while anything waits on the person, otherwise registering a system.
+  const inbox = inboxCount(u).total;
   const authorized = live.filter((r) => ["ATO", "ATO with Conditions", "IATT"].includes(r.s.ato_status) && (r.atoDays ?? 1) >= 0).length;
   const expiring = live.filter((r) => r.atoDays != null && r.atoDays <= 90);
   const poamOpen = live.reduce((a, r) => a + r.st.poamOpen, 0), poamLate = live.reduce((a, r) => a + r.st.poamLate, 0);
@@ -69,7 +73,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <div className="head">
         <div><h1>Dashboard</h1><div className="sub">Authorization posture across your systems</div></div>
-        <div className="actions"><Link className="btn" href="/portfolio">Portfolio report</Link><Link className="btn pri" href="/systems/new">Register a system</Link></div>
+        <div className="actions"><Link className="btn" href="/portfolio">Portfolio report</Link><Link className={`btn${inbox ? "" : " pri"}`} href="/systems/new">Register a system</Link>{inbox > 0 && <Link className="btn pri" href="/inbox">Open your inbox ({inbox})</Link>}</div>
       </div>
       {showStart && start && <div className="card">
         <h2>{sp.welcome === "1" ? "Setup is done. Here's what to do next" : "Getting started"}</h2>
@@ -150,9 +154,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {fwOpen.length > 6 && <p className="small" style={{ margin: "4px 0 0" }}><Link href="/frameworks/profiles">All {fwOpen.length} open assessments</Link></p>}
           <ul className="small" style={{ paddingLeft: 18, margin: "8px 0 0" }}>
             {reassess.length > 0 && <li><Link href="/frameworks/profiles/posture">{reassess.length} reassessment(s) due</Link>: {reassess.slice(0, 3).map((r) => `${r.title} for ${r.system} (${r.state === "Never assessed" ? "never assessed" : `${r.state.toLowerCase()} ${r.due}`})`).join("; ")}</li>}
-            {toReview.length > 0 && <li><Link href="/approvals">{toReview.length} assessment(s) submitted for your review</Link>{toReview[0].submitted_at ? `, the oldest since ${toReview[0].submitted_at.slice(0, 10)}` : ""}</li>}
-            {myLate.length > 0 && <li><Link href="/my-work">{myLate.length} assessment requirement(s) assigned to you</Link> late or due within 14 days ({myLate.filter((r) => r.state === "Late").length} late)</li>}
-            {libWait.mappings.length + libWait.evidence.length > 0 && <li><Link href="/approvals">{libWait.mappings.length} mapping(s) and {libWait.evidence.length} evidence item(s)</Link> waiting for your review</li>}
+            {toReview.length > 0 && <li><Link href="/inbox">{toReview.length} assessment(s) submitted for your review</Link>{toReview[0].submitted_at ? `, the oldest since ${toReview[0].submitted_at.slice(0, 10)}` : ""}</li>}
+            {myLate.length > 0 && <li><Link href="/inbox#my-work">{myLate.length} assessment requirement(s) assigned to you</Link> late or due within 14 days ({myLate.filter((r) => r.state === "Late").length} late)</li>}
+            {libWait.mappings.length + libWait.evidence.length > 0 && <li><Link href="/inbox">{libWait.mappings.length} mapping(s) and {libWait.evidence.length} evidence item(s)</Link> waiting for your review</li>}
             {unassessed.length > 0 && <li><Link href="/frameworks/profiles/applicability">{unassessed.length} applicability decision(s)</Link> need attention: {unassessed.slice(0, 3).map((d) => `${d.title} for ${d.system ?? d.unit ?? "the organization"} (${applicabilityStateOf(d).label.toLowerCase()})`).join("; ")}</li>}
           </ul>
         </div>
@@ -176,26 +180,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
       <div className="card tight">
         <h2>Systems</h2>
-        {rows.length === 0 ? <div className="empty">{u.is_admin ? <>No systems yet. <Link href="/systems/new">Register the first system</Link> to start the RMF.</> : <>You don&apos;t hold a role on any system yet. <Link href="/access">Request access</Link>.</>}</div> : (
-          <div className="tw"><table>
-            <thead><tr><th scope="col">System</th><th scope="col">RMF step</th><th scope="col">Impact</th><th scope="col">Authorization</th><th scope="col">Expires</th><th scope="col">Implemented</th><th scope="col">Assessed</th><th scope="col" className="num">Open POA&amp;M</th>{mods.has("zerotrust") && <th scope="col" className="num">ZT Target</th>}<th scope="col" className="num">A.U.D.I.T.</th><th scope="col">Frameworks</th></tr></thead>
-            <tbody>{rows.map(({ s, st, impact, atoDays, ztTarget, auditPct, auditAge, fws }) => (
-              <tr key={s.id}>
-                <td><Link href={`/systems/${s.id}`}><b>{s.name}</b></Link>{s.acronym && <span className="mut"> ({s.acronym})</span>}{!!s.is_ccp && <> <Chip v="CCP" tone="info" /></>}</td>
-                <td>{s.disposed_at ? <Chip v="Disposed" /> : STEPS.find((x) => x.id === s.current_step)?.name}</td>
-                <td><Chip v={impact ?? "Not categorized"} tone="" /></td>
-                <td><Chip v={atoDays != null && atoDays < 0 ? "Expired" : s.ato_status} /></td>
-                <td className="nowrap">{fmtDate(s.ato_expiration)}{atoDays != null && atoDays >= 0 && atoDays <= 90 && <span className="chip warn" style={{ marginLeft: 6 }}>{atoDays}d</span>}</td>
-                <td style={{ minWidth: 110 }}>{st.total ? <>{st.implPct}%<Bar parts={[{ v: st.implPct, cls: "ok" }, { v: 100 - st.implPct }]} /></> : <span className="mut">No baseline</span>}</td>
-                <td style={{ minWidth: 110 }}>{st.total ? <>{st.assessPct}%<Bar parts={[{ v: st.satisfied, cls: "ok" }, { v: st.ots, cls: "bad" }, { v: st.notAssessed }]} /></> : "—"}</td>
-                <td className="num">{st.poamOpen}{st.poamLate > 0 && <span className="chip bad" style={{ marginLeft: 6 }}>{st.poamLate} late</span>}</td>
-                {mods.has("zerotrust") && <td className="num">{ztTarget == null ? "—" : `${ztTarget}%`}</td>}
-                <td className="num">{auditPct == null ? "—" : <span title={`Oldest snapshot ${auditAge} days old`}>{auditPct}%{auditAge != null && auditAge > 30 && <span className="chip warn" style={{ marginLeft: 6 }}>stale</span>}</span>}</td>
-                <td>{fws.length ? fws.map((x) => <span key={x.target} title={`${x.t.label}: ${x.standing.detail}`}><Chip v={`${x.t.short}: ${x.standing.state}`} tone={x.standing.tone} />{" "}</span>) : <span className="mut small">RMF only</span>}</td>
-              </tr>
-            ))}</tbody>
-          </table></div>
-        )}
+        <SystemsTable rows={rows} isAdmin={!!u.is_admin} zt={mods.has("zerotrust")} />
       </div>
     </>
   );

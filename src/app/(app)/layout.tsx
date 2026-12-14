@@ -1,24 +1,19 @@
 import { requireUser, sessionNotice } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
 import { networkMode } from "@/lib/network";
-import { ensureReady, myQueue } from "@/lib/systems";
-import { closuresWaitingOn } from "@/lib/sod";
-import { changesWaitingOn } from "@/lib/changes";
+import { ensureReady } from "@/lib/systems";
+import { inboxCount } from "@/lib/inbox";
 import { logoutAction, dismissLoginNotice } from "@/app/actions";
 import { NavLink } from "@/components/NavLink";
 import { HelpNav } from "@/components/HelpNav";
+import { NavGroup } from "@/components/NavGroup";
 import { MenuToggle } from "@/components/MenuToggle";
 import { printMarkCss } from "@/lib/print-core";
 import { IdleWatcher } from "@/components/IdleWatcher";
 import { FormFeedback } from "@/components/FormFeedback";
 import { LocalTimes } from "@/components/LocalTimes";
-import { evidenceWaitingOn } from "@/lib/evidence";
-import { mentionsFor } from "@/lib/comments";
-import { accessWaitingOn, robGateOn, robStatus } from "@/lib/access";
-import { libraryWaitingOn } from "@/lib/lib-evidence";
-import { assessmentsToReview } from "@/lib/profile-assess";
+import { robGateOn, robStatus } from "@/lib/access";
 import { RobGate } from "@/components/RobGate";
-import { myWork } from "@/lib/assign";
 import { enabledModules, pathOff } from "@/lib/modules";
 import { activePrograms } from "@/lib/accred";
 import { canViewPosture } from "@/lib/posture-report";
@@ -29,16 +24,18 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const u = await requireUser();
   ensureReady();
-  const ev = evidenceWaitingOn(u);
-  const queue = myQueue(u.id, !!u.is_admin).length + closuresWaitingOn(u).length + changesWaitingOn(u).length + ev.toAnswer.length + ev.toReview.length + mentionsFor(u).length + (() => { const a = accessWaitingOn(u); return a.asSupervisor.length + a.asApprover.length; })() + (() => { const l = libraryWaitingOn(u); return l.mappings.length + l.evidence.length; })() + assessmentsToReview(u).length;
-  const mine = myWork(u).attention;
+  const inbox = inboxCount(u).total;
   const mods = enabledModules(), navOn = (href: string) => !pathOff(href, mods, "nav");
   const mode = networkMode();
   const banner = getSetting("classification_banner");
   const notice = await sessionNotice();
   const rb = robGateOn() ? robStatus(u.id) : null;
-  // A heading over its links, left out when none of them is shown (every module in the group turned off).
-  const section = (title: string, links: React.ReactNode[]) => links.some(Boolean) && <><div className="sec">{title}</div>{links}</>;
+  // A folding group over its links, left out when none of them is shown (every module in the group turned off).
+  type L = [string, string] | false;
+  const group = (id: string, title: string, links: L[], open = false) => {
+    const on = links.filter((l): l is [string, string] => !!l);
+    return on.length > 0 && <NavGroup id={id} title={title} open={open} paths={on.map(([h]) => h)}>{on.map(([h, t]) => <NavLink key={h} href={h}>{t}</NavLink>)}</NavGroup>;
+  };
   return (
     <>
       <a className="skip" href="#main">Skip to main content</a>
@@ -56,58 +53,35 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <nav id="side-nav" aria-label="Main">
             <div className="sec">Work</div>
             <NavLink href="/" exact>Dashboard</NavLink>
-            <NavLink href="/my-work">My work {mine > 0 && <span className="count">{mine}</span>}</NavLink>
-            <NavLink href="/approvals">Approvals {queue > 0 && <span className="count">{queue}</span>}</NavLink>
+            <NavLink href="/inbox">Inbox {inbox > 0 && <span className="count">{inbox}</span>}</NavLink>
             <NavLink href="/systems">Systems</NavLink>
-            <div className="sec">Oversight</div>
-            <NavLink href="/portfolio">Portfolio report</NavLink>
-            <NavLink href="/conmon">Continuous monitoring</NavLink>
-            <NavLink href="/metrics">Security metrics</NavLink>
-            <NavLink href="/poam">POA&amp;M (all systems)</NavLink>
-            <NavLink href="/reviews">Recurring reviews</NavLink>
-            {navOn("/compliance") && <NavLink href="/compliance">Frameworks (all systems)</NavLink>}
-            {activePrograms().length > 0 && <NavLink href="/accreditation">Accreditation</NavLink>}
-            {canViewPosture(u) && <NavLink href="/posture-reports">Reported posture</NavLink>}
-            {navOn("/integrations") && <NavLink href="/integrations">Integrations</NavLink>}
-            {section("Security operations", [
-              navOn("/incidents") && <NavLink key="incidents" href="/incidents">Incidents</NavLink>,
-              navOn("/pentest") && <NavLink key="pentest" href="/pentest">Penetration tests</NavLink>,
-              navOn("/threats") && <NavLink key="threats" href="/threats">Threat modeling</NavLink>,
-              navOn("/contingency") && <NavLink key="contingency" href="/contingency">Contingency plans</NavLink>,
-              navOn("/scans") && <NavLink key="scans" href="/scans">Vulnerability scans</NavLink>,
-              navOn("/stigs") && <NavLink key="stigs" href="/stigs">STIG checklists</NavLink>,
-              navOn("/ppsm") && <NavLink key="ppsm" href="/ppsm">Ports and protocols (PPSM)</NavLink>,
-              navOn("/directives") && <NavLink key="directives" href="/directives">Security directives</NavLink>,
+            {group("oversight", "Oversight", [
+              ["/portfolio", "Portfolio report"], ["/conmon", "Continuous monitoring"], ["/metrics", "Security metrics"], ["/poam", "POA&M (all systems)"], ["/reviews", "Recurring reviews"],
+              navOn("/compliance") && ["/compliance", "Frameworks (all systems)"],
+              activePrograms().length > 0 && ["/accreditation", "Accreditation"],
+              canViewPosture(u) && ["/posture-reports", "Reported posture"],
+              navOn("/integrations") && ["/integrations", "Integrations"],
+            ], true)}
+            {group("secops", "Security operations", [
+              navOn("/incidents") && ["/incidents", "Incidents"], navOn("/pentest") && ["/pentest", "Penetration tests"], navOn("/threats") && ["/threats", "Threat modeling"],
+              navOn("/contingency") && ["/contingency", "Contingency plans"], navOn("/scans") && ["/scans", "Vulnerability scans"], navOn("/stigs") && ["/stigs", "STIG checklists"],
+              navOn("/ppsm") && ["/ppsm", "Ports and protocols (PPSM)"], navOn("/directives") && ["/directives", "Security directives"],
             ])}
-            {section("Assets", [
-              navOn("/inventory") && <NavLink key="inventory" href="/inventory">Inventory</NavLink>,
-              navOn("/packages") && <NavLink key="packages" href="/packages">Software packages</NavLink>,
-              navOn("/supply-chain") && <NavLink key="supply" href="/supply-chain">Supply chain</NavLink>,
-              navOn("/crypto") && <NavLink key="crypto" href="/crypto">Cryptography</NavLink>,
-              navOn("/certificates") && <NavLink key="certificates" href="/certificates">PKI certificates</NavLink>,
+            {group("assets", "Assets", [
+              navOn("/inventory") && ["/inventory", "Inventory"], navOn("/packages") && ["/packages", "Software packages"], navOn("/supply-chain") && ["/supply-chain", "Supply chain"],
+              navOn("/crypto") && ["/crypto", "Cryptography"], navOn("/certificates") && ["/certificates", "PKI certificates"],
             ])}
-            {section("Physical and personnel", [
-              navOn("/facilities") && <NavLink key="facilities" href="/facilities">Facilities</NavLink>,
-              navOn("/privacy") && <NavLink key="privacy" href="/privacy">Privacy (PTA and PIA)</NavLink>,
+            {group("people", "Physical and personnel", [navOn("/facilities") && ["/facilities", "Facilities"], navOn("/privacy") && ["/privacy", "Privacy (PTA and PIA)"]])}
+            {group("reference", "Reference", [
+              ["/organization", "Organization (Prepare)"], ["/catalog", "800-53 catalog"],
+              navOn("/frameworks") && ["/frameworks", "800-171 and CMMC"], navOn("/frameworks/profiles") && ["/frameworks/profiles", "Framework profiles"],
+              navOn("/control-library") && ["/control-library", "Control library"], navOn("/evidence-library") && ["/evidence-library", "Evidence library"],
+              navOn("/zero-trust") && ["/zero-trust", "Zero Trust reference"],
             ])}
-            <div className="sec">Reference</div>
-            <NavLink href="/organization">Organization (Prepare)</NavLink>
-            <NavLink href="/catalog">800-53 catalog</NavLink>
-            {navOn("/frameworks") && <NavLink href="/frameworks">800-171 and CMMC</NavLink>}
-            {navOn("/frameworks/profiles") && <NavLink href="/frameworks/profiles">Framework profiles</NavLink>}
-            {navOn("/control-library") && <NavLink href="/control-library">Control library</NavLink>}
-            {navOn("/evidence-library") && <NavLink href="/evidence-library">Evidence library</NavLink>}
-            {navOn("/zero-trust") && <NavLink href="/zero-trust">Zero Trust reference</NavLink>}
-            <HelpNav />
-            {!!u.is_admin && (
-              <>
-                <div className="sec">Administration</div>
-                <NavLink href="/admin/users">Users</NavLink>
-                {navOn("/admin/personnel") && <NavLink href="/admin/personnel">Personnel security</NavLink>}
-                <NavLink href="/admin/settings">Settings &amp; data</NavLink>
-                <NavLink href="/admin/audit">Audit log</NavLink>
-              </>
-            )}
+            {!!u.is_admin && group("admin", "Administration", [
+              ["/admin/users", "Users"], navOn("/admin/personnel") && ["/admin/personnel", "Personnel security"], ["/admin/settings", "Settings & data"], ["/admin/audit", "Audit log"],
+            ])}
+            <div className="help-nav"><HelpNav /></div>
           </nav>
           <div className="me">
             <div><b>{u.display_name}</b></div>

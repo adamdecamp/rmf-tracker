@@ -290,7 +290,7 @@ export const PAGE_HELP: [string, string][] = [
   ["/systems/:id", "a-systems-pages"],
   ["/systems/new", "running-it"],
   ["/systems", "a-systems-pages"],
-  ["/my-work", "owners-and-my-work"],
+  ["/inbox", "owners-and-my-work"],
   ["/poam", "poam-across-systems"],
   ["/portfolio", "portfolio-report"],
   ["/metrics", "security-metrics"],
@@ -319,7 +319,6 @@ export const PAGE_HELP: [string, string][] = [
   ["/admin/audit", "tamper-evident-audit-log-au-9"],
   ["/admin/settings", "deploying-air-gapped-or-connected"],
   ["/account", "api-for-scripts-and-integrations"],
-  ["/approvals", "access-requests-and-rules-of-behavior-ac-2-pl-4"],
 ];
 
 /** The README topic for a path, or null. */
