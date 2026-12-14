@@ -121,7 +121,7 @@ export const METHODS: Method[] = [
       { key: "c2", label: "6. Command and Control", question: "How would they control it remotely?" },
       { key: "actions", label: "7. Actions on Objectives", question: "What would they do with the access (steal, change, destroy, move on)?" },
     ], stages: [] },
-  { id: "unified-kill-chain", name: "Unified Kill Chain", origin: "Paul Pols (2017, revised 2022)", element: "Attack scenario", kind: "attack model",
+  { id: "unified-kill-chain", name: "Unified Kill Chain", origin: "Paul Pols (2017; white paper version 1.3, February 2023)", element: "Attack scenario", kind: "attack model",
     summary: "Eighteen phases in three cycles that combine the Cyber Kill Chain and ATT&CK: getting In (initial foothold), Through (propagation across the network) and Out (action on objectives). Phases can repeat and be skipped. Record the attack path phase by phase and the defenses at each.",
     categories: [
       { key: "1", group: "In", label: "1. Reconnaissance", question: "Researching and choosing targets, actively or passively. What would it look like here, and what would detect or stop it?" },
