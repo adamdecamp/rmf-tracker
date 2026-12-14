@@ -105,7 +105,7 @@ export const PLACES: Place[] = [
   { key: "suppliers", label: "Supplier register", table: "suppliers", select: "SELECT id, system_id, name, products, notes FROM suppliers",
     search: ["name", "products", "notes"], redact: { name: `${REMOVED} {id}`, products: "", notes: "" }, link: (r) => sys(r, "/supply-chain") },
   { key: "access_requests", label: "Access requests", table: "access_requests", select: "SELECT id, system_id, justification, supervisor_note, approver_note FROM access_requests",
-    search: ["justification", "supervisor_note", "approver_note"], redact: { justification: REMOVED, supervisor_note: "", approver_note: "" }, link: () => "/approvals" },
+    search: ["justification", "supervisor_note", "approver_note"], redact: { justification: REMOVED, supervisor_note: "", approver_note: "" }, link: () => "/inbox" },
   { key: "conmon_reports", label: "Continuous monitoring reports", table: "conmon_reports", select: "SELECT id, system_id, summary, ack_note FROM conmon_reports",
     search: ["summary", "ack_note"], redact: { summary: REMOVED, ack_note: "" }, note: "A report already acknowledged by the AO keeps its frozen figures; only its text is changed.", link: (r) => sys(r, "/conmon") },
   { key: "recurring_reviews", label: "Recurring reviews", table: "recurring_reviews", select: "SELECT id, system_id, title, notes FROM recurring_reviews",

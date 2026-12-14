@@ -222,7 +222,7 @@ export function ownerReminders(rows: { id: number; system_id: number; system: st
 
 export function approvalReminder(w: { system_id: number; system: string; name: string; role: string; submitted_at: string }, today: string): Reminder {
   const d = days(w.submitted_at, today);
-  return { system_id: w.system_id, system: w.system, kind: "Approval", urgency: "Waiting", due: null, path: "/approvals", roles: [w.role], title: `${w.name} waiting for ${w.role} review${d > 0 ? ` (submitted ${d} day${d === 1 ? "" : "s"} ago)` : ""}.` };
+  return { system_id: w.system_id, system: w.system, kind: "Approval", urgency: "Waiting", due: null, path: "/inbox", roles: [w.role], title: `${w.name} waiting for ${w.role} review${d > 0 ? ` (submitted ${d} day${d === 1 ? "" : "s"} ago)` : ""}.` };
 }
 
 export type RosterEntry = { user_id: number; email: string; name: string; system_id: number; role: string };

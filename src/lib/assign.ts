@@ -129,7 +129,7 @@ export function reassignOwned(a: User, fromId: number, toId: number) {
       audit(a, "Reassigned owned work", { system: r.system_id, entity: k.entity, id: r.id, details: { from: from.username, to: to.username, reason: "disabled account (PS-4)" } });
     }
   });
-  if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates, facilities, integration findings, evidence requests or assessments).`, "/my-work");
+  if (moved) notifyUsers([toId], `${moved} item(s) reassigned to you`, `${a.display_name} reassigned to you ${moved} item(s) that ${from.username} owned (POA&M items, controls, conditions, certificates, facilities, integration findings, evidence requests or assessments).`, "/inbox#my-work");
   return { moved, kept, to: to.display_name };
 }
 

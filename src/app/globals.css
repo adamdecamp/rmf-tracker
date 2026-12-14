@@ -60,6 +60,18 @@ code, .mono { font-family: var(--font-mono); font-size: 0.85em; }
 /* The current page: a red marker at the edge, like a tab in a binder. */
 .side nav a.on { background: #0b2747; border-left-color: var(--brand-red); color: #fff; }
 .side .sec { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #8597ad; margin: var(--s4) 12px var(--s1); }
+.side details.grp > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: var(--s2); padding: 2px 0; border-radius: var(--r-ctl); }
+.side details.grp > summary::-webkit-details-marker { display: none; }
+.side details.grp > summary::after { content: "+"; font-size: 14px; letter-spacing: 0; color: #8597ad; }
+.side details.grp[open] > summary::after { content: "\2212"; }
+.side details.grp > summary:hover { color: #cfd8e4; }
+.side details.grp > summary:focus-visible { outline: 2px solid #9cc3ff; outline-offset: 2px; }
+.inbox-part + .inbox-part { margin-top: var(--s6); }
+.inbox-head { align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: var(--s2); margin-bottom: var(--s4); }
+.inbox-head h2 { font-size: var(--t-md); margin: 0; }
+.inbox-head > form { margin-left: auto; flex-wrap: nowrap; }
+.inbox-none { margin: 0 0 var(--s4); }
+.side .help-nav { margin-top: var(--s4); border-top: 1px solid #152c4c; padding-top: var(--s2); }
 .side .count { background: var(--brand-red); color: #fff; border-radius: 3px; padding: 0 6px; font-size: 11px; font-weight: 700; line-height: 18px; }
 .side .me { border-top: 1px solid #152c4c; margin-top: 18px; padding: 12px 10px 0; font-size: 12.5px; }
 .side .me button { background: none; border: 1px solid #2a4566; color: #cfd8e4; border-radius: var(--r-ctl); padding: 4px 10px; cursor: pointer; margin-top: 6px; }
@@ -190,4 +202,4 @@ button.busy::after, .btn.busy::after { content: ""; display: inline-block; width
 .steps.compact a.cur.done::after { content: " \2713  (current)"; }
 /* Targets: 32px for small buttons; 44px for anything you tap on a touch screen. */
 .btn.sm, button.sm { min-height: 30px; }
-@media (pointer: coarse) { .btn, button, input:not([type=checkbox]):not([type=radio]), select, .side nav a, .tabs a, .subtabs a { min-height: 44px; } .tabs a, .subtabs a, .side nav a { display: inline-flex; align-items: center; } }
+@media (pointer: coarse) { .btn, button, input:not([type=checkbox]):not([type=radio]), select, .side nav a, .side details.grp > summary, .tabs a, .subtabs a { min-height: 44px; } .tabs a, .subtabs a, .side nav a { display: inline-flex; align-items: center; } }

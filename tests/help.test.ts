@@ -80,7 +80,7 @@ test("pages map to help topics that exist in the README", () => {
   assert.equal(helpFor("/systems/12/authorize"), "authorization-decision-document");
   assert.equal(helpFor("/systems/12/poam/57"), "poam-across-systems");
   assert.equal(helpFor("/systems/12"), "a-systems-pages");
-  assert.equal(helpFor("/my-work/"), "owners-and-my-work");
+  assert.equal(helpFor("/inbox/"), "owners-and-my-work");
   assert.equal(helpFor("/"), null);
   assert.equal(helpFor("/systemsx"), null);
 });
@@ -94,7 +94,7 @@ test("guides: steps point at real topics, the right guides come first, and links
   assert.deepEqual(guidesFor([], true).mine.map((g) => g.id), ["admin"]);
   assert.equal(stepHref("/systems/{sys}/poam", 7), "/systems/7/poam");
   assert.equal(stepHref("/systems/{sys}/poam", null), "/systems");
-  assert.equal(stepHref("/my-work", null), "/my-work");
+  assert.equal(stepHref("/inbox", null), "/inbox");
 });
 
 test("more specific pages come before the page they sit under", () => {

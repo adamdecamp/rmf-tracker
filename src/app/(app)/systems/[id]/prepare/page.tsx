@@ -130,7 +130,7 @@ export default async function Prepare({ params, searchParams }: { params: Promis
           <div className="card" id="roles">
             <h2>Roles &amp; stakeholders (P-1, P-9)</h2>
             {ap.conflicts.length > 0 && <ul className="small" style={{ paddingLeft: 18, margin: "0 0 10px" }}>{ap.conflicts.map((c, i) => <li key={i}><Chip v="Check" tone="warn" /> {c}</li>)}</ul>}
-            {pendingAccess.length > 0 && <p className="small"><Chip v={`${pendingAccess.length} access request(s) pending`} tone="warn" /> {pendingAccess.map((a) => `${a.requester} (${a.role}, ${a.status.toLowerCase()})`).join("; ")}. <Link href="/approvals">Approvals</Link></p>}
+            {pendingAccess.length > 0 && <p className="small"><Chip v={`${pendingAccess.length} access request(s) pending`} tone="warn" /> {pendingAccess.map((a) => `${a.requester} (${a.role}, ${a.status.toLowerCase()})`).join("; ")}. <Link href="/inbox">Inbox</Link></p>}
             <table><thead className="sr-only"><tr><th scope="col">Role</th><th scope="col">Person</th><th scope="col">Actions</th></tr></thead><tbody>{roles.map((r) => (
               <tr key={r.role + r.user_id}>
                 <td><Chip v={r.role} tone="info" /></td><td>{r.display_name}{!r.active && <> <Chip v="Account disabled" tone="bad" /></>}<div className="small mut">{roleName(r.role)}{r.source === "sso" && <span title="Granted by an identity-provider group. Removing it here lasts only until the person signs in again; change the group mapping or group membership instead, or assign the role by hand to keep it regardless of groups."> · from SSO group</span>}</div><Appt userId={r.user_id} role={r.role} name={r.display_name} /></td>

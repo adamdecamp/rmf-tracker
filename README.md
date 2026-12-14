@@ -220,7 +220,7 @@ Administrators can create or update many accounts at once under **Users → Impo
 
 Any signed-in user can ask for a role on a system from **Request access**. It's linked from the account page, and from the dashboard for users who hold no role yet. It works like a DD Form 2875 (SAAR):
 1. **Request:** the user picks the system and role, writes a justification, names their supervisor, and acknowledges the rules of behavior.
-2. **Supervisor:** the named supervisor approves or denies it in **Approvals**. A denial needs a reason.
+2. **Supervisor:** the named supervisor approves or denies it in the **Inbox**. A denial needs a reason.
 3. **System approver:** roles that decide or attest (AO, AODR, system owner, ISSM, SCA) are approved by the system's AO. The others (ISSO, CCP, PO, read-only) are approved by its ISSM or system owner.
    - The approver must be a different person from both the requester and the supervisor (AC-5).
    - Administrators can stand in at either step. They see a request in Approvals only when nobody on the system can approve it.
@@ -543,6 +543,8 @@ Every save, review, deletion and download is audited.
 ## A system's pages
 
 A system's page shows the RMF steps, then its other pages in seven groups: **Overview** (overview, schedule, approvals, history), **Controls** (controls, frameworks, accreditation, FedRAMP, Zero Trust), **Evidence** (artifacts, evidence requests, reviews, penetration tests), **Risk** (POA&M, risks, privacy, supply chain), **Operations** (ConMon, scans, STIGs, incidents, contingency), **Assets** (inventory, cryptography, interconnections, PPSM, A.U.D.I.T.) and **Reports** (reports and export, eMASS). Choosing a group shows its pages in a second row.
+
+The sidebar keeps **Dashboard**, **Inbox** and **Systems** at the top. Below them, Oversight starts open and the other groups (Security operations, Assets, Physical and personnel, Reference, Administration) start folded. A group opens by itself while one of its pages is shown, and one you open or fold stays that way in that browser. **Systems** lists every system you can see, with its RMF step, authorization and progress.
 - **Pages that don't apply are left out:** those of a module that is turned off, Accreditation when no program is on, and PPSM and eMASS for a system whose registration profile and supported agency say it is not a DoD system, unless it already has PPSM entries or an eMASS system ID. A group with no pages left goes. PPSM and eMASS hidden this way still open from a link, and come back once the system has an entry or an eMASS ID.
 
 ## Modules
@@ -642,7 +644,9 @@ POA&M items and controls can each have a **named owner**, set in the Owner card 
 - **POA&M list:** shows the owner alongside the free-text POC.
 - **Controls list:** has an **Owned by me** filter. On a CMS ARS or DHS 4300A baseline it also has a column and a filter for what the agency requires of each control (see [FRAMEWORKS.md](docs/FRAMEWORKS.md)).
 
-**My work** in the sidebar shows what a person owns that needs attention, on the systems they can still see:
+**Inbox** in the sidebar is where each person starts. Its first part, **Waiting on your review** (formerly Approvals), lists the workflow reviews, POA&M closures, change decisions, evidence requests, access requests, mentions and library reviews waiting on a role they hold, and can be narrowed to an organization unit; when none is waiting it says so in one line. Its second part, **My work**, follows. The old My work and Approvals addresses redirect to the Inbox, and its sidebar count adds the two together.
+
+**My work** on the Inbox shows what a person owns that needs attention, on the systems they can still see:
 - open POA&M items they own: late, due within 14 days, no date, or open;
 - open security tool findings they own (from Integrations): late, due within 14 days, waiting for verification, or under an exception that expires within 14 days or has expired, highest risk first;
 - controls they own that are not yet implemented, never assessed, or overdue for reassessment;
@@ -719,7 +723,7 @@ Changes are requested and worked on the **Monitor** step. Each moves through set
 An **emergency change** may be implemented before approval, but must be approved after the fact within 5 days. If it is rejected afterwards, the app says to back it out.
 
 **Visibility:**
-- Pending decisions appear in **Approvals** and in the sidebar count for whoever can decide them.
+- Pending decisions appear in the **Inbox** and in the sidebar count for whoever can decide them.
 - The ConMon report flags approved changes that need reauthorization, and emergency changes past their approval deadline, as "act now". Controls awaiting reassessment after a change are flagged "watch".
 
 Every step is audited. The old free-form change form, which let any editor set a change to "Approved", is gone.
@@ -766,7 +770,7 @@ Assessors ask the system team for specific evidence on the **Evidence requests**
 An SCA or the ISSM can cancel a request that is still open.
 
 **Visibility:**
-- Requests appear in **Approvals** and in the sidebar count for the assignee while open, and for SCAs once submitted.
+- Requests appear in the **Inbox** and in the sidebar count for the assignee while open, and for SCAs once submitted.
 - The control page lists its requests, and the assessment page shows a summary.
 - The ConMon report flags overdue requests as "watch".
 
@@ -776,7 +780,7 @@ Every step is audited.
 
 Controls, POA&M items and evidence requests each have a **Discussion** card for threaded comments. Anyone who can see the system can comment, including read-only reviewers.
 - **Mentions:** type `@username` to notify someone. The card lists who can be mentioned. A mention must name an active user who can see the system; otherwise the comment is refused, so nobody is pointed at a record they can't open. E-mail addresses are not treated as mentions.
-- **Where mentions show up:** unread mentions appear under **Mentions** in **Approvals** and in the sidebar count. **Open** marks one read and goes to the thread; **Mark all read** clears them all. When SMTP is set up and the person has an e-mail address, they also get an e-mail with an excerpt, marked with the classification banner.
+- **Where mentions show up:** unread mentions appear under **Mentions** in the **Inbox** and in the sidebar count. **Open** marks one read and goes to the thread; **Mark all read** clears them all. When SMTP is set up and the person has an e-mail address, they also get an e-mail with an excerpt, marked with the classification banner.
 - **Clearing mentions:** replying in a thread clears your own mentions in it. Resolving a thread clears all of its mentions.
 - **Resolving:** the person who started a thread, or anyone with a role other than read-only on the system, can resolve it or reopen it. A reply to a resolved thread reopens it.
 - **Deleting:** authors can delete their own comments, and administrators can remove any comment. The text stays in the database for the record but is no longer shown.
@@ -1442,7 +1446,7 @@ Under **Settings & data → Email reminders**, an administrator sets the SMTP re
 
 ## Calendar of due dates
 
-**My work → Calendar of due dates** puts the dates on the systems a person can see into Outlook or another calendar program, as all-day events that don't block time.
+**Inbox → My work → Calendar of due dates** puts the dates on the systems a person can see into Outlook or another calendar program, as all-day events that don't block time.
 
 **What is in it** (untick the kinds you don't want):
 - authorization expiry of each authorized system, and open ATO conditions with a due date;
@@ -1535,7 +1539,7 @@ Certificates must chain to an imported root, be within their validity period, an
 - Separation of duties (AC-5), under **Settings & data → Separation of duties**. The checks apply to administrators too.
   - **Reviews:** the person who submits a review cannot approve or return it. One person cannot approve two stages of the same review, even with both roles.
   - **POA&M closures:** closing a High or Very High item (or every item, if chosen) needs validation by a second person, the system's ISSM or SCA, never the requester. Until then:
-    - the item stays open and the request waits in **Approvals**;
+    - the item stays open and the request waits in the **Inbox**;
     - rescans that find a weakness fixed create closure requests for these items instead of closing them.
   - **Validating:** validators can close the item or reject the request with a reason. Every request and decision is audited.
   - **Turning a check off** needs a recorded reason.

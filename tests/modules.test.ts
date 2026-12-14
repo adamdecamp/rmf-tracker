@@ -119,14 +119,14 @@ test("the sidebar lists each operational module's org-wide page under the headin
   const src = fs.readFileSync(path.resolve(import.meta.dirname, "..", "src", "app", "(app)", "layout.tsx"), "utf8");
   const headingBefore = (at: number) => {
     let best = -1, title = "";
-    for (const m of src.matchAll(/section\("([^"]+)"|className="sec">([^<]+)</g)) if (m.index! < at && m.index! > best) { best = m.index!; title = m[1] ?? m[2]; }
+    for (const m of src.matchAll(/group\("[a-z]+", "([^"]+)"|className="sec">([^<]+)</g)) if (m.index! < at && m.index! > best) { best = m.index!; title = m[1] ?? m[2]; }
     return title;
   };
   const SECTIONS = new Set(["Security operations", "Assets", "Physical and personnel"]);
   const wrong: string[] = [];
   for (const m of MODULES) for (const href of m.nav ?? []) {
     if (!SECTIONS.has(m.group) || href.startsWith("/admin/")) continue;
-    const at = src.indexOf(`href="${href}"`);
+    const at = src.indexOf(`["${href}", `);
     if (at < 0) wrong.push(`${m.id}: ${href} is not in the sidebar`);
     else if (headingBefore(at) !== m.group) wrong.push(`${m.id}: ${href} is under "${headingBefore(at)}", not "${m.group}"`);
   }
