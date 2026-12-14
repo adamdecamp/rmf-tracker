@@ -63,6 +63,14 @@ export default async function Threats() {
           <h2><Link href="/threats/cwe">CWE weaknesses</Link></h2>
           <p className="small">{cat.cwe.weaknesses.length} kinds of software and hardware flaws, the vocabulary scanners and code reviews report in (SA-11, RA-5, SI-2). Each shows the attack patterns that exploit it. Version {cat.cwe.version}.</p>
         </div>
+        <div className="card">
+          <h2><Link href="/threats/engage">MITRE Engage</Link></h2>
+          <p className="small">Adversary engagement, denial and deception: {cat.engage.goals.length} goals, {cat.engage.approaches.length} approaches and {cat.engage.activities.length} activities, with the ATT&amp;CK techniques where an adversary is open to each ({Object.keys(cat.engage.byAttack).length} of them). For planning deception (SC-26, SC-30, SC-35). Version {cat.engage.version}.</p>
+        </div>
+        <div className="card">
+          <h2><Link href="/threats/cvss">CVSS calculator</Link></h2>
+          <p className="small">Scores CVSS 3.1 and 4.0 vectors, or builds one from the metrics, with FIRST&apos;s rating and the nearest SP 800-30 level, as an input to a finding&apos;s severity or a risk&apos;s likelihood and impact.</p>
+        </div>
       </div>
       <div className="card tight">
         <h2 style={{ padding: "16px 16px 0" }}>Systems</h2>

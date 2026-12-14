@@ -864,6 +864,11 @@ The Threat modeling page also opens four more MITRE catalogs, bundled in `data/t
 - Deprecated entries are left out. Each page shows the address of the full entry on MITRE's site as text, since the app makes no outbound requests.
 - **Source and licenses:** `scripts/convert-threat-catalogs.py` (Python 3 with PyYAML, a build-time tool only) builds the four files from MITRE's releases and records each file's SHA-256. D3FEND, CAPEC and CWE are used under MITRE's terms of use, reproduced in NOTICE; ATLAS data is Apache-2.0.
 
+## Adversary engagement and CVSS (SC-26, SC-30, RA-5)
+
+- **MITRE Engage 1.0** (Threat modeling, MITRE Engage): the matrix of goals (Prepare, Expose, Affect, Elicit, Understand), approaches and activities for planning denial, deception and adversary engagement. An activity's page lists the ATT&CK techniques where an adversary is open to it, each with the weakness in their behavior it uses; an ATT&CK technique's page lists the Engage activities that apply. Bundled in `data/threats/engage.json` (Apache-2.0). Deception operations need their own authorization and rules of engagement; Engage only helps plan them.
+- **CVSS calculator** (Threat modeling, CVSS calculator): paste a CVSS 3.1 or 4.0 vector, or choose the metrics, to get the score, FIRST's rating (None, Low, Medium, High, Critical) and the nearest SP 800-30 level. Version 3.1 covers base and temporal metrics with the specification's formulas; 4.0 covers base, threat and environmental metrics, scored with the tables and method of FIRST's reference calculator (BSD-2-Clause; checked against it on 200,000 random vectors while building). CVSS rates a vulnerability's severity, not the risk to a system, so treat it as one input to a risk's likelihood and impact.
+
 ## Threat model worksheets (RA-3, SA-8, SA-11(2))
 
 **Threat models** (on a system's Threats tab) record a threat modeling exercise in one of seven methods, each described in the app in our own words (none of their publications is bundled):

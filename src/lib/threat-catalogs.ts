@@ -3,7 +3,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { APP_ROOT } from "./db";
-import type { Atlas, Capec, Catalogs, Cwe, D3fend } from "./threat-catalogs-core";
+import type { Atlas, Capec, Catalogs, Cwe, D3fend, Engage } from "./threat-catalogs-core";
 
 const DIR = path.join(APP_ROOT, "data", "threats");
 type G = typeof globalThis & { __threatCatalogs?: Map<string, { mtime: number; data: unknown }> };
@@ -24,4 +24,5 @@ export const d3fendData = () => load<D3fend>("d3fend.json");
 export const atlasData = () => load<Atlas>("atlas.json");
 export const capecData = () => load<Capec>("capec.json");
 export const cweData = () => load<Cwe>("cwe.json");
-export const threatCatalogs = (): Catalogs => ({ d3fend: d3fendData(), atlas: atlasData(), capec: capecData(), cwe: cweData() });
+export const engageData = () => load<Engage>("engage.json");
+export const threatCatalogs = (): Catalogs => ({ d3fend: d3fendData(), atlas: atlasData(), capec: capecData(), cwe: cweData(), engage: engageData() });

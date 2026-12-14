@@ -34,6 +34,9 @@ export default async function AttackTechnique({ params }: { params: Promise<{ ti
   const counters = (own.length ? own : fromSubs).map((x) => d3.get(x)!).filter(Boolean);
   const patterns = capecIndex(cat.capec).byAttack.get(id) ?? [];
   const aiTechniques = atlasIndex(cat.atlas).byAttack.get(id) ?? [];
+  const engagePairs = cat.engage.byAttack[id] ?? [];
+  const engageActs = byId(cat.engage.activities);
+  const engageRows = [...new Set(engagePairs.map((p) => p.activity))].map((a) => ({ a: engageActs.get(a)!, v: engagePairs.filter((p) => p.activity === a).map((p) => cat.engage.vulnerabilities[p.vulnerability]) })).filter((r) => r.a);
   const yours = mapped.length ? await Promise.all(systems.map(async (s) => ({ s, c: (await systemCoverage(s.id)).find((r) => r.technique.id === id)! }))) : [];
   return (
     <>
@@ -83,7 +86,13 @@ export default async function AttackTechnique({ params }: { params: Promise<{ ti
           </>}
         </div>
       </div>
-      <p className="small mut">{data.notice} {counters.length > 0 && cat.d3fend.notice} {patterns.length > 0 && cat.capec.notice} {aiTechniques.length > 0 && cat.atlas.notice}</p>
+      {engageRows.length > 0 && <div className="card tight">
+        <h2 style={{ padding: "16px 16px 0" }}>Adversary engagement (MITRE Engage)</h2>
+        <table><tbody>{engageRows.map((r) => (
+          <tr key={r.a.id}><td style={{ width: "28%" }}><Link href={`/threats/engage/${r.a.id}`}>{r.a.name}</Link></td><td className="small">{[...new Set(r.v)].map((v) => <div key={v}>{v}</div>)}</td></tr>
+        ))}</tbody></table>
+      </div>}
+      <p className="small mut">{data.notice} {engageRows.length > 0 && cat.engage.notice} {counters.length > 0 && cat.d3fend.notice} {patterns.length > 0 && cat.capec.notice} {aiTechniques.length > 0 && cat.atlas.notice}</p>
     </>
   );
 }
