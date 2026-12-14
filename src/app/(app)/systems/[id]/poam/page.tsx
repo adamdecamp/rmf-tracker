@@ -45,6 +45,7 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
           {(gaps.size > 0 || sp.own === "gap") && <Link className={`btn sm ${sp.own === "gap" ? "on" : ""}`} href={`${back}?own=gap`}>Needs an owner ({gaps.size})</Link>}
           <a className="btn sm" href={`/api/systems/${sys.id}/export/poam.csv`}>CSV</a>
           {counts.some((c) => c.n > 0) ? <a className="btn sm" href={`/api/systems/${sys.id}/oscal/poam`}>OSCAL</a> : <span className="small mut" title="OSCAL requires at least one POA&M item">OSCAL: no items yet</span>}
+          {editable && <Link className="btn sm pri" href={`${back}?new=1#new`}>New POA&amp;M item</Link>}
         </div>
         <div className="tw"><table>
           <thead><tr><th scope="col">#</th><th scope="col">Weakness</th><th scope="col">Control</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Scheduled</th><th scope="col">Milestones</th><th scope="col">Owner / POC</th><th scope="col">Source</th></tr></thead>
@@ -59,7 +60,12 @@ export default async function Poam({ params, searchParams }: { params: Promise<{
             </tr>
           ))}</tbody>
         </table></div>
-        {!shown.length && <div className="empty">No POA&amp;M items in this view.</div>}
+        {!shown.length && (
+          <div className="empty">
+            {counts.some((c) => c.n > 0) ? "No POA&M items in this view." : "No POA&M items yet. Each one records a weakness, the control it affects, who fixes it and by when."}
+            {editable && !counts.some((c) => c.n > 0) && <div style={{ marginTop: 10 }}><Link className="btn pri" href={`${back}?new=1#new`}>New POA&amp;M item</Link></div>}
+          </div>
+        )}
       </div>
       {editable && (
         <details id="new" className="card" open={sp.new === "1"}>

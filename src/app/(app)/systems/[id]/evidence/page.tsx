@@ -99,7 +99,7 @@ export default async function Evidence({ params, searchParams }: { params: Promi
             </tr>
           ))}</tbody>
         </table>
-        {!list.length && <div className="empty">No evidence requests yet.</div>}
+        {!list.length && <div className="empty">No evidence requests yet. A request asks someone for proof that a control works, such as a screenshot, config export or log, and tracks it until it is accepted.</div>}
       </div>
       {canAsk && (
         <form action={evidenceAction} className="card">

@@ -99,7 +99,7 @@ export default async function Stigs({ params, searchParams }: { params: Promise<
             );
           })}</tbody>
         </table></div>
-        {!cls.length && <div className="empty">No checklists imported.</div>}
+        {!cls.length && <div className="empty">No checklists imported. Import a STIG Viewer checklist (.ckl or .cklb) to track its open findings here.</div>}
       </div>
 
       <div className="card tight">

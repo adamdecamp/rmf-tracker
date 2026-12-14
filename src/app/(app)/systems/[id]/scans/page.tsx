@@ -126,7 +126,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
             );
           })}</tbody>
         </table></div>
-        {!hosts.length && <div className="empty">No scans imported.</div>}
+        {!hosts.length && <div className="empty">No scans imported. Import a vulnerability scan to see its findings by host and severity, and turn them into POA&amp;M items.</div>}
       </div>
 
       {imports.length > 0 && (

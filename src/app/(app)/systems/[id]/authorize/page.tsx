@@ -49,15 +49,8 @@ export default async function Authorize({ params, searchParams }: { params: Prom
         <Kpi l="Residual findings" v={st.ots} h={`${st.poamOpen} open POA&M · ${st.poamHigh} high`} />
         <Kpi l="Assessed satisfied" v={`${st.assessPct}%`} h={`${st.notAssessed} not assessed`} />
       </div>
-      <PackageReadiness systemId={sys.id} />
+      {/* The decision, and what it waits on, come first; the readiness checklist follows with passing checks folded away. */}
       <div className="grid g2">
-        <div>
-          <div className="card">
-            <h2>Authorization package (R-1)</h2>
-            <ul style={{ paddingLeft: 18, margin: 0 }}>{pkg.map(([l, h]) => <li key={h}><Link href={h}>{l}</Link></li>)}</ul>
-          </div>
-          <WorkflowPanel u={u} systemId={sys.id} kind="authorization" back={back} note="The package routes ISSM, then SCA (risk recommendation), then AO. The AO renders the decision with the form on this page." />
-        </div>
         <div>
           {atAo && can(["AO"]) ? (
             <form action={recordDecision} className="card">
@@ -84,6 +77,27 @@ export default async function Authorize({ params, searchParams }: { params: Prom
           <AtoConditions sysId={sys.id} list={conds} back={back}
             people={ownerChoices(sys.id, conds.map((c) => c.owner_id)).map((p) => ({ id: p.id, display_name: p.name }))}
             canPlan={can(["ISSM", "SO", "ISSO", "AO", "AODR"])} canAdd={can(["ISSM", "SO", "AO", "AODR"])} isAo={can(["AO", "AODR"])} canReopen={can(["ISSM", "AO", "AODR"])} />
+        </div>
+        <div>
+          <div className="card">
+            <h2>Authorization package (R-1)</h2>
+            <ul style={{ paddingLeft: 18, margin: 0 }}>{pkg.map(([l, h]) => <li key={h}><Link href={h}>{l}</Link></li>)}</ul>
+          </div>
+          <WorkflowPanel u={u} systemId={sys.id} kind="authorization" back={back} note="The package routes ISSM, then SCA (risk recommendation), then AO. The AO renders the decision with the form on this page." />
+        </div>
+      </div>
+      <PackageReadiness systemId={sys.id} />
+      <div className="grid g2">
+        <div>
+          <div className="card tight">
+            <h2>Decision history (R-5)</h2>
+            <table><thead className="sr-only"><tr><th scope="col">Decision</th><th scope="col">Period and risk</th><th scope="col">Conditions and rationale</th></tr></thead><tbody>{hist.map((h) => (
+              <tr key={h.id}><td><Chip v={h.decision} /><div className="small mut">{h.ao}</div><Link className="small" href={`/systems/${sys.id}/reports/authorization?d=${h.id}`} aria-label={`Decision document for the ${h.decision} of ${fmtDate(h.decision_date)}`}>Decision document</Link></td><td className="small">{fmtDate(h.decision_date)} to {fmtDate(h.termination_date)}<div>Risk: {h.risk_level}</div></td><td className="small">{h.conditions && <div><b>Conditions:</b> {h.conditions}</div>}{h.rationale}</td></tr>
+            ))}</tbody></table>
+            {!hist.length && <div className="empty">No decisions recorded. Each authorization decision the AO signs is kept here.</div>}
+          </div>
+        </div>
+        <div>
           <ReciprocityCard sysId={sys.id} list={reciprocityFor(sys.id)} atoExpiration={sys.ato_expiration} back={back} edit={can(["ISSM", "SO", "ISSO", "AO", "AODR"])} />
           {(since || latest) && (
             <div className="card" id="changes">
@@ -96,13 +110,6 @@ export default async function Authorize({ params, searchParams }: { params: Prom
               )}
             </div>
           )}
-          <div className="card tight">
-            <h2>Decision history (R-5)</h2>
-            <table><thead className="sr-only"><tr><th scope="col">Decision</th><th scope="col">Period and risk</th><th scope="col">Conditions and rationale</th></tr></thead><tbody>{hist.map((h) => (
-              <tr key={h.id}><td><Chip v={h.decision} /><div className="small mut">{h.ao}</div><Link className="small" href={`/systems/${sys.id}/reports/authorization?d=${h.id}`} aria-label={`Decision document for the ${h.decision} of ${fmtDate(h.decision_date)}`}>Decision document</Link></td><td className="small">{fmtDate(h.decision_date)} to {fmtDate(h.termination_date)}<div>Risk: {h.risk_level}</div></td><td className="small">{h.conditions && <div><b>Conditions:</b> {h.conditions}</div>}{h.rationale}</td></tr>
-            ))}</tbody></table>
-            {!hist.length && <div className="empty">No decisions recorded.</div>}
-          </div>
         </div>
       </div>
       <TaskList systemId={sys.id} step="authorize" back={back} canEdit={edit || can(["AO", "AODR"])} />

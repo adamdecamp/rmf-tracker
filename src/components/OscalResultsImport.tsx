@@ -28,9 +28,11 @@ export function OscalResultsImport({ kind, sysId, u, sp }: { kind: GrcKind; sysI
   const mapped = mid ? storedMapped(sysId, mid, u.id) : null;
   const mappedImp = mapped && mapped.kind === kind ? (kind === "poam" ? asPoamImport(sysId, mapped) : kind === "ar" ? asArImport(sysId, mapped) : null) : null;
   const mappedSsp = mapped && mapped.kind === "ctl" && kind === "ctl" ? asSspImport(sysId, mapped) : null;
+  // Folded away until wanted: importing is occasional, and it sat open above the page's everyday work. It opens by
+  // itself while an upload is being previewed or mapped.
   return (
-    <div className="card">
-      <h2>{kind === "poam" ? "Import POA&M items from a GRC tool" : kind === "ar" ? "Import assessment results from a GRC tool" : "Import control implementations from a GRC tool"}</h2>
+    <details className="card" id="grc-import" open={oid > 0 || mid > 0}>
+      <summary><h2 style={{ display: "inline" }}>{kind === "poam" ? "Import POA&M items from a GRC tool" : kind === "ar" ? "Import assessment results from a GRC tool" : "Import control implementations from a GRC tool"}</h2></summary>
       <p className="small mut">
         {kind === "ctl" ? "Bring control implementation status, narrative, responsible role and designation in from a GRC tool's CSV, Excel or JSON export (Archer control standards, for example), or pull them from ServiceNow. Map the columns once; the plan works like the OSCAL SSP import above, filling empty fields or replacing local values, and controls the tool has that aren't selected here are offered separately."
           : kind === "poam"
@@ -59,7 +61,7 @@ export function OscalResultsImport({ kind, sysId, u, sp }: { kind: GrcKind; sysI
       {mappedImp && kind === "poam" && <PoamPreview imp={mappedImp as StoredPoam} sysId={sysId} back={back} q={`mimp=${mappedImp.id}`} omode={omode} apply={applyMappedPoam} />}
       {mappedSsp && <CtlPreview imp={mappedSsp} sysId={sysId} back={back} q={`mimp=${mappedSsp.id}`} omode={omode} />}
       {mappedImp && kind === "ar" && <ArPreview imp={mappedImp as StoredAr} sysId={sysId} back={back} q={`mimp=${mappedImp.id}`} apply={applyMappedAr} />}
-    </div>
+    </details>
   );
 }
 
