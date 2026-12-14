@@ -5,6 +5,8 @@ import { q } from "@/lib/db";
 import { attackData, techniquesInIntel, systemCoverage } from "@/lib/attack";
 import { attackUrl, parentOf, COVERAGE, TECHNIQUE_ID } from "@/lib/attack-core";
 import { Chip } from "@/components/ui";
+import { threatCatalogs } from "@/lib/threat-catalogs";
+import { atlasIndex, byId, capecIndex } from "@/lib/threat-catalogs-core";
 
 export const metadata = { title: "ATT&CK technique" };
 
@@ -24,6 +26,14 @@ export default async function AttackTechnique({ params }: { params: Promise<{ ti
   const tacName = new Map(data.tactics.map((x) => [x.short, x.name]));
   const vis = visibleSystemIds(u);
   const systems = (await q.all<{ id: number; name: string }>("SELECT id, name FROM systems WHERE disposed_at IS NULL ORDER BY name")).filter((s) => vis === "all" || vis.includes(s.id));
+  const cat = threatCatalogs();
+  const d3 = byId(cat.d3fend.techniques);
+  // D3FEND maps some techniques only through their sub-techniques: show those, and say so.
+  const own = cat.d3fend.countersAttack[id] ?? [];
+  const fromSubs = own.length ? [] : [...new Set(subs.flatMap((x) => cat.d3fend.countersAttack[x.id] ?? []))];
+  const counters = (own.length ? own : fromSubs).map((x) => d3.get(x)!).filter(Boolean);
+  const patterns = capecIndex(cat.capec).byAttack.get(id) ?? [];
+  const aiTechniques = atlasIndex(cat.atlas).byAttack.get(id) ?? [];
   const yours = mapped.length ? await Promise.all(systems.map(async (s) => ({ s, c: (await systemCoverage(s.id)).find((r) => r.technique.id === id)! }))) : [];
   return (
     <>
@@ -52,7 +62,28 @@ export default async function AttackTechnique({ params }: { params: Promise<{ ti
           ))}</tbody></table> : <div className="empty">{mapped.length ? "No systems you can open." : "Nothing to compare without mapped controls."}</div>}
         </div>
       </div>
-      <p className="small mut">{data.notice}</p>
+      <div className="grid g2">
+        <div className="card tight">
+          <h2 style={{ padding: "16px 16px 0" }}>D3FEND countermeasures <span className="small mut">{counters.length}</span></h2>
+          {counters.length ? <table><tbody>{cat.d3fend.tactics.flatMap((tac) => counters.filter((x) => x.tactic === tac).map((x) => (
+            <tr key={x.id}><td className="small">{tac}</td><td><Link href={`/threats/d3fend/${x.id}`}>{x.name}</Link></td></tr>
+          )))}</tbody></table> : <div className="empty">D3FEND infers no countermeasure for this technique.</div>}
+          {fromSubs.length > 0 && <p className="small mut" style={{ padding: "0 16px 12px" }}>D3FEND maps these through the sub-techniques.</p>}
+        </div>
+        <div className="card tight">
+          <h2 style={{ padding: "16px 16px 0" }}>CAPEC attack patterns</h2>
+          {patterns.length ? <table><tbody>{patterns.map((p) => (
+            <tr key={p.id}><td className="mono"><Link href={`/threats/capec/${p.id}`}>{p.id}</Link></td><td>{p.name}</td></tr>
+          ))}</tbody></table> : <div className="empty">No CAPEC pattern maps to this technique.</div>}
+          {aiTechniques.length > 0 && <>
+            <h2 style={{ padding: "16px 16px 0" }}>Adapted in ATLAS for AI systems</h2>
+            <table><tbody>{aiTechniques.map((x) => (
+              <tr key={x.id}><td className="mono"><Link href={`/threats/atlas/${x.id}`}>{x.id}</Link></td><td>{x.name}</td></tr>
+            ))}</tbody></table>
+          </>}
+        </div>
+      </div>
+      <p className="small mut">{data.notice} {counters.length > 0 && cat.d3fend.notice} {patterns.length > 0 && cat.capec.notice} {aiTechniques.length > 0 && cat.atlas.notice}</p>
     </>
   );
 }
