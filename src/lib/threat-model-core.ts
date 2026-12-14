@@ -111,7 +111,7 @@ export const METHODS: Method[] = [
       { key: "4", label: "4. Analyze the threat model", prompt: "Weigh the vectors and controls together and decide which controls to add or change." },
     ] },
   { id: "kill-chain", name: "Cyber Kill Chain®", origin: "Lockheed Martin (Hutchins, Cloppert and Amin, 2011)", element: "Intrusion or campaign", kind: "attack model",
-    summary: "Seven phases an intrusion moves through. Breaking any one phase stops the intrusion, so defenders plan, phase by phase, how to detect, deny, disrupt, degrade, deceive or contain the adversary (the course of action matrix). Record what the adversary would do in each phase and the mitigation.",
+    summary: "Seven phases an intrusion moves through. Breaking any one phase stops the intrusion, so defenders plan, phase by phase, how to detect, deny, disrupt, degrade, deceive or destroy (the course of action matrix). Record what the adversary would do in each phase and the mitigation.",
     categories: [
       { key: "recon", label: "1. Reconnaissance", question: "How would the adversary research and select this system?" },
       { key: "weaponization", label: "2. Weaponization", question: "What payload or exploit would they prepare?" },
