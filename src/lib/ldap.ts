@@ -198,6 +198,13 @@ export async function passwordSignIn(username: string, password: string): Promis
     } else {
       if (!user.active) return { error: "This account is disabled." };
       const linking = !user.ldap_dn;
+      // A login name alone doesn't say the directory entry and the RAMP account are the same person: the first link also
+      // needs the account's email to match the entry's. Without that, whoever holds the name in the directory would take
+      // over the account and its roles.
+      if (linking && !(user.email && p.email && user.email.trim().toLowerCase() === p.email.toLowerCase())) {
+        audit(user, "Directory sign-in refused", { details: { reason: "email does not match the directory entry, so the account was not linked", dn: entry.dn } });
+        return { error: "Your RAMP account's email doesn't match your directory entry, so it can't be linked. Ask an administrator." };
+      }
       await q.run("UPDATE users SET ldap_dn = ?, display_name = CASE WHEN ? <> '' THEN ? ELSE display_name END, email = COALESCE(?, email), failed_logins = 0, locked_until = NULL WHERE id = ?",
         entry.dn, p.displayName, p.displayName.slice(0, 200), p.email, user.id);
       if (linking) audit(user, "Account linked to the directory", { details: { dn: entry.dn } });
