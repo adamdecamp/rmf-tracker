@@ -1,5 +1,6 @@
 import { currentUser, canView } from "@/lib/auth";
 import { draftStatement, aiReady, DRAFT_MAX } from "@/lib/ai-draft";
+import { readCapped } from "@/lib/api-body";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!aiReady()) return no(409, "Drafting with a model server is not turned on.");
   let current = "";
   try {
-    const raw = await req.text();
+    let raw: string;
+    // Read up to the cap and no further, so a request without a Content-Length can't fill the server's memory.
+    try { raw = (await readCapped(req, DRAFT_MAX * 4 * 4)).toString("utf8"); } catch { return no(413, "The statement in the box is too long to send for a draft."); }
     if (raw.length > DRAFT_MAX * 4) return no(413, "The statement in the box is too long to send for a draft.");
     const body = JSON.parse(raw || "{}") as { current?: unknown };
     current = typeof body.current === "string" ? body.current : "";
