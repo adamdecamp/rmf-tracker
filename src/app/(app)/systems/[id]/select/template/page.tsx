@@ -82,7 +82,7 @@ export default async function SystemTemplate({ params, searchParams }: { params:
             <label className="f" style={{ flex: 1 }}>Name<input name="name" required maxLength={NAME_MAX} placeholder="Moderate SaaS application on the enterprise cloud" /></label>
           </div>
           <label className="f">Description<textarea name="description" maxLength={DESCRIPTION_MAX} placeholder="When to use it, and what a new system still has to decide." /></label>
-          <label className="chk"><input type="checkbox" name="statements" defaultChecked /> Include implementation statements and responsible roles</label>
+          <label className="chk"><input type="checkbox" name="statements" /> Include implementation statements and responsible roles (shared with every system&apos;s editors)</label>
           <label className="chk"><input type="checkbox" name="params" /> Include parameter values (organization-defined values)</label>
           <button className="pri">Save template</button> <Chip v={`${have} controls`} />
         </form>
