@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   search, byId, childrenOf, attackCounteredBy, capecIndex, atlasIndex, catalogOf, d3fendUrl, atlasUrl, capecUrl, cweUrl,
-  D3FEND_ID, ATLAS_ID, CAPEC_ID, CWE_ID, D3FEND_TACTICS, type Atlas, type Capec, type Cwe, type D3fend,
+  engageByActivity, D3FEND_ID, ATLAS_ID, CAPEC_ID, CWE_ID, ENGAGE_ID, D3FEND_TACTICS, type Atlas, type Capec, type Cwe, type D3fend, type Engage,
 } from "../src/lib/threat-catalogs-core.ts";
 import type { AttackData } from "../src/lib/attack-core.ts";
 
@@ -13,6 +13,7 @@ const root = path.resolve(import.meta.dirname, "..");
 const read = <T,>(f: string) => JSON.parse(fs.readFileSync(path.join(root, "data", f), "utf8")) as T;
 const d3 = read<D3fend>("threats/d3fend.json"), atlas = read<Atlas>("threats/atlas.json");
 const capec = read<Capec>("threats/capec.json"), cwe = read<Cwe>("threats/cwe.json");
+const engage = read<Engage>("threats/engage.json");
 const attack = read<AttackData>("attack/enterprise-attack.json");
 const notice = fs.readFileSync(path.join(root, "NOTICE"), "utf8");
 
@@ -89,4 +90,25 @@ test("search, catalogOf and the entry addresses", () => {
   assert.equal(atlasUrl("AML.T0051"), "https://atlas.mitre.org/techniques/AML.T0051");
   assert.equal(capecUrl("CAPEC-66"), "https://capec.mitre.org/data/definitions/66.html");
   assert.equal(cweUrl("CWE-79"), "https://cwe.mitre.org/data/definitions/79.html");
+});
+
+test("Engage: goals, approaches and activities link up, and its ATT&CK pairs name real activities and vulnerabilities", () => {
+  assert.equal(engage.format, "rmf-tracker-engage/1");
+  assert.match(engage.notice, /Apache License, Version 2\.0/);
+  assert.match(notice, /data\/threats\/engage\.json/);
+  assert.match(notice, /FIRST\.ORG, Inc\., Red Hat, and contributors/);
+  assert.deepEqual(engage.goals.map((g) => g.name), ["Expose", "Affect", "Elicit", "Prepare", "Understand"]);
+  const appr = byId(engage.approaches), acts = byId(engage.activities);
+  for (const g of engage.goals) for (const a of g.approaches) assert.ok(appr.has(a), `${g.id} → ${a}`);
+  for (const a of engage.approaches) assert.ok(a.activities.length && a.activities.every((x) => acts.has(x)), a.id);
+  assert.ok(engage.activities.every((a) => ENGAGE_ID.test(a.id) && a.summary && !/<br/i.test(a.detail)));
+  const ent = new Set(attack.techniques.map((t) => t.id));
+  let known = 0, all = 0;
+  for (const [t, pairs] of Object.entries(engage.byAttack)) {
+    all++; if (ent.has(t)) known++;
+    for (const p of pairs) assert.ok(acts.has(p.activity) && engage.vulnerabilities[p.vulnerability], `${t} ${p.activity} ${p.vulnerability}`);
+  }
+  assert.ok(known / all > 0.9);
+  const lures = engageByActivity(engage).get("EAC0005")!;
+  assert.ok(lures.some((r) => r.attack === "T1078" && r.vulnerabilities.length));
 });

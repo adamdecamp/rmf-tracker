@@ -18,12 +18,19 @@ export type Capec = Catalog & { patterns: CapecPattern[] };
 export type CweWeakness = { id: string; name: string; abstraction: string; parents: string[]; summary: string };
 export type Cwe = Catalog & { weaknesses: CweWeakness[] };
 
-export type Catalogs = { d3fend: D3fend; atlas: Atlas; capec: Capec; cwe: Cwe };
+export type EngageGoal = { id: string; name: string; kind: string; summary: string; approaches: string[] };
+export type EngageApproach = { id: string; name: string; kind: string; summary: string; activities: string[] };
+export type EngageActivity = { id: string; name: string; kind: string; approaches: string[]; summary: string; detail: string; vulnerabilities: string[]; attack: string[] };
+export type Engage = Catalog & { commit: string; goals: EngageGoal[]; approaches: EngageApproach[]; activities: EngageActivity[];
+  vulnerabilities: Record<string, string>; byAttack: Record<string, { activity: string; vulnerability: string }[]> };
+
+export type Catalogs = { d3fend: D3fend; atlas: Atlas; capec: Capec; cwe: Cwe; engage: Engage };
 
 export const D3FEND_ID = /^D3-[A-Z0-9]+$/;
 export const ATLAS_ID = /^AML\.(T\d{4}(\.\d{3})?|M\d{4}|TA\d{4})$/;
 export const CAPEC_ID = /^CAPEC-\d+$/;
 export const CWE_ID = /^CWE-\d+$/;
+export const ENGAGE_ID = /^[ES](GO|AP|AC)\d{4}$/;
 
 /** What each D3FEND tactic is for, in our words, for the catalog page. */
 export const D3FEND_TACTICS: Record<string, string> = {
@@ -82,6 +89,17 @@ export function atlasIndex(a: Atlas): { byAttack: Map<string, AtlasTechnique[]>;
   for (const t of a.techniques) if (t.attack) byAttack.set(t.attack, [...(byAttack.get(t.attack) ?? []), t]);
   for (const m of a.mitigations) for (const t of m.mitigates) mitigationsOf.set(t, [...(mitigationsOf.get(t) ?? []), m]);
   return { byAttack, mitigationsOf };
+}
+
+/** For each Engage activity, the ATT&CK techniques it engages, each with the adversary vulnerabilities it exploits. */
+export function engageByActivity(e: Engage): Map<string, { attack: string; vulnerabilities: string[] }[]> {
+  const m = new Map<string, Map<string, string[]>>();
+  for (const [t, pairs] of Object.entries(e.byAttack)) for (const p of pairs) {
+    const a = m.get(p.activity) ?? new Map<string, string[]>();
+    a.set(t, [...(a.get(t) ?? []), p.vulnerability]);
+    m.set(p.activity, a);
+  }
+  return new Map([...m].map(([k, v]) => [k, [...v].sort(([a], [b]) => compareAttack(a, b)).map(([attack, vulnerabilities]) => ({ attack, vulnerabilities }))]));
 }
 
 /** Web pages of the full entries, shown as text (the app makes no outbound requests). */

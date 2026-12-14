@@ -3,7 +3,7 @@
 
   python3 -I scripts/convert-threat-catalogs.py \\
       --d3fend d3fend.csv --d3fend-map d3fend-full-mappings.csv \\
-      --atlas ATLAS-2026.11.yaml --capec capec_latest.xml --cwe cwec_latest.xml.zip --out data/threats
+      --atlas ATLAS-2026.11.yaml --capec capec_latest.xml --cwe cwec_latest.xml.zip --engage engage/Data/json --out data/threats
 
 Sources and licenses (see NOTICE):
   MITRE D3FEND 1.6.0: https://d3fend.mitre.org/ontologies/d3fend/1.6.0/d3fend.csv and d3fend-full-mappings.csv,
@@ -11,6 +11,7 @@ Sources and licenses (see NOTICE):
   MITRE ATLAS 2026.11: https://github.com/mitre-atlas/atlas-data dist/v6/ATLAS-2026.11.yaml, Apache License 2.0.
   MITRE CAPEC 3.9: https://capec.mitre.org/data/xml/capec_latest.xml, under the CAPEC terms of use.
   MITRE CWE 5.0: https://cwe.mitre.org/data/xml/cwec_latest.xml.zip, under the CWE terms of use.
+  MITRE Engage 1.0: the Data/json folder of https://github.com/mitre/engage (commit 5ae09f6, 2024-04-01), Apache License 2.0.
 
 Kept for each catalog: identifiers, names, a short description (first paragraph, links reduced to their text, cut at a
 sentence near 600 characters), the structure (tactics, parents) and the cross-references between catalogs and to ATT&CK:
@@ -34,7 +35,8 @@ def sha(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 def summary(text, limit=600):
-    s = re.split(r"\n\s*\n", str(text or "").strip())[0]
+    s = re.sub(r"(?i)(<br\s*/?>\s*){2,}", "\n\n", str(text or "").strip())
+    s = re.split(r"\n\s*\n", s)[0]
     s = re.sub(r"\(Citation:[^)]*\)", "", s)
     s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
     s = re.sub(r"<[^>]+>", "", s)
@@ -211,16 +213,57 @@ def cwe(path):
         "weaknesses": weaknesses,
     }
 
+
+# ---------- Engage ----------
+
+def engage(folder, commit):
+    j = lambda n: json.load(open(os.path.join(folder, n), encoding="utf-8"))
+    goals, approaches, details = j("goal_details.json"), j("approach_details.json"), j("activity_details.json")
+    must(isinstance(details, dict) and "EAC0001" in details, "Engage activity_details.json")
+    def files():
+        return [{"name": f"MITRE Engage 1.0 {n}", "url": "https://github.com/mitre/engage", "file": n, "sha256": sha(os.path.join(folder, n))}
+                for n in ("goal_details.json", "approach_details.json", "activity_details.json", "attack_mapping.json")]
+    out_goals = [{"id": k, "name": v["name"], "kind": "Strategic" if k.startswith("S") else "Engagement", "summary": summary(v["description"]), "approaches": v["approaches"]} for k, v in goals.items()]
+    out_appr = []
+    for k, v in approaches.items():
+        acts = v.get("activities") or [a for a, d in details.items() if k in d.get("approaches", [])]
+        out_appr.append({"id": k, "name": v["name"], "kind": "Strategic" if k.startswith("S") else "Engagement", "summary": summary(v["description"]), "activities": acts})
+    acts, vulns, by_attack = [], {}, {}
+    for k, v in details.items():
+        must(re.match(r"^[ES]AC\d{4}$", k), f"Engage activity id {k}")
+        techs = sorted({t["id"] for t in v.get("attack_techniques", []) if re.match(r"^T\d{4}(\.\d{3})?$", t["id"])})
+        for x in v.get("vulnerabilities", []):
+            vulns[x["id"]] = summary(x["eav"])
+        acts.append({"id": k, "name": v["name"], "kind": v["type"], "approaches": v["approaches"], "summary": summary(v["description"]),
+                     "detail": summary(v["long_description"], 900), "vulnerabilities": [x["id"] for x in v.get("vulnerabilities", [])], "attack": techs})
+    for r in j("attack_mapping.json"):
+        t, eac, eav = r["attack_id"], r["eac_id"], r["eav_id"]
+        must(eac in details and eav in vulns, f"Engage mapping {t} {eac} {eav}")
+        pair = {"activity": eac, "vulnerability": eav}
+        if re.match(r"^T\d{4}(\.\d{3})?$", t) and pair not in by_attack.setdefault(t, []):
+            by_attack[t].append(pair)
+    for t in by_attack.values():
+        t.sort(key=lambda x: (x["activity"], x["vulnerability"]))
+    must(len(acts) >= 30, f"Engage has its activities (found {len(acts)})")
+    return {
+        "format": "rmf-tracker-engage/1", "version": "1.0",
+        "notice": "MITRE Engage™, (c) 2021 The MITRE Corporation. Approved for Public Release; Distribution Unlimited. Public Release Case Number PR_21-01759-28. Licensed under the Apache License, Version 2.0.",
+        "sources": files(), "commit": commit,
+        "goals": out_goals, "approaches": out_appr, "activities": acts, "vulnerabilities": dict(sorted(vulns.items())), "byAttack": dict(sorted(by_attack.items())),
+    }
+
 def main():
     p = argparse.ArgumentParser()
-    for a in ("d3fend", "d3fend-map", "atlas", "capec", "cwe", "out"):
+    for a in ("d3fend", "d3fend-map", "atlas", "capec", "cwe", "engage", "out"):
         p.add_argument(f"--{a}", required=True)
+    p.add_argument("--engage-commit", default="5ae09f6")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
     d3 = d3fend(a.d3fend, a.d3fend_map)
     at = atlas(a.atlas)
     ca = capec(a.capec)
     cw = cwe(a.cwe)
+    en = engage(a.engage, a.engage_commit)
     known = {w["id"] for w in cw["weaknesses"]}
     missing = sorted({c for p in ca["patterns"] for c in p["cwe"] if c not in known}, key=lambda x: int(x[4:]))
     if missing:
@@ -229,7 +272,8 @@ def main():
     write(a.out, "atlas.json", at)
     write(a.out, "capec.json", ca)
     write(a.out, "cwe.json", cw)
-    print(f"D3FEND {len(d3['techniques'])} techniques, {len(d3['countersAttack'])} ATT&CK techniques countered; ATLAS {len(at['techniques'])} techniques, {len(at['mitigations'])} mitigations; CAPEC {len(ca['patterns'])} patterns; CWE {len(cw['weaknesses'])} weaknesses.")
+    write(a.out, "engage.json", en)
+    print(f"D3FEND {len(d3['techniques'])} techniques, {len(d3['countersAttack'])} ATT&CK techniques countered; ATLAS {len(at['techniques'])} techniques, {len(at['mitigations'])} mitigations; CAPEC {len(ca['patterns'])} patterns; CWE {len(cw['weaknesses'])} weaknesses; Engage {len(en['activities'])} activities, {len(en['byAttack'])} ATT&CK techniques.")
 
 if __name__ == "__main__":
     main()

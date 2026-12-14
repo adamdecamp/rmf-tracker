@@ -782,6 +782,50 @@ This product also bundles data published under the licenses below.
     noninfringement, or fitness for a particular purpose. Use of the
     information is at the user's own risk.
 
+  data/threats/engage.json
+    MITRE Engage(TM) 1.0 goals, approaches, activities, adversary
+    vulnerabilities and their mappings to ATT&CK, converted from the
+    Data/json folder of https://github.com/mitre/engage (commit 5ae09f6) by
+    scripts/convert-threat-catalogs.py. (c) 2021 The MITRE Corporation.
+    Approved for Public Release; Distribution Unlimited. Public Release Case
+    Number PR_21-01759-28. Licensed under the Apache License, Version 2.0
+    (see LICENSE). Changes: kept the first paragraph of each description;
+    references and implementation details are not included. MITRE Engage is a
+    trademark of The MITRE Corporation.
+
+  src/lib/cvss4-tables.ts (and the CVSS v4.0 scoring in src/lib/cvss-core.ts)
+    The MacroVector scores, highest-severity vectors and severity depths of
+    FIRST's CVSS v4.0 reference calculator,
+    https://github.com/FIRSTdotorg/cvss-v4-calculator (commit c5b0d40), and
+    its scoring method, rewritten in TypeScript:
+
+    Copyright (c) 2023 FIRST.ORG, Inc., Red Hat, and contributors
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions are
+    met:
+
+    1. Redistributions of source code must retain the above copyright notice,
+       this list of conditions and the following disclaimer.
+
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+    IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+    THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+    PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+    CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+    EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+    PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+    PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+    LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+    CVSS is owned by FIRST.Org, Inc. and used by permission.
+
 Inclusion of this data does not imply endorsement by NIST, DISA, NSA, MITRE,
 the OWASP Foundation, the Department of Homeland Security, CMS or the
 Department of Defense.

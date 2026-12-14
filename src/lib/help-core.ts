@@ -300,6 +300,8 @@ export const PAGE_HELP: [string, string][] = [
   ["/threats/atlas", "defensive-and-attack-catalogs-d3fend-atlas-capec-cwe-ra-3-sa-8-sa-11"],
   ["/threats/capec", "defensive-and-attack-catalogs-d3fend-atlas-capec-cwe-ra-3-sa-8-sa-11"],
   ["/threats/cwe", "defensive-and-attack-catalogs-d3fend-atlas-capec-cwe-ra-3-sa-8-sa-11"],
+  ["/threats/engage", "adversary-engagement-and-cvss-sc-26-sc-30-ra-5"],
+  ["/threats/cvss", "adversary-engagement-and-cvss-sc-26-sc-30-ra-5"],
   ["/threats", "threat-modeling-with-mitre-attck-ra-3-pm-16"],
   ["/incidents", "incident-handling-and-reporting-ir-4-ir-5-ir-6-ir-8"],
   ["/pentest", "penetration-testing-and-red-team-exercises-ca-8"],
