@@ -8,7 +8,7 @@ import {
 
 test("the methods and attack models, each with categories; staged methods keep their stages", () => {
   assert.deepEqual(METHODS.map((m) => m.id), ["stride", "linddun", "pasta", "attack-tree", "octave-allegro", "vast", "trike",
-    "sp800-154", "kill-chain", "unified-kill-chain", "odni-ctf", "diamond"]);
+    "sp800-154", "kill-chain", "unified-kill-chain", "odni-ctf", "nsa-ntctf", "diamond"]);
   assert.deepEqual(methodById("stride")!.categories.map((c) => c.key).join(""), "STRIDE");
   assert.equal(methodById("linddun")!.categories.length, 7);
   assert.equal(methodById("pasta")!.stages.length, 7);
@@ -24,7 +24,9 @@ test("the methods and attack models, each with categories; staged methods keep t
 
 test("attack models: kill chain phases, the Unified Kill Chain's three cycles, the CTF's stages, the Diamond's four features", () => {
   const kinds = (k: string) => METHODS.filter((m) => (m.kind ?? "method") === k).map((m) => m.id);
-  assert.deepEqual(kinds("attack model"), ["kill-chain", "unified-kill-chain", "odni-ctf", "diamond"]);
+  assert.deepEqual(kinds("attack model"), ["kill-chain", "unified-kill-chain", "odni-ctf", "nsa-ntctf", "diamond"]);
+  const ntctf = categoryGroups(methodById("nsa-ntctf")!);
+  assert.deepEqual(ntctf.map((g) => [g.group, g.categories.length]), [["Administration", 3], ["Preparation", 2], ["Engagement", 2], ["Presence", 6], ["Effect", 5], ["Ongoing", 3]]);
   assert.equal(methodById("kill-chain")!.categories.length, 7);
   const ukc = categoryGroups(methodById("unified-kill-chain")!);
   assert.deepEqual(ukc.map((g) => [g.group, g.categories.length]), [["In", 8], ["Through", 6], ["Out", 4]]);

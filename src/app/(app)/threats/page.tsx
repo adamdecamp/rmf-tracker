@@ -69,7 +69,7 @@ export default async function Threats() {
         </div>
         <div className="card">
           <h2>Threat models and attack models</h2>
-          <p className="small">On each system&apos;s Threats tab: worksheets for STRIDE, LINDDUN, PASTA, attack trees, OCTAVE Allegro, VAST, Trike and NIST SP 800-154, and phase-by-phase models of an attack with the Cyber Kill Chain®, the Unified Kill Chain, the ODNI Cyber Threat Framework or the Diamond Model. Entries can be scored with DREAD and sent to the risk register.</p>
+          <p className="small">On each system&apos;s Threats tab: worksheets for STRIDE, LINDDUN, PASTA, attack trees, OCTAVE Allegro, VAST, Trike and NIST SP 800-154, and phase-by-phase models of an attack with the Cyber Kill Chain®, the Unified Kill Chain, the ODNI Cyber Threat Framework, NSA&apos;s Technical Cyber Threat Framework or the Diamond Model. Entries can be scored with DREAD and sent to the risk register.</p>
         </div>
         <div className="card">
           <h2><Link href="/threats/cvss">CVSS calculator</Link></h2>
