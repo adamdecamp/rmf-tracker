@@ -38,7 +38,7 @@ export default async function OrgParams({ searchParams }: { searchParams: Promis
       <Flash sp={sp} />
       <div className="head">
         <div><h1>SP 800-53 parameter values</h1><div className="sub">Record once the values your policy sets for the controls&apos; organization-defined parameters, or the ones DoD, CNSSI 1253 or a customer assigns. Each system&apos;s controls can then fill their blank parameters from them. <Link href={`/catalog?rev=${rev}`}>Catalog</Link></div></div>
-        <div className="actions">{REVS.map((r) => <Link key={r.id} className={`btn sm ${rev === r.id ? "pri" : ""}`} href={`/catalog/parameters?rev=${r.id}`}>{r.name}</Link>)}</div>
+        <div className="actions">{REVS.map((r) => <Link key={r.id} className={`btn sm ${rev === r.id ? "on" : ""}`} href={`/catalog/parameters?rev=${r.id}`}>{r.name}</Link>)}</div>
       </div>
       <div className="grid g4">
         <Kpi l="Parameters with a value" v={`${set} of ${total}`} h={`${ctrls.length} controls and enhancements have parameters`} />
@@ -46,8 +46,8 @@ export default async function OrgParams({ searchParams }: { searchParams: Promis
       {dhsOn && (
         <div className="card row" style={{ alignItems: "center", gap: 8 }}>
           <span className="small"><b>DHS 4300A values beside each control:</b></span>
-          <Link className={`btn sm ${!dhsLevel ? "pri" : ""}`} href={`/catalog/parameters?rev=${rev}&family=${fam}`}>None</Link>
-          {DHS_LEVELS.map((l) => <Link key={l} className={`btn sm ${dhsLevel === l ? "pri" : ""}`} href={`/catalog/parameters?rev=${rev}&family=${fam}&dhs=${l}`}>{l[0].toUpperCase() + l.slice(1)}</Link>)}
+          <Link className={`btn sm ${!dhsLevel ? "on" : ""}`} href={`/catalog/parameters?rev=${rev}&family=${fam}`}>None</Link>
+          {DHS_LEVELS.map((l) => <Link key={l} className={`btn sm ${dhsLevel === l ? "on" : ""}`} href={`/catalog/parameters?rev=${rev}&family=${fam}&dhs=${l}`}>{l[0].toUpperCase() + l.slice(1)}</Link>)}
           {dhsLevel && <span className="small mut">From Attachment CC, as DHS words them by control part; enter your Component&apos;s values in the fields, with the source below.</span>}
         </div>
       )}

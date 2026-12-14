@@ -95,7 +95,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
           <button className="sm auto">Raise POA&amp;M items</button>
         </form>
       )}
-      <nav className="row small" aria-label="Filter results" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>
+      <nav className="row small" aria-label="Filter results" style={{ gap: 10 }}>{SHOW.map((k) => <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={k === "all" ? back : `${back}?show=${encodeURIComponent(k)}`}>{k === "all" ? "All" : k}</Link>)}</nav>
       <div className="card tight"><div className="tw"><table>
         <thead><tr><th scope="col">Requirement</th><th scope="col">Result and statuses</th>{edit && <th scope="col"><span className="sr-only">Record</span></th>}</tr></thead>
         <tbody>{shown.map((r) => { const q = titles.get(r.req_ref); return (

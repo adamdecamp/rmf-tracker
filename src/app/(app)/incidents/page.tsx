@@ -33,7 +33,7 @@ export default async function IncidentsAcross({ searchParams }: { searchParams: 
       <div className="card">
         <nav className="actions" aria-label="Show incidents" style={{ marginBottom: 8 }}>
           {INCIDENT_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`/incidents${qs(k)}`}>{label} ({all.filter((i) => incidentMatches(i, k)).length})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={`/incidents${qs(k)}`}>{label} ({all.filter((i) => incidentMatches(i, k)).length})</Link>
           ))}
           <a className="btn sm" href={`/api/incidents/csv${qs(show)}`}>Download CSV</a>
         </nav>

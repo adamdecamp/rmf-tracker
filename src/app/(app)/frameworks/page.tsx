@@ -36,7 +36,7 @@ export default async function Frameworks({ searchParams }: { searchParams: Promi
         <div><h1>NIST SP 800-171 and CMMC</h1><div className="sub">Requirements, assessment objectives and CMMC scoring from the official sources listed below, bundled for offline use.</div></div>
       </div>
       <nav className="actions" aria-label="Framework" style={{ marginBottom: 12 }}>
-        {SETS.map((x) => <Link key={x} className={`btn sm ${x === set ? "pri" : ""}`} href={`/frameworks?set=${x}`} aria-current={x === set ? "page" : undefined}>{SET_NAMES[x]}</Link>)}
+        {SETS.map((x) => <Link key={x} className={`btn sm ${x === set ? "on" : ""}`} href={`/frameworks?set=${x}`} aria-current={x === set ? "page" : undefined}>{SET_NAMES[x]}</Link>)}
       </nav>
       <div className="card">
         <h2>{SET_NAMES[set]}</h2>

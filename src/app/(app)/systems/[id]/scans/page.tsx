@@ -80,7 +80,7 @@ export default async function Scans({ params, searchParams }: { params: Promise<
       <div className="card tight">
         <div className="actions" style={{ padding: "14px 16px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>Vulnerabilities <span className="small mut" style={{ fontWeight: 400 }}>{groups.length}</span></h2>
-          <Link className={`btn sm ${sp.overdue === "1" ? "pri" : ""}`} href={q(sp.overdue === "1" ? {} : { overdue: "1" })}>Past due only</Link>
+          <Link className={`btn sm ${sp.overdue === "1" ? "on" : ""}`} href={q(sp.overdue === "1" ? {} : { overdue: "1" })}>Past due only</Link>
           <form method="get" className="actions">
             <KeyedSelect name="cat" aria-label="Filter by category" defaultValue={cat} style={{ width: 120 }}><option value="">All CATs</option><option value="high">CAT I</option><option value="medium">CAT II</option><option value="low">CAT III</option></KeyedSelect>
             <KeyedSelect name="host" aria-label="Filter by host" defaultValue={host} style={{ width: 200 }}><option value="">All hosts</option>{keys.map((h) => <option key={h}>{h}</option>)}</KeyedSelect>

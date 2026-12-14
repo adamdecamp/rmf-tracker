@@ -34,7 +34,7 @@ export default async function PpsmAcross({ searchParams }: { searchParams: Promi
       <div className="card">
         <nav className="actions" aria-label="Show systems" style={{ marginBottom: 8 }}>
           {PPSM_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`/ppsm${qs(k)}`}>{label} ({count((x) => ppsmMatches(x.sum, k))})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={`/ppsm${qs(k)}`}>{label} ({count((x) => ppsmMatches(x.sum, k))})</Link>
           ))}
           <a className="btn sm" href={`/api/ppsm/csv${qs(show)}`}>Download CSV</a>
         </nav>

@@ -183,7 +183,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               <tr key={s.id}>
                 <td><Link href={`/systems/${s.id}`}><b>{s.name}</b></Link>{s.acronym && <span className="mut"> ({s.acronym})</span>}{!!s.is_ccp && <> <Chip v="CCP" tone="info" /></>}</td>
                 <td>{s.disposed_at ? <Chip v="Disposed" /> : STEPS.find((x) => x.id === s.current_step)?.name}</td>
-                <td><Chip v={impact ?? "Not categorized"} tone={impact ? undefined : ""} /></td>
+                <td><Chip v={impact ?? "Not categorized"} tone="" /></td>
                 <td><Chip v={atoDays != null && atoDays < 0 ? "Expired" : s.ato_status} /></td>
                 <td className="nowrap">{fmtDate(s.ato_expiration)}{atoDays != null && atoDays >= 0 && atoDays <= 90 && <span className="chip warn" style={{ marginLeft: 6 }}>{atoDays}d</span>}</td>
                 <td style={{ minWidth: 110 }}>{st.total ? <>{st.implPct}%<Bar parts={[{ v: st.implPct, cls: "ok" }, { v: 100 - st.implPct }]} /></> : <span className="mut">No baseline</span>}</td>

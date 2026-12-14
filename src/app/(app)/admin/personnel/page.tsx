@@ -156,7 +156,7 @@ export default async function Personnel({ searchParams }: { searchParams: Promis
       <div className="card" id="accounts">
         <h2>Accounts</h2>
         <nav className="actions" aria-label="Show accounts" style={{ marginBottom: 8 }}>{FILTERS.map(([k, label]) => (
-          <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={listHref({ show: k })}>{label} ({people.filter(pick[k]).length})</Link>
+          <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={listHref({ show: k })}>{label} ({people.filter(pick[k]).length})</Link>
         ))}</nav>
         <form method="get" action={`${back}#accounts`} className="row" role="search" aria-label="Find a person" style={{ alignItems: "flex-end" }}>
           {show !== "all" && <Hidden name="show" value={show} />}

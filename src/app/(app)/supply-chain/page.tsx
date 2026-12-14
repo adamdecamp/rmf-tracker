@@ -34,7 +34,7 @@ export default async function SupplyChainAcross({ searchParams }: { searchParams
       <div className="card">
         <nav className="actions" aria-label="Show systems" style={{ marginBottom: 8 }}>
           {SCRM_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`/supply-chain${qs(k)}`}>{label} ({count((x) => scrmMatches(x.sum, k))})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={`/supply-chain${qs(k)}`}>{label} ({count((x) => scrmMatches(x.sum, k))})</Link>
           ))}
           <a className="btn sm" href={`/api/supply-chain/csv${qs(show)}`}>Download CSV</a>
         </nav>

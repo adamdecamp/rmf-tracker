@@ -826,6 +826,14 @@ This product also bundles data published under the licenses below.
 
     CVSS is owned by FIRST.Org, Inc. and used by permission.
 
+This product also bundles a typeface under its own license:
+
+  src/assets/fonts/public-sans-{400,600,700}.woff2
+    Public Sans (Latin subset), Copyright 2015 The Public Sans Project
+    Authors, https://github.com/uswds/public-sans. Licensed under the SIL Open
+    Font License, Version 1.1; the license text is in
+    src/assets/fonts/PublicSans-OFL.txt.
+
 Inclusion of this data does not imply endorsement by NIST, DISA, NSA, MITRE,
 the OWASP Foundation, the Department of Homeland Security, CMS or the
 Department of Defense.

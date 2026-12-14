@@ -61,7 +61,7 @@ export function RegisterSystemWizard({ action, o }: { action: (fd: FormData) => 
       <input type="hidden" name="_back" value="/systems/new" />
       <ol className="steps" aria-label="Registration steps" style={{ display: "flex", gap: 6, listStyle: "none", padding: 0, margin: "0 0 14px", flexWrap: "wrap" }}>
         {STEPS.map((t, i) => (
-          <li key={t}><button type="button" className={`btn sm ${i === step ? "pri" : ""}`} disabled={i > seen} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}>{i + 1}. {t}</button></li>
+          <li key={t}><button type="button" className={`btn sm ${i === step ? "on" : ""}`} disabled={i > seen} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}>{i + 1}. {t}</button></li>
         ))}
       </ol>
 

@@ -42,7 +42,7 @@ export default async function ReviewsAcross({ searchParams }: { searchParams: Pr
       <div className="card">
         <nav className="actions" aria-label="Show reviews" style={{ marginBottom: 8 }}>
           {REVIEW_FILTERS.map(([k, label]) => (
-            <Link key={k} className={`btn sm ${k === show ? "pri" : ""}`} aria-current={k === show ? "page" : undefined} href={`/reviews${qs({ show: k })}`}>{label} ({all.filter((r) => m(r, k)).length})</Link>
+            <Link key={k} className={`btn sm ${k === show ? "on" : ""}`} aria-current={k === show ? "page" : undefined} href={`/reviews${qs({ show: k })}`}>{label} ({all.filter((r) => m(r, k)).length})</Link>
           ))}
           <a className="btn sm" href={`/api/reviews/csv${qs({})}`}>Download CSV</a>
         </nav>
