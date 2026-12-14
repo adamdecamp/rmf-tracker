@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { all, get, run, tx } from "./db";
+import { all, get, q, run, tx } from "./db";
 import { hashEntry, GENESIS } from "./audit-chain-core";
 import { clampPolicy, sessionState, shouldTouch, type Policy, type SessionState } from "./session-core";
 import type { RoleId } from "./rmf";
@@ -79,7 +79,12 @@ export async function sessionNotice(): Promise<Notice | null> {
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
   const v = get<{ login_notice: string | null }>("SELECT login_notice FROM sessions WHERE token_hash = ?", tokenHash(t))?.login_notice;
-  try { return v ? (JSON.parse(v) as Notice) : null; } catch { return null; }
+  let n: Notice | null = null;
+  try { n = v ? (JSON.parse(v) as Notice) : null; } catch { /* unreadable: show nothing */ }
+  // An ordinary notice is shown once, on the first page after sign-in (AC-9 asks that it be shown, not that it be
+  // dismissed). One that reports failed sign-in attempts stays until the user dismisses it.
+  if (v && !n?.warn) await q.run("UPDATE sessions SET login_notice = NULL WHERE token_hash = ?", tokenHash(t));
+  return n;
 }
 export async function dismissSessionNotice() {
   const t = (await cookies()).get(COOKIE)?.value;

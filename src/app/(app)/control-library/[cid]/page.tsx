@@ -52,8 +52,8 @@ export default async function LibControlPage({ params, searchParams }: { params:
               <td className="small">{m.relation}<div className="mut">{m.confidence} confidence · {m.origin}</div></td>
               <td className="small">{m.rationale}{m.limitations && <div className="mut">Limits: {m.limitations}</div>}</td>
               <td className="small"><Chip v={m.review} tone={REVIEW_TONE[m.review]} /><div className="mut">{m.review === "Awaiting review" ? `proposed by ${m.creator ?? "?"} ${m.created_at.slice(0, 10)}` : `${m.reviewer ?? "?"} ${(m.reviewed_at ?? "").slice(0, 10)}${m.review_note ? `: ${m.review_note}` : ""}`}</div>
-                {u.is_admin && m.review === "Awaiting review" && <MappingReview id={m.id} back={back} label={`${c.ref} to ${m.req_ref}`} />}
-                {u.is_admin && <form action={libControlAction}><Back to={back} /><Hidden name="op" value="unmap" /><Hidden name="mapping_id" value={m.id} /><button className="sm" aria-label={`Delete mapping to ${m.req_ref}`}>Delete</button></form>}</td>
+                {!!u.is_admin && m.review === "Awaiting review" && <MappingReview id={m.id} back={back} label={`${c.ref} to ${m.req_ref}`} />}
+                {!!u.is_admin && <form action={libControlAction}><Back to={back} /><Hidden name="op" value="unmap" /><Hidden name="mapping_id" value={m.id} /><button className="sm" aria-label={`Delete mapping to ${m.req_ref}`}>Delete</button></form>}</td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -62,17 +62,17 @@ export default async function LibControlPage({ params, searchParams }: { params:
         <h2 style={{ padding: "12px 16px 0" }}>Tool findings <span className="small mut" style={{ fontWeight: 400 }}>{links.summary.text}</span></h2>
         <p className="small mut" style={{ padding: "0 16px" }}>Findings from connected tools that bear on this control, with their live status. Assessors of mapped requirements see them as context. An open finding is a reason to look; no findings is not evidence that a requirement is met. &quot;Not reported&quot; means no source has seen it for over {STALE_DAYS} days.</p>
         <div className="tw"><table>
-          <thead><tr><th scope="col">Finding</th><th scope="col">Status</th><th scope="col">Last reported</th>{u.is_admin && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
+          <thead><tr><th scope="col">Finding</th><th scope="col">Status</th><th scope="col">Last reported</th>{!!u.is_admin && <th scope="col"><span className="sr-only">Actions</span></th>}</tr></thead>
           <tbody>{links.rows.length === 0 ? <tr><td colSpan={u.is_admin ? 4 : 3} className="small mut">None linked{links.partial ? " on systems you can see" : ""}.</td></tr> : links.rows.map((l) => (
             <tr key={l.id}>
               <td><Link href={`/integrations/findings/${l.finding_id}`}>{l.title}</Link><div className="small mut">#{l.finding_id} · {l.type}{l.system ? ` · ${l.system}` : ""}{l.asset ? ` · ${l.asset}` : ""}{l.note ? ` · ${l.note}` : ""}</div></td>
               <td className="small"><Chip v={l.status} />{l.severity && <> <Chip v={l.severity} tone={SEV_TONE[l.severity as keyof typeof SEV_TONE]} /></>}</td>
               <td className="small nowrap">{(l.last_seen ?? l.first_seen).slice(0, 10)}{l.fresh === "Stale" && <div style={{ color: "var(--warn)" }}>Not reported</div>}</td>
-              {u.is_admin && <td><form action={libControlAction}><Back to={back} /><Hidden name="op" value="unlink-finding" /><Hidden name="control_id" value={c.id} /><Hidden name="link_id" value={l.id} /><button className="sm" aria-label={`Unlink finding ${l.finding_id}`}>Unlink</button></form></td>}
+              {!!u.is_admin && <td><form action={libControlAction}><Back to={back} /><Hidden name="op" value="unlink-finding" /><Hidden name="control_id" value={c.id} /><Hidden name="link_id" value={l.id} /><button className="sm" aria-label={`Unlink finding ${l.finding_id}`}>Unlink</button></form></td>}
             </tr>))}</tbody>
         </table></div>
         {links.partial && links.rows.length > 0 && <p className="small mut" style={{ padding: "0 16px" }}>Only findings on systems you can see are listed.</p>}
-        {u.is_admin && (
+        {!!u.is_admin && (
           <div style={{ padding: "0 16px 16px" }}>
             {sugg.length > 0 && <>
               <h3>Suggested from the SP 800-53 controls this control cites</h3>
@@ -101,7 +101,7 @@ export default async function LibControlPage({ params, searchParams }: { params:
               <td>{e.title}<div className="small mut">{e.kind}{e.source_product ? ` · from ${e.source_product}` : ""}{e.system ? ` · ${e.system}` : ""}{e.reference ? ` · ${e.reference}` : ""}</div>{e.artifact && <div className="small"><a href={`/api/artifacts/${e.artifact_id}`}>{e.artifact}</a></div>}</td>
               <td className="small">{e.collected_on ?? "no date"}{e.valid_until ? ` to ${e.valid_until}` : ""}<div><Chip v={st} tone={st === "Current" ? "ok" : st === "Rejected" ? "" : "warn"} /></div></td>
               <td className="small">{e.review}{e.reviewer ? ` by ${e.reviewer} ${(e.reviewed_at ?? "").slice(0, 10)}` : ` · added by ${e.adder ?? "?"}`}{e.review_note && <div className="mut">{e.review_note}</div>}
-                {u.is_admin && e.review === "Awaiting review" && <EvidenceReview id={e.id} back={back} label={e.title} />}
+                {!!u.is_admin && e.review === "Awaiting review" && <EvidenceReview id={e.id} back={back} label={e.title} />}
                 {canAdd && <form action={libEvidenceAction}><Back to={back} /><Hidden name="op" value="delete" /><Hidden name="evidence_id" value={e.id} /><button className="sm" aria-label={`Remove evidence ${e.title}`}>Remove</button></form>}</td>
             </tr>); })}</tbody>
         </table></div>
@@ -128,7 +128,7 @@ export default async function LibControlPage({ params, searchParams }: { params:
           </div>
         )}
       </div>
-      {u.is_admin && (
+      {!!u.is_admin && (
         <div className="card">
           <h2>Map to a requirement</h2>
           <p className="small mut" style={{ marginTop: 0 }}>Or see <Link href={`/control-library/suggestions?control=${c.id}${pick ? `&profile=${pick.id}` : ""}`}>suggested requirements for this control</Link>, from earlier editions and shared wording.</p>
@@ -152,7 +152,7 @@ export default async function LibControlPage({ params, searchParams }: { params:
           )}
         </div>
       )}
-      {u.is_admin && (
+      {!!u.is_admin && (
         <form action={libControlAction} className="card">
           <Back to={back} /><Hidden name="op" value="save" /><Hidden name="control_id" value={c.id} />
           <h2>Edit</h2>

@@ -22,7 +22,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<Rec
     <>
       <div className="head"><div><h1>Help</h1><div className="sub">The RAMP manual, on this server, with no outside connection needed</div></div></div>
       {sp.for && <p className="small mut" role="status">That page has no help topic of its own. Search below, or browse the manual.</p>}
-      <form method="get" className="card actions" role="search">
+      <form method="get" className="card actions" role="search" aria-label="Search the manual">
         <label className="sr-only" htmlFor="help-q">Search help</label>
         <input id="help-q" name="q" defaultValue={q} placeholder="For example: POA&M milestones, calendar, eMASS, baseline" style={{ flex: 1 }} />
         <button className="pri">Search help</button>

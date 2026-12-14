@@ -66,12 +66,12 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
               <td className="small">{k.priority}</td>
               <td className="small">{k.license}{k.notes && <div className="mut">{k.notes}</div>}{k.verify && <div><Chip v="Verify" tone="warn" /> {k.verify}</div>}</td>
               <td className="small">{eds.length ? eds.map((e) => <div key={e.id}><Link href={`/frameworks/profiles/${e.id}`}>{e.edition}</Link></div>) : <Chip v="Awaiting content" tone="warn" />}
-                {(() => { const b = bundle.find((x) => x.family === k.family && !eds.some((e) => e.edition === x.edition)); return b && (b.intact ? (u.is_admin ? <form action={profileAction} style={{ marginTop: 4 }}><Back to="/frameworks/profiles" /><Hidden name="op" value="load-bundled" /><Hidden name="family" value={b.family} /><Hidden name="edition" value={b.edition} /><button className="sm" aria-label={`Load the bundled ${b.title} ${b.edition}`}>Load bundled {b.edition}</button>{b.caveat && <div className="mut" style={{ marginTop: 4 }}>{b.caveat}</div>}</form> : <div className="mut">Edition {b.edition} is bundled; an administrator can load it.</div>) : <div style={{ color: "var(--bad)" }}>The bundled file for {b.edition} doesn&apos;t match its recorded hash.</div>); })()}</td>
+                {(() => { const b = bundle.find((x) => x.family === k.family && !eds.some((e) => e.edition === x.edition)); return b && (b.intact ? (u.is_admin ? <form action={profileAction} style={{ marginTop: 4 }}><Back to="/frameworks/profiles" /><Hidden name="op" value="load-bundled" /><Hidden name="family" value={b.family} /><Hidden name="edition" value={b.edition} /><button className="sm" aria-label={`Load bundled ${b.edition} of ${b.title}`}>Load bundled {b.edition}</button>{b.caveat && <div className="mut" style={{ marginTop: 4 }}>{b.caveat}</div>}</form> : <div className="mut">Edition {b.edition} is bundled; an administrator can load it.</div>) : <div style={{ color: "var(--bad)" }}>The bundled file for {b.edition} doesn&apos;t match its recorded hash.</div>); })()}</td>
             </tr>); })}</tbody>
         </table></div>
       </div>
 
-      {u.is_admin && (
+      {!!u.is_admin && (
         <form action={profileAction} className="card">
           <Back to={back} /><Hidden name="op" value="import" />
           <h2>Import a profile edition</h2>

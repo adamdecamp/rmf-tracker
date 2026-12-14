@@ -19,7 +19,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
   return (
     <>
       <div className="head"><div><h1>Search</h1><div className="sub">Across the systems you can see: controls, POA&amp;M items, risks, artifacts, evidence requests, incidents, changes, interconnections, inventory, scan and STIG findings, comments, and organization policies</div></div></div>
-      <form method="get" className="card actions" role="search">
+      <form method="get" className="card actions" role="search" aria-label="Search everything">
         <label className="sr-only" htmlFor="q-main">Search for</label>
         <input id="q-main" name="q" defaultValue={q} placeholder='For example: log4j, 10.0.0.5, CVE-2021-44228, "privileged accounts"' style={{ flex: 1 }} autoFocus />
         <KeyedSelect name="in" defaultValue={only ?? ""} aria-label="Search in"><option value="">Everything</option>{GROUPS_ON.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}</KeyedSelect>

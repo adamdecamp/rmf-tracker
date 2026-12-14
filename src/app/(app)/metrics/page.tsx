@@ -86,11 +86,11 @@ export default async function Metrics({ searchParams }: { searchParams: Promise<
             <tbody>{snaps.map((x) => (
               <tr key={x.id}><td className="nowrap">{fmtDate(x.taken_at)}</td><td>{x.label || "—"}</td><td>{x.taken_by ?? "—"}</td>
                 <td className="nowrap"><Link className="btn sm" href={`/metrics?${new URLSearchParams({ ...(unit ? { unit: String(unit) } : {}), ...(fisma ? { fisma: "1" } : {}), vs: String(x.id) })}`} aria-label={`Compare with the snapshot of ${x.taken_at.slice(0, 10)}`}>Compare</Link>
-                  {u.is_admin && <form action={metricsAction} style={{ display: "inline" }}><Back to={back} /><Hidden name="op" value="delete" /><Hidden name="snapshot_id" value={x.id} /> <button className="sm danger" aria-label={`Delete the snapshot of ${x.taken_at.slice(0, 10)}`}>Delete</button></form>}</td></tr>
+                  {!!u.is_admin && <form action={metricsAction} style={{ display: "inline" }}><Back to={back} /><Hidden name="op" value="delete" /><Hidden name="snapshot_id" value={x.id} /> <button className="sm danger" aria-label={`Delete the snapshot of ${x.taken_at.slice(0, 10)}`}>Delete</button></form>}</td></tr>
             ))}</tbody>
           </table>
         )}
-        {u.is_admin && (
+        {!!u.is_admin && (
           <form action={metricsAction} className="actions" style={{ marginTop: 10 }}>
             <Back to={back} /><Hidden name="op" value="save" />{unit && <Hidden name="unit" value={unit} />}{fisma && <Hidden name="fisma" value="1" />}
             <label className="small">Label <input name="label" maxLength={100} placeholder={`e.g. FY${String(new Date().getFullYear() + (new Date().getMonth() >= 9 ? 1 : 0)).slice(2)} Q1`} /></label>

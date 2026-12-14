@@ -54,7 +54,7 @@ export default async function Suggestions({ searchParams }: { searchParams: Prom
             <tbody>{list.length === 0 ? <tr><td colSpan={5} className="small mut">No suggestions{all.length ? " match these filters" : " for this edition: every likely pair is mapped or dismissed, or nothing in the library shares enough wording"}.</td></tr>
               : list.slice(0, SHOW_MAX).map((s) => { const r = rByRef.get(s.req_ref), c = cById.get(s.control_id); const k = pairKey(s.control_id, s.req_ref); return (
                 <tr key={k}>
-                  <td>{u.is_admin && <input type="checkbox" name="pick" value={k} aria-label={`Choose ${c?.ref ?? s.control_id} for ${s.req_ref}`} />}</td>
+                  <td>{!!u.is_admin && <input type="checkbox" name="pick" value={k} aria-label={`Choose ${c?.ref ?? s.control_id} for ${s.req_ref}`} />}</td>
                   <td><b className="mono">{s.req_ref}</b> {r?.title}{r?.text && <div className="small mut">{r.text.length > 220 ? `${r.text.slice(0, 220)}…` : r.text}</div>}</td>
                   <td><Link href={`/control-library/${s.control_id}`}><b className="mono">{c?.ref}</b> {c?.title}</Link></td>
                   <td className="small"><Chip v={s.source} tone={s.source === "Earlier edition" ? "ok" : s.source === "Reference mapping" ? "ok" : "info"} /> {s.basis}</td>
@@ -62,7 +62,7 @@ export default async function Suggestions({ searchParams }: { searchParams: Prom
                 </tr>); })}</tbody>
           </table></div>
           {list.length > SHOW_MAX && <p className="small mut" style={{ padding: "0 16px" }}>Showing the first {SHOW_MAX}; narrow the filters to see the rest.</p>}
-          {u.is_admin && list.length > 0 && (
+          {!!u.is_admin && list.length > 0 && (
             <div className="row" style={{ gap: 8, padding: "8px 16px 16px" }}>
               <label className="f">Relationship<KeyedSelect name="relation" defaultValue=""><option value="">As suggested</option>{RELATIONS.map((x) => <option key={x}>{x}</option>)}</KeyedSelect></label>
               <label className="f" style={{ flex: 1 }}>Note (added to the rationale, or the reason for dismissing)<input name="note" maxLength={1000} /></label>
@@ -76,7 +76,7 @@ export default async function Suggestions({ searchParams }: { searchParams: Prom
             <h2>Dismissed for {p.title} {p.edition}</h2>
             <ul className="small" style={{ paddingLeft: 0, listStyle: "none" }}>{dismissed.slice(0, 200).map((d) => (
               <li key={d.id} className="row" style={{ gap: 8, marginBottom: 4 }}><span><b className="mono">{d.control_ref}</b> → <b className="mono">{d.req_ref}</b> <span className="mut">dismissed {d.dismissed_at.slice(0, 10)}{d.by ? ` by ${d.by}` : ""}{d.note ? `: ${d.note}` : ""}</span></span>
-                {u.is_admin && <form action={libControlAction}><Back to={back} /><Hidden name="op" value="restore-suggested" /><Hidden name="dismissed_id" value={d.id} /><button className="sm" aria-label={`Offer ${d.control_ref} for ${d.req_ref} again`}>Offer again</button></form>}</li>
+                {!!u.is_admin && <form action={libControlAction}><Back to={back} /><Hidden name="op" value="restore-suggested" /><Hidden name="dismissed_id" value={d.id} /><button className="sm" aria-label={`Offer ${d.control_ref} for ${d.req_ref} again`}>Offer again</button></form>}</li>
             ))}</ul>
           </div>
         )}

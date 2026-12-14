@@ -37,7 +37,7 @@ export default async function EvidenceLibrary({ searchParams }: { searchParams: 
             <td>{e.title}<div className="small mut">{e.kind}{e.source_product ? ` · from ${e.source_product}` : ""}{e.system ? ` · ${e.system}` : ""}{e.reference ? ` · ${e.reference}` : ""}</div></td>
             <td className="small"><Link href={`/control-library/${e.control_id}`}><span className="mono">{e.control_ref}</span> {e.control_title}</Link></td>
             <td className="small">{e.collected_on ?? "no date"}{e.valid_until ? ` to ${e.valid_until}` : ""}</td>
-            <td className="small"><Chip v={st} tone={st === "Current" ? "ok" : st === "Rejected" ? "" : "warn"} />{u.is_admin && e.review === "Awaiting review" && <EvidenceReview id={e.id} back="/evidence-library" label={e.title} />}</td>
+            <td className="small"><Chip v={st} tone={st === "Current" ? "ok" : st === "Rejected" ? "" : "warn"} />{!!u.is_admin && e.review === "Awaiting review" && <EvidenceReview id={e.id} back="/evidence-library" label={e.title} />}</td>
           </tr>))}</tbody>
       </table></div></div>
     </>
