@@ -13,8 +13,8 @@ import {
   audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, type User,
   confirmCurrentPassword, endOtherSessions, requireAssessor, requireSignedIn, signedInUser,
 } from "@/lib/auth";
-import { EDITOR_ROLES, WORKFLOWS, TASKS, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
-import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
+import { EDITOR_ROLES, WORKFLOWS, TASKS, TASK_STATUSES, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
+import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, taskStatuses, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
 import { loadCatalog, CATALOG_FILES } from "@/lib/catalog";
 import { outboundFetch, NIST_OSCAL_BASE } from "@/lib/network";
 import { parseAuditSnapshot, evaluateSnapshot, controlEvidence } from "@/lib/audit-status";
@@ -708,6 +708,23 @@ export async function removeRole(fd: FormData) {
 export async function setTaskStatus(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "AO", "AODR", "SCA"], "update RMF tasks");
+    // A step's whole task table saves at once (TaskList): task_ids names the rows, status:<id> holds each choice,
+    // and only the rows that changed are written and audited.
+    const ids = fd.getAll("task_ids").map(String);
+    if (ids.length) {
+      const cur = taskStatuses(id);
+      const changed = ids.filter((t) => fd.has(`status:${t}`) && s(fd, `status:${t}`) !== (cur.get(t)?.status ?? "Not Started"));
+      // Check every row before writing any, so a bad row leaves the table as it was.
+      for (const t of changed) {
+        if (!TASKS.some((x) => x.id === t)) throw new Error("Unknown task");
+        if (!(TASK_STATUSES as readonly string[]).includes(s(fd, `status:${t}`))) throw new Error("Choose a task status.");
+      }
+      for (const t of changed) {
+        setTask(id, t, s(fd, `status:${t}`), u.id);
+        audit(u, "Updated RMF task", { system: id, entity: "task", id: t, details: { status: s(fd, `status:${t}`) } });
+      }
+      return changed.length ? `${changed.length} task status${changed.length === 1 ? "" : "es"} saved.` : "No task status changed.";
+    }
     setTask(id, s(fd, "task_id"), s(fd, "status"), u.id, fd.has("notes") ? s(fd, "notes") : undefined);
     audit(u, "Updated RMF task", { system: id, entity: "task", id: s(fd, "task_id"), details: { status: s(fd, "status") } });
   });

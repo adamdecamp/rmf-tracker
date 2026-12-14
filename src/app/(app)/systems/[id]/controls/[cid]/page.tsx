@@ -152,51 +152,6 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
             {c.guidance && <details style={{ marginTop: 10 }}><summary className="small">Discussion</summary><p className="small" style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{renderProse(c.guidance, ps)}</p></details>}
           </div>
 
-          <form action={updateControl} className="card">
-            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} /><Hidden name="seen_at" value={(row as { updated_at?: string | null }).updated_at ?? ""} />
-            <h2>Implementation (S-4, I-1, I-2)</h2>
-            <div className="row">
-              <label className="f">Implementation status<Select name="impl_status" required value={row.impl_status} options={IMPL_STATUSES} /></label>
-              <label className="f">Control type<Select name="control_type" required value={row.control_type} options={CONTROL_TYPES} /></label>
-              <label className="f">Inherited from (common/hybrid)<Select name="inherited_from" value={row.provider_id ? `ext:${row.provider_id}` : row.inherited_from} options={[...providers.map((p) => ({ v: p.id, l: `${p.name} (${p.impl_status})` })), ...providerOptionsFor(sys.id)]} /></label>
-            </div>
-            {(row.customer_responsibility || row.provider_statement) && <div className="note">{row.provider_statement && <div><b>Provider implementation:</b> <span style={{ whiteSpace: "pre-wrap" }}>{row.provider_statement}</span></div>}{row.customer_responsibility && <div><b>Customer responsibility (from the CRM):</b> <span style={{ whiteSpace: "pre-wrap" }}>{row.customer_responsibility}</span></div>}</div>}
-            {row.control_type === "Common" && row.provider_name && !row.provider_id && <div className="note">Inherited from <b>{row.provider_name}</b>: provider reports <b>{row.inherited_status}</b> / <b>{row.inherited_assess}</b>. Those values drive this system's status.</div>}
-            {ps.length > 0 && (
-              <details open={ps.some((p) => !values[p.id])}>
-                <summary>Organization-defined parameters ({ps.filter((p) => values[p.id]).length}/{ps.length} set)</summary>
-                <div style={{ marginTop: 8 }}>{ps.map((p) => (
-                  <label key={p.id} className="f">
-                    <span><span className="mono">{p.id}</span> — {p.label}</span>
-                    {p.choices ? <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} list={`dl-${p.id}`} placeholder={orgVals.get(p.id)?.value ? `Organization value: ${orgVals.get(p.id)!.value}` : `Select ${p.howMany === "one-or-more" ? "one or more" : "one"}: ${p.choices.join("; ")}`} disabled={!edit} />
-                      : <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} placeholder={orgVals.get(p.id)?.value ? `Organization value: ${orgVals.get(p.id)!.value}` : p.guideline ?? p.label} disabled={!edit} />}
-                    {p.choices && <datalist id={`dl-${p.id}`}>{p.choices.map((x) => <option key={x} value={x} />)}</datalist>}
-                  </label>
-                ))}</div>
-              </details>
-            )}
-            {copied && (
-              <div className="note">
-                The statement below was copied from {copied.href ? <Link href={copied.href}><b>{copied.name}</b></Link> : <b>{copied.name}</b>} on {fmtDate(row.copied_at)} and has not been reviewed for this system. Read it against the control statement above. This note goes when the statement is changed, or when it is saved as reviewed.
-                {edit && <label className="chk" style={{ margin: "6px 0 0" }}><input type="checkbox" name="copy_reviewed" /> Reviewed: the statement is right for this system as it stands</label>}
-              </div>
-            )}
-            <label className="f">Implementation statement<textarea name="impl_statement" defaultValue={row.impl_statement} style={{ minHeight: 160 }} disabled={!edit} placeholder="Describe how the control is implemented: who, what, how, where, and how often." /></label>
-            {quality && (
-              <div className="note small" role="note">
-                <b>Statement check:</b> {quality.issues.map((i) => ISSUES[i].why).join(" ")} <Link href={`/systems/${sys.id}/implement/quality`}>About these checks</Link>
-              </div>
-            )}
-            {edit && !!row.included && aiReady() && <AiDraftButton systemId={sys.id} controlId={cid} model={aiConfig().model} />}
-            <div className="row">
-              <label className="f">Responsible role<input name="responsible_role" defaultValue={row.responsible_role} disabled={!edit} /></label>
-              <label className="f">Planned completion<input type="date" name="planned_date" defaultValue={row.planned_date ?? ""} disabled={!edit} /></label>
-              <label className="f">Assessment frequency (days)<input type="number" min={1} name="assess_frequency_days" defaultValue={row.assess_frequency_days} disabled={!edit} /></label>
-            </div>
-            {!!sys.is_ccp && <label className="chk"><input type="checkbox" name="offered_as_common" defaultChecked={!!row.offered_as_common} disabled={!edit} /> Offer this control as a common control for other systems to inherit {inheritors > 0 && <span className="mut">({inheritors} system(s) inherit it)</span>}</label>}
-            {edit && <button className="pri">Save implementation</button>}
-          </form>
-
           {offers && (offers.org || offers.groups.length > 0) && (
             <div className="card">
               <h2>Statements to start from</h2>
@@ -220,6 +175,51 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
               {offers.more > 0 && <p className="small mut" style={{ marginBottom: 0 }}>{offers.more} more system{offers.more === 1 ? " words" : "s word"} it another way. <Link href={`/systems/${sys.id}/controls/copy`}>Copy statements</Link> lists every system you can copy from.</p>}
             </div>
           )}
+
+          <form action={updateControl} className="card">
+            <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="control_id" value={cid} /><Hidden name="seen_at" value={(row as { updated_at?: string | null }).updated_at ?? ""} />
+            <h2>Implementation (S-4, I-1, I-2)</h2>
+            <div className="row">
+              <label className="f">Implementation status<Select name="impl_status" required value={row.impl_status} options={IMPL_STATUSES} /></label>
+              <label className="f">Control type<Select name="control_type" required value={row.control_type} options={CONTROL_TYPES} /></label>
+              <label className="f">Inherited from (common/hybrid)<Select name="inherited_from" value={row.provider_id ? `ext:${row.provider_id}` : row.inherited_from} options={[...providers.map((p) => ({ v: p.id, l: `${p.name} (${p.impl_status})` })), ...providerOptionsFor(sys.id)]} /></label>
+            </div>
+            {(row.customer_responsibility || row.provider_statement) && <div className="note">{row.provider_statement && <div><b>Provider implementation:</b> <span style={{ whiteSpace: "pre-wrap" }}>{row.provider_statement}</span></div>}{row.customer_responsibility && <div><b>Customer responsibility (from the CRM):</b> <span style={{ whiteSpace: "pre-wrap" }}>{row.customer_responsibility}</span></div>}</div>}
+            {row.control_type === "Common" && row.provider_name && !row.provider_id && <div className="note">Inherited from <b>{row.provider_name}</b>: provider reports <b>{row.inherited_status}</b> / <b>{row.inherited_assess}</b>. Those values drive this system's status.</div>}
+            {copied && (
+              <div className="note">
+                The statement below was copied from {copied.href ? <Link href={copied.href}><b>{copied.name}</b></Link> : <b>{copied.name}</b>} on {fmtDate(row.copied_at)} and has not been reviewed for this system. Read it against the control statement above. This note goes when the statement is changed, or when it is saved as reviewed.
+                {edit && <label className="chk" style={{ margin: "6px 0 0" }}><input type="checkbox" name="copy_reviewed" /> Reviewed: the statement is right for this system as it stands</label>}
+              </div>
+            )}
+            <label className="f">Implementation statement<textarea name="impl_statement" defaultValue={row.impl_statement} style={{ minHeight: 160 }} disabled={!edit} placeholder="Describe how the control is implemented: who, what, how, where, and how often." /></label>
+            {quality && (
+              <div className="note small" role="note">
+                <b>Statement check:</b> {quality.issues.map((i) => ISSUES[i].why).join(" ")} <Link href={`/systems/${sys.id}/implement/quality`}>About these checks</Link>
+              </div>
+            )}
+            {edit && !!row.included && aiReady() && <AiDraftButton systemId={sys.id} controlId={cid} model={aiConfig().model} />}
+            {ps.length > 0 && (
+              <details open={ps.some((p) => !values[p.id])}>
+                <summary>Organization-defined parameters ({ps.filter((p) => values[p.id]).length}/{ps.length} set)</summary>
+                <div style={{ marginTop: 8 }}>{ps.map((p) => (
+                  <label key={p.id} className="f">
+                    <span><span className="mono">{p.id}</span> — {p.label}</span>
+                    {p.choices ? <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} list={`dl-${p.id}`} placeholder={orgVals.get(p.id)?.value ? `Organization value: ${orgVals.get(p.id)!.value}` : `Select ${p.howMany === "one-or-more" ? "one or more" : "one"}: ${p.choices.join("; ")}`} disabled={!edit} />
+                      : <input name={`param:${p.id}`} defaultValue={values[p.id] ?? ""} placeholder={orgVals.get(p.id)?.value ? `Organization value: ${orgVals.get(p.id)!.value}` : p.guideline ?? p.label} disabled={!edit} />}
+                    {p.choices && <datalist id={`dl-${p.id}`}>{p.choices.map((x) => <option key={x} value={x} />)}</datalist>}
+                  </label>
+                ))}</div>
+              </details>
+            )}
+            <div className="row">
+              <label className="f">Responsible role<input name="responsible_role" defaultValue={row.responsible_role} disabled={!edit} /></label>
+              <label className="f">Planned completion<input type="date" name="planned_date" defaultValue={row.planned_date ?? ""} disabled={!edit} /></label>
+              <label className="f">Assessment frequency (days)<input type="number" min={1} name="assess_frequency_days" defaultValue={row.assess_frequency_days} disabled={!edit} /></label>
+            </div>
+            {!!sys.is_ccp && <label className="chk"><input type="checkbox" name="offered_as_common" defaultChecked={!!row.offered_as_common} disabled={!edit} /> Offer this control as a common control for other systems to inherit {inheritors > 0 && <span className="mut">({inheritors} system(s) inherit it)</span>}</label>}
+            {edit && <button className="pri">Save implementation</button>}
+          </form>
 
           {objectives.length > 0 && (
             <div className="card">

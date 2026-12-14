@@ -89,7 +89,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
             </tr>
           ))}</tbody>
         </table>
-        {!changes.length && <div className="empty">No changes recorded.</div>}
+        {!changes.length && <div className="empty">No changes recorded. Record each proposed change to the system so its security impact is analyzed and decided before it is made.</div>}
       </div>
       {can(["SO", "AO"]) && !sys.disposed_at && (
         <details className="card">

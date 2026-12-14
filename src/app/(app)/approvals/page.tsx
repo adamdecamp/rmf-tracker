@@ -33,9 +33,17 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
   const aw = accessWaitingOn(u);
   const access = [...aw.asSupervisor.map((r) => ({ r, as: "Supervisor" })), ...aw.asApprover.map((r) => ({ r, as: "System approver" }))].filter((x) => inUnit(x.r));
   const lib = libraryWaitingOn(u), toReview = assessmentsToReview(u);
+  const libCount = u.is_admin ? lib.mappings.length + lib.evidence.length : 0;
+  const nothing = !access.length && !mentions.length && !q.length && !closures.length && !changes.length && !ev.length && !toReview.length && !libCount;
   return (
     <>
       <div className="head"><div><h1>Approvals</h1><div className="sub">Reviews waiting on a role you hold</div></div><UnitFilter unit={unit} /></div>
+      {nothing && (
+        <div className="card">
+          <h2>Nothing is waiting on you</h2>
+          <p className="small mut" style={{ margin: 0 }}>Items show up here when one of your roles has the next step: workflow reviews, POA&amp;M closures to validate, changes to decide, evidence requests, access requests and mentions{unit ? " in the selected unit" : ""}.</p>
+        </div>
+      )}
       {access.length > 0 && (
         <div className="card tight">
           <h2 style={{ padding: "10px 12px 0" }}>Access requests (AC-2)</h2>
@@ -80,72 +88,77 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
           </table>
         </div>
       )}
-      <div className="card tight">
-        <table>
-          <thead><tr><th scope="col">Review</th><th scope="col">System</th><th scope="col">Your stage</th><th scope="col">Submitted</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>{q.map((w) => {
-            const def = WORKFLOWS[w.kind];
-            return (
-              <tr key={w.id}>
-                <td><b>{def.name}</b> <span className="small mut">({def.task})</span></td>
-                <td><Link href={`/systems/${w.system_id}`}>{w.system_name}</Link></td>
-                <td><Chip v={roleName(def.stages[w.stage])} tone="info" /> <span className="small mut">stage {w.stage + 1} of {def.stages.length}</span></td>
-                <td className="small">{fmtDate(w.submitted_at)}</td>
-                <td><Link className="btn sm pri" href={`/systems/${w.system_id}/approvals#w${w.id}`}>Review</Link></td>
+      {q.length > 0 && (
+        <div className="card tight">
+          <h2 style={{ padding: "10px 12px 0" }}>Workflow reviews</h2>
+          <table>
+            <thead><tr><th scope="col">Review</th><th scope="col">System</th><th scope="col">Your stage</th><th scope="col">Submitted</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{q.map((w) => {
+              const def = WORKFLOWS[w.kind];
+              return (
+                <tr key={w.id}>
+                  <td><b>{def.name}</b> <span className="small mut">({def.task})</span></td>
+                  <td><Link href={`/systems/${w.system_id}`}>{w.system_name}</Link></td>
+                  <td><Chip v={roleName(def.stages[w.stage])} tone="info" /> <span className="small mut">stage {w.stage + 1} of {def.stages.length}</span></td>
+                  <td className="small">{fmtDate(w.submitted_at)}</td>
+                  <td><Link className="btn sm pri" href={`/systems/${w.system_id}/approvals#w${w.id}`}>Review</Link></td>
+                </tr>
+              );
+            })}</tbody>
+          </table>
+        </div>
+      )}
+      {closures.length > 0 && (
+        <div className="card tight">
+          <h2 style={{ padding: "10px 12px 0" }}>POA&amp;M closures to validate (AC-5)</h2>
+          <table>
+            <thead><tr><th scope="col">Item</th><th scope="col">System</th><th scope="col">Requested by</th><th scope="col">Requested</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{closures.map((c) => (
+              <tr key={c.id}>
+                <td><b>#{c.poam_id}</b> {c.weakness} <Chip v={c.severity} /></td>
+                <td><Link href={`/systems/${c.system_id}`}>{c.system_name}</Link></td>
+                <td>{c.requester}</td>
+                <td className="small">{fmtDate(c.requested_at)}</td>
+                <td><Link className="btn sm pri" href={`/systems/${c.system_id}/poam/${c.poam_id}`}>Validate</Link></td>
               </tr>
-            );
-          })}</tbody>
-        </table>
-        {!q.length && <div className="empty">No reviews are waiting on you.</div>}
-      </div>
-      <div className="card tight">
-        <h2 style={{ padding: "10px 12px 0" }}>POA&amp;M closures to validate (AC-5)</h2>
-        <table>
-          <thead><tr><th scope="col">Item</th><th scope="col">System</th><th scope="col">Requested by</th><th scope="col">Requested</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>{closures.map((c) => (
-            <tr key={c.id}>
-              <td><b>#{c.poam_id}</b> {c.weakness} <Chip v={c.severity} /></td>
-              <td><Link href={`/systems/${c.system_id}`}>{c.system_name}</Link></td>
-              <td>{c.requester}</td>
-              <td className="small">{fmtDate(c.requested_at)}</td>
-              <td><Link className="btn sm pri" href={`/systems/${c.system_id}/poam/${c.poam_id}`}>Validate</Link></td>
-            </tr>
-          ))}</tbody>
-        </table>
-        {!closures.length && <div className="empty">No closures are waiting on you.</div>}
-      </div>
-      <div className="card tight">
-        <h2 style={{ padding: "10px 12px 0" }}>Changes to decide (CM-3)</h2>
-        <table>
-          <thead><tr><th scope="col">Change</th><th scope="col">System</th><th scope="col">Impact</th><th scope="col">Requested by</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>{changes.map((c) => (
-            <tr key={c.id}>
-              <td><b>#{c.id}</b> {c.title}{!!c.emergency && <> <Chip v={c.status === "Implemented" ? "Emergency: approve after the fact" : "Emergency"} tone="warn" /></>}</td>
-              <td><Link href={`/systems/${c.system_id}`}>{c.system_name}</Link></td>
-              <td><Chip v={c.security_impact} />{needsAo(c) && <div className="small mut">AO decision</div>}</td>
-              <td>{c.requester}</td>
-              <td><Link className="btn sm pri" href={`/systems/${c.system_id}/monitor?change=${c.id}#change`} aria-label={`Decide change ${c.id}: ${c.title}`}>Decide</Link></td>
-            </tr>
-          ))}</tbody>
-        </table>
-        {!changes.length && <div className="empty">No changes are waiting on you.</div>}
-      </div>
-      <div className="card tight">
-        <h2 style={{ padding: "10px 12px 0" }}>Evidence requests (CA-2)</h2>
-        <table>
-          <thead><tr><th scope="col">Request</th><th scope="col">System</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-          <tbody>{ev.map(({ r, what }) => (
-            <tr key={`${what}-${r.id}`}>
-              <td><b>#{r.id}</b> {r.title}{r.control_label && <span className="small mut"> · {r.control_label}</span>}</td>
-              <td><Link href={`/systems/${r.system_id}`}>{r.system_name}</Link></td>
-              <td className="small nowrap">{r.due_date ?? "—"}{overdueEvidence(r, today) && <> <Chip v="Overdue" tone="bad" /></>}</td>
-              <td><Chip v={r.status} /></td>
-              <td><Link className="btn sm pri" href={`/systems/${r.system_id}/evidence?r=${r.id}#request`} aria-label={`${what} to evidence request ${r.id}: ${r.title}`}>{what}</Link></td>
-            </tr>
-          ))}</tbody>
-        </table>
-        {!ev.length && <div className="empty">No evidence requests are waiting on you.</div>}
-      </div>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      {changes.length > 0 && (
+        <div className="card tight">
+          <h2 style={{ padding: "10px 12px 0" }}>Changes to decide (CM-3)</h2>
+          <table>
+            <thead><tr><th scope="col">Change</th><th scope="col">System</th><th scope="col">Impact</th><th scope="col">Requested by</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{changes.map((c) => (
+              <tr key={c.id}>
+                <td><b>#{c.id}</b> {c.title}{!!c.emergency && <> <Chip v={c.status === "Implemented" ? "Emergency: approve after the fact" : "Emergency"} tone="warn" /></>}</td>
+                <td><Link href={`/systems/${c.system_id}`}>{c.system_name}</Link></td>
+                <td><Chip v={c.security_impact} />{needsAo(c) && <div className="small mut">AO decision</div>}</td>
+                <td>{c.requester}</td>
+                <td><Link className="btn sm pri" href={`/systems/${c.system_id}/monitor?change=${c.id}#change`} aria-label={`Decide change ${c.id}: ${c.title}`}>Decide</Link></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      {ev.length > 0 && (
+        <div className="card tight">
+          <h2 style={{ padding: "10px 12px 0" }}>Evidence requests (CA-2)</h2>
+          <table>
+            <thead><tr><th scope="col">Request</th><th scope="col">System</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>{ev.map(({ r, what }) => (
+              <tr key={`${what}-${r.id}`}>
+                <td><b>#{r.id}</b> {r.title}{r.control_label && <span className="small mut"> · {r.control_label}</span>}</td>
+                <td><Link href={`/systems/${r.system_id}`}>{r.system_name}</Link></td>
+                <td className="small nowrap">{r.due_date ?? "—"}{overdueEvidence(r, today) && <> <Chip v="Overdue" tone="bad" /></>}</td>
+                <td><Chip v={r.status} /></td>
+                <td><Link className="btn sm pri" href={`/systems/${r.system_id}/evidence?r=${r.id}#request`} aria-label={`${what} to evidence request ${r.id}: ${r.title}`}>{what}</Link></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
       {toReview.length > 0 && (
         <div className="card tight">
           <h2 style={{ padding: "10px 12px 0" }}>Framework assessments to review (two-person)</h2>
@@ -158,7 +171,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
           </table>
         </div>
       )}
-      {!!u.is_admin && (
+      {libCount > 0 && (
         <div className="card tight">
           <h2 style={{ padding: "10px 12px 0" }}>Control library reviews (two-person)</h2>
           <p className="small mut" style={{ padding: "0 12px" }}>Mappings and evidence someone else proposed. Neither counts until an administrator other than its author accepts it. Your own are waiting on someone else and aren&apos;t listed.</p>
@@ -175,7 +188,6 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
                   <td><Link className="btn sm pri" href={`/control-library/${e.control_id}`} aria-label={`Review evidence ${e.title}`}>Review</Link></td></tr>))}
             </tbody>
           </table>
-          {!lib.mappings.length && !lib.evidence.length && <div className="empty">No library reviews are waiting on you.</div>}
         </div>
       )}
     </>

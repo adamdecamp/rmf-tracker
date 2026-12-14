@@ -42,7 +42,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
           <p className="small" style={{ marginTop: 0 }}>When each selected control is next due, from its last assessment and its assessment frequency (set on the control, or from the agency baseline on the Select step). Plan an assessment below for the controls due by its end date.</p>
           <div className="tw"><table className="small">
             <thead><tr><th scope="col">Never assessed</th><th scope="col">Overdue</th>{fc.months.map((m) => <th key={m.month} scope="col" className="num nowrap">{m.month}</th>)}<th scope="col" className="num">Later</th></tr></thead>
-            <tbody><tr><td className="num">{fc.neverAssessed}</td><td className="num" style={fc.overdue ? { color: "var(--bad)" } : undefined}>{fc.overdue}</td>{fc.months.map((m) => <td key={m.month} className="num">{m.due || ""}</td>)}<td className="num">{fc.later || ""}</td></tr></tbody>
+            <tbody><tr><td className="num">{fc.neverAssessed}</td><td className="num" style={fc.overdue ? { color: "var(--bad)" } : undefined}>{fc.overdue}</td>{fc.months.map((m) => <td key={m.month} className="num">{m.due}</td>)}<td className="num">{fc.later}</td></tr></tbody>
           </table></div>
         </div>
       )}
@@ -58,7 +58,7 @@ export default async function Assess({ params, searchParams }: { params: Promise
             </tr>
           ))}</tbody>
         </table>
-        {!list.length && <div className="empty">No assessments planned yet.</div>}
+        {!list.length && <div className="empty">No assessments planned yet. An assessment tests a set of controls over a time window and records a result for each. Plan one below.</div>}
       </div>
       {can(["SCA", "ISSM", "SO", "AO"]) && (
         <form action={createAssessment} className="card">
