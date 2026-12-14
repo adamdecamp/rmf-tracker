@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  METHODS, methodById, categoryLabel, categoryGroups, parseDread, dreadSuggestion, levelOf, buildTrees, modelProblem, entryProblem, riskFromEntry, parseControls,
+  METHODS, methodById, categoryLabel, categoryGroups, parseDread, dreadSuggestion, levelOf, buildTrees, modelProblem, entryProblem, riskFromEntry, toRiskProblem, parseControls,
   type EntryInput, type TreeEntry,
 } from "../src/lib/threat-model-core.ts";
 
@@ -84,4 +84,11 @@ test("an entry becomes a risk to confirm in the register", () => {
     likelihood: "High", impact: "Moderate", response: "Mitigate", response_plan: "Short sessions", controls: "AC-12, SC-23", notes: 'From the threat model "Web tier".',
   });
   assert.deepEqual(parseControls("ac-2, IA-02(1); sc-7 and AC-2"), ["AC-2", "IA-2(1)", "SC-7"]);
+});
+
+test("an entry goes to the risk register only when rated and applicable", () => {
+  assert.match(toRiskProblem({ likelihood: "", impact: "High", status: "Open" })!, /Rate the entry/);
+  assert.match(toRiskProblem({ likelihood: "Low", impact: "", status: "Mitigated" })!, /Rate the entry/);
+  assert.match(toRiskProblem({ likelihood: "Low", impact: "High", status: "Not applicable" })!, /not applicable/);
+  assert.equal(toRiskProblem({ likelihood: "Low", impact: "High", status: "Open" }), null);
 });

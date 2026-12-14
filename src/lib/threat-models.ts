@@ -6,7 +6,7 @@ import { EDITOR_ROLES } from "./rmf";
 import { saveRisk } from "./risks";
 import { attackData } from "./attack";
 import {
-  methodById, modelProblem, entryProblem, parseDread, dreadSuggestion, riskFromEntry, MODEL_STATUSES, TEXT_MAX,
+  methodById, modelProblem, entryProblem, parseDread, dreadSuggestion, riskFromEntry, toRiskProblem, MODEL_STATUSES, TEXT_MAX,
   type Dread, type EntryInput, type Method,
 } from "./threat-model-core";
 
@@ -152,8 +152,13 @@ export async function entryToRisk(u: User, id: number): Promise<number> {
   if (!e) throw new Error("Entry not found.");
   const m = await ownModel(u, e.model_id);
   if (e.risk_id && (await q.get("SELECT 1 AS x FROM risk_assessments WHERE id = ?", e.risk_id))) throw new Error("This entry is already in the risk register.");
+  const problem = toRiskProblem(e);
+  if (problem) throw new Error(problem);
   const r = riskFromEntry(methodById(m.method)!, e, m.title);
-  const { id: riskId } = await saveRisk(u, m.system_id, 0, { ...r, owner: "", status: "Open", residual_likelihood: null, residual_impact: null });
-  await q.run("UPDATE threat_entries SET risk_id = ?, updated_at = datetime('now') WHERE id = ?", riskId, id);
-  return riskId;
+  // One transaction: a risk is never added without the entry pointing at it, which would let a second click add another.
+  return q.tx(async () => {
+    const { id: riskId } = await saveRisk(u, m.system_id, 0, { ...r, owner: "", status: "Open", residual_likelihood: null, residual_impact: null });
+    await q.run("UPDATE threat_entries SET risk_id = ?, updated_at = datetime('now') WHERE id = ?", riskId, id);
+    return riskId;
+  });
 }
