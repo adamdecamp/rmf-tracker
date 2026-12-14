@@ -3,6 +3,7 @@ import { requireUser, visibleSystemIds } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { attackData, coverageTallies, techniquesInIntel } from "@/lib/attack";
 import { Kpi } from "@/components/ui";
+import { threatCatalogs } from "@/lib/threat-catalogs";
 
 export const metadata = { title: "Threat modeling" };
 
@@ -16,6 +17,7 @@ export default async function Threats() {
   const tallies = await coverageTallies(systems.map((s) => s.id));
   const rows = systems.map((s) => ({ s, t: tallies.get(s.id)! }));
   const mapped = Object.keys(data.mitigatedBy).length;
+  const cat = threatCatalogs();
   return (
     <>
       <div className="head">
@@ -43,6 +45,24 @@ export default async function Threats() {
             );
           })}</tbody>
         </table>
+      </div>
+      <div className="grid g2">
+        <div className="card">
+          <h2><Link href="/threats/d3fend">D3FEND countermeasures</Link></h2>
+          <p className="small">{cat.d3fend.techniques.length} defensive techniques in seven tactics, from Model and Harden to Evict and Restore, each linked to the ATT&amp;CK techniques it counters ({Object.keys(cat.d3fend.countersAttack).length} of them). Useful when choosing how to implement a control, or what to add where a technique is a gap. Version {cat.d3fend.version}.</p>
+        </div>
+        <div className="card">
+          <h2><Link href="/threats/atlas">ATLAS: attacks on AI systems</Link></h2>
+          <p className="small">{cat.atlas.techniques.length} techniques adversaries use against AI and machine learning (prompt injection, poisoning, model theft) and {cat.atlas.mitigations.length} mitigations. For systems that build or use AI models; pairs with the NIST AI RMF profile. Release {cat.atlas.version}.</p>
+        </div>
+        <div className="card">
+          <h2><Link href="/threats/capec">CAPEC attack patterns</Link></h2>
+          <p className="small">{cat.capec.patterns.length} ways attackers exploit weaknesses, with likelihood and typical severity, the CWE weaknesses each needs and the ATT&amp;CK techniques it maps to. A checklist for application threat models and penetration test plans. Version {cat.capec.version}.</p>
+        </div>
+        <div className="card">
+          <h2><Link href="/threats/cwe">CWE weaknesses</Link></h2>
+          <p className="small">{cat.cwe.weaknesses.length} kinds of software and hardware flaws, the vocabulary scanners and code reviews report in (SA-11, RA-5, SI-2). Each shows the attack patterns that exploit it. Version {cat.cwe.version}.</p>
+        </div>
       </div>
       <div className="card tight">
         <h2 style={{ padding: "16px 16px 0" }}>Systems</h2>

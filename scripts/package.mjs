@@ -19,6 +19,7 @@ copy(path.join(root, ".next", "static"), path.join(out, ".next", "static"));
 copy(path.join(root, "data", "oscal"), path.join(out, "data", "oscal"));
 copy(path.join(root, "data", "zt"), path.join(out, "data", "zt"));
 copy(path.join(root, "data", "attack"), path.join(out, "data", "attack"));
+copy(path.join(root, "data", "threats"), path.join(out, "data", "threats"));
 copy(path.join(root, "data", "cci"), path.join(out, "data", "cci"));
 copy(path.join(root, "data", "frameworks"), path.join(out, "data", "frameworks"));
 copy(path.join(root, "data", "profiles"), path.join(out, "data", "profiles"));

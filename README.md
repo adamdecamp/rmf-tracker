@@ -854,6 +854,16 @@ A risk assessment asks what an adversary could do to the system. **Threat modeli
 - **What it is not:** the mappings are a starting point maintained by MITRE, not a requirement. A gap is a prompt for the risk assessment, not a finding: a technique may not apply to the system, and a mitigated technique is not proof of defense. Rev. 4 systems are matched by control number. Groups, software, campaigns and detection content are not bundled; a technique's page gives its address on attack.mitre.org.
 - **Source and licenses:** `scripts/convert-attack.mjs` builds the file from MITRE's STIX release and the Mappings Explorer CSV, recording both files' SHA-256. ATT&CK is used under MITRE's terms of use, reproduced in NOTICE; the mappings are Apache-2.0.
 
+## Defensive and attack catalogs: D3FEND, ATLAS, CAPEC, CWE (RA-3, SA-8, SA-11)
+
+The Threat modeling page also opens four more MITRE catalogs, bundled in `data/threats/` and searchable offline:
+- **D3FEND 1.6.0** (countermeasures): 271 defensive techniques under seven tactics (Model, Harden, Detect, Isolate, Deceive, Evict, Restore), shown as a tree. Each lists the ATT&CK Enterprise techniques D3FEND infers it counters. An ATT&CK technique's page lists its countermeasures by tactic, which helps when choosing how to implement a control or what to add for a gap. The links are D3FEND's inferences through the digital artifacts both act on, not test results.
+- **ATLAS 2026.11** (attacks on AI systems): 16 tactics, 235 techniques with their maturity (Feasible, Demonstrated, Realized) and ATT&CK counterpart, and 44 mitigations. For systems that build or use AI models, alongside the NIST AI RMF profile. Case studies are not bundled.
+- **CAPEC 3.9** (attack patterns): 558 patterns with abstraction, likelihood, typical severity, the CWE weaknesses each exploits and the ATT&CK techniques it maps to. Filter by abstraction or severity.
+- **CWE 5.0** (weaknesses): 956 weaknesses with their parents and the CAPEC patterns that exploit them, the vocabulary scanners and code reviews report in.
+- Deprecated entries are left out. Each page shows the address of the full entry on MITRE's site as text, since the app makes no outbound requests.
+- **Source and licenses:** `scripts/convert-threat-catalogs.py` (Python 3 with PyYAML, a build-time tool only) builds the four files from MITRE's releases and records each file's SHA-256. D3FEND, CAPEC and CWE are used under MITRE's terms of use, reproduced in NOTICE; ATLAS data is Apache-2.0.
+
 ## Threat model worksheets (RA-3, SA-8, SA-11(2))
 
 **Threat models** (on a system's Threats tab) record a threat modeling exercise in one of seven methods, each described in the app in our own words (none of their publications is bundled):

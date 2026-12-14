@@ -692,6 +692,96 @@ This product also bundles data published under the licenses below.
     MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE
     Corporation.
 
+  data/threats/d3fend.json
+    MITRE D3FEND(TM) 1.6.0 defensive techniques (ID, name, tactic, parent and
+    definition) and D3FEND's inferred mappings to ATT&CK Enterprise
+    techniques, converted from d3fend.csv and d3fend-full-mappings.csv
+    (https://d3fend.mitre.org/resources/ontology/) by
+    scripts/convert-threat-catalogs.py. MITRE's terms of use
+    (https://d3fend.mitre.org/tou/), reproduced as they require:
+
+    MITRE D3FEND(TM), (c) 2025 The MITRE Corporation. This work is reproduced and distributed with the permission of
+    The MITRE Corporation.
+
+    LICENSE. The MITRE Corporation (MITRE) hereby grants you a non-exclusive,
+    royalty-free license to use D3FEND for research, development, and
+    commercial purposes. Any copy you make for such purposes is authorized
+    provided that you reproduce MITRE's copyright designation and this license
+    in any such copy.
+
+    DISCLAIMERS. ALL DOCUMENTS AND THE INFORMATION CONTAINED THEREIN ARE
+    PROVIDED ON AN "AS IS" BASIS AND THE CONTRIBUTOR, THE ORGANIZATION HE/SHE
+    REPRESENTS OR IS SPONSORED BY (IF ANY), THE MITRE CORPORATION, ITS BOARD
+    OF TRUSTEES, OFFICERS, AGENTS, AND EMPLOYEES, DISCLAIM ALL WARRANTIES,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTY THAT THE USE
+    OF THE INFORMATION THEREIN WILL NOT INFRINGE ANY RIGHTS OR ANY IMPLIED
+    WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+    MITRE D3FEND and the MITRE D3FEND logo are trademarks of The MITRE
+    Corporation. D3FEND is funded by the National Security Agency
+    Cybersecurity Directorate.
+
+  data/threats/atlas.json
+    MITRE ATLAS(TM) release 2026.11 tactics, techniques (with their maturity
+    and ATT&CK counterparts) and mitigations, converted from
+    dist/v6/ATLAS-2026.11.yaml in https://github.com/mitre-atlas/atlas-data by
+    scripts/convert-threat-catalogs.py. Copyright 2021-2026 MITRE. Licensed
+    under the Apache License, Version 2.0 (see LICENSE). Changes: kept the
+    first paragraph of each description and the relationships named above;
+    case studies are not included. MITRE ATLAS is a trademark of The MITRE
+    Corporation.
+
+  data/threats/capec.json
+    MITRE CAPEC(TM) 3.9 attack patterns (ID, name, abstraction, likelihood,
+    typical severity, parents, related CWEs, ATT&CK mappings and the first
+    paragraph of each description), converted from capec_latest.xml
+    (https://capec.mitre.org/data/downloads.html) by
+    scripts/convert-threat-catalogs.py. MITRE's terms of use, reproduced as
+    they require:
+
+    CAPEC(TM), Copyright (c) 2007-2026, The MITRE Corporation. This work is reproduced and distributed with the permission of
+    The MITRE Corporation.
+
+    LICENSE. The MITRE Corporation (MITRE) hereby grants you a non-exclusive,
+    royalty-free license to use Common Attack Pattern Enumeration and Classification (CAPEC(TM)) for research, development, and
+    commercial purposes. Any copy you make for such purposes is authorized
+    provided that you reproduce MITRE's copyright designation and this license
+    in any such copy.
+
+    DISCLAIMERS. ALL DOCUMENTS AND THE INFORMATION CONTAINED THEREIN ARE
+    PROVIDED ON AN "AS IS" BASIS AND THE CONTRIBUTOR, THE ORGANIZATION HE/SHE
+    REPRESENTS OR IS SPONSORED BY (IF ANY), THE MITRE CORPORATION, ITS BOARD
+    OF TRUSTEES, OFFICERS, AGENTS, AND EMPLOYEES, DISCLAIM ALL WARRANTIES,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTY THAT THE USE
+    OF THE INFORMATION THEREIN WILL NOT INFRINGE ANY RIGHTS OR ANY IMPLIED
+    WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+    CAPEC and the CAPEC logo are trademarks of The MITRE Corporation.
+
+  data/threats/cwe.json
+    MITRE CWE(TM) 5.0 weaknesses (ID, name, abstraction, primary parents and
+    the first paragraph of each description), converted from
+    cwec_latest.xml.zip (https://cwe.mitre.org/data/downloads.html) by
+    scripts/convert-threat-catalogs.py. MITRE's terms of use, reproduced as
+    they require:
+
+    CWE(TM), Copyright (c) 2006-2026, The MITRE Corporation. This work is
+    reproduced and distributed with the permission of The MITRE Corporation.
+
+    CWE(TM) is free to use by any organization or individual for any
+    research, development, and/or commercial purposes, per these CWE Terms of
+    Use. Accordingly, The MITRE Corporation hereby grants you a non-exclusive,
+    royalty-free license to use CWE for research, development, and commercial
+    purposes. Any copy you make for such purposes is authorized on the
+    condition that you reproduce MITRE's copyright designation and this
+    license in any such copy. CWE is a trademark of The MITRE Corporation.
+
+    DISCLAIMERS. The information is provided on an "as is" basis only without
+    warranty of any kind, express or implied, including but not limited to
+    implied warranties of merchantability, availability, accuracy,
+    noninfringement, or fitness for a particular purpose. Use of the
+    information is at the user's own risk.
+
 Inclusion of this data does not imply endorsement by NIST, DISA, NSA, MITRE,
 the OWASP Foundation, the Department of Homeland Security, CMS or the
 Department of Defense.
