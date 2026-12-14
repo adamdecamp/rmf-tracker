@@ -39,17 +39,19 @@ export default async function ThreatModels({ params, searchParams }: { params: P
         <form action={threatModelAction} className="card">
           <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="save" />
           <h2>Start a threat model</h2>
-          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="small"><b>Method</b></legend>
-            {METHODS.map((m, i) => (
-              <label key={m.id} className="chk" style={{ alignItems: "flex-start" }}><input type="radio" name="method" value={m.id} defaultChecked={i === 0} required />
-                <span><b>{m.name}</b> <span className="small mut">{m.origin}</span><div className="small">{m.summary}</div></span></label>
-            ))}
-          </fieldset>
+          {(["method", "attack model"] as const).map((kind) => (
+            <fieldset key={kind} style={{ border: 0, padding: 0, margin: "0 0 10px" }}>
+              <legend className="small"><b>{kind === "method" ? "Threat modeling methods" : "Attack models, phase by phase"}</b></legend>
+              {METHODS.filter((m) => (m.kind ?? "method") === kind).map((m) => (
+                <label key={m.id} className="chk" style={{ alignItems: "flex-start" }}><input type="radio" name="method" value={m.id} defaultChecked={m.id === METHODS[0].id} required />
+                  <span><b>{m.name}</b> <span className="small mut">{m.origin}</span><div className="small">{m.summary}</div></span></label>
+              ))}
+            </fieldset>
+          ))}
           <label className="f">Title<input name="title" required maxLength={TITLE_MAX} placeholder="Public web tier, release 3" /></label>
           <label className="f">Scope<textarea name="scope" maxLength={TEXT_MAX} placeholder="What this model covers: the components, data flows or features, and what it leaves out." /></label>
           <button className="pri">Start</button>
-          <p className="small mut">DREAD scoring is available in every method. The methods are described in our own words; their publications are not bundled.</p>
+          <p className="small mut">DREAD scoring is available in every method. The methods and models are described in our own words; their publications are not bundled.</p>
         </form>
       )}
     </>

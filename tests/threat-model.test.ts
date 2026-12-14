@@ -2,12 +2,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  METHODS, methodById, categoryLabel, parseDread, dreadSuggestion, levelOf, buildTrees, modelProblem, entryProblem, riskFromEntry, parseControls,
+  METHODS, methodById, categoryLabel, categoryGroups, parseDread, dreadSuggestion, levelOf, buildTrees, modelProblem, entryProblem, riskFromEntry, parseControls,
   type EntryInput, type TreeEntry,
 } from "../src/lib/threat-model-core.ts";
 
-test("the seven methods, each with categories; staged methods keep their stages", () => {
-  assert.deepEqual(METHODS.map((m) => m.id), ["stride", "linddun", "pasta", "attack-tree", "octave-allegro", "vast", "trike"]);
+test("the methods and attack models, each with categories; staged methods keep their stages", () => {
+  assert.deepEqual(METHODS.map((m) => m.id), ["stride", "linddun", "pasta", "attack-tree", "octave-allegro", "vast", "trike",
+    "sp800-154", "kill-chain", "unified-kill-chain", "odni-ctf", "diamond"]);
   assert.deepEqual(methodById("stride")!.categories.map((c) => c.key).join(""), "STRIDE");
   assert.equal(methodById("linddun")!.categories.length, 7);
   assert.equal(methodById("pasta")!.stages.length, 7);
@@ -19,6 +20,20 @@ test("the seven methods, each with categories; staged methods keep their stages"
   }
   assert.equal(categoryLabel(methodById("stride")!, "E"), "Elevation of privilege");
   assert.equal(methodById("nope"), null);
+});
+
+test("attack models: kill chain phases, the Unified Kill Chain's three cycles, the CTF's stages, the Diamond's four features", () => {
+  const kinds = (k: string) => METHODS.filter((m) => (m.kind ?? "method") === k).map((m) => m.id);
+  assert.deepEqual(kinds("attack model"), ["kill-chain", "unified-kill-chain", "odni-ctf", "diamond"]);
+  assert.equal(methodById("kill-chain")!.categories.length, 7);
+  const ukc = categoryGroups(methodById("unified-kill-chain")!);
+  assert.deepEqual(ukc.map((g) => [g.group, g.categories.length]), [["In", 8], ["Through", 6], ["Out", 4]]);
+  assert.equal(ukc[2].categories.at(-1)!.label, "18. Objectives");
+  const ctf = categoryGroups(methodById("odni-ctf")!);
+  assert.deepEqual(ctf.map((g) => [g.group, g.categories.length]), [["Preparation", 5], ["Engagement", 4], ["Presence", 5], ["Effect/Consequence", 5]]);
+  assert.deepEqual(methodById("diamond")!.categories.map((c) => c.label), ["Adversary", "Capability", "Infrastructure", "Victim"]);
+  assert.equal(methodById("sp800-154")!.stages.length, 4);
+  assert.deepEqual(categoryGroups(methodById("stride")!).map((g) => g.group), [""]);
 });
 
 test("DREAD: five whole scores from 0 to 10 suggest a likelihood and impact", () => {
