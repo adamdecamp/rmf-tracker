@@ -4,7 +4,7 @@ import { loadSystem } from "@/lib/page";
 import { modelById, entriesFor, elementOptions, canEditThreats, type ThreatEntry } from "@/lib/threat-models";
 import { attackData } from "@/lib/attack";
 import {
-  methodById, categoryLabel, buildTrees, dreadSuggestion, parseDread, DREAD, ENTRY_STATUSES, TITLE_MAX, TEXT_MAX,
+  methodById, categoryLabel, categoryGroups, buildTrees, dreadSuggestion, parseDread, DREAD, ENTRY_STATUSES, TITLE_MAX, TEXT_MAX,
   type Method, type TreeNode,
 } from "@/lib/threat-model-core";
 import { LEVELS } from "@/lib/risk-core";
@@ -23,7 +23,9 @@ function EntryForm({ m, sysId, modelId, back, e, entries, elements }: { m: Metho
       <Back to={back} /><Hidden name="system_id" value={sysId} /><Hidden name="model_id" value={modelId} /><Hidden name="op" value="save" />{e && <Hidden name="id" value={e.id} />}
       <div className="row">
         <label className="f">{m.element}<input name="element" defaultValue={e?.element ?? ""} maxLength={TITLE_MAX} list={elements} /></label>
-        <label className="f">Category<KeyedSelect name="category" defaultValue={e?.category ?? m.categories[0].key} required>{m.categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</KeyedSelect></label>
+        <label className="f">Category<KeyedSelect name="category" defaultValue={e?.category ?? m.categories[0].key} required>{categoryGroups(m).map(({ group, categories }) => group
+          ? <optgroup key={group} label={group}>{categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</optgroup>
+          : categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>))}</KeyedSelect></label>
         <label className="f">ATT&amp;CK technique<input name="attack_id" defaultValue={e?.attack_id ?? ""} placeholder="T1078" maxLength={9} /></label>
       </div>
       {m.tree && (
@@ -108,7 +110,9 @@ export default async function ThreatModelPage({ params, searchParams }: { params
         <h2>{model.title} <Chip v={m.name} tone="info" /> <Chip v={model.status} tone={model.status === "Reviewed" ? "ok" : ""} /></h2>
         <p className="small">{m.summary}</p>
         {model.scope && <p className="small" style={{ whiteSpace: "pre-wrap" }}><b>Scope:</b> {model.scope}</p>}
-        <p className="small mut">Started {fmtDate(model.created_at)}{model.creator && <> by {model.creator}</>}{model.reviewed_at && <> · reviewed {fmtDate(model.reviewed_at)}{model.reviewer && <> by {model.reviewer}</>}</>}. {byCat.map(({ c, n }) => `${c.label}: ${n}`).join(" · ")}</p>
+        <p className="small mut">Started {fmtDate(model.created_at)}{model.creator && <> by {model.creator}</>}{model.reviewed_at && <> · reviewed {fmtDate(model.reviewed_at)}{model.reviewer && <> by {model.reviewer}</>}</>}. {byCat.length > 8
+          ? `${byCat.filter((x) => x.n).length} of ${byCat.length} ${m.kind === "attack model" ? "phases" : "categories"} have entries${byCat.some((x) => x.n) ? `: ${byCat.filter((x) => x.n).map(({ c, n }) => `${c.label} (${n})`).join(", ")}` : ""}.`
+          : byCat.map(({ c, n }) => `${c.label}: ${n}`).join(" · ")}</p>
         {edit && (
           <div className="actions">
             <form action={threatModelAction}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="status" /><Hidden name="id" value={model.id} /><Hidden name="status" value={model.status === "Reviewed" ? "Draft" : "Reviewed"} />
@@ -152,7 +156,10 @@ export default async function ThreatModelPage({ params, searchParams }: { params
       {edit && (
         <div className="card" id="edit">
           <h2>{editing ? `Edit entry${m.tree ? ` #${editing.id}` : ""}` : "Add an entry"}</h2>
-          {!editing && <ul className="small" style={{ paddingLeft: 18 }}>{m.categories.map((c) => <li key={c.key}><b>{c.label}:</b> {c.question}</li>)}</ul>}
+          {!editing && categoryGroups(m).map(({ group, categories }) => (
+            <div key={group || "all"}>{group && <p className="small" style={{ margin: "8px 0 2px" }}><b>{group}</b></p>}
+              <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>{categories.map((c) => <li key={c.key}><b>{c.label}:</b> {c.question}</li>)}</ul></div>
+          ))}
           <EntryForm key={editing?.id ?? "new"} m={m} sysId={sys.id} modelId={model.id} back={editing ? `${back}#entry-${editing.id}` : `${back}#edit`} e={editing} entries={entries} elements={listId} />
           {editing && (
             <div className="actions" style={{ marginTop: 8 }}>

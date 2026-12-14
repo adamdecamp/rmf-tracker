@@ -68,6 +68,10 @@ export default async function Threats() {
           <p className="small">Adversary engagement, denial and deception: {cat.engage.goals.length} goals, {cat.engage.approaches.length} approaches and {cat.engage.activities.length} activities, with the ATT&amp;CK techniques where an adversary is open to each ({Object.keys(cat.engage.byAttack).length} of them). For planning deception (SC-26, SC-30, SC-35). Version {cat.engage.version}.</p>
         </div>
         <div className="card">
+          <h2>Threat models and attack models</h2>
+          <p className="small">On each system&apos;s Threats tab: worksheets for STRIDE, LINDDUN, PASTA, attack trees, OCTAVE Allegro, VAST, Trike and NIST SP 800-154, and phase-by-phase models of an attack with the Cyber Kill Chain®, the Unified Kill Chain, the ODNI Cyber Threat Framework or the Diamond Model. Entries can be scored with DREAD and sent to the risk register.</p>
+        </div>
+        <div className="card">
           <h2><Link href="/threats/cvss">CVSS calculator</Link></h2>
           <p className="small">Scores CVSS 3.1 and 4.0 vectors, or builds one from the metrics, with FIRST&apos;s rating and the nearest SP 800-30 level, as an input to a finding&apos;s severity or a risk&apos;s likelihood and impact.</p>
         </div>
