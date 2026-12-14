@@ -164,3 +164,30 @@ button.busy::after, .btn.busy::after { content: ""; display: inline-block; width
 @media (prefers-reduced-motion: reduce) { button.busy::after, .btn.busy::after { animation: none; border-right-color: currentColor; opacity: .5; } }
 .flash.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1500; width: min(560px, calc(100vw - 32px)); display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--panel); margin: 0; }
 .flash.toast.ok { background: var(--ok-soft); } .flash.toast.err { background: var(--bad-soft); }
+
+/* ---- Record layout (batch 4) ---- */
+/* A row of figures is one ruled ledger strip, cells split by hairlines, instead of a row of boxed cards. */
+.grid:has(> .card.kpi) { gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: var(--s5); }
+.grid > .card.kpi { background: none; border: 0; border-radius: 0; margin: 0; padding: var(--s3) var(--s4); }
+.grid > .card.kpi:first-child { padding-left: 0; }
+.grid > .card.kpi + .card.kpi { border-left: 1px solid var(--line); }
+@media (max-width: 1100px) { .g4 > .card.kpi:nth-child(odd) { border-left: 0; padding-left: 0; } .g4 > .card.kpi:nth-child(n+3) { border-top: 1px solid var(--line); } }
+@media (max-width: 760px) { .grid > .card.kpi { border-left: 0 !important; padding-left: 0; } .grid > .card.kpi + .card.kpi { border-top: 1px solid var(--line); } }
+/* A card with nothing to fill in or work through is a ruled section of the record, not a box:
+   a heavy rule over its heading. Boxes stay around forms and tables. */
+.card:not(.kpi):not(:has(form, input, select, textarea, table, button)) { background: none; border: 0; border-top: 2px solid var(--ink); border-radius: 0; padding: var(--s3) 0 var(--s2); }
+/* Overview: the RMF steps as a ruled index. Other tabs: the same steps on one line. */
+.steps:not(.compact) { gap: 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); }
+.steps:not(.compact) a { background: none; border: 0; border-radius: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: var(--s2) var(--s3) var(--s3) 0; }
+.steps:not(.compact) a:hover { border-bottom-color: var(--line); }
+.steps:not(.compact) a.on, .steps:not(.compact) a.cur { box-shadow: none; border-bottom-color: var(--pri); }
+.steps a.done .t::after, .steps.compact a.done::after { content: " \2713"; color: var(--ok); font-weight: 700; }
+.steps.compact { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font-size: var(--t-sm); margin-bottom: var(--s4); padding: var(--s2) 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); overflow: visible; }
+.steps.compact a { background: none; border: 0; padding: 0; color: var(--mut); }
+.steps.compact a .n { font-weight: 700; margin-right: 4px; }
+.steps.compact a.on { color: var(--ink); font-weight: 700; }
+.steps.compact a.cur::after { content: " (current)"; display: inline; font-size: inherit; text-transform: none; font-weight: 600; color: var(--pri); margin: 0; }
+.steps.compact a.cur.done::after { content: " \2713  (current)"; }
+/* Targets: 32px for small buttons; 44px for anything you tap on a touch screen. */
+.btn.sm, button.sm { min-height: 30px; }
+@media (pointer: coarse) { .btn, button, input:not([type=checkbox]):not([type=radio]), select, .side nav a, .tabs a, .subtabs a { min-height: 44px; } .tabs a, .subtabs a, .side nav a { display: inline-flex; align-items: center; } }

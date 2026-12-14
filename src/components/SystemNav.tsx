@@ -11,19 +11,34 @@ export function SystemNav({ id, steps, current, hidden = [] }: { id: number; ste
   const groups = visibleGroups(hidden), cur = activeGroup(groups, p, base);
   return (
     <>
-      <div className="steps">
-        {steps.map((s, i) => {
-          const href = `${base}/${s.id}`;
-          return (
-            <Link key={s.id} href={href} className={[p.startsWith(href) ? "on" : "", current === s.id ? "cur" : ""].join(" ")}>
-              <div className="n">STEP {i}{i === 0 ? "" : ""} · {s.short}</div>
-              <div className="t">{s.name}</div>
-              <div className="bar"><span className="ok" style={{ width: `${s.total ? (s.done / s.total) * 100 : 0}%` }} /></div>
-              <div className="small mut">{s.done}/{s.total} tasks</div>
-            </Link>
-          );
-        })}
-      </div>
+      {/* The full ruled index on the Overview; elsewhere the steps fit on one line, so the page's own content starts higher. */}
+      {p === base ? (
+        <nav className="steps" aria-label="RMF steps">
+          {steps.map((s, i) => {
+            const href = `${base}/${s.id}`;
+            return (
+              <Link key={s.id} href={href} className={[p.startsWith(href) ? "on" : "", current === s.id ? "cur" : "", s.total > 0 && s.done === s.total ? "done" : ""].join(" ")}>
+                <div className="n">STEP {i} · {s.short}</div>
+                <div className="t">{s.name}</div>
+                <div className="bar"><span className="ok" style={{ width: `${s.total ? (s.done / s.total) * 100 : 0}%` }} /></div>
+                <div className="small mut">{s.done} of {s.total} tasks</div>
+              </Link>
+            );
+          })}
+        </nav>
+      ) : (
+        <nav className="steps compact" aria-label="RMF steps">
+          {steps.map((s, i) => {
+            const href = `${base}/${s.id}`;
+            const on = p.startsWith(href);
+            return (
+              <Link key={s.id} href={href} title={`${s.done} of ${s.total} tasks`} aria-current={on ? "page" : undefined} className={[on ? "on" : "", current === s.id ? "cur" : "", s.total > 0 && s.done === s.total ? "done" : ""].join(" ")}>
+                <span className="n">{i}</span>{s.name}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
       <nav className="tabs" aria-label="System sections">
         {groups.map((g) => {
           const on = cur?.id === g.id;
