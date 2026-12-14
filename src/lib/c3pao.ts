@@ -6,6 +6,7 @@ import { audit, hashPassword, passwordProblem, type User } from "./auth";
 import { fwAssessment, activeAssessorIds, type FwAssessment } from "./frameworks";
 import { target } from "./frameworks-core";
 import { assessorProblem } from "./c3pao-core";
+import { moduleOn } from "./modules";
 
 export type AssessorRow = { user_id: number; username: string; display_name: string; email: string | null; external_org: string; active: number; until: string | null; added_at: string; added_by: string | null; removed_at: string | null; last_login_at: string | null };
 
@@ -70,13 +71,14 @@ export function removeAssessor(u: User, a: FwAssessment, userId: number) {
 export type AssignedRow = { id: number; name: string; target: string; status: string; outcome: string | null; system: string; acronym: string | null; until: string | null };
 
 /** The assessments an external assessor can open now. */
-export const assessorAssessments = (userId: number, day = today()) => all<AssignedRow>(
+/** An external assessor's current assignments: none while the SP 800-171 and CMMC module is turned off. */
+export const assessorAssessments = (userId: number, day = today()) => !moduleOn("frameworks") ? [] : all<AssignedRow>(
   `SELECT a.id, a.name, a.target, a.status, a.outcome, s.name AS system, s.acronym, f.until FROM fw_assessors f JOIN fw_assessments a ON a.id = f.assessment_id JOIN systems s ON s.id = a.system_id
    WHERE f.user_id = ? AND f.removed_at IS NULL AND (f.until IS NULL OR f.until >= ?) ORDER BY a.created_at DESC`, userId, day);
 
 /** The assessment, if this external assessor is assigned to it now. */
 export function assignedAssessment(u: User, aid: number): FwAssessment | undefined {
-  if (!u.external_org || !Number.isInteger(aid)) return undefined;
+  if (!u.external_org || !Number.isInteger(aid) || !moduleOn("frameworks")) return undefined;
   const a = fwAssessment(aid);
   return a && activeAssessorIds(a.id).includes(u.id) ? a : undefined;
 }

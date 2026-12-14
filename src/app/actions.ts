@@ -143,7 +143,8 @@ import { linkFinding, unlinkFinding } from "@/lib/lib-findings";
 import { setApplicability } from "@/lib/applicability";
 import { createAssessment as createProfileAssessment, saveResult as saveProfileResult, completeAssessment as completeProfileAssessment, reopenAssessment as reopenProfileAssessment, deleteAssessment as deleteProfileAssessment, assignRequirements as assignProfileRequirements, raiseProfilePoams, submitAssessment as submitProfileAssessment, returnAssessment as returnProfileAssessment, importResults as importProfileResults, useRequestEvidence as useProfileRequestEvidence, inheritResults as inheritProfileResults, createForSystems as createProfileForSystems, setResults as setProfileResults, requestEvidenceFor as requestProfileEvidence, setReviewRule as setProfileReviewRule } from "@/lib/profile-assess";
 import { addEvidence as addLibEvidence, reviewEvidence as reviewLibEvidence, deleteEvidence as deleteLibEvidence } from "@/lib/lib-evidence";
-import { setModules } from "@/lib/modules";
+import { setModules, moduleOn } from "@/lib/modules";
+import { moduleById, type ModuleId } from "@/lib/modules-core";
 import { importPostureReport, deletePostureReport, setPostureViewer, saveExpectedReporter, deleteExpectedReporter, setPostureTargets, importUpstreamTargets, clearUpstreamTargets, setPostureStatement, setPostureRemark, setReportingDuty, trustKey, trustReportKey, trustUpstreamKey, untrustKey, setRequireSigned } from "@/lib/posture-report";
 import { savePostureSource, setPostureSourceEnabled, deletePostureSource, pullPostureSource, saveUpstreamSource, clearUpstreamSource, pullUpstreamTargets } from "@/lib/posture-pull";
 import { importBundle as importStixBundle, saveFeed as saveTiFeed, setFeedEnabled as setTiFeedEnabled, deleteFeed as deleteTiFeed, resetFeedCursor as resetTiFeedCursor, checkFeed as checkTiFeed, pullFeed as pullTiFeed } from "@/lib/ti";
@@ -179,6 +180,14 @@ function msg(e: unknown) {
 }
 
 /** Run a mutation and send the user back with a flash message. */
+/**
+ * A turned-off module's forms do nothing. Its pages are gone (requireModule in their layouts), but a form posted anyway
+ * would still run its action, so each of the module's actions starts here.
+ */
+function moduleForm(id: ModuleId) {
+  if (!moduleOn(id)) redirect(withParam("/my-work", "err", `${moduleById(id)?.name ?? "That module"} is turned off. An administrator can turn it on under Settings, Modules.`));
+}
+
 /**
  * Run a form action and redirect back with its message. `who` is the kind of account it serves: staff (the default), an
  * external assessor on the assessor pages, or either (password, rules of behavior).
@@ -1350,6 +1359,7 @@ export async function disposeSystem(fd: FormData) {
 /* ---------- A.U.D.I.T. integration ---------- */
 
 export async function importAuditStatus(fd: FormData) {
+  moduleForm("audit");
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import A.U.D.I.T. snapshots");
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
@@ -1375,6 +1385,7 @@ export async function importAuditStatus(fd: FormData) {
 }
 
 export async function deleteAuditImport(fd: FormData) {
+  moduleForm("audit");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "remove A.U.D.I.T. snapshots");
     const r = get<{ organization: string; sha256: string }>("SELECT organization, sha256 FROM audit_imports WHERE id = ? AND system_id = ?", n(fd, "import_id"), id);
@@ -1387,6 +1398,7 @@ export async function deleteAuditImport(fd: FormData) {
 
 /** Record the latest A.U.D.I.T. snapshots as a continuous monitoring assessment (M-2) and optionally open POA&Ms. */
 export async function auditToAssessment(fd: FormData) {
+  moduleForm("audit");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record A.U.D.I.T. results as an assessment");
     const ev = auditEvidence(id);
@@ -1421,6 +1433,7 @@ export async function auditToAssessment(fd: FormData) {
 /* ---------- Zero Trust ---------- */
 
 export async function ztPoams(fd: FormData) {
+  moduleForm("zerotrust");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
     const level = s(fd, "level") === "Advanced" ? "Advanced" : "Target";
@@ -1540,6 +1553,7 @@ export async function pkiFiles(fd: FormData) {
 /* ---------- DISA STIG checklists ---------- */
 
 export async function importStigs(fd: FormData) {
+  moduleForm("stigs");
   await handle(fd, async (u) => {
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
     const up = await Promise.all(files.map(async (f) => ({ name: f.name, data: Buffer.from(await f.arrayBuffer()) })));
@@ -1548,6 +1562,7 @@ export async function importStigs(fd: FormData) {
 }
 
 export async function deleteChecklist(fd: FormData) {
+  moduleForm("stigs");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete STIG checklists");
     const c = get<{ host_name: string; stig_id: string; target: string; superseded: number }>("SELECT host_name, stig_id, target, superseded FROM stig_checklists WHERE id = ? AND system_id = ?", n(fd, "checklist_id"), id);
@@ -1564,6 +1579,7 @@ export async function deleteChecklist(fd: FormData) {
 const CAT_SEVERITY: Record<string, string> = { high: "High", medium: "Moderate", low: "Low" };
 
 export async function stigPoams(fd: FormData) {
+  moduleForm("stigs");
   await handle(fd, (u) => {
     const r = stigPoamsFor(u, sysId(fd), s(fd, "min") || "low");
     return `${r.made} POA&M item(s) created, ${r.updated} existing item(s) refreshed (one per STIG rule, hosts listed).`;
@@ -1571,6 +1587,7 @@ export async function stigPoams(fd: FormData) {
 }
 
 export async function stigToAssessment(fd: FormData) {
+  moduleForm("stigs");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record STIG results as an assessment");
     const rev = revFor(id);
@@ -1605,6 +1622,7 @@ export async function stigToAssessment(fd: FormData) {
 const SCAN_SOURCE = SCAN_POAM_SOURCE;
 
 export async function importScans(fd: FormData) {
+  moduleForm("scans");
   await handle(fd, async (u) => {
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
     const up = await Promise.all(files.map(async (f) => ({ name: f.name, data: Buffer.from(await f.arrayBuffer()) })));
@@ -1613,6 +1631,7 @@ export async function importScans(fd: FormData) {
 }
 
 export async function deleteScanImport(fd: FormData) {
+  moduleForm("scans");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "delete scans");
     const imp = get<{ id: number; filename: string }>("SELECT id, filename FROM scan_imports WHERE id = ? AND system_id = ?", n(fd, "import_id"), id);
@@ -1628,6 +1647,7 @@ export async function deleteScanImport(fd: FormData) {
 }
 
 export async function scanPoams(fd: FormData) {
+  moduleForm("scans");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
     const minSev = s(fd, "min") || "low";
@@ -1664,6 +1684,7 @@ const catDaysText = () => { const d = catDays(remediationTimelines()); return `$
 
 /** Complete scan-sourced POA&M items whose plugin is gone from the current scan of every affected host. */
 export async function scanClosePoams(fd: FormData) {
+  moduleForm("scans");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["ISSM", "ISSO", "SO"], "close POA&M items");
     const items = all<{ id: number; weakness: string; description: string; severity: string }>("SELECT id, weakness, description, severity FROM poam_items WHERE system_id = ? AND source = ? AND status IN ('Open','Ongoing')", id, SCAN_SOURCE);
@@ -1695,6 +1716,7 @@ export async function scanClosePoams(fd: FormData) {
 }
 
 export async function scanToAssessment(fd: FormData) {
+  moduleForm("scans");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record scan results as an assessment");
     const rev = revFor(id);
@@ -1750,6 +1772,7 @@ function insertPps(systemId: number, e: PpsDraft, userId: number) {
 }
 
 export async function savePps(fd: FormData) {
+  moduleForm("ppsm");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the PPSM registry");
     const entries = ppsFromForm(fd);
@@ -1771,6 +1794,7 @@ export async function savePps(fd: FormData) {
 }
 
 export async function deletePps(fd: FormData) {
+  moduleForm("ppsm");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the PPSM registry");
     const e = get<PpsEntry>("SELECT * FROM ppsm_entries WHERE id = ? AND system_id = ?", n(fd, "entry_id"), id);
@@ -1782,6 +1806,7 @@ export async function deletePps(fd: FormData) {
 }
 
 export async function importPpsCsv(fd: FormData) {
+  moduleForm("ppsm");
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "import a PPSM registry");
     const f = fd.get("file");
@@ -1808,6 +1833,7 @@ export async function importPpsCsv(fd: FormData) {
 
 /** Add ports seen listening in current scans, but not registered, as Pending review entries for the ISSO to justify or close. */
 export async function ppsFromScans(fd: FormData) {
+  moduleForm("ppsm");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the PPSM registry");
     const { cmp, summary } = ppsmPicture(id);
@@ -1826,6 +1852,7 @@ export async function ppsFromScans(fd: FormData) {
 }
 
 export async function ppsmToAssessment(fd: FormData) {
+  moduleForm("ppsm");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record PPSM results as an assessment");
     const cid = withRev(revFor(id), "cm-7");
@@ -1877,6 +1904,7 @@ function componentFromForm(fd: FormData, prev?: Component): ComponentDraft {
 }
 
 export async function saveInventoryItem(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the inventory");
     const cid = n(fd, "component_id");
@@ -1898,6 +1926,7 @@ export async function saveInventoryItem(fd: FormData) {
 }
 
 export async function importInventoryCsv(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "import an inventory");
     const f = fd.get("file");
@@ -1921,6 +1950,7 @@ export async function importInventoryCsv(fd: FormData) {
 
 /** Add scanned hosts that are not in the inventory as Hardware, with OS and reference end-of-support date. */
 export async function inventoryFromScans(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the inventory");
     const { unmanaged } = inventoryPicture(id);
@@ -1944,6 +1974,7 @@ export async function inventoryFromScans(fd: FormData) {
 
 /** Fill blank end-of-support dates from the built-in reference table. Dates already entered are never changed. */
 export async function applyEolReference(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the inventory");
     const { suggest } = inventoryPicture(id);
@@ -1958,6 +1989,7 @@ const INV_SOURCE = "Inventory (end of support)";
 
 /** One POA&M item per unsupported product, mapped to SA-22. */
 export async function inventoryPoams(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
     const { comps, status } = inventoryPicture(id);
@@ -1987,6 +2019,7 @@ export async function inventoryPoams(fd: FormData) {
 }
 
 export async function inventoryToAssessment(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record inventory results as an assessment");
     const rev = revFor(id);
@@ -2015,6 +2048,7 @@ const pick = <T extends readonly string[]>(v: string, allowed: T): T[number] => 
 const PIA_ONLY = ["authority", "purpose", "uses", "sharing_detail", "contractor_clauses", "consent", "safeguards", "minimization", "risks", "published_url", "sources", "methods", "sharing"];
 
 export async function savePrivacy(fd: FormData) {
+  moduleForm("privacy");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, PRIV_EDIT, "edit the PTA/PIA");
     const prev = privacyRecord(id);
@@ -2053,6 +2087,7 @@ export async function savePrivacy(fd: FormData) {
 
 /** submit (editor or privacy officer), then approve or return (privacy officer). */
 export async function privacyWorkflow(fd: FormData) {
+  moduleForm("privacy");
   await handle(fd, (u) => {
     const id = sysId(fd);
     const op = s(fd, "op");
@@ -2093,6 +2128,7 @@ export async function privacyWorkflow(fd: FormData) {
 }
 
 export async function privacyToAssessment(fd: FormData) {
+  moduleForm("privacy");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM", "PO"], "record privacy results as an assessment");
     if (revFor(id) !== "rev5") throw new Error("RA-8 and the PT family are Rev. 5 controls; this system uses Rev. 4.");
@@ -2273,6 +2309,7 @@ function sanitizationFromForm(fd: FormData, id: number): SanitizationDraft {
 }
 
 export async function saveSanitization(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "record media sanitization");
     const rid = n(fd, "record_id");
@@ -2292,6 +2329,7 @@ export async function saveSanitization(fd: FormData) {
 
 /** Import sanitization records from a spreadsheet (a destruction vendor's list, or the log's own CSV). Rows already logged (same serial and date) are skipped. */
 export async function importSanitizationCsv(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "record media sanitization");
     const f = fd.get("file");
@@ -2316,6 +2354,7 @@ export async function importSanitizationCsv(fd: FormData) {
 }
 
 export async function deleteSanitization(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete sanitization records");
     const rid = n(fd, "record_id");
@@ -2360,6 +2399,7 @@ function maintenanceFromForm(fd: FormData, id: number): MaintDraft {
 }
 
 export async function saveMaintenance(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "record maintenance");
     const rid = n(fd, "record_id");
@@ -2379,6 +2419,7 @@ export async function saveMaintenance(fd: FormData) {
 
 /** Import maintenance records from a spreadsheet (a ticketing or vendor export, or the log's own CSV). Rows already logged are skipped. */
 export async function importMaintenance(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "record maintenance");
     const f = fd.get("file");
@@ -2404,6 +2445,7 @@ export async function importMaintenance(fd: FormData) {
 
 /** The authorized maintenance personnel list (MA-5a): op "save" adds or updates an entry, op "delete" removes one. */
 export async function maintPersonAction(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd), op = s(fd, "op"), pid = n(fd, "person_id");
     if (pid && !get("SELECT 1 AS x FROM maintenance_personnel WHERE id = ? AND system_id = ?", pid, id)) throw new Error("Entry not found.");
@@ -2433,6 +2475,7 @@ export async function maintPersonAction(fd: FormData) {
 }
 
 export async function deleteMaintenance(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete maintenance records");
     const rid = n(fd, "record_id");
@@ -2489,6 +2532,7 @@ function cryptoFromForm(fd: FormData, id: number): CryptoDraft {
 }
 
 export async function saveCryptoItem(fd: FormData) {
+  moduleForm("crypto");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the cryptographic inventory");
     const cid = n(fd, "crypto_id");
@@ -2507,6 +2551,7 @@ export async function saveCryptoItem(fd: FormData) {
 
 /** Import cryptographic uses from a spreadsheet (the inventory's own CSV, or the same columns). Names already listed are skipped. */
 export async function importCryptoCsv(fd: FormData) {
+  moduleForm("crypto");
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "import a cryptographic inventory");
     const f = fd.get("file");
@@ -2518,6 +2563,7 @@ export async function importCryptoCsv(fd: FormData) {
 }
 
 export async function deleteCryptoItem(fd: FormData) {
+  moduleForm("crypto");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SO", "ISSM", "ISSO"], "delete cryptographic uses");
     const cid = n(fd, "crypto_id");
@@ -2531,6 +2577,7 @@ export async function deleteCryptoItem(fd: FormData) {
 
 /** POA&M items (SC-13) for uses in service that call for one (see cryptoWeakness), one open item per use. */
 export async function cryptoPoams(fd: FormData) {
+  moduleForm("crypto");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "create POA&M items");
     const { list, check, today } = cryptoPicture(id);
@@ -2558,6 +2605,7 @@ export async function cryptoPoams(fd: FormData) {
 }
 
 export async function cryptoToAssessment(fd: FormData) {
+  moduleForm("crypto");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record cryptographic inventory results as an assessment");
     const cid = withRev(revFor(id), "sc-13");
@@ -2758,6 +2806,7 @@ export async function syncLdapAccounts(fd: FormData) {
 /* ---------- eMASS REST API push ---------- */
 
 export async function saveEmassSettings(fd: FormData) {
+  moduleForm("emass");
   await handle(fd, async () => {
     const a = await requireAdmin();
     const url = s(fd, "emass_url").replace(/\/+$/, "").replace(/\/api$/i, "");
@@ -2775,6 +2824,7 @@ export async function saveEmassSettings(fd: FormData) {
 }
 
 export async function testEmass(fd: FormData) {
+  moduleForm("emass");
   await handle(fd, async () => {
     const a = await requireAdmin();
     let r: Awaited<ReturnType<typeof testEmassConnection>>;
@@ -2787,6 +2837,7 @@ export async function testEmass(fd: FormData) {
 const EMASS_ROLES: RoleId[] = ["ISSM", "ISSO", "SO"];
 
 export async function linkEmassSystem(fd: FormData) {
+  moduleForm("emass");
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "link the system to eMASS");
     const eid = n(fd, "emass_system_id");
@@ -2807,6 +2858,7 @@ export async function linkEmassSystem(fd: FormData) {
 }
 
 export async function pushEmassPoams(fd: FormData) {
+  moduleForm("emass");
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "push POA&M items to eMASS");
     const r = await pushPoamsToEmass(id, u);
@@ -2818,6 +2870,7 @@ export async function pushEmassPoams(fd: FormData) {
 }
 
 export async function fetchEmassAps(fd: FormData) {
+  moduleForm("emass");
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, [...EMASS_ROLES, "SCA"], "map assessment procedures");
     const n2 = await fetchEmassApMap(id);
@@ -2827,6 +2880,7 @@ export async function fetchEmassAps(fd: FormData) {
 }
 
 export async function importEmassApCsv(fd: FormData) {
+  moduleForm("emass");
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, [...EMASS_ROLES, "SCA"], "map assessment procedures");
     const f = fd.get("file");
@@ -2842,6 +2896,7 @@ export async function importEmassApCsv(fd: FormData) {
 }
 
 export async function pushEmassTests(fd: FormData) {
+  moduleForm("emass");
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "push test results to eMASS");
     const aid = n(fd, "assessment_id") || undefined;
@@ -2853,6 +2908,7 @@ export async function pushEmassTests(fd: FormData) {
 }
 
 export async function saveEmassSlcmDefaults(fd: FormData) {
+  moduleForm("emass");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "set eMASS continuous monitoring defaults");
     const t = (k: string, n = 2000) => s(fd, k).slice(0, n);
@@ -2868,6 +2924,7 @@ export async function saveEmassSlcmDefaults(fd: FormData) {
 }
 
 export async function pushEmassControls(fd: FormData) {
+  moduleForm("emass");
   await handle(fd, async (u) => {
     const id = sysId(fd); assertRole(u, id, EMASS_ROLES, "push the implementation plan to eMASS");
     const r = await pushControlsToEmass(id, u);
@@ -3452,6 +3509,7 @@ function incidentInput(fd: FormData): IncidentInput {
 }
 
 export async function saveIncident(fd: FormData) {
+  moduleForm("incidents");
   await handle(fd, (u) => {
     const id = sysId(fd), iid = n(fd, "incident_id");
     if (!iid) return `/systems/${id}/incidents/${createIncident(u, id, incidentInput(fd))}`;
@@ -3461,6 +3519,7 @@ export async function saveIncident(fd: FormData) {
 }
 
 export async function incidentAction(fd: FormData) {
+  moduleForm("incidents");
   await handle(fd, (u) => {
     const id = sysId(fd), iid = n(fd, "incident_id"), op = s(fd, "op");
     if (op === "stage") { setIncidentStage(u, id, iid, s(fd, "stage"), s(fd, "note")); return `Stage set to ${s(fd, "stage")}.`; }
@@ -3482,6 +3541,7 @@ export async function incidentAction(fd: FormData) {
 
 /** Record an incident response test or exercise (IR-3). */
 export async function recordIrExercise(fd: FormData) {
+  moduleForm("incidents");
   await handle(fd, (u) => {
     const id = sysId(fd);
     const r = recordIrExerciseLib(u, id, {
@@ -3494,6 +3554,7 @@ export async function recordIrExercise(fd: FormData) {
 }
 
 export async function saveIncidentHours(fd: FormData) {
+  moduleForm("incidents");
   await handle(fd, async () => {
     const a = await requireAdmin();
     const out: Record<number, number> = {};
@@ -3519,6 +3580,7 @@ function pentestInput(fd: FormData): PentestInput {
 }
 
 export async function savePentest(fd: FormData) {
+  moduleForm("pentest");
   await handle(fd, (u) => {
     const id = sysId(fd), tid = n(fd, "pentest_id");
     if (!tid) return `/systems/${id}/pentest/${createPentest(u, id, pentestInput(fd))}`;
@@ -3528,6 +3590,7 @@ export async function savePentest(fd: FormData) {
 }
 
 export async function pentestAction(fd: FormData) {
+  moduleForm("pentest");
   await handle(fd, (u) => {
     const id = sysId(fd), tid = n(fd, "pentest_id"), op = s(fd, "op");
     if (op === "status") { setPentestStatus(u, id, tid, s(fd, "status")); return `Status set to ${s(fd, "status")}.`; }
@@ -3544,6 +3607,7 @@ export async function pentestAction(fd: FormData) {
 /* ---------- Contingency planning (CP-2, CP-4) ---------- */
 
 export async function saveContingencyProfile(fd: FormData) {
+  moduleForm("contingency");
   await handle(fd, (u) => {
     const id = sysId(fd);
     let approved: string | null;
@@ -3558,6 +3622,7 @@ export async function saveContingencyProfile(fd: FormData) {
 }
 
 export async function saveContingencyFunction(fd: FormData) {
+  moduleForm("contingency");
   await handle(fd, (u) => {
     const id = sysId(fd);
     if (s(fd, "op") === "delete") { deleteCpFunction(u, id, n(fd, "function_id")); return "Function removed."; }
@@ -3571,6 +3636,7 @@ export async function saveContingencyFunction(fd: FormData) {
 }
 
 export async function recordContingencyTest(fd: FormData) {
+  moduleForm("contingency");
   await handle(fd, (u) => {
     const id = sysId(fd);
     const measured = new Map<number, { recovery: number | null; loss: number | null }>();
@@ -3589,6 +3655,7 @@ export async function recordContingencyTest(fd: FormData) {
 /* ---------- Supply chain risk management (SR family) ---------- */
 
 export async function uploadSbom(fd: FormData) {
+  moduleForm("supply");
   await handle(fd, async (u) => {
     const id = sysId(fd);
     const f = fd.get("file");
@@ -3602,6 +3669,7 @@ export async function uploadSbom(fd: FormData) {
 }
 
 export async function sbomAction(fd: FormData) {
+  moduleForm("supply");
   await handle(fd, (u) => {
     const id = sysId(fd), op = s(fd, "op");
     if (op === "delete") { deleteSbom(u, id, n(fd, "sbom_id")); return "SBOM deleted."; }
@@ -3611,6 +3679,7 @@ export async function sbomAction(fd: FormData) {
 }
 
 export async function saveSupplierAction(fd: FormData) {
+  moduleForm("supply");
   await handle(fd, (u) => {
     const id = sysId(fd);
     if (s(fd, "op") === "delete") { deleteSupplier(u, id, n(fd, "supplier_id")); return "Supplier removed."; }
@@ -3626,6 +3695,7 @@ export async function saveSupplierAction(fd: FormData) {
 }
 
 export async function saveProhibitedSources(fd: FormData) {
+  moduleForm("supply");
   await handle(fd, async () => {
     const a = await requireAdmin();
     const lines = String(fd.get("prohibited") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -3658,6 +3728,7 @@ export async function saveRiskAction(fd: FormData) {
 /* ---------- threat models (threat-model-core.ts) ---------- */
 
 export async function threatModelAction(fd: FormData) {
+  moduleForm("threats");
   await handle(fd, async (u) => {
     const op = s(fd, "op"), id = n(fd, "id") || 0;
     if (op === "save") {
@@ -3678,6 +3749,7 @@ export async function threatModelAction(fd: FormData) {
 }
 
 export async function threatEntryAction(fd: FormData) {
+  moduleForm("threats");
   await handle(fd, async (u) => {
     const op = s(fd, "op"), id = n(fd, "id") || 0;
     if (op === "save") {
@@ -3959,6 +4031,7 @@ export async function kevAction(fd: FormData) {
 /* ---------- FedRAMP Ongoing Certification Reports ---------- */
 
 export async function ocrAction(fd: FormData) {
+  moduleForm("fedramp");
   await handle(fd, (u) => {
     const id = sysId(fd), op = s(fd, "op");
     const page = (rid: number, msg: string) => withParam(`/systems/${id}/reports/ocr?report=${rid}`, "ok", msg);
@@ -3978,6 +4051,7 @@ export async function ocrAction(fd: FormData) {
 /* ---------- FedRAMP Certification Package Overview ---------- */
 
 export async function cpoAction(fd: FormData) {
+  moduleForm("fedramp");
   await handle(fd, (u) => {
     const id = sysId(fd);
     const lines = (k: string) => s(fd, k).split(/\n+/).map((x) => x.trim()).filter(Boolean);
@@ -4000,6 +4074,7 @@ export async function cpoAction(fd: FormData) {
 /* ---------- FedRAMP rules release check ---------- */
 
 export async function fr26ReleaseAction(fd: FormData) {
+  moduleForm("fedramp");
   await handle(fd, async () => {
     const a = await requireAdmin();
     const c = await checkFr26Release();
@@ -4011,6 +4086,7 @@ export async function fr26ReleaseAction(fd: FormData) {
 /* ---------- FedRAMP Marketplace data ---------- */
 
 export async function marketplaceAction(fd: FormData) {
+  moduleForm("fedramp");
   await handle(fd, async () => {
     const a = await requireAdmin();
     const op = s(fd, "op");
@@ -4038,6 +4114,7 @@ export async function marketplaceAction(fd: FormData) {
 /* ---------- Offline assessment workbook ---------- */
 
 export async function importAssessmentWorkbook(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, async (u) => {
     const f = fd.get("file");
     if (!(f instanceof File) || !f.size) throw new Error("Choose the filled-in workbook (.xlsx).");
@@ -4161,6 +4238,7 @@ export async function assignAction(fd: FormData) {
 const integCanImport = (u: User, c: IntegConnector) => integAssertCanImport(u, c);
 
 export async function integConnectorAction(fd: FormData) {
+  moduleForm("integrations");
   await handle(fd, async (u) => {
     const op = s(fd, "op"), id = n(fd, "connector_id");
     if (op === "create" || op === "update") {
@@ -4228,6 +4306,7 @@ export async function integConnectorAction(fd: FormData) {
 }
 
 export async function integImportAction(fd: FormData) {
+  moduleForm("integrations");
   await handle(fd, async (u) => {
     const c = integConnector(n(fd, "connector_id"));
     if (!c) throw new Error("Connector not found.");
@@ -4251,6 +4330,7 @@ export async function integImportAction(fd: FormData) {
 
 /** POA&M items from integration findings: raise one, raise all matching on a system, or complete verified ones. */
 export async function integPoamAction(fd: FormData) {
+  moduleForm("integrations");
   await handle(fd, (u) => {
     const op = s(fd, "op");
     if (op === "raise") {
@@ -4284,6 +4364,7 @@ export async function integPoamAction(fd: FormData) {
 
 /** Record configuration checks from every connected tool, rolled up to controls, as a continuous monitoring assessment. */
 export async function integControlsAssessment(fd: FormData) {
+  moduleForm("integrations");
   await handle(fd, (u) => {
     const id = sysId(fd); assertRole(u, id, ["SCA", "ISSM"], "record tool results as an assessment");
     const rev = revFor(id);
@@ -4313,6 +4394,7 @@ export async function integControlsAssessment(fd: FormData) {
 
 /** Escalate security tool alerts into an incident record: a new one (category chosen by the person) or an open one. */
 export async function integIncidentAction(fd: FormData) {
+  moduleForm("integrations");
   await handle(fd, (u) => escalateFromForm(u, fd, s(fd, "op")));
 }
 
@@ -4341,6 +4423,7 @@ function escalateFromForm(u: User, fd: FormData, op: string) {
  * (role, status, open observations, a future expiry), and the result says which were skipped and why.
  */
 export async function integBulkAction(fd: FormData) {
+  moduleForm("integrations");
   await handle(fd, (u) => {
     const sid = n(fd, "system_id");
     const op = s(fd, "bulk_op");
@@ -4371,6 +4454,7 @@ export async function integBulkAction(fd: FormData) {
 }
 
 export async function integFindingAction(fd: FormData) {
+  moduleForm("integrations");
   await handle(fd, (u) => {
     const date = (k: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error("Enter a valid date."); } };
     return integDecide(u, n(fd, "finding_id"), s(fd, "op"), { note: s(fd, "note"), until: date("until"), owner: n(fd, "owner_id") || null, due: date("due_date") });
@@ -4378,6 +4462,7 @@ export async function integFindingAction(fd: FormData) {
 }
 
 export async function integAssetAction(fd: FormData) {
+  moduleForm("integrations");
   await handle(fd, (u) => {
     const id = n(fd, "asset_id");
     if (s(fd, "op") === "merge") { integMerge(u, id, n(fd, "into")); return `/integrations/assets/${n(fd, "into")}?ok=Assets+merged.`; }
@@ -4393,6 +4478,7 @@ export async function integAssetAction(fd: FormData) {
 
 /** Analyst entries (forensics, malware analysis, narrative reports) and references to large artifacts. */
 export async function integAnalystAction(fd: FormData) {
+  moduleForm("integrations");
   await handle(fd, (u) => {
     const sid = n(fd, "system_id") || null;
     if (!u.is_admin && (!sid || !hasRole(u, sid, [...EDITOR_ROLES, "SCA"]))) throw new Error("Choose a system where you hold an editor or SCA role.");
@@ -4493,6 +4579,7 @@ const fwMeta = (fd: FormData) => ({ name: s(fd, "name"), scope: s(fd, "scope"), 
 const fwPath = (a: { id: number; system_id: number }) => `/systems/${a.system_id}/frameworks/${a.id}`;
 
 export async function fwCreateAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const sid = sysId(fd);
     assertRole(u, sid, FW_EDIT, "start an assessment");
@@ -4502,11 +4589,13 @@ export async function fwCreateAction(fd: FormData) {
 }
 
 export async function fwMetaAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => { updateFwMeta(u, fwFor(u, fd, FW_EDIT, "edit the assessment"), fwMeta(fd)); return "Details saved."; });
 }
 
 /** Requirement-level results from the assessment's list (quick entry). */
 export async function fwQuickAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const a = fwFor(u, fd, FW_EDIT, "record results");
     const ids = fd.getAll("q").map(String);
@@ -4519,6 +4608,7 @@ export async function fwQuickAction(fd: FormData) {
 
 /** One requirement, with its objectives, notes and evidence. "Save and next" moves on to the next requirement. */
 export async function fwResultAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const a = fwFor(u, fd, FW_EDIT, "record results");
     const req = s(fd, "req");
@@ -4551,6 +4641,7 @@ async function importFile(fd: FormData) {
 
 /** Results from a spreadsheet: check only unless the box is cleared. */
 export async function fwImportAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, async (u) => {
     const a = fwFor(u, fd, FW_EDIT, "import results");
     const f = await importFile(fd);
@@ -4560,6 +4651,7 @@ export async function fwImportAction(fd: FormData) {
 
 /** The assessor's findings from a spreadsheet, into their own assessment. */
 export async function c3paoImportAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, async (u) => {
     const a = c3paoFor(u, fd);
     const f = await importFile(fd);
@@ -4568,6 +4660,7 @@ export async function c3paoImportAction(fd: FormData) {
 }
 
 export async function fwCompleteAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const label = completeFwAssessment(u, fwFor(u, fd, FW_EDIT, "complete the assessment"), s(fd, "assessed_on"), optDate(fd, "status_date", "Status date"));
     return `Assessment completed: ${label}.`;
@@ -4575,14 +4668,17 @@ export async function fwCompleteAction(fd: FormData) {
 }
 
 export async function fwStatusDateAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => { setFwStatusDate(u, fwFor(u, fd, FW_EDIT, "record the status date"), s(fd, "status_date")); return "CMMC Status Date recorded."; });
 }
 
 export async function fwCloseoutAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => { closeoutFwAssessment(u, fwFor(u, fd, FW_EDIT, "record the POA&M closeout"), s(fd, "closeout_on")); return "POA&M closeout recorded: the status is now Final."; });
 }
 
 export async function fwAffirmAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     recordFwAffirmation(u, fwFor(u, fd, FW_MANAGE, "record an affirmation"), { affirmed_on: s(fd, "affirmed_on"), occasion: s(fd, "occasion"), official: s(fd, "official"), official_title: s(fd, "official_title"), contact: s(fd, "contact") });
     return "Affirmation recorded.";
@@ -4590,10 +4686,12 @@ export async function fwAffirmAction(fd: FormData) {
 }
 
 export async function fwReopenAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => { reopenFwAssessment(u, fwFor(u, fd, FW_MANAGE, "reopen the assessment"), s(fd, "reason")); return "Assessment reopened."; });
 }
 
 export async function fwDeleteAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const a = fwFor(u, fd, FW_MANAGE, "delete the assessment");
     deleteFwAssessment(u, a);
@@ -4603,6 +4701,7 @@ export async function fwDeleteAction(fd: FormData) {
 
 /** External assessors on a C3PAO or DIBCAC assessment: assign one (creating their account), or end their access. */
 export async function fwAssessorAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const a = fwFor(u, fd, FW_MANAGE, "assign external assessors");
     if (s(fd, "op") === "remove") { removeAssessor(u, a, n(fd, "user_id")); return "Assessor removed. Their access to the assessment has ended."; }
@@ -4614,6 +4713,7 @@ export async function fwAssessorAction(fd: FormData) {
 /** The CMMC Assessment Process milestones of a C3PAO or DIBCAC assessment, from one form (staff or its assessor). */
 const capForm = (fd: FormData) => fd.getAll("ck").map(String).map((key) => ({ key, planned_on: s(fd, `cp:${key}`), done_on: s(fd, `cd:${key}`), owner: s(fd, `co:${key}`), note: s(fd, `cn:${key}`) }));
 export async function fwCapAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const a = fwFor(u, fd, FW_EDIT, "track the assessment process");
     if (!takesAssessor(a)) throw new Error("The assessment process is tracked for Level 2 (C3PAO) and Level 3 (DIBCAC) assessments.");
@@ -4665,6 +4765,7 @@ export async function c3paoQuickAction(fd: FormData) {
 
 /** CMMC scoping (32 CFR 170.19): asset categories, or how services count as External Service Providers. */
 export async function fwScopeAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const sid = sysId(fd);
     assertRole(u, sid, EDITOR_ROLES, "record the CMMC scope");
@@ -4679,6 +4780,7 @@ export async function fwScopeAction(fd: FormData) {
 
 /** The SP 800-171 system security plan: save entries, draft Rev 3 text from SP 800-53 statements, or publish a version. */
 export async function fwSspAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const sid = sysId(fd), rev = s(fd, "rev"), op = s(fd, "op");
     if (!isSspRev(rev)) throw new Error("Choose Rev 2 or Rev 3.");
@@ -4753,6 +4855,7 @@ export async function accredAction(fd: FormData) {
 
 /** FedRAMP vulnerability records (VER): open them from detected findings or by hand, and record the evaluation. */
 export async function frVulnAction(fd: FormData) {
+  moduleForm("fedramp");
   await handle(fd, (u) => {
     const id = sysId(fd), op = s(fd, "op");
     const page = (vid: number, msg: string) => withParam(`/systems/${id}/fedramp/vulns/${vid}`, "ok", msg);
@@ -4777,6 +4880,7 @@ export async function frVulnAction(fd: FormData) {
 
 /** Fill a Rev. 5 system's blank control parameters from the FedRAMP Consolidated Rules for 2026. */
 export async function fillFrParamsAction(fd: FormData) {
+  moduleForm("fedramp");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit control parameters");
     const r = fillFrParams(u, id);
@@ -4876,6 +4980,7 @@ const contractInput = (fd: FormData) => ({ number: s(fd, "number"), title: s(fd,
 
 /** Contracts are kept by administrators; ISSMs and system owners link their systems. */
 export async function contractAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, async (u) => {
     const op = s(fd, "op"), id = n(fd, "contract_id") || null;
     if (op === "link" || op === "unlink") {
@@ -4904,6 +5009,7 @@ export async function contractAction(fd: FormData) {
 
 /** Require one framework on several systems from the cross-system view. */
 export async function fwRequireBulkAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const r = requireFwOnSystems(u, fd.getAll("sys").map(Number), s(fd, "target"), s(fd, "basis"), (id) => hasRole(u, id, FW_MANAGE));
     return `${r.label} is now required on ${r.added.length} system(s).${r.already.length ? ` ${r.already.length} already required it and kept their own reason.` : ""}${r.refused.length ? ` ${r.refused.length} skipped: you need the ISSM or system owner role there.` : ""}`;
@@ -4912,6 +5018,7 @@ export async function fwRequireBulkAction(fd: FormData) {
 
 /** The frameworks a system must meet: an ISSM or system owner records each one and why. */
 export async function fwRequireAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     const sid = sysId(fd);
     assertRole(u, sid, FW_MANAGE, "set the frameworks this system must meet");
@@ -4921,6 +5028,7 @@ export async function fwRequireAction(fd: FormData) {
 }
 
 export async function fwPoamAction(fd: FormData) {
+  moduleForm("frameworks");
   await handle(fd, (u) => {
     if (s(fd, "op") === "complete") {
       const r = completeFwPoams(u, fwFor(u, fd, EDITOR_ROLES, "complete POA&M items"));
@@ -4944,6 +5052,7 @@ function directiveInput(fd: FormData) {
 }
 
 export async function directiveAction(fd: FormData) {
+  moduleForm("directives");
   await handle(fd, async (u) => {
     const op = s(fd, "op"), id = n(fd, "directive_id") || null;
     if (op === "import") {
@@ -4996,6 +5105,7 @@ export async function directiveAction(fd: FormData) {
 /* ---------- IA and IA-enabled products, NIAP evaluation (SA-4(7)) ---------- */
 
 export async function iaProductAction(fd: FormData) {
+  moduleForm("inventory");
   await handle(fd, async (u) => {
     const id = sysId(fd);
     if (s(fd, "op") === "remove") return `${removeIaProduct(u, id, n(fd, "component_id"))} removed from the IA product list.`;
@@ -5016,6 +5126,7 @@ export async function iaProductAction(fd: FormData) {
 
 /** Save one person's personnel security record. Administrators only: eligibility and investigation details are PII. */
 export async function savePersonnel(fd: FormData) {
+  moduleForm("personnel");
   await handle(fd, async () => {
     const a = await requireAdmin();
     const uid = n(fd, "user_id");
@@ -5057,6 +5168,7 @@ export async function savePersonnel(fd: FormData) {
 }
 
 export async function deletePersonnel(fd: FormData) {
+  moduleForm("personnel");
   await handle(fd, async () => {
     const a = await requireAdmin();
     const uid = n(fd, "user_id");
@@ -5071,6 +5183,7 @@ export async function deletePersonnel(fd: FormData) {
 
 /** Add the certificates in an uploaded PEM or DER file. Only the fields are kept; CA certificates in a chain are skipped. */
 export async function importCertificates(fd: FormData) {
+  moduleForm("pki");
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "edit the certificate list");
     const files = fd.getAll("file").filter((x): x is File => x instanceof File && x.size > 0);
@@ -5136,6 +5249,7 @@ export async function importCertificates(fd: FormData) {
 
 /** Check every kept certificate's chain and revocation again now. */
 export async function recheckCertificateChains(fd: FormData) {
+  moduleForm("pki");
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "recheck certificate chains");
     const r = await recheckChainsNow(id, u);
@@ -5145,6 +5259,7 @@ export async function recheckCertificateChains(fd: FormData) {
 }
 
 export async function saveCertificate(fd: FormData) {
+  moduleForm("pki");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the certificate list");
     const cid = n(fd, "certificate_id");
@@ -5191,6 +5306,7 @@ export async function saveCertificate(fd: FormData) {
 }
 
 export async function deleteCertificate(fd: FormData) {
+  moduleForm("pki");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the certificate list");
     const cid = n(fd, "certificate_id");
@@ -5204,6 +5320,7 @@ export async function deleteCertificate(fd: FormData) {
 /* ---------- facilities (PE-2, PE-3, PE-18) ---------- */
 
 export async function saveFacility(fd: FormData) {
+  moduleForm("facilities");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the facility list");
     const fid = n(fd, "facility_id");
@@ -5245,6 +5362,7 @@ export async function saveFacility(fd: FormData) {
 }
 
 export async function deleteFacility(fd: FormData) {
+  moduleForm("facilities");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the facility list");
     const fid = n(fd, "facility_id");
@@ -5257,6 +5375,7 @@ export async function deleteFacility(fd: FormData) {
 
 /** Import personnel security records from a spreadsheet (administrators only); all rows or none. */
 export async function importPersonnelAction(fd: FormData) {
+  moduleForm("personnel");
   await handle(fd, async () => {
     const a = await requireAdmin();
     const f = fd.get("file");
@@ -5305,6 +5424,7 @@ export async function removeAllRolesAction(fd: FormData) {
 
 /** Add to this system a copy of a facility another system lists (the same building or SCIF), including its approval. */
 export async function copyFacility(fd: FormData) {
+  moduleForm("facilities");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the facility list");
     const src = get<{ id: number; system_id: number; system: string } & Record<string, string | null>>("SELECT f.*, s.name AS system FROM facilities f JOIN systems s ON s.id = f.system_id WHERE f.id = ?", n(fd, "source_id"));
@@ -5320,6 +5440,7 @@ export async function copyFacility(fd: FormData) {
 
 /** Retire a certificate in one click (it stays listed, unchecked). */
 export async function retireCertificate(fd: FormData) {
+  moduleForm("pki");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the certificate list");
     const cid = n(fd, "certificate_id"), was = certificate(id, cid);
@@ -5332,6 +5453,7 @@ export async function retireCertificate(fd: FormData) {
 
 /** Retire a facility in one click (it stays listed, unchecked). */
 export async function retireFacility(fd: FormData) {
+  moduleForm("facilities");
   await handle(fd, (u) => {
     const id = sysId(fd); editor(u, id, "edit the facility list");
     const fid = n(fd, "facility_id"), was = facilityRow(id, fid);
@@ -5361,6 +5483,7 @@ function notifyNewOwner(u: User, ownerId: number | null, before: number | null |
 
 /** Import certificates from a spreadsheet (all rows or none); ones already listed, by fingerprint or by name and subject, are skipped. */
 export async function importCertificateSheet(fd: FormData) {
+  moduleForm("pki");
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "edit the certificate list");
     const f = fd.get("file");
@@ -5393,6 +5516,7 @@ export async function importCertificateSheet(fd: FormData) {
 
 /** Import facilities from a spreadsheet (all rows or none); names already listed are skipped. */
 export async function importFacilitySheet(fd: FormData) {
+  moduleForm("facilities");
   await handle(fd, async (u) => {
     const id = sysId(fd); editor(u, id, "edit the facility list");
     const f = fd.get("file");
@@ -5438,6 +5562,7 @@ function ownerResolver(systemId: number) {
 /* ---------- framework profiles and the shared control library ---------- */
 
 export async function profileAction(fd: FormData) {
+  moduleForm("profiles");
   await handle(fd, async (u) => {
     const op = s(fd, "op"), id = n(fd, "profile_id");
     if (op === "import") {
@@ -5460,6 +5585,7 @@ export async function profileAction(fd: FormData) {
 }
 
 export async function libControlAction(fd: FormData) {
+  moduleForm("profiles");
   await handle(fd, async (u) => {
     const op = s(fd, "op"), cid = n(fd, "control_id") || null;
     if (op === "save") {
@@ -5487,6 +5613,7 @@ export async function libControlAction(fd: FormData) {
 }
 
 export async function crosswalkAction(fd: FormData) {
+  moduleForm("profiles");
   await handle(fd, async (u) => {
     const op = s(fd, "op");
     if (op === "delete") { deleteCrosswalk(u, n(fd, "crosswalk_id")); return "Crosswalk removed. Mappings and results are unchanged."; }
@@ -5499,6 +5626,7 @@ export async function crosswalkAction(fd: FormData) {
 }
 
 export async function profileAssessmentAction(fd: FormData) {
+  moduleForm("profiles");
   await handle(fd, async (u) => {
     const op = s(fd, "op"), id = n(fd, "assessment_id");
     if (op === "create") {
@@ -5543,6 +5671,7 @@ export async function profileAssessmentAction(fd: FormData) {
 }
 
 export async function libEvidenceAction(fd: FormData) {
+  moduleForm("profiles");
   await handle(fd, async (u) => {
     const op = s(fd, "op");
     if (op === "add") { addLibEvidence(u, n(fd, "control_id"), { kind: s(fd, "kind"), title: s(fd, "title"), reference: s(fd, "reference"), source_product: s(fd, "source_product"), system_id: n(fd, "system_id") || null, artifact_id: n(fd, "artifact_id") || null, collected_on: s(fd, "collected_on"), valid_until: s(fd, "valid_until") }); return "Evidence added. It is used once someone else accepts it."; }
