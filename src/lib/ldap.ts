@@ -163,19 +163,25 @@ export async function passwordSignIn(username: string, password: string): Promis
   const local = await q.get<Local>("SELECT * FROM users WHERE lower(username) = lower(?)", username);
   const route = signInRoute(local, { enabled: ldapReady(), provision: cfg.provision, link: cfg.link });
   if (route !== "ldap") { const r = login(username, password); return { ...r, via: "password" }; }
-  if (local?.locked_until && local.locked_until > new Date().toISOString()) { failed(local); return { error: "Account locked after 5 failed attempts. Try again later or ask an administrator." }; }
+  if (local?.locked_until && local.locked_until > new Date().toISOString()) {
+    // Counted for the next sign-in's notice (AC-9), as a password sign-in does, but the lock itself stays: failed() would
+    // start a new count from the reset one and lift it.
+    await q.run("UPDATE users SET failed_since_success = failed_since_success + 1, last_failed_at = ? WHERE id = ?", new Date().toISOString(), local.id);
+    return { error: "Account locked after 5 failed attempts. Try again later or ask an administrator." };
+  }
   if (!password) return { error: GENERIC };
   let conn: Conn | null = null;
   try {
     conn = await Conn.open();
     const entry = await findUser(conn, username);
     if (!entry) { failed(local); return { error: GENERIC }; }
+    if (!(await conn.bind(entry.dn, password))) { failed(local); return { error: GENERIC }; }
+    // Checked after the password, so only the entry's own holder learns that the account is linked elsewhere.
     if (local?.ldap_dn && local.ldap_dn.toLowerCase() !== entry.dn.toLowerCase()) {
       // The name now points at a different directory entry than the one this account was linked to: a reused login name.
       audit(local, "Directory sign-in refused", { details: { reason: "login name now belongs to a different directory entry", linked: local.ldap_dn, found: entry.dn } });
       return { error: "Your directory entry has changed. Ask an administrator to re-link your account." };
     }
-    if (!(await conn.bind(entry.dn, password))) { failed(local); return { error: GENERIC }; }
     const p = entryProfile(entry);
     if (p.disabled) return { error: "This account is disabled in the directory." };
     const rules = ldapGroupRules();

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-export type Step = { title: string; text: string; href: string; help: string | null };
+export type Step = { title: string; text: string; /** Null when the person can't open the page (another role's guide). */ href: string | null; help: string | null };
 
 /** A guide's steps with ticks kept in this browser only (nothing is stored on the server). */
 export function GuideSteps({ id, steps }: { id: string; steps: Step[] }) {
@@ -29,7 +29,7 @@ export function GuideSteps({ id, steps }: { id: string; steps: Step[] }) {
               <div>
                 <label htmlFor={cb}><b>{i + 1}. {s.title}</b></label>
                 <div className="small">{s.text}</div>
-                <div className="small actions"><Link href={s.href}>Go there</Link>{s.help && <Link href={s.help}>Read about it</Link>}</div>
+                <div className="small actions">{s.href && <Link href={s.href}>Go there</Link>}{s.help && <Link href={s.help}>Read about it</Link>}</div>
               </div>
             </li>
           );
