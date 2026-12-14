@@ -135,3 +135,10 @@ button.link { background: none; border: 0; padding: 0; color: var(--pri); text-d
 .side-search input { width: 100%; background: #071a36; border: 1px solid #5a7397; color: #e5ecf4; border-radius: 6px; padding: 6px 9px; font-size: 13px; }
 .side-search input::placeholder { color: #93a3b8; }
 mark { background: var(--warn-soft); color: inherit; padding: 0 1px; border-radius: 2px; }
+/* Form feedback (FormFeedback.tsx): the submitting button while its form works, and a save's result shown where the person was. */
+button.busy, .btn.busy { cursor: progress; opacity: .8; }
+button.busy::after, .btn.busy::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: 7px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { button.busy::after, .btn.busy::after { animation: none; border-right-color: currentColor; opacity: .5; } }
+.flash.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1500; width: min(560px, calc(100vw - 32px)); display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--panel); margin: 0; }
+.flash.toast.ok { background: var(--ok-soft); } .flash.toast.err { background: var(--bad-soft); }

@@ -4,6 +4,8 @@ import { getSetting } from "@/lib/db";
 import { logoutAction, dismissLoginNotice } from "@/app/actions";
 import { printMarkCss } from "@/lib/print-core";
 import { IdleWatcher } from "@/components/IdleWatcher";
+import { FormFeedback } from "@/components/FormFeedback";
+import { LocalTimes } from "@/components/LocalTimes";
 import { robGateOn, robStatus } from "@/lib/access";
 import { RobGate } from "@/components/RobGate";
 import { assessorAssessments } from "@/lib/c3pao";
@@ -47,7 +49,7 @@ export default async function AssessorLayout({ children }: { children: React.Rea
         <main id="main" tabIndex={-1}>
           {notice && (
             <div className={`flash noprint ${notice.warn ? "err" : "ok"}`} role="status" style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
-              <span><b>{notice.first ? "Welcome." : "Welcome back."}</b> {notice.text}</span>
+              <span><b>{notice.first ? "Welcome." : "Welcome back."}</b> <LocalTimes text={notice.text} /></span>
               <form action={dismissLoginNotice}><button className="sm">Dismiss</button></form>
             </div>
           )}
@@ -55,6 +57,7 @@ export default async function AssessorLayout({ children }: { children: React.Rea
         </main>
       </div>
       <IdleWatcher />
+      <FormFeedback />
     </>
   );
 }
