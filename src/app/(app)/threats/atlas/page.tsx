@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { atlasData } from "@/lib/threat-catalogs";
+import { attackData } from "@/lib/attack";
 import { atlasIndex, search } from "@/lib/threat-catalogs-core";
 import { KeyedSelect } from "@/components/ui";
 
@@ -15,6 +16,8 @@ export default async function AtlasTechniques({ searchParams }: { searchParams: 
   const subs = sp.subs === "1" || !!sp.q;
   const list = search(a.techniques, sp.q ?? "").filter((t) => (!tactic || t.tactics.includes(tactic.id)) && (subs || !t.parent));
   const tacName = new Map(a.tactics.map((t) => [t.id, t.name]));
+  // ATLAS may name an ATT&CK technique newer than the bundled ATT&CK release: shown, but not linked to a page that isn't there.
+  const inAttack = new Set(attackData().techniques.map((t) => t.id));
   return (
     <>
       <p><Link href="/threats">← Threat modeling</Link></p>
@@ -35,7 +38,7 @@ export default async function AtlasTechniques({ searchParams }: { searchParams: 
               <td><Link href={`/threats/atlas/${t.id}`}><span className="mono small">{t.id}</span> <b>{t.name}</b></Link></td>
               <td className="small">{t.tactics.map((x) => tacName.get(x)).join(", ")}</td>
               <td className="small">{t.maturity}</td>
-              <td className="small mono">{t.attack ? <Link href={`/threats/attack/${t.attack}`}>{t.attack}</Link> : ""}</td>
+              <td className="small mono">{t.attack ? inAttack.has(t.attack) ? <Link href={`/threats/attack/${t.attack}`}>{t.attack}</Link> : <span title="Not in the bundled ATT&CK release">{t.attack}</span> : ""}</td>
               <td className="num">{mitigationsOf.get(t.id)?.length || ""}</td>
             </tr>
           ))}</tbody>

@@ -125,11 +125,16 @@ test("disabled directory accounts, ambiguous names and a reused login name are r
   const old = people[0].dn;
   people[0].dn = `CN=Someone Else,OU=Staff,${BASE}`;
   assert.match((await passwordSignIn("jdoe", "jo-directory-pass")).error!, /directory entry has changed/);
+  // Without the right password a stranger learns nothing about the link.
+  assert.equal((await passwordSignIn("jdoe", "a-guess")).error, "Invalid username or password.");
   people[0].dn = old;
+  run("UPDATE users SET failed_logins = 0 WHERE username = 'jdoe'");
 });
 
 test("wrong directory passwords count toward the lockout", async () => {
   for (let i = 0; i < 5; i++) await passwordSignIn("kimlocal", "nope");
+  assert.match((await passwordSignIn("kimlocal", "kim-directory-pass")).error!, /locked/);
+  // A try while locked must not lift the lock: the next right password is still refused until the time is up.
   assert.match((await passwordSignIn("kimlocal", "kim-directory-pass")).error!, /locked/);
   run("UPDATE users SET locked_until = NULL, failed_logins = 0 WHERE username = 'kimlocal'");
 });

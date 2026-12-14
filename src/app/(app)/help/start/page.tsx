@@ -21,7 +21,7 @@ export default async function FirstWeek() {
     <section key={g.id} className="card" aria-labelledby={`g-${g.id}`}>
       <h2 id={`g-${g.id}`}>{g.title}</h2>
       <p className="small">{g.intro}</p>
-      <GuideSteps id={g.id} steps={g.steps.map((s) => ({ title: s.title, text: s.text, href: stepHref(s.href, sysFor(g)), help: help(s.anchor) }))} />
+      <GuideSteps id={g.id} steps={g.steps.map((s) => ({ title: s.title, text: s.text, href: s.href.startsWith("/admin/") && !u.is_admin ? null : stepHref(s.href, sysFor(g)), help: help(s.anchor) }))} />
     </section>
   );
   return (

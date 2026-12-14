@@ -9,7 +9,7 @@ RAMP holds security plans, findings, vulnerability scan results and POA&Ms. Trea
 Report it privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**. Include:
 
 - what an attacker can do, and what access they need first (none, any signed-in user, a particular system role, an administrator);
-- the version or commit, and the deployment mode (air-gapped or connected; built-in TLS front or reverse proxy; CAC/PIV, single sign-on or password sign-in);
+- the version or commit, and the deployment mode (air-gapped or connected; built-in TLS front or reverse proxy; CAC/PIV, single sign-on, directory (LDAP) or password sign-in);
 - steps to reproduce, or a proof of concept.
 
 **Never include classified information, CUI, real system data, real credentials or real scan results in a report.** Reproduce with the demo data (`pnpm seed:dev`) or synthetic data.
@@ -32,4 +32,4 @@ Out of scope: weaknesses that need an administrator to configure the server inse
 
 ## Hardening
 
-See **Security notes** and **Deploying** in the [README](README.md) for TLS, cookies, CAC/PIV, single sign-on, secrets handled through environment variables, and air-gapped operation.
+See **Security notes** and **Deploying** in the [README](README.md) for TLS, cookies, CAC/PIV, single sign-on, directory sign-in, secrets handled through environment variables, and air-gapped operation.
