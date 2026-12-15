@@ -170,7 +170,7 @@ export function readSsp(blocks: Block[], rev: Rev, requirement: (id: string) => 
   const got = new Map<string, Found>();
   const dup = new Set<string>();
   const put = (f: Found) => {
-    const t = f.text.trim().slice(0, STATEMENT_MAX);
+    const t = ownLabels(f.text).slice(0, STATEMENT_MAX);
     if (t.length < 3) return;
     const had = got.get(f.id);
     if (had) { dup.add(f.label); if (had.text.length >= t.length) return; }
@@ -205,6 +205,16 @@ export function readSsp(blocks: Block[], rev: Rev, requirement: (id: string) => 
     i = j - 1;
   }
   return { found: [...got.values()], duplicates: [...dup] };
+}
+
+/**
+ * RAMP's own SSP (its printable report and Word export) labels each statement "Implementation:" and writes
+ * "Not documented." where there is none, so reading one back takes the label off and brings nothing in for a blank.
+ */
+function ownLabels(text: string): string {
+  const t = text.trim();
+  if (/^implementation:\s*not documented\.?(\s|$)/i.test(t)) return ""; // what follows (responsible role, provider's text) isn't a statement
+  return t.replace(/^implementation:[ \t]*/i, "");
 }
 
 /** "ac-2.1" or "r4_ac-2.1" as "AC-2(1)". */

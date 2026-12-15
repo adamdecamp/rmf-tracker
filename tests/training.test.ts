@@ -70,6 +70,8 @@ test("import: people by username or email, courses by name, dates in either form
   assert.match(r.problems[3], /in the future/);
   assert.match(r.problems[4], /expires before/);
   assert.throws(() => parseImport([["Name", "Date"]], courses, people, T), /must name the columns/);
+  const snake = parseImport([["username", "course", "completed_on", "expires_on", "reference"], ["bob", "Cyber Awareness Challenge", "2026-10-01", "", "C-9"]], courses, people, T);
+  assert.deepEqual(snake.ok, [{ user_id: 8, course_id: 1, completed_on: "2026-10-01", expires_on: null, reference: "C-9" }], "snake_case column names, as many exports write them");
 });
 
 test("reminders: each person hears about their own courses; administrators get counts only", () => {

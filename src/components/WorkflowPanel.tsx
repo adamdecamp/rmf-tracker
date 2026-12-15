@@ -2,6 +2,7 @@ import { submitWorkflow, decideWorkflow, cancelWorkflow } from "@/app/actions";
 import { WORKFLOWS, roleName } from "@/lib/rmf";
 import { lastWorkflow, workflowEvents, stageRole } from "@/lib/systems";
 import { hasRole, type User } from "@/lib/auth";
+import { reviewProblem } from "@/lib/sod";
 import { Back, Chip, Hidden } from "./ui";
 
 export function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: User; systemId: number; kind: string; back: string; refId?: number; note?: string }) {
@@ -10,6 +11,8 @@ export function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: Use
   const open = w?.status === "In Review" ? w : undefined;
   const role = open ? stageRole(open) : undefined;
   const canAct = !!role && hasRole(u, systemId, [role]) && !(kind === "authorization" && role === "AO");
+  // Separation of duties: the person who submitted it, or approved an earlier stage, sees why they can't act instead of buttons that would refuse.
+  const sod = canAct && open ? reviewProblem(u.id, open.id) : null;
   const canSubmit = !open && hasRole(u, systemId, def.submitRoles);
   const events = w ? workflowEvents(w.id) : [];
   return (
@@ -30,7 +33,8 @@ export function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: Use
           <button className="pri">{w ? "Resubmit" : "Submit"} for review</button>
         </form>
       )}
-      {canAct && open && (
+      {sod && <p className="small mut">{sod}</p>}
+      {canAct && open && !sod && (
         <form action={decideWorkflow}>
           <Back to={back} /><Hidden name="workflow_id" value={open.id} />
           <label className="f">Review comment<textarea name="comment" style={{ minHeight: 50 }} /></label>
