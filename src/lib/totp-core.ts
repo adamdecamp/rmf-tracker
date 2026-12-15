@@ -44,8 +44,8 @@ export function hotp(secret: Buffer, counter: number, digits = DIGITS): string {
   const msg = Buffer.alloc(8);
   msg.writeBigUInt64BE(BigInt(counter));
   const h = crypto.createHmac("sha1", secret).update(msg).digest();
-  const off = h[h.length - 1] & 15;
-  const bin = ((h[off] & 0x7f) << 24) | (h[off + 1] << 16) | (h[off + 2] << 8) | h[off + 3];
+  const off = h.readUInt8(h.length - 1) & 15;
+  const bin = h.readUInt32BE(off) & 0x7fffffff; // the four bytes at off, top bit cleared (RFC 4226 dynamic truncation)
   return String(bin % 10 ** digits).padStart(digits, "0");
 }
 

@@ -57,15 +57,15 @@ export function fromBigfix(d: BigfixData, label: string, opts: { days: number; n
   for (const row of d.computers) {
     const [id, last, os, agent, ips, host, name] = split(row, 7);
     if (!id?.trim()) { skipped++; continue; }
-    const ref = `bigfix:${id.trim()}`, lastIso = when((last ?? "").split(";")[0]);
+    const ref = `bigfix:${id.trim()}`, lastIso = when((last ?? "").split(";")[0] ?? "");
     const fq = normHost((host ?? "").split(";")[0] || (name ?? "").trim() || null);
     const ip = (ips ?? "").split(";").map((x) => x.trim()).find((x) => isIp(x) && !/^(127\.|169\.254\.|::1$|fe80:)/i.test(x)) ?? null;
-    assets.push(emptyAsset({ ref, hostname: fq?.split(".")[0] ?? null, fqdn: fq?.includes(".") ? fq : null, ip, agentId: id.trim(), os: (os ?? "").split(";")[0].trim() || null }));
+    assets.push(emptyAsset({ ref, hostname: fq?.split(".")[0] ?? null, fqdn: fq?.includes(".") ? fq : null, ip, agentId: id.trim(), os: (os ?? "").split(";")[0]?.trim() || null }));
     const current = !!lastIso && lastIso >= cut;
     if (!current) stale++; else fresh.push(ref);
     obs.push(emptyObs({
       type: "configuration", assetRef: ref, sourceId: `${ref}|last-report`, title: `BigFix client not reporting: ${(name ?? "").trim() || id}`,
-      description: [lastIso ? `Last report ${lastIso.slice(0, 16).replace("T", " ")} UTC.` : "No report recorded.", (agent ?? "").trim() ? `Client ${agent!.split(";")[0].trim()}.` : "", `RAMP's check: the BigFix client reports at least every ${opts.days} days; until it does, its patch results aren't re-checked.`].filter(Boolean).join(" "),
+      description: [lastIso ? `Last report ${lastIso.slice(0, 16).replace("T", " ")} UTC.` : "No report recorded.", (agent ?? "").trim() ? `Client ${agent!.split(";")[0]?.trim()}.` : "", `RAMP's check: the BigFix client reports at least every ${opts.days} days; until it does, its patch results aren't re-checked.`].filter(Boolean).join(" "),
       severity: current ? "info" : "medium", statusOrig: lastIso ? (current ? "reporting" : `no report for over ${opts.days} days`) : "never reported", open: !current,
       detectedAt: now.toISOString(), observedAt: now.toISOString(), lastSeen: lastIso, confidence: lastIso ? "high" : "medium",
       raw: { computer_id: Number(id), last_report: lastIso, agent_version: (agent ?? "").trim() || null },

@@ -6,7 +6,7 @@ export const MIN_LEN = 2, MAX_LEN = 100, MAX_TERMS = 6;
 export function parseQuery(q: string): string[] | null {
   const t = q.trim().slice(0, MAX_LEN);
   const terms: string[] = [];
-  for (const m of t.matchAll(/"([^"]+)"|(\S+)/g)) { const s = (m[1] ?? m[2]).trim(); if (s && !terms.some((x) => x.toLowerCase() === s.toLowerCase())) terms.push(s); }
+  for (const m of t.matchAll(/"([^"]+)"|(\S+)/g)) { const s = (m[1] ?? m[2] ?? "").trim(); if (s && !terms.some((x) => x.toLowerCase() === s.toLowerCase())) terms.push(s); }
   const kept = terms.filter((x) => x.length >= MIN_LEN).slice(0, MAX_TERMS);
   return kept.length ? kept : null;
 }

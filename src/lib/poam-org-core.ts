@@ -72,8 +72,8 @@ export function summarize(items: Item[], today: string, t?: Timelines) {
     noMilestones: open.filter((i) => !i.milestones).length,
     msOverdue: open.filter((i) => (i.milestones_overdue ?? 0) > 0).length,
     beyond: t ? open.filter((i) => beyondTimeline(i, t)).length : 0,
-    medianAge: ages.length ? ages[Math.floor((ages.length - 1) / 2)] : null, oldest: ages.length ? ages[ages.length - 1] : null,
-    aging: BUCKETS.map((b, k) => ({ label: b.label, n: ages.filter((a) => a <= b.max && (k === 0 || a > BUCKETS[k - 1].max)).length })),
+    medianAge: ages[Math.floor((ages.length - 1) / 2)] ?? null, oldest: ages.at(-1) ?? null,
+    aging: BUCKETS.map((b, k) => ({ label: b.label, n: ages.filter((a) => a <= b.max && (k === 0 || a > (BUCKETS[k - 1]?.max ?? -Infinity))).length })),
   };
 }
 

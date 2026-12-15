@@ -36,7 +36,7 @@ export function summarize(list: LinkedFinding[], today: string) {
 /** SP 800-53 identifiers in the app's form (ac-4, ac-4.21) from a control's own text, such as "AC-4" or "AC-4(21)". */
 export function cited80053(text: string): string[] {
   const out = new Set<string>();
-  for (const m of text.matchAll(/\b([A-Z]{2})-(\d{1,2})(?:\((\d{1,2})\))?(?![\d-])/g)) out.add(`${m[1].toLowerCase()}-${Number(m[2])}${m[3] ? `.${Number(m[3])}` : ""}`);
+  for (const m of text.matchAll(/\b([A-Z]{2})-(\d{1,2})(?:\((\d{1,2})\))?(?![\d-])/g)) out.add(`${(m[1] ?? "").toLowerCase()}-${Number(m[2])}${m[3] ? `.${Number(m[3])}` : ""}`);
   return [...out];
 }
 

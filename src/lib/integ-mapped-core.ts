@@ -44,7 +44,7 @@ export function readRecords(name: string, text: string): { rows: Record<string, 
   }
   const table = parseCsv(t).filter((r) => r.some((c) => (c ?? "").trim()));
   if (table.length < 2) throw new Error(`${name} needs a header row and at least one record.`);
-  const head = table[0].map((h) => (h ?? "").trim());
+  const head = (table[0] ?? []).map((h) => (h ?? "").trim());
   return { rows: table.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? "").trim()]))), note: null };
 }
 
@@ -56,9 +56,10 @@ export function parseSevValues(s: string | undefined): Record<string, Severity> 
   for (const part of (s ?? "").split(/[;\n,]/)) {
     const m = part.match(/^\s*(.+?)\s*=\s*(\w+)\s*$/);
     if (!m) { if (part.trim()) throw new Error(`Severity values: "${part.trim()}" is not "value=level".`); continue; }
-    const lv = m[2].toLowerCase();
-    if (!isOneOf(SEVERITIES, lv)) throw new Error(`Severity values: "${m[2]}" is not one of ${SEVERITIES.join(", ")}.`);
-    out[m[1].toLowerCase()] = lv as Severity;
+    const [, value = "", level = ""] = m;
+    const lv = level.toLowerCase();
+    if (!isOneOf(SEVERITIES, lv)) throw new Error(`Severity values: "${level}" is not one of ${SEVERITIES.join(", ")}.`);
+    out[value.toLowerCase()] = lv;
   }
   return out;
 }
@@ -120,7 +121,7 @@ export function fromMapped(text: string, name: string, cfg: MappedConfig, label:
     const ip = ipRaw?.trim() || (hostIsIp ? hostRaw!.trim() : null);
     const hostname = hostRaw && !hostIsIp && !hostIsFqdn ? normHost(hostRaw) : null;
     const ref = fqdn ?? hostname ?? ip;
-    if (ref && !assets.has(ref)) assets.set(ref, emptyAsset({ ref, hostname: hostname && hostname !== fqdn ? hostname : fqdn ? fqdn.split(".")[0] : hostname, fqdn, ip }));
+    if (ref && !assets.has(ref)) assets.set(ref, emptyAsset({ ref, hostname: hostname && hostname !== fqdn ? hostname : fqdn ? (fqdn.split(".")[0] ?? null) : hostname, fqdn, ip }));
     const sevOrig = get(r, "severity");
     const severity = mappedSeverity(sevOrig, sevMap);
     if (sevOrig && !severity) unknownSev++;
@@ -145,7 +146,7 @@ export function fromMapped(text: string, name: string, cfg: MappedConfig, label:
     }));
   }
   // The import result names the file before each warning.
-  if (note) warnings.push(`${note[0].toUpperCase()}${note.slice(1)}.`);
+  if (note) warnings.push(`${note.charAt(0).toUpperCase()}${note.slice(1)}.`);
   if (noTitle) warnings.push(`${noTitle} record(s) without a title were skipped.`);
   if (unknownSev) warnings.push(`${unknownSev} severity value(s) were not recognized and are unknown; map them under severity values.`);
   if (unknownStatus) warnings.push(`${unknownStatus} status value(s) were neither an open nor a closed value, so their state is unknown.`);

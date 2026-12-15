@@ -288,7 +288,7 @@ export function buildTrees<T extends TreeEntry>(entries: T[]): TreeNode<T>[] {
     let derived: Level | null = rank(e.likelihood) >= 0 ? (e.likelihood as Level) : null;
     if (children.length) {
       const rated = children.map((c) => rank(c.derived)).filter((r) => r >= 0);
-      derived = rated.length ? LEVELS[e.gate === "AND" ? Math.min(...rated) : Math.max(...rated)] : derived;
+      derived = rated.length ? (LEVELS[e.gate === "AND" ? Math.min(...rated) : Math.max(...rated)] ?? null) : derived;
     }
     return { entry: e, children, derived };
   };

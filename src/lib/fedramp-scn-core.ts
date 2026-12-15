@@ -57,7 +57,7 @@ const isBizDay = (d: Date) => d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && !fed
 
 /** The date n business days after (n > 0) or before (n < 0) a date. */
 export function addBizDays(date: string, n: number): string {
-  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  const [y = NaN, m = NaN, d = NaN] = date.slice(0, 10).split("-").map(Number);
   let t = utc(y, m - 1, d), left = Math.abs(n);
   const step = n < 0 ? -1 : 1;
   while (left > 0) { t = utc(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + step); if (isBizDay(t)) left--; }

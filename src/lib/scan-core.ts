@@ -30,11 +30,11 @@ export type Scan = { reportName: string; policyName: string; hosts: ScanHost[] }
 
 const attrs = (s: string) => {
   const o: Record<string, string> = {};
-  for (const m of s.matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) o[m[1]] = xmlDecode(m[2]);
+  for (const m of s.matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) o[m[1] ?? ""] = xmlDecode(m[2] ?? "");
   return o;
 };
-const child = (s: string, t: string) => { const m = s.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`)); return m ? xmlDecode(m[1]).trim() : ""; };
-const children = (s: string, t: string) => [...s.matchAll(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`, "g"))].map((m) => xmlDecode(m[1]).trim()).filter(Boolean);
+const child = (s: string, t: string) => { const m = s.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`)); return m ? xmlDecode(m[1] ?? "").trim() : ""; };
+const children = (s: string, t: string) => [...s.matchAll(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`, "g"))].map((m) => xmlDecode(m[1] ?? "").trim()).filter(Boolean);
 
 /** Each `<tag ...>...</tag>` block (or self-closing tag) in order, with its opening-tag attributes. */
 function* blocks(s: string, t: string, from = 0, to = s.length) {

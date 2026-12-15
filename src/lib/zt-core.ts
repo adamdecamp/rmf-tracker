@@ -82,7 +82,7 @@ export function ztRollup(d: Data, cs: (ztId: string) => ZtStatus, mode: ZtMode, 
     const ids: Record<string, string[]> = {};
     d.acts.forEach((a) => (ids[f(a)] ??= []).push(a.id));
     for (const [k, list] of Object.entries(ids)) {
-      const sts = list.map((i) => acts[i].st);
+      const sts = list.flatMap((i) => acts[i]?.st ?? []); // every id in list is a key of acts
       o[k] = { st: sts.every((s) => s === "Z") ? "Z" : rollup(sts, mode, T), ids: list, t: tally(sts), ready: readiness(sts) };
     }
     return o;

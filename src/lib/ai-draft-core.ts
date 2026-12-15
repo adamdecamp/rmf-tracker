@@ -79,7 +79,7 @@ export function draftFromAnswer(body: unknown): { text: string } | { problem: st
   // Some models think aloud between tags, or wrap the answer in a code fence; the statement is what is left.
   text = text.replace(/<think>[\s\S]*?<\/think>/gi, "");
   const fenced = /^\s*```[A-Za-z]*\n([\s\S]*?)\n```\s*$/.exec(text);
-  if (fenced) text = fenced[1];
+  if (fenced) text = fenced[1] ?? "";
   text = text.replace(/^\s*(implementation statement|statement)\s*:\s*/i, "").trim();
   if (!text) return { problem: "The model server's answer had no draft in it." };
   return { text: text.length > DRAFT_MAX ? text.slice(0, DRAFT_MAX).trimEnd() : text };

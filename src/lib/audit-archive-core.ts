@@ -30,7 +30,9 @@ export function archiveCut(rows: { id: number; at: string }[], cutoff: string, l
 
 export function archiveInfo(entries: ChainRow[], anchor: string): ArchiveInfo {
   const head = verifyChain(entries, anchor).head;
-  return { from_id: entries[0].id, to_id: entries[entries.length - 1].id, entries: entries.length, first_at: entries[0].at, last_at: entries[entries.length - 1].at, anchor, last_hash: head };
+  const first = entries[0], last = entries.at(-1);
+  if (!first || !last) throw new Error("An archive needs at least one entry.");
+  return { from_id: first.id, to_id: last.id, entries: entries.length, first_at: first.at, last_at: last.at, anchor, last_hash: head };
 }
 
 export const archiveFileName = (a: ArchiveInfo) => `audit-archive-${String(a.from_id).padStart(8, "0")}-${String(a.to_id).padStart(8, "0")}.json.gz`;
@@ -39,7 +41,7 @@ export const archiveFileName = (a: ArchiveInfo) => `audit-archive-${String(a.fro
 export function checkArchive(doc: AuditDoc): string | null {
   if (doc?.format !== FORMAT || doc.kind !== "archive" || !doc.archive || !Array.isArray(doc.entries)) return "Not a RAMP audit archive.";
   const a = doc.archive, e = doc.entries;
-  if (!e.length || e.length !== a.entries || e[0].id !== a.from_id || e[e.length - 1].id !== a.to_id) return "The archive's entry list does not match its summary.";
+  if (!e.length || e.length !== a.entries || e[0]?.id !== a.from_id || e.at(-1)?.id !== a.to_id) return "The archive's entry list does not match its summary.";
   const r = verifyChain(e, a.anchor);
   if (!r.ok) return `Entry ${r.firstBad!.id}: ${r.firstBad!.reason}`;
   if (r.head !== a.last_hash) return "The archive's last hash does not match its entries.";

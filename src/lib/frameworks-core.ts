@@ -208,7 +208,7 @@ export function outcome(t: Target, reqs: Req[], res: Map<string, Entry>, s = sco
 const DAY = 86_400_000;
 export const addDays = (d: string, n: number) => new Date(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 export const addYears = (d: string, n: number) => {
-  const [y, m, day] = d.slice(0, 10).split("-").map(Number);
+  const [y = NaN, m = NaN, day = NaN] = d.slice(0, 10).split("-").map(Number);
   const t = new Date(Date.UTC(y + n, m - 1, day));
   if (t.getUTCMonth() !== m - 1) t.setUTCDate(0); // 29 February
   return t.toISOString().slice(0, 10);

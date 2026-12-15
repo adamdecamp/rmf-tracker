@@ -15,7 +15,7 @@ const trimName = (n: string) => n.replace(/[._-]+$/, "");
 export function parseMentions(body: string): string[] {
   const out: string[] = [];
   for (const m of body.matchAll(MENTION)) {
-    const n = trimName(m[2]).toLowerCase();
+    const n = trimName(m[2] ?? "").toLowerCase();
     if (n && !out.includes(n)) out.push(n);
   }
   return out;
@@ -26,9 +26,9 @@ export function segments(body: string, known: Set<string>): { t: string; m?: str
   const out: { t: string; m?: string }[] = [];
   let last = 0;
   for (const m of body.matchAll(MENTION)) {
-    const n = trimName(m[2]);
+    const n = trimName(m[2] ?? "");
     if (!known.has(n.toLowerCase())) continue;
-    const at = m.index! + m[1].length;
+    const at = m.index! + (m[1] ?? "").length;
     if (at > last) out.push({ t: body.slice(last, at) });
     out.push({ t: "@" + n, m: n.toLowerCase() });
     last = at + 1 + n.length;

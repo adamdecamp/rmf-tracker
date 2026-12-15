@@ -41,7 +41,7 @@ export function cmsGuidance(d: CmsData, baseline: string | null, id: string): Cm
   if (!c) return null;
   const level = baseline.slice(4) as CmsLevel;
   return {
-    level: NAME[level], version: d.source.version, inBaseline: d.baselines[level].includes(id), inHva: d.hva.includes(id),
+    level: cmsWord(level), version: d.source.version, inBaseline: d.baselines[level].includes(id), inHva: d.hva.includes(id),
     supplemental: d.supplemental.includes(id), selectedAt: c.levels.map(cmsWord), statement: c.statement, parts: c.parts ?? [],
     ...(c.review ? { review: c.review } : {}), ...(c.assess ? { assess: c.assess } : {}), ...(c.hva ? { hva: c.hva } : {}),
   };

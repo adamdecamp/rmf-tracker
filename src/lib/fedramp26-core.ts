@@ -93,7 +93,7 @@ export function frKsis(d: FrData, cls: FrClass | null): FrKsi[] {
 /** RAMP's control ID for a CTL key: "AC-06-01" is ac-6.1, "IA-05" is ia-5. */
 export const ctlToId = (k: string) => {
   const m = /^([A-Z]{2})-(\d+)(?:-(\d+))?$/.exec(k);
-  return m ? `${m[1].toLowerCase()}-${Number(m[2])}${m[3] ? "." + Number(m[3]) : ""}` : null;
+  return m ? `${(m[1] ?? "").toLowerCase()}-${Number(m[2])}${m[3] ? "." + Number(m[3]) : ""}` : null;
 };
 
 export type FrCtl = { key: string; parameters: { parameterId: string; value: string }[]; guidance: string[]; byClass: { cls: FrClass; parameters: { parameterId: string; value: string }[]; guidance: string[] }[] };

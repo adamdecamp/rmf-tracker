@@ -34,7 +34,7 @@ export function registrationProblems(e: Pick<PpsEntry, "boundary" | "classificat
   const out: string[] = [];
   const net = BOUNDARY_NETWORK[e.boundary];
   if (net && reg.networks.length && !reg.networks.includes(net)) out.push(`Crosses the ${e.boundary} boundary, but the registration profile does not list ${net} among the system's networks.`);
-  if (reg.classification in CLASS_RANK && (CLASS_RANK[e.classification] ?? 0) > CLASS_RANK[reg.classification])
+  if (reg.classification in CLASS_RANK && (CLASS_RANK[e.classification] ?? 0) > (CLASS_RANK[reg.classification] ?? 0))
     out.push(`Carries ${e.classification} data, but the system is registered to process at most ${reg.classification}.`);
   return out;
 }

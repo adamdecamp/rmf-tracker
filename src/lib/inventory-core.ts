@@ -152,9 +152,9 @@ export function isoDate(v: string) {
     return iso;
   };
   let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return day(m[1], m[2], m[3]);
+  if (m) return day(m[1] ?? "", m[2] ?? "", m[3] ?? "");
   m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m) return day(m[3], m[1], m[2]);
+  if (m) return day(m[3] ?? "", m[1] ?? "", m[2] ?? "");
   const d = Date.parse(t);
   // Date.parse accepts odd inputs such as "123456" as a far-off year; only a four-digit year is a date here.
   // Text such as "Dec 10, 2026" parses as local midnight, so take the local day: the UTC one is a day early east of UTC.
@@ -186,7 +186,7 @@ export function inventoryFromRows(rows: string[][]): { comps: ComponentDraft[]; 
     exception: col(/exception|waiver|esu/), license: col(/license|contract/), pub: col(/public/), virt: col(/virtual/), crit: col(/critical/), notes: col(/notes|purpose|comment|description/),
   };
   // "Extended End of Life" also matches the plain end-of-life pattern; prefer the column without "extended".
-  if (c.eol >= 0 && /extended/.test(h[c.eol])) c.eol = h.findIndex((x, i) => i !== c.ext && /end of (life|support)|eol/.test(x) && !/extended/.test(x));
+  if (c.eol >= 0 && /extended/.test(h[c.eol] ?? "")) c.eol = h.findIndex((x, i) => i !== c.ext && /end of (life|support)|eol/.test(x) && !/extended/.test(x));
   const isSw = c.asset < 0 && (c.swName >= 0 || /software vendor/.test(h.join("|")));
   const nameCol = isSw ? c.swName : c.asset >= 0 ? c.asset : c.swName;
   if (nameCol < 0) return { comps: [], errors: ['Need an "Asset Name" (hardware) or "Software Name" (software) column in the first row.'] };

@@ -33,7 +33,7 @@ export function fromAdUsers(text: string, label: string, opts: { days: number; n
   const rows = parseCsv(text.replace(/^﻿/, "")).filter((r) => r.some((c) => c.trim()));
   const h = rows.findIndex((r) => r.some((c) => /^samaccountname$/i.test(c.trim())));
   if (h < 0) throw new Error("No sAMAccountName column. Export with the LDAP names, e.g. Get-ADUser -Filter * -Properties userAccountControl,lastLogonTimestamp,whenCreated,userPrincipalName | Select-Object sAMAccountName,userPrincipalName,userAccountControl,lastLogonTimestamp,whenCreated,distinguishedName | Export-Csv users.csv -NoTypeInformation");
-  const col = (n: string) => rows[h].findIndex((c) => c.trim().toLowerCase() === n.toLowerCase());
+  const col = (n: string) => (rows[h] ?? []).findIndex((c) => c.trim().toLowerCase() === n.toLowerCase());
   const c = { sam: col("sAMAccountName"), upn: col("userPrincipalName"), uac: col("userAccountControl"), llt: col("lastLogonTimestamp"), created: col("whenCreated"), dn: col("distinguishedName"), enabled: col("Enabled") };
   const now = opts.now ?? new Date(), cut = new Date(now.getTime() - opts.days * 86400000).toISOString();
   const ids: IdentityObs[] = [], obs: Obs[] = [], warn: string[] = [];

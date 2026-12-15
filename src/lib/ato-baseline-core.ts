@@ -270,7 +270,7 @@ export const CSV_HEAD = ["Area", "Change", "Record", "Field", "Before", "After",
 /** One row per changed field (one for an added or removed record), for the CSV. */
 export function csvRows(changes: Change[]): string[][] {
   return (Object.keys(AREA_LABELS) as Area[]).flatMap((a) => ordered(changes.filter((c) => c.area === a))).flatMap((c) => {
-    const head = [AREA_LABELS[c.area], c.kind[0].toUpperCase() + c.kind.slice(1), c.label];
+    const head = [AREA_LABELS[c.area], c.kind.charAt(0).toUpperCase() + c.kind.slice(1), c.label];
     return c.fields.length ? c.fields.map((f) => [...head, f.field, f.before, f.after, c.review ?? ""]) : [[...head, "", "", "", c.review ?? ""]];
   });
 }

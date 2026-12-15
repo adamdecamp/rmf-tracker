@@ -46,7 +46,7 @@ export function findIndicators(text: string, words: string[]): number[] {
     // A space in a term matches any run of white space, so "TOP SECRET" is still found wrapped onto two lines, with a
     // double space or with a non-breaking space.
     const body = w.trim().split(/\s+/).map(esc).join("\\s+");
-    const re = new RegExp(`${word.test(w[0]) ? "(?<![A-Za-z0-9_])" : ""}${body}${word.test(w[w.length - 1]) ? "(?![A-Za-z0-9_])" : ""}`);
+    const re = new RegExp(`${word.test(w.charAt(0)) ? "(?<![A-Za-z0-9_])" : ""}${body}${word.test(w.charAt(w.length - 1)) ? "(?![A-Za-z0-9_])" : ""}`);
     if (re.test(text)) hits.push(i + 1);
   });
   return hits;
@@ -70,8 +70,8 @@ const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").repl
  * "classification" (STIG_INFO SI_DATA). Other formats carry no marking of their own, so they rely on the indicator screen.
  */
 export function cklMarkings(xml: string): { marking: string[]; classification: string[] } {
-  const marking = [...xml.matchAll(/<MARKING>([^<]*)<\/MARKING>/g)].map((m) => decode(m[1])).filter(Boolean);
-  const classification = [...xml.matchAll(/<SI_DATA>\s*<SID_NAME>\s*classification\s*<\/SID_NAME>\s*<SID_DATA>([^<]*)<\/SID_DATA>/g)].map((m) => decode(m[1])).filter(Boolean);
+  const marking = [...xml.matchAll(/<MARKING>([^<]*)<\/MARKING>/g)].map((m) => decode(m[1] ?? "")).filter(Boolean);
+  const classification = [...xml.matchAll(/<SI_DATA>\s*<SID_NAME>\s*classification\s*<\/SID_NAME>\s*<SID_DATA>([^<]*)<\/SID_DATA>/g)].map((m) => decode(m[1] ?? "")).filter(Boolean);
   return { marking: [...new Set(marking)], classification: [...new Set(classification)] };
 }
 

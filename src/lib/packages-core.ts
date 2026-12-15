@@ -14,14 +14,14 @@ const decode = (s: string) => { try { return decodeURIComponent(s); } catch { re
 export function purlParts(purl: string): Purl | null {
   const m = /^pkg:\/*([^/]+)\/(.+)$/i.exec(purl.trim());
   if (!m) return null;
-  let rest = m[2].replace(/#.*$/, "").replace(/\?.*$/, "");
+  let rest = (m[2] ?? "").replace(/#.*$/, "").replace(/\?.*$/, "");
   let version = "";
   const at = rest.lastIndexOf("@");
   if (at > 0 && at > rest.lastIndexOf("/")) { version = decode(rest.slice(at + 1)); rest = rest.slice(0, at); }
   const segs = rest.split("/").filter(Boolean).map(decode);
   const name = segs.pop();
   if (!name) return null;
-  return { type: m[1].toLowerCase(), namespace: segs.join("/").toLowerCase(), name: name.toLowerCase(), version };
+  return { type: (m[1] ?? "").toLowerCase(), namespace: segs.join("/").toLowerCase(), name: name.toLowerCase(), version };
 }
 
 /** A CPE in the CPE 2.3 formatted-string form (a CPE 2.2 URI is rewritten), lowercased. */
@@ -40,8 +40,8 @@ export function parsePackageQuery(q: string): PkgQuery | null {
   if (/^cpe:/i.test(t)) {
     const prefix = normCpe(t).replace(/(:[*-]?)+$/, "");
     const parts = prefix.split(":");
-    if (parts.length < 5 || ANY.has(parts[4])) return null; // needs at least part, vendor and product
-    return { kind: "cpe", prefix, vendor: ANY.has(parts[3]) ? "" : parts[3], product: parts[4], version: ANY.has(parts[5] ?? "") ? "" : parts[5] };
+    if (parts.length < 5 || ANY.has(parts[4] ?? "")) return null; // needs at least part, vendor and product
+    return { kind: "cpe", prefix, vendor: ANY.has(parts[3] ?? "") ? "" : (parts[3] ?? ""), product: parts[4] ?? "", version: ANY.has(parts[5] ?? "") ? "" : (parts[5] ?? "") };
   }
   return { kind: "name", name: t.toLowerCase() };
 }

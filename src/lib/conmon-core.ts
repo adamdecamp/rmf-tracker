@@ -61,14 +61,14 @@ export const monthOf = (d: Date) => d.toISOString().slice(0, 7);
 
 /** [first day, first day of the next month) as YYYY-MM-DD, for text comparison with stored dates and timestamps. */
 export function monthBounds(month: string) {
-  const [y, m] = month.split("-").map(Number);
+  const [y = NaN, m = NaN] = month.split("-").map(Number);
   const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
   return { start: `${month}-01`, end: `${next}-01` };
 }
 
 /** The n months ending with `month`, oldest first. */
 export function monthsBack(month: string, n: number) {
-  let [y, m] = month.split("-").map(Number);
+  let [y = NaN, m = NaN] = month.split("-").map(Number);
   const out: string[] = [];
   for (let i = 0; i < n; i++) { out.unshift(`${y}-${String(m).padStart(2, "0")}`); m--; if (!m) { m = 12; y--; } }
   return out;

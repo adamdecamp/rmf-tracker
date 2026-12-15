@@ -98,7 +98,7 @@ export function scene(x: Input): Scene {
     ps.slice(0, 4).forEach((p, i) => left.push({ k: "text", x: LEFT + 8, y: ly + 31 + i * 14, t: fit(`${portText(p)} · ${p.direction}`, LW - 16), cls: "m" }));
     if (ps.length > 4) left.push({ k: "text", x: LEFT + 8, y: ly + 31 + 4 * 14, t: `and ${ps.length - 4} more`, cls: "s" });
     const dirs = new Set(ps.map((p) => p.direction.toLowerCase().slice(0, 2)));
-    flowsL.push({ y: ly + bh / 2, dir: dirs.size > 1 || dirs.has("bi") ? "Bidirectional" : ps[0].direction });
+    flowsL.push({ y: ly + bh / 2, dir: dirs.size > 1 || dirs.has("bi") ? "Bidirectional" : (ps[0]?.direction ?? "") });
     ly += bh + 12;
   }
   if (ends.length > CAP.ports) { left.push({ k: "text", x: LEFT, y: ly + 6, t: `and ${ends.length - CAP.ports} more`, cls: "s" }); ly += 20; }

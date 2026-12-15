@@ -55,7 +55,7 @@ export function vulnStatus(v: Vuln, d: { FRR: Obj }, cls: Cls, now: string): Vul
   let mitigationDue: string | null = null, acceptBy: string | null = null;
   if (v.evaluated_at && v.pain != null && v.irv != null && v.lev != null) {
     const md = mitigationDays(d, cls, v.pain, !!v.irv, !!v.lev);
-    const from = v.reductions.length ? v.reductions[v.reductions.length - 1].at : v.evaluated_at;
+    const from = v.reductions.at(-1)?.at ?? v.evaluated_at;
     if (md != null) mitigationDue = addDays(from, md);
     if (open && !v.accepted && mitigationDue && now > mitigationDue) why.push(`Not reduced from N${v.pain} within ${md} days (VDR-TFR-PVR).`);
     const ad = acceptDays(d);

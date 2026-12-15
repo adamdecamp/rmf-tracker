@@ -19,7 +19,7 @@ export function parseCrosswalk(rows: string[][], fromRefs: Set<string>, toRefs: 
   const isHead = (r: string[]) => r.some((c) => /^relationship$/i.test((c ?? "").trim())) || (r[0] && !fromRefs.has(r[0].trim()) && r[1] && !toRefs.has(r[1].trim()) && r.slice(0, 2).every((c) => /[a-z]{3,}/i.test(c ?? "")));
   const h = rows.findIndex((r) => r.some((c) => (c ?? "").trim()));
   if (h < 0) throw new Error("The file is empty.");
-  const head = isHead(rows[h]) ? rows[h].map((c) => norm(c ?? "")) : null;
+  const first = rows[h] ?? [], head = isHead(first) ? first.map((c) => norm(c ?? "")) : null;
   const col = (want: string, dflt: number) => { if (!head) return dflt; const i = head.findIndex((c) => c === norm(want)); return i >= 0 ? i : dflt; };
   const fi = col(names.from, 0), ti = col(names.to, 1), ri = head ? head.findIndex((c) => c === "relationship") : -1;
   const pairs: XwPair[] = [], errors: string[] = [], seen = new Set<string>();

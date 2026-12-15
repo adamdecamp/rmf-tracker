@@ -28,7 +28,7 @@ export type Issue = { item: string; level: "Error" | "Warning"; message: string 
 /** "ac-2.1" → "AC-2(1)"; "si-2" → "SI-2". */
 export function controlAcronym(id: string | null | undefined) {
   if (!id) return "";
-  const [base, ...enh] = id.replace(/^r4_/, "").split(".");
+  const [base = "", ...enh] = id.replace(/^r4_/, "").split(".");
   return base.toUpperCase() + enh.map((e) => `(${e})`).join("");
 }
 
@@ -55,9 +55,9 @@ export const residualRisk = (likelihood: string | null, impact: string | null): 
 /** Security check IDs (STIG V-/SV- IDs, ACAS plugin IDs) named in a weakness. */
 export function securityChecks(p: Pick<PoamIn, "weakness" | "description">) {
   const ids = new Set<string>();
-  for (const m of p.weakness.matchAll(/\b(V-\d{4,})\b/g)) ids.add(m[1]);
+  for (const m of p.weakness.matchAll(/\b(V-\d{4,})\b/g)) ids.add(m[1] ?? "");
   const plugin = p.weakness.match(/\bPlugin (\d+):/);
-  if (plugin) ids.add(plugin[1]);
+  if (plugin?.[1]) ids.add(plugin[1]);
   return [...ids].join("; ");
 }
 
@@ -106,7 +106,7 @@ export function poamIssues(p: PoamIn, org: string): Issue[] {
 
 /** Weakness plus description, without repeating the weakness when the description already starts with it. */
 export function vulnDescription(p: Pick<PoamIn, "weakness" | "description">) {
-  const first = p.description.split("\n")[0].trim();
+  const first = (p.description.split("\n")[0] ?? "").trim();
   if (!p.description.trim() || p.description.startsWith(p.weakness)) return p.description.trim() || p.weakness;
   if (first && p.weakness.endsWith(first)) return [p.weakness, ...p.description.split("\n").slice(1)].join("\n").trim();
   return `${p.weakness}\n${p.description}`;

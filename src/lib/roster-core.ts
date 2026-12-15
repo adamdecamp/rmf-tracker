@@ -29,7 +29,7 @@ export function parseRoles(v: string) {
 /** Rows above the header (a classification banner, a title) are skipped. */
 export function parseRoster(all: string[][]): { entries: Entry[]; errors: string[] } {
   const errors: string[] = [];
-  const hi = Math.max(0, all.findIndex((r) => r.some((c) => COLS[0][1].test(String(c ?? "").trim()))));
+  const hi = Math.max(0, all.findIndex((r) => r.some((c) => COLS[0]?.[1].test(String(c ?? "").trim()))));
   const rows = all.slice(hi), skip = hi;
   const head = (rows[0] ?? []).map((h) => String(h ?? "").trim());
   const idx = new Map(COLS.map(([k, re]) => [k, head.findIndex((h) => re.test(h))]));

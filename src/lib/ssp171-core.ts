@@ -85,7 +85,7 @@ export type SnapChange = { where: string; field: string; before: string; after: 
 export function diffSnapshots(a: Snap, b: Snap): SnapChange[] {
   const out: SnapChange[] = [];
   const LABEL: Record<string, string> = { description: "Description", mission: "Mission and business functions", boundary: "Boundary", environment: "Operating environment", interconnections: "Interconnections", users: "Users", name: "Name", acronym: "Acronym", system_type: "System type" };
-  for (const k of Object.keys(LABEL)) if ((a.system?.[k] ?? "") !== (b.system?.[k] ?? "")) out.push({ where: "System", field: LABEL[k], before: a.system?.[k] ?? "", after: b.system?.[k] ?? "" });
+  for (const [k, label] of Object.entries(LABEL)) if ((a.system?.[k] ?? "") !== (b.system?.[k] ?? "")) out.push({ where: "System", field: label, before: a.system?.[k] ?? "", after: b.system?.[k] ?? "" });
   if ((a.scope?.summary ?? "") !== (b.scope?.summary ?? "")) out.push({ where: "CMMC scope", field: "Asset categories", before: a.scope?.summary ?? "", after: b.scope?.summary ?? "" });
   // Cryptography protecting CUI, compared by use when both versions list it.
   if (a.crypto && b.crypto) {
@@ -141,7 +141,7 @@ export function draftFromControls(controls: { label: string; impl_status: string
  */
 export function normalizeOdpId(v: string): string | null {
   const m = (v ?? "").trim().match(/^(?:A\.)?(\d{2})\.(\d{2})\.(\d{2})[.\s-]*ODP\s*\[?\s*(\d{1,2})\s*\]?$/i);
-  return m ? `A.${m[1]}.${m[2]}.${m[3]}.ODP[${m[4].padStart(2, "0")}]` : null;
+  return m ? `A.${m[1]}.${m[2]}.${m[3]}.ODP[${(m[4] ?? "").padStart(2, "0")}]` : null;
 }
 
 /**

@@ -12,7 +12,7 @@ export const DEFAULT_REVIEW_MONTHS: Record<string, number> = {
 export const DUE_SOON_DAYS = 30;
 
 export function addMonths(date: string, months: number) {
-  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  const [y = NaN, m = NaN, d = NaN] = date.slice(0, 10).split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1 + months, 1));
   t.setUTCDate(Math.min(d, new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate()));
   return t.toISOString().slice(0, 10);

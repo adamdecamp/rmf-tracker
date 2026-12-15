@@ -17,7 +17,7 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…"
 /** YYYY-MM-DD → Unix seconds at 12:00 UTC, so the date reads the same in every U.S. time zone. */
 export function unixDate(d: string | null | undefined): number | undefined {
   const m = d?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], 12) / 1000 : undefined;
+  return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12) / 1000 : undefined;
 }
 
 export const chunk = <T>(a: T[], n = BATCH): T[][] => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
@@ -179,7 +179,7 @@ export function apMapFromRows(rows: string[][]): { pairs: [string, string][]; er
   for (const r of rows.slice(1)) {
     const raw = (r[ci] ?? "").trim(), ap = (r[ai] ?? "").trim();
     const m = raw.match(/^(?:CCI-)?(\d{1,6})$/i);
-    if (m && /^[A-Z]{2,3}-\d+[\w().-]*$/i.test(ap) && ap.length <= 40) pairs.push([`CCI-${m[1].padStart(6, "0")}`, ap.toUpperCase()]);
+    if (m && /^[A-Z]{2,3}-\d+[\w().-]*$/i.test(ap) && ap.length <= 40) pairs.push([`CCI-${(m[1] ?? "").padStart(6, "0")}`, ap.toUpperCase()]);
   }
   return { pairs };
 }

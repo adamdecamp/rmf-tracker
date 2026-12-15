@@ -33,7 +33,7 @@ export type PoamFinding = {
 
 /** Whether a finding may be raised as a POA&M item, and if not, why. */
 export function poamBlocker(f: Pick<PoamFinding, "type" | "status">, systemId: number | null): string | null {
-  if (!isOneOf(POAM_TYPES, f.type)) return `${f.type[0].toUpperCase()}${f.type.slice(1)}s are handled under incident response, not the POA&M.`;
+  if (!isOneOf(POAM_TYPES, f.type)) return `${f.type.charAt(0).toUpperCase()}${f.type.slice(1)}s are handled under incident response, not the POA&M.`;
   if (!systemId) return "The finding's asset is not assigned to a system.";
   if (f.status === "False positive") return "It is marked a false positive.";
   if (f.status === "Closed - verified") return "It is verified closed.";
@@ -43,7 +43,7 @@ export function poamBlocker(f: Pick<PoamFinding, "type" | "status">, systemId: n
 /** POA&M fields for a finding. The control is SI-2 for vulnerabilities and CM-6 for configuration settings. */
 export function poamFields(f: PoamFinding) {
   const c = catFor(f.severity);
-  const weakness = (f.type === "configuration" && f.stig_rule ? `${c.cat} STIG ${f.stig_rule}: ${f.title}` : `${c.cat} ${f.title}${f.cves.length && !f.title.includes(f.cves[0]) ? ` (${f.cves[0]}${f.cves.length > 1 ? ` +${f.cves.length - 1}` : ""})` : ""}`).slice(0, 300);
+  const weakness = (f.type === "configuration" && f.stig_rule ? `${c.cat} STIG ${f.stig_rule}: ${f.title}` : `${c.cat} ${f.title}${f.cves[0] && !f.title.includes(f.cves[0]) ? ` (${f.cves[0]}${f.cves.length > 1 ? ` +${f.cves.length - 1}` : ""})` : ""}`).slice(0, 300);
   const description = [
     `Source: ${INTEG_POAM_SOURCE} (${f.sources.join(", ") || "unknown"}), integration finding #${f.id}`,
     `Asset: ${f.asset ?? "unknown"}${f.asset_ip && f.asset_ip !== f.asset ? ` (${f.asset_ip})` : ""}`,

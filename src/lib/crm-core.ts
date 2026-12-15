@@ -12,7 +12,7 @@ export function controlKey(raw: string): string | null {
   const m = /^\s*([A-Za-z]{2})\s*-\s*0*(\d{1,3})(?:\s*(?:\(\s*0*(\d{1,3})\s*\)|\.\s*0*(\d{1,3})(?!\d)))?/.exec(raw ?? "");
   if (!m) return null;
   const enh = m[3] ?? m[4];
-  return `${m[1].toLowerCase()}-${Number(m[2])}${enh ? `.${Number(enh)}` : ""}`;
+  return `${(m[1] ?? "").toLowerCase()}-${Number(m[2])}${enh ? `.${Number(enh)}` : ""}`;
 }
 
 /** Classify a responsibility cell. */
@@ -48,8 +48,9 @@ export const isCrmHeader = (row: string[]) => {
 
 /** Read a CRM or CIS worksheet (first row is the header, as found by isCrmHeader). */
 export function parseCrm(rows: string[][]): ParsedCrm {
-  if (!rows.length) throw new Error("The file is empty.");
-  const head = rows[0].map((c) => norm(c).toLowerCase());
+  const top = rows[0];
+  if (!top) throw new Error("The file is empty.");
+  const head = top.map((c) => norm(c).toLowerCase());
   const find = (re: RegExp, not?: RegExp) => head.findIndex((h) => re.test(h) && !(not && not.test(h)));
   const idCol = find(/^(control(\s*(id|identifier|number|#|no\.?))?|nist\s*(control|id)|requirement\s*id|security control)$/);
   if (idCol < 0) throw new Error('No "Control ID" column was found.');
@@ -89,7 +90,7 @@ export function parseCrm(rows: string[][]): ParsedCrm {
     }
   }
   if (!byId.size) throw new Error("No controls with a recognizable responsibility were found.");
-  const columns = [rows[0][idCol], respCol >= 0 ? rows[0][respCol] : "Inherited / Shared / Customer columns", custCol >= 0 ? rows[0][custCol] : "", provCol >= 0 ? rows[0][provCol] : ""].map(norm).filter(Boolean);
+  const columns = [top[idCol], respCol >= 0 ? top[respCol] : "Inherited / Shared / Customer columns", custCol >= 0 ? top[custCol] : "", provCol >= 0 ? top[provCol] : ""].map(norm).filter(Boolean);
   return { controls: [...byId.values()].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })), skipped, columns };
 }
 

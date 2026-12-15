@@ -35,7 +35,7 @@ export const DUE_SOON_DAYS = 30;
 
 /** Add months to a YYYY-MM-DD date, clamping to the end of shorter months (Jan 31 + 1 month = Feb 28/29). */
 export function addMonths(date: string, months: number) {
-  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  const [y = NaN, m = NaN, d = NaN] = date.slice(0, 10).split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1 + months, 1));
   const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
   t.setUTCDate(Math.min(d, last));
@@ -54,7 +54,7 @@ export function reviewState(r: ReviewRow, today: string): { state: ReviewState; 
 
 /** Templates whose control is selected in the system and that are not already tracked. */
 export function suggestedTemplates(selected: Set<string>, tracked: Set<string>) {
-  return TEMPLATES.filter((t) => !tracked.has(t.key) && (selected.has(t.control) || selected.has(t.control.split(".")[0])));
+  return TEMPLATES.filter((t) => !tracked.has(t.key) && (selected.has(t.control) || selected.has(t.control.split(".")[0] ?? "")));
 }
 
 export type ControlResult = { control: string; result: "Satisfied" | "Other Than Satisfied"; evidence: string; finding: string };

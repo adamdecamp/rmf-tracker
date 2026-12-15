@@ -31,7 +31,7 @@ export function inactiveToDisable(accounts: Account[], now: Date, days: number):
   const admins = accounts.filter((a) => a.active && a.is_admin);
   if (admins.length && admins.every((a) => staleIds.has(a.id))) {
     const keep = admins.sort((x, y) => lastActivity(y).localeCompare(lastActivity(x)))[0];
-    return stale.filter((a) => a.id !== keep.id);
+    return stale.filter((a) => a.id !== keep?.id);
   }
   return stale;
 }

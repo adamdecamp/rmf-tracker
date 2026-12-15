@@ -53,7 +53,7 @@ export function controlRollup(findings: ConfigFinding[], map: CciMap, rev: "rev4
     sources: [...new Set(list.flatMap((x) => x.f.obs.map((o) => o.product)))].sort(),
   }));
   const order = { "Other Than Satisfied": 0, null: 1, Satisfied: 2, "Not Applicable": 3 } as Record<string, number>;
-  rows.sort((a, b) => order[String(a.result)] - order[String(b.result)] || a.control.localeCompare(b.control, undefined, { numeric: true }));
+  rows.sort((a, b) => (order[String(a.result)] ?? NaN) - (order[String(b.result)] ?? NaN) || a.control.localeCompare(b.control, undefined, { numeric: true }));
   return { rows, checks, noCci, otherRev };
 }
 

@@ -146,7 +146,7 @@ export function evaluateSnapshot(payload: Pick<AuditPayload, "system" | "users">
       status[kind] = r;
     }
     // A.U.D.I.T.: every required item current (Due Soon is still current); an exception is shown but doesn't make the user compliant.
-    const compliant = !user.disabled && required.length > 0 && required.every((k) => status[k].status === "Current" || status[k].status === "Due Soon");
+    const compliant = !user.disabled && required.length > 0 && required.every((k) => met(status[k]));
     return { user, required, status, compliant, privileged: user.roles.includes("Privileged") };
   });
 }
@@ -163,7 +163,7 @@ export const CONTROL_MAP: { control: string; kinds: string[]; privilegedOnly?: b
   { control: "at-4", kinds: ["SAAR", "DoD Cyber Cert", "User Agreement", "8140 Cert Memo", "Privileged User Training Cert", "DTA Training"], rationale: "A.U.D.I.T. is the training and access record system; the snapshot is evidence that records are retained (AT-4)." },
 ];
 
-const met = (r: ReqResult) => r.status === "Current" || r.status === "Due Soon";
+const met = (r: ReqResult | undefined) => r?.status === "Current" || r?.status === "Due Soon";
 export function controlEvidence(evals: UserEval[]) {
   return CONTROL_MAP.map((m) => {
     const users = evals.filter((e) => !e.user.disabled && (!m.privilegedOnly || e.privileged) && m.kinds.some((k) => e.required.includes(k)));

@@ -10,7 +10,7 @@ const RISK = ["Very Low", "Low", "Moderate", "High", "Very High"];
 /** "AC-2(1)" → "ac-2.1"; returns "" for anything that is not a control acronym. */
 export function acronymToId(a: string) {
   const m = a.trim().toUpperCase().match(/^([A-Z]{2})-(\d+)(?:\s*\((\d+)\))?$/);
-  return m ? `${m[1].toLowerCase()}-${+m[2]}${m[3] ? `.${+m[3]}` : ""}` : "";
+  return m ? `${(m[1] ?? "").toLowerCase()}-${Number(m[2])}${m[3] ? `.${Number(m[3])}` : ""}` : "";
 }
 
 /** eMASS authorizationStatus (free text) → RAMP decision, or null when not an authorization. */
@@ -136,8 +136,8 @@ export function poamImportPlan(local: { id: number; emass_poam_id: number | null
   return remote.map((r) => {
     if (linked.has(r.poamId)) return { remote: r, action: "Linked" };
     const m = str(r.externalUid).match(new RegExp(`^${tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d+)$`));
-    if (m && free.delete(+m[1])) return { remote: r, action: "Link", localId: +m[1] };
-    if (m && ids.has(+m[1])) return { remote: r, action: "Linked", localId: +m[1] };
+    if (m && free.delete(Number(m[1]))) return { remote: r, action: "Link", localId: Number(m[1]) };
+    if (m && ids.has(Number(m[1]))) return { remote: r, action: "Linked", localId: Number(m[1]) };
     return { remote: r, action: "Import", draft: poamDraft(r) };
   });
 }

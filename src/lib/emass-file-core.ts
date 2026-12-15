@@ -62,8 +62,8 @@ export function poamsFromWorkbook(sheets: SheetRows[]): { items: (RemotePoamFull
     if (cur && md) {
       // Some exports put "description - date" in one cell.
       const inline = md.match(/^(.*?)[\s-–]+(\d{1,2}\/\d{1,2}\/\d{4})\s*$/);
-      const date = cellDate(g(r, "msDate")) ?? (inline ? cellDate(inline[2]) : null);
-      if (date) cur.milestones.push({ description: (inline && !g(r, "msDate") ? inline[1] : md).trim().slice(0, 2000), scheduledCompletionDate: unixDate(date)! });
+      const date = cellDate(g(r, "msDate")) ?? (inline ? cellDate(inline[2] ?? "") : null);
+      if (date) cur.milestones.push({ description: (inline && !g(r, "msDate") ? (inline[1] ?? "") : md).trim().slice(0, 2000), scheduledCompletionDate: unixDate(date)! });
     }
   }
   return { items, sheet: t.sheet, columns: Object.keys(t.cols) };

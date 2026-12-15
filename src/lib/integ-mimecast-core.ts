@@ -35,7 +35,7 @@ export function fromMimecastEvents(list: Record<string, unknown>[], label: strin
     if (!isOneOf(MIMECAST_TYPES, type)) { other++; continue; }
     const agg = s(e.aggregateId) ?? s(e.processingId) ?? s(e.messageId), ts = when(e.timestamp);
     if (!agg || !ts) { skipped++; continue; }
-    const rcpt = (s(e.recipients) ?? "").split(/[;,]/)[0].trim().toLowerCase() || null;
+    const rcpt = (s(e.recipients) ?? "").split(/[;,]/)[0]?.trim().toLowerCase() || null;
     if (rcpt && !ids.has(rcpt)) { const at = rcpt.indexOf("@"); ids.set(rcpt, { ref: rcpt, account: at > 0 ? rcpt.slice(0, at) : rcpt, domain: at > 0 ? rcpt.slice(at + 1) : null, upn: null }); }
     const action = s(e.action) ?? s(e.subType);
     let sev: Severity = "info", open = false, title: string;

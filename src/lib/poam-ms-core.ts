@@ -44,7 +44,7 @@ export function msLines(s: MsSummary, n = 3): string[] {
 export function msReminder(sys: { id: number; name: string }, s: MsSummary): Reminder | null {
   if (!s.overdue.length) return null;
   return {
-    system_id: sys.id, system: sys.name, kind: "POA&M", urgency: "Overdue", due: s.overdue[0].oldest, path: `/poam?system=${sys.id}&ms=1`, roles: ["ISSO", "ISSM"],
+    system_id: sys.id, system: sys.name, kind: "POA&M", urgency: "Overdue", due: s.overdue[0]?.oldest ?? null, path: `/poam?system=${sys.id}&ms=1`, roles: ["ISSO", "ISSM"],
     title: `${msLines({ ...s, after: [] }, 3)[0]}. Complete them, or replan the milestones and record why.`,
   };
 }

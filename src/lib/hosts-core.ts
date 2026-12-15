@@ -12,7 +12,7 @@ export function hostsOf(urls: string[]): string[] {
 /** Hosts named as refused in error text: connector errors and the scheduled downloads' results. */
 export function refusedHosts(texts: string[]): string[] {
   const out: string[] = [];
-  for (const t of texts) for (const m of (t ?? "").matchAll(/(?:Add ([a-z0-9.-]+) to the outbound allow list|Outbound host ([a-z0-9.-]+) is not on the allow list)/gi)) out.push((m[1] ?? m[2]).toLowerCase());
+  for (const t of texts) for (const m of (t ?? "").matchAll(/(?:Add ([a-z0-9.-]+) to the outbound allow list|Outbound host ([a-z0-9.-]+) is not on the allow list)/gi)) out.push((m[1] ?? m[2] ?? "").toLowerCase());
   return out;
 }
 

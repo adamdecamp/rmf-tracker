@@ -48,5 +48,5 @@ export const liSaasAction = (d: FedrampData, id: string) => d.baselines["li-saas
 export function fedrampToOscal(x: string): string {
   const m = /^([A-Z]{2})-(\d+)(?: ?\((\d+)\))?$/.exec(x.trim());
   if (!m) throw new Error(`Not a control ID: ${x}`);
-  return `${m[1].toLowerCase()}-${m[2]}${m[3] ? "." + m[3] : ""}`;
+  return `${(m[1] ?? "").toLowerCase()}-${m[2]}${m[3] ? "." + m[3] : ""}`;
 }
