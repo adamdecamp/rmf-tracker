@@ -30,7 +30,8 @@ function attrsOf(s: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const m of s.matchAll(/([^\s=/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
     // Keep namespace declarations whole (xmlns, xmlns:bom); drop the prefix from other attributes.
-    const k = m[1] === "xmlns" || m[1].startsWith("xmlns:") ? m[1] : local(m[1]);
+    const name = m[1] ?? "";
+    const k = name === "xmlns" || name.startsWith("xmlns:") ? name : local(name);
     out[k] = decode(m[2] ?? m[3] ?? "");
   }
   return out;
@@ -42,7 +43,7 @@ export function parseXml(xml: string, { maxChars = 64 * 1024 * 1024, maxDepth = 
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error("XML with a DTD or entity declarations is not accepted.");
   const top: XNode = { name: "", attrs: {}, children: [], text: "" };
   const stack: XNode[] = [top];
-  const at = () => stack[stack.length - 1];
+  const at = () => stack[stack.length - 1] ?? top; // the stack always holds top while parsing
   let i = 0;
   while (i < xml.length) {
     const lt = xml.indexOf("<", i);
@@ -88,8 +89,9 @@ export function parseXml(xml: string, { maxChars = 64 * 1024 * 1024, maxDepth = 
     }
   }
   if (stack.length > 1) throw new Error(`The XML never closes <${at().name}>.`);
-  if (!top.children.length) throw new Error("The file has no XML element.");
-  return top.children[0];
+  const [root] = top.children;
+  if (!root) throw new Error("The file has no XML element.");
+  return root;
 }
 
 /** Child elements by local name. */

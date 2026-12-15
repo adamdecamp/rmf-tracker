@@ -91,7 +91,7 @@ const LEAD = new RegExp(`^\\s*(?:control\\s*:?\\s*)?((?:${FAMILIES})\\s*-\\s*\\d
 export function leadControl(text: string, rev: Rev): { id: string; rest: string } | null {
   const m = LEAD.exec(text);
   if (!m) return null;
-  const raw = m[1].replace(/\s+/g, "").replace(/\.(\d+)$/, "($1)");
+  const raw = (m[1] ?? "").replace(/\s+/g, "").replace(/\.(\d+)$/, "($1)");
   return { id: parseControlId(raw, rev), rest: text.slice(m[0].length).replace(/^[\s:.,–—-]+/, "") };
 }
 
@@ -112,7 +112,7 @@ const STATEMENT_COL = /implementation|statement|how\s+(it\s+)?is\s+(the control\
 /** Statements from a table with a control column and a statement column. */
 function fromTable(rows: string[][], rev: Rev): { id: string; text: string }[] {
   for (let h = 0; h < Math.min(rows.length, 3); h++) {
-    const head = rows[h].map((c) => c.replace(/\s+/g, " ").trim());
+    const head = (rows[h] ?? []).map((c) => c.replace(/\s+/g, " ").trim());
     const ci = head.findIndex((c) => CONTROL_COL.test(c) && c.length > 0 && c.length < 40);
     const si = head.findIndex((c, i) => i !== ci && STATEMENT_COL.test(c));
     if (ci < 0 || si < 0) continue;
@@ -136,7 +136,7 @@ const isSummaryTable = (rows: string[][]) => /control summary|implementation sta
 function partLabel(cell: string): string {
   const c = cell.trim();
   const m = /^(?:part\s+)?\(?([a-z]|\d{1,2})\)?[.:]?$/i.exec(c) ?? /^req(?:uirement)?\.?\s*(\d{1,2})$/i.exec(c) ?? /\(([a-z])\)$/i.exec(c);
-  return m ? `${m[1].toLowerCase()}.` : c ? `${c}:` : "";
+  return m ? `${(m[1] ?? "").toLowerCase()}.` : c ? `${c}:` : "";
 }
 
 function solutionText(rows: string[][]): string {
@@ -145,8 +145,8 @@ function solutionText(rows: string[][]): string {
     const r = raw.map((c) => c.trim());
     if (r.length === 1) {
       // One cell: "Part a: what was written" (the FedRAMP template's layout), or just text.
-      const m = /^(?:part\s+)?\(?([a-z]|\d{1,2})\)?[.:]\s*([\s\S]*)$/i.exec(r[0]);
-      if (m) { if (m[2].trim()) lines.push(`${m[1].toLowerCase()}. ${m[2].trim()}`); }
+      const m = /^(?:part\s+)?\(?([a-z]|\d{1,2})\)?[.:]\s*([\s\S]*)$/i.exec(r[0] ?? "");
+      if (m) { const [, part = "", said = ""] = m; if (said.trim()) lines.push(`${part.toLowerCase()}. ${said.trim()}`); }
       else if (r[0]) lines.push(r[0]);
       continue;
     }
@@ -184,10 +184,10 @@ export function readSsp(blocks: Block[], rev: Rev, requirement: (id: string) => 
   const starts = (b: Block) => startsSection(b, rev, headingsOnly);
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
-    if (!starts(b)) continue;
+    if (!b || !starts(b)) continue;
     const lc = leadControl((b as { text: string }).text, rev)!;
     let j = i + 1;
-    while (j < blocks.length && !starts(blocks[j]) && !(isHeading(blocks[j]) && !leadControl((blocks[j] as { text: string }).text, rev) && /^heading\s*[12]$|^[12]$/i.test((blocks[j] as { style: string }).style))) j++;
+    for (let x = blocks[j]; x && !starts(x) && !(isHeading(x) && !leadControl((x as { text: string }).text, rev) && /^heading\s*[12]$|^[12]$/i.test((x as { style: string }).style)); x = blocks[++j]);
     const section = blocks.slice(i + 1, j);
     const solution = section.filter((x): x is Extract<Block, { kind: "table" }> => x.kind === "table" && isSolutionTable(x.rows));
     let text: string;

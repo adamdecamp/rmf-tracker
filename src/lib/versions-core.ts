@@ -23,7 +23,7 @@ function parse(v: string): Parsed | null {
   if (!/\d/.test(s)) return null;
   let epoch = 0;
   const e = /^(\d+):(.+)$/.exec(s);
-  if (e) { epoch = Number(e[1]); s = e[2]; }
+  if (e) { epoch = Number(e[1]); s = e[2] ?? s; }
   const toks = (s.match(/\d+|[a-z]+/g) ?? []).map((t): Tok => (/^\d+$/.test(t) ? Number(t) : t)).filter((t) => !(typeof t === "string" && RELEASE.has(t)));
   return toks.length ? { epoch, toks } : null;
 }
@@ -46,7 +46,7 @@ function cmpAt(a: Tok[], b: Tok[], i: number): number {
   if (ka !== kb) return ka < kb ? -1 : 1;
   const x = a[i], y = b[i];
   if (ka === 3) return (x as number) < (y as number) ? -1 : (x as number) > (y as number) ? 1 : 0;
-  if (ka === 0) { const d = PRE[x as string] - PRE[y as string]; return d < 0 ? -1 : d > 0 ? 1 : 0; } // rc and cr, a and alpha are the same stage
+  if (ka === 0) { const d = (PRE[x as string] ?? NaN) - (PRE[y as string] ?? NaN); return d < 0 ? -1 : d > 0 ? 1 : 0; } // rc and cr, a and alpha are the same stage
   if (ka === 2) return (x as string) < (y as string) ? -1 : (x as string) > (y as string) ? 1 : 0;
   return 0;
 }
@@ -84,14 +84,14 @@ export function parseRange(text: string): { range: Range; error?: string } {
     let alt = alt0.trim();
     if (!alt) continue;
     const span = /^(\S+)\s+(?:-|to|through|thru)\s+(\S+)$/i.exec(alt);
-    if (span && parse(span[1]) && parse(span[2])) { range.push([{ op: ">=", v: span[1] }, { op: "<=", v: span[2] }]); continue; }
+    if (span?.[1] && span[2] && parse(span[1]) && parse(span[2])) { range.push([{ op: ">=", v: span[1] }, { op: "<=", v: span[2] }]); continue; }
     for (const [re, op] of WORD_OPS) if (re.test(alt)) { alt = op + alt.replace(re, ""); break; }
     const out: Constraint[] = [];
     for (const part of alt.replace(/(<=|>=|==|!=|<|>|=)\s+/g, "$1").split(/\s+/)) {
       const m = /^(<=|>=|==|!=|<|>|=)?(.+)$/.exec(part)!;
-      const op = (m[1] === "==" ? "=" : m[1] ?? "=") as Op, v = m[2];
+      const op = (m[1] === "==" ? "=" : m[1] ?? "=") as Op, v = m[2] ?? "";
       const wild = /^(.*\d)(?:[.-][x*]|\*)$/i.exec(v); // 2.14.x, 2.14.*, 2.14* (not 1.1.1x, a letter release)
-      if (wild && op === "=") { out.push({ op: "prefix", v: wild[1] }); continue; }
+      if (wild?.[1] && op === "=") { out.push({ op: "prefix", v: wild[1] }); continue; }
       if (!parse(v)) return { range: [], error: `"${part}" is not a version.` };
       out.push({ op, v });
     }

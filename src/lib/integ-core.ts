@@ -65,7 +65,7 @@ export const sevRank = (s: Severity | null) => (s ? RANK[s] : -1);
 export const maxSeverity = (xs: (Severity | null)[]) => xs.reduce<Severity | null>((m, s) => (sevRank(s) > sevRank(m) ? s : m), null);
 
 /** Nessus / Tenable.sc severity ids 0-4. */
-export const sevFromTenable = (n: number | null): Severity | null => (n == null || Number.isNaN(n) ? null : (["info", "low", "medium", "high", "critical"] as const)[Math.max(0, Math.min(4, n))]);
+export const sevFromTenable = (n: number | null): Severity | null => (n == null || Number.isNaN(n) ? null : ((["info", "low", "medium", "high", "critical"] as const)[Math.max(0, Math.min(4, n))] ?? null));
 /** Defender alert severity: UnSpecified, Informational, Low, Medium, High. UnSpecified stays unknown. */
 export const sevFromDefender = (s: string | null): Severity | null => ({ informational: "info", low: "low", medium: "medium", high: "high" } as Record<string, Severity>)[(s ?? "").toLowerCase()] ?? null;
 /** STIG categories: CAT I high, CAT II medium, CAT III low. */
@@ -104,8 +104,8 @@ export function identsOf(a: AssetObs, product: string): Ident[] {
   if (fqdn && fqdn.includes(".") && !isIp(fqdn)) out.push({ kind: "fqdn", value: fqdn });
   const nb = normHost(a.netbios);
   if (nb) out.push({ kind: "netbios", value: nb });
-  const hn = normHost(a.hostname) ?? (fqdn ? fqdn.split(".")[0] : null);
-  if (hn && !isIp(hn)) out.push({ kind: "hostname", value: hn.split(".")[0] });
+  const hn = normHost(a.hostname) ?? (fqdn ? (fqdn.split(".")[0] ?? null) : null);
+  if (hn && !isIp(hn)) out.push({ kind: "hostname", value: hn.split(".")[0] ?? hn });
   const mac = normMac(a.mac);
   if (mac) out.push({ kind: "mac", value: mac });
   if (a.ip && isIp(a.ip.trim())) out.push({ kind: "ip", value: a.ip.trim().toLowerCase() });
@@ -123,16 +123,17 @@ export function matchAsset(ids: Ident[], lookup: (i: Ident) => { id: number; nam
   const sorted = [...ids].sort((a, b) => STRENGTH[b.kind] - STRENGTH[a.kind]);
   const names = ids.filter((i) => i.kind === "fqdn" || i.kind === "hostname" || i.kind === "netbios").map((i) => i.value);
   const hits = sorted.map((i) => ({ i, assets: lookup(i) })).filter((h) => h.assets.length);
-  if (!hits.length) return { assetId: null, confidence: "high", reason: "New asset: no identifier matched an existing one.", review: false };
   const best = hits[0];
+  if (!best) return { assetId: null, confidence: "high", reason: "New asset: no identifier matched an existing one.", review: false };
   if (best.i.kind === "ip") {
-    const named = best.assets.filter((a) => !names.length || !a.names.length || a.names.some((n) => names.includes(n) || names.includes(n.split(".")[0])));
-    if (!named.length) return { assetId: null, confidence: "medium", reason: `IP ${best.i.value} is in use by an asset with a different name; treated as a separate asset because addresses are reassigned.`, review: true };
+    const named = best.assets.filter((a) => !names.length || !a.names.length || a.names.some((n) => names.includes(n) || names.includes(n.split(".")[0] ?? n)));
+    const first = named[0];
+    if (!first) return { assetId: null, confidence: "medium", reason: `IP ${best.i.value} is in use by an asset with a different name; treated as a separate asset because addresses are reassigned.`, review: true };
     // Two records known only by the same address join nothing new, so re-seeing one is not re-flagged on every sync.
-    if (!names.length && !named[0].names.length) return { assetId: named[0].id, confidence: "low", reason: `Matched on IP ${best.i.value} only; neither record has a host name.`, review: false };
-    return { assetId: named[0].id, confidence: "low", reason: `Matched on IP ${best.i.value} only.`, review: true };
+    if (!names.length && !first.names.length) return { assetId: first.id, confidence: "low", reason: `Matched on IP ${best.i.value} only; neither record has a host name.`, review: false };
+    return { assetId: first.id, confidence: "low", reason: `Matched on IP ${best.i.value} only.`, review: true };
   }
-  const id = best.assets[0].id;
+  const id = best.assets[0]?.id ?? null; // hits keeps only identifiers with assets
   const conflict = hits.some((h) => STRENGTH[h.i.kind] >= 3 && h.i.kind !== "ip" && !h.assets.some((a) => a.id === id));
   const dupes = best.assets.length > 1;
   const strong = STRENGTH[best.i.kind] >= 4;

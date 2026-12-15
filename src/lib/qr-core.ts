@@ -28,7 +28,7 @@ function rsDivisor(degree: number) {
   r[degree - 1] = 1;
   let root = 1;
   for (let i = 0; i < degree; i++) {
-    for (let j = 0; j < degree; j++) { r[j] = gfMul(r[j], root); if (j + 1 < degree) r[j] ^= r[j + 1]; }
+    for (let j = 0; j < degree; j++) { const next = j + 1 < degree ? (r[j + 1] ?? 0) : 0; r[j] = gfMul(r[j] ?? 0, root) ^ next; }
     root = gfMul(root, 2);
   }
   return r;
@@ -38,7 +38,7 @@ function rsRemainder(data: number[], div: number[]) {
   for (const b of data) {
     const f = b ^ (r.shift() as number);
     r.push(0);
-    div.forEach((c, i) => { r[i] ^= gfMul(c, f); });
+    div.forEach((c, i) => { r[i] = (r[i] ?? 0) ^ gfMul(c, f); });
   }
   return r;
 }
@@ -52,8 +52,9 @@ export function qrEncode(text: string): QrMatrix | null {
     const capBits = v.blocks.reduce((a, b) => a + b, 0) * 8;
     return 4 + (i + 1 < 10 ? 8 : 16) + bytes.length * 8 <= capBits;
   });
-  if (vi < 0) return null;
-  const version = vi + 1, v = VERSIONS[vi], size = version * 4 + 17;
+  const v = VERSIONS[vi];
+  if (!v) return null;
+  const version = vi + 1, size = version * 4 + 17;
   const dataCap = v.blocks.reduce((a, b) => a + b, 0);
 
   // Data bits: mode, count, bytes, terminator, then pad bytes.
@@ -73,12 +74,15 @@ export function qrEncode(text: string): QrMatrix | null {
   let k = 0;
   for (const n of v.blocks) { const blk = data.slice(k, k + n); k += n; blocks.push(blk); ecs.push(rsRemainder(blk, div)); }
   const words: number[] = [];
-  for (let i = 0; i < Math.max(...v.blocks); i++) for (const b of blocks) if (i < b.length) words.push(b[i]);
-  for (let i = 0; i < v.ec; i++) for (const e of ecs) words.push(e[i]);
+  for (let i = 0; i < Math.max(...v.blocks); i++) for (const b of blocks) if (i < b.length) words.push(b[i] ?? 0);
+  for (let i = 0; i < v.ec; i++) for (const e of ecs) words.push(e[i] ?? 0);
 
   const mod: boolean[][] = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
   const fn: boolean[][] = Array.from({ length: size }, () => new Array<boolean>(size).fill(false));
-  const set = (x: number, y: number, dark: boolean) => { mod[y][x] = dark; fn[y][x] = true; };
+  // Every coordinate drawn is inside the matrix, so the row lookups below always find a row.
+  const get = (g: boolean[][], x: number, y: number) => g[y]?.[x] ?? false;
+  const putCell = (g: boolean[][], x: number, y: number, v: boolean) => { const row = g[y]; if (row) row[x] = v; };
+  const set = (x: number, y: number, dark: boolean) => { putCell(mod, x, y, dark); putCell(fn, x, y, true); };
 
   // Timing patterns, finder patterns with separators, alignment patterns.
   for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
@@ -94,7 +98,7 @@ export function qrEncode(text: string): QrMatrix | null {
   const al = v.align;
   for (let i = 0; i < al.length; i++) for (let j = 0; j < al.length; j++) {
     if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) continue;
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(al[i] + dx, al[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set((al[i] ?? 0) + dx, (al[j] ?? 0) + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
   }
   // Reserve the format areas (drawn for real after masking) and the version blocks.
   const drawFormat = (mask: number) => {
@@ -127,7 +131,7 @@ export function qrEncode(text: string): QrMatrix | null {
     if (right === 6) right = 5;
     for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
       const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
-      if (!fn[y][x] && i < words.length * 8) { mod[y][x] = ((words[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+      if (!get(fn, x, y) && i < words.length * 8) { putCell(mod, x, y, (((words[i >>> 3] ?? 0) >>> (7 - (i & 7))) & 1) === 1); i++; }
     }
   }
 
@@ -136,7 +140,7 @@ export function qrEncode(text: string): QrMatrix | null {
     (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => ((x * y) % 2) + ((x * y) % 3) === 0,
     (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 === 0, (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 === 0,
   ];
-  const applyMask = (m: number) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && MASKS[m](x, y)) mod[y][x] = !mod[y][x]; };
+  const applyMask = (m: number) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!get(fn, x, y) && MASKS[m]?.(x, y)) putCell(mod, x, y, !get(mod, x, y)); };
 
   let best = 0, bestScore = Infinity;
   for (let m = 0; m < 8; m++) {
@@ -167,11 +171,12 @@ function penalty(m: QrMatrix) {
     }
     return s;
   };
-  for (let y = 0; y < n; y++) score += line((i) => m[y][i]);
-  for (let x = 0; x < n; x++) score += line((i) => m[i][x]);
+  const at = (x: number, y: number) => m[y]?.[x] ?? false; // always inside the n-by-n matrix
+  for (let y = 0; y < n; y++) score += line((i) => at(i, y));
+  for (let x = 0; x < n; x++) score += line((i) => at(x, i));
   for (let y = 0; y < n - 1; y++) for (let x = 0; x < n - 1; x++) {
-    const c = m[y][x];
-    if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) score += 3;
+    const c = at(x, y);
+    if (c === at(x + 1, y) && c === at(x, y + 1) && c === at(x + 1, y + 1)) score += 3;
   }
   for (const row of m) for (const c of row) if (c) dark++;
   score += Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;

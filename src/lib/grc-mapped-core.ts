@@ -38,6 +38,9 @@ export const GRC_FIELDS: Record<GrcKind, { key: string; label: string; required?
 };
 
 /** Value lists that translate the tool's words into RAMP's, as "their value = RAMP value; ...". */
+/** The allowed values of one of a kind's value maps (the index is fixed by the code that reads that kind). */
+const targetsOf = (kind: GrcKind, i: number): readonly string[] => GRC_VALUE_MAPS[kind][i]?.targets ?? [];
+
 export const GRC_VALUE_MAPS: Record<GrcKind, { key: string; label: string; targets: readonly string[]; example: string }[]> = {
   poam: [
     { key: "statusValues", label: "Status values", targets: ["Open", "Ongoing", "Risk Accepted", "Completed", "Closed"], example: "New=Open; In Progress=Ongoing; Accepted=Risk Accepted; Closed=Completed" },
@@ -88,13 +91,13 @@ export function dateOf(v: string): string | null {
   const t = v.trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(t)) return isDate(t.slice(0, 10)) ? t.slice(0, 10) : null;
   const us = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (us) { const d = `${us[3]}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}`; return isDate(d) ? d : null; }
+  if (us) { const [, mo = "", dd = "", yy = ""] = us; const d = `${yy}-${mo.padStart(2, "0")}-${dd.padStart(2, "0")}`; return isDate(d) ? d : null; }
   if (/^\d{5}(\.\d+)?$/.test(t)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 86400000); return d.toISOString().slice(0, 10); }
   return null;
 }
 
 export function mappedPoamItems(rows: Record<string, string>[], m: GrcMapping): { items: OscalPoamItem[]; warnings: string[] } {
-  const sv = parseValueMap(m.statusValues, GRC_VALUE_MAPS.poam[0].targets).map, sev = parseValueMap(m.severityValues, GRC_VALUE_MAPS.poam[1].targets).map;
+  const sv = parseValueMap(m.statusValues, targetsOf("poam", 0)).map, sev = parseValueMap(m.severityValues, targetsOf("poam", 1)).map;
   const items: OscalPoamItem[] = [], seen = new Set<string>(), warn: string[] = [];
   let noId = 0, dup = 0, oddStatus = new Set<string>(), oddSev = new Set<string>(), badControl = 0, badDate = 0;
   for (const r of rows) {
@@ -102,9 +105,9 @@ export function mappedPoamItems(rows: Record<string, string>[], m: GrcMapping): 
     if (!id || !title) { noId++; continue; }
     if (seen.has(id)) { dup++; continue; }
     seen.add(id);
-    const st = cell(r, m.status), status = st ? lookup(sv, GRC_VALUE_MAPS.poam[0].targets, st) : null;
+    const st = cell(r, m.status), status = st ? lookup(sv, targetsOf("poam", 0), st) : null;
     if (st && !status) oddStatus.add(st);
-    const sv2 = cell(r, m.severity), severity = sv2 ? lookup(sev, GRC_VALUE_MAPS.poam[1].targets, sv2) : null;
+    const sv2 = cell(r, m.severity), severity = sv2 ? lookup(sev, targetsOf("poam", 1), sv2) : null;
     if (sv2 && !severity) oddSev.add(sv2);
     const c = cell(r, m.control), control = c ? controlFrom(c) || null : null;
     if (c && !control) badControl++;
@@ -126,13 +129,13 @@ export function mappedPoamItems(rows: Record<string, string>[], m: GrcMapping): 
  * A result's ID is the source, the kind and the assessment value, so the same assessment exported again updates.
  */
 export function mappedResults(rows: Record<string, string>[], m: GrcMapping, opts: { source: string; fileTitle: string }): { results: OscalResult[]; warnings: string[] } {
-  const rv = parseValueMap(m.resultValues, GRC_VALUE_MAPS.ar[0].targets).map;
+  const rv = parseValueMap(m.resultValues, targetsOf("ar", 0)).map;
   const groups = new Map<string, OscalFinding[]>(), warn: string[] = [];
   let badControl = 0, oddResult = new Set<string>();
   for (const r of rows) {
     const control = controlFrom(cell(r, m.control));
     if (!control) { badControl++; continue; }
-    const rv0 = cell(r, m.result), result = lookup(rv, GRC_VALUE_MAPS.ar[0].targets, rv0) as OscalFinding["result"] | null;
+    const rv0 = cell(r, m.result), result = lookup(rv, targetsOf("ar", 0), rv0) as OscalFinding["result"] | null;
     if (!result) { oddResult.add(rv0 || "(empty)"); continue; }
     const obj = cell(r, m.objective).toLowerCase();
     const objective = obj && obj.startsWith(`${control}_obj`) && obj !== `${control}_obj` ? obj : "";
@@ -151,7 +154,7 @@ export function mappedResults(rows: Record<string, string>[], m: GrcMapping, opt
  * here offered separately). One row per control; a repeated control keeps the first row.
  */
 export function mappedControls(rows: Record<string, string>[], m: GrcMapping): { controls: SspControl[]; warnings: string[] } {
-  const st = parseValueMap(m.statusValues, GRC_VALUE_MAPS.ctl[0].targets).map, dv = parseValueMap(m.designationValues, GRC_VALUE_MAPS.ctl[1].targets).map;
+  const st = parseValueMap(m.statusValues, targetsOf("ctl", 0)).map, dv = parseValueMap(m.designationValues, targetsOf("ctl", 1)).map;
   const out: SspControl[] = [], seen = new Set<string>(), warn: string[] = [];
   let bad = 0, dup = 0;
   const oddStatus = new Set<string>(), oddDes = new Set<string>();
@@ -160,9 +163,9 @@ export function mappedControls(rows: Record<string, string>[], m: GrcMapping): {
     if (!id) { bad++; continue; }
     if (seen.has(id)) { dup++; continue; }
     seen.add(id);
-    const sv = cell(r, m.status), status = sv ? lookup(st, GRC_VALUE_MAPS.ctl[0].targets, sv) : null;
+    const sv = cell(r, m.status), status = sv ? lookup(st, targetsOf("ctl", 0), sv) : null;
     if (sv && !status) oddStatus.add(sv);
-    const d = cell(r, m.designation), controlType = d ? lookup(dv, GRC_VALUE_MAPS.ctl[1].targets, d) : null;
+    const d = cell(r, m.designation), controlType = d ? lookup(dv, targetsOf("ctl", 1), d) : null;
     if (d && !controlType) oddDes.add(d);
     out.push({ id, status, statement: cell(r, m.statement).slice(0, 20000), responsible: cell(r, m.responsible).slice(0, 300), controlType, params: {} });
   }

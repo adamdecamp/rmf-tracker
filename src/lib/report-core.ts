@@ -14,7 +14,7 @@ const SYS = (alias: string): Column[] => [
   { key: "unit", label: "Organization unit", sql: "COALESCE(ou.name, '')", type: "text" },
 ];
 
-export const SOURCES: Source[] = [
+export const SOURCES: [Source, Source, ...Source[]] = [
   { id: "systems", label: "Systems", noun: "system", from: "systems s LEFT JOIN org_units ou ON ou.id = s.org_unit_id", systemCol: "s.id", order: "s.name", columns: [
     { key: "name", label: "Name", sql: "s.name", type: "text", default: true },
     { key: "acronym", label: "Acronym", sql: "COALESCE(s.acronym, '')", type: "text", default: true },

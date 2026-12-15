@@ -72,11 +72,11 @@ export function parseVector(text: string): { version: Version | null; metrics: V
   const defs = new Map(metricsOf(version).map((m) => [m.key, m]));
   const metrics: Vector = {};
   for (const p of parts.slice(1)) {
-    const [k, val, extra] = p.split(":");
+    const [k = "", val, extra] = p.split(":");
     const def = defs.get(k);
     if (!def || extra !== undefined) { problems.push(`${p} is not a CVSS ${version} metric this calculator scores.`); continue; }
     if (metrics[k] !== undefined) { problems.push(`${k} appears twice.`); continue; }
-    if (!def.values.some(([x]) => x === val)) { problems.push(`${val} is not a value of ${def.name} (${k}).`); continue; }
+    if (val === undefined || !def.values.some(([x]) => x === val)) { problems.push(`${val} is not a value of ${def.name} (${k}).`); continue; }
     metrics[k] = val;
   }
   for (const m of metricsOf(version)) if (m.required && metrics[m.key] === undefined) problems.push(`${m.name} (${m.key}) is missing.`);
@@ -102,14 +102,17 @@ const W31: Record<string, Record<string, number>> = {
   E: { X: 1, H: 1, F: 0.97, P: 0.94, U: 0.91 }, RL: { X: 1, U: 1, W: 0.97, T: 0.96, O: 0.95 }, RC: { X: 1, C: 1, R: 0.96, U: 0.92 },
 };
 
+// A metric value the table doesn't have scores NaN, as the plain lookup did before (undefined in the arithmetic).
+const w31 = (metric: string, v: string | undefined) => W31[metric]?.[v ?? ""] ?? NaN;
+
 export function score31(m: Vector): { base: number; temporal: number } {
   const changed = m.S === "C";
   const pr = { N: 0.85, L: changed ? 0.68 : 0.62, H: changed ? 0.5 : 0.27 }[m.PR as "N" | "L" | "H"];
-  const iss = 1 - (1 - W31.CIA[m.C]) * (1 - W31.CIA[m.I]) * (1 - W31.CIA[m.A]);
+  const iss = 1 - (1 - w31("CIA", m.C)) * (1 - w31("CIA", m.I)) * (1 - w31("CIA", m.A));
   const impact = changed ? 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15) : 6.42 * iss;
-  const exploitability = 8.22 * W31.AV[m.AV] * W31.AC[m.AC] * pr * W31.UI[m.UI];
+  const exploitability = 8.22 * w31("AV", m.AV) * w31("AC", m.AC) * pr * w31("UI", m.UI);
   const base = impact <= 0 ? 0 : changed ? roundup(Math.min(1.08 * (impact + exploitability), 10)) : roundup(Math.min(impact + exploitability, 10));
-  const temporal = roundup(base * W31.E[m.E ?? "X"] * W31.RL[m.RL ?? "X"] * W31.RC[m.RC ?? "X"]);
+  const temporal = roundup(base * w31("E", m.E ?? "X") * w31("RL", m.RL ?? "X") * w31("RC", m.RC ?? "X"));
   return { base, temporal };
 }
 
@@ -146,20 +149,21 @@ const LEVELS: Record<string, Record<string, number>> = {
   CR: { H: 0, M: 0.1, L: 0.2 }, IR: { H: 0, M: 0.1, L: 0.2 }, AR: { H: 0, M: 0.1, L: 0.2 },
 };
 
-const valueIn = (k: string, vec: string) => { const m = vec.match(new RegExp(`(?:^|/)${k}:([A-Z])`)); return m ? m[1] : ""; };
+const valueIn = (k: string, vec: string) => { const m = vec.match(new RegExp(`(?:^|/)${k}:([A-Z])`)); return m?.[1] ?? ""; };
 
 export function score40(m: Vector): number {
   if (["VC", "VI", "VA", "SC", "SI", "SA"].every((k) => eff(m, k) === "N")) return 0;
   const mv = macroVector(m);
-  const value = MACRO_SCORES[mv];
-  const [eq1, eq2, eq3, eq4, eq5, eq6] = [...mv].map(Number);
+  // NaN stands in for a missing table entry, as undefined did in the arithmetic; mv always has six digits.
+  const value = MACRO_SCORES[mv] ?? NaN;
+  const [eq1 = NaN, eq2 = NaN, eq3 = NaN, eq4 = NaN, eq5 = NaN, eq6 = NaN] = [...mv].map(Number);
   const at = (a: number, b: number, c: number, d: number, e: number, f: number) => MACRO_SCORES[`${a}${b}${c}${d}${e}${f}`];
   const lower1 = at(eq1 + 1, eq2, eq3, eq4, eq5, eq6);
   const lower2 = at(eq1, eq2 + 1, eq3, eq4, eq5, eq6);
   let lower36: number | undefined;
   if (eq3 === 0 && eq6 === 0) {
     const l = at(eq1, eq2, eq3, eq4, eq5, eq6 + 1), r = at(eq1, eq2, eq3 + 1, eq4, eq5, eq6);
-    lower36 = l > r ? l : r;
+    lower36 = (l ?? NaN) > (r ?? NaN) ? l : r;
   } else if (eq3 === 1 && eq6 === 0) lower36 = at(eq1, eq2, eq3, eq4, eq5, eq6 + 1);
   else lower36 = at(eq1, eq2, eq3 + 1, eq4, eq5, eq3 === 2 ? eq6 + 1 : eq6);
   const lower4 = at(eq1, eq2, eq3, eq4 + 1, eq5, eq6);
@@ -167,23 +171,24 @@ export function score40(m: Vector): number {
 
   // The highest-severity vectors of this MacroVector; the first one the vector does not exceed in any metric.
   const maxes: string[] = [];
-  for (const a of MAX_COMPOSED.eq1[eq1]) for (const b of MAX_COMPOSED.eq2[eq2]) for (const c of MAX_COMPOSED.eq3[eq3][eq6] ?? [])
-    for (const d of MAX_COMPOSED.eq4[eq4]) for (const e of MAX_COMPOSED.eq5[eq5]) maxes.push(a + b + c + d + e);
+  for (const a of MAX_COMPOSED.eq1[eq1] ?? []) for (const b of MAX_COMPOSED.eq2[eq2] ?? []) for (const c of MAX_COMPOSED.eq3[eq3]?.[eq6] ?? [])
+    for (const d of MAX_COMPOSED.eq4[eq4] ?? []) for (const e of MAX_COMPOSED.eq5[eq5] ?? []) maxes.push(a + b + c + d + e);
   const keys = ["AV", "PR", "UI", "AC", "AT", "VC", "VI", "VA", "SC", "SI", "SA", "CR", "IR", "AR"];
   let dist: Record<string, number> = {};
   for (const max of maxes) {
-    dist = Object.fromEntries(keys.map((k) => [k, LEVELS[k][eff(m, k)] - LEVELS[k][valueIn(k, max)]]));
+    dist = Object.fromEntries(keys.map((k) => [k, (LEVELS[k]?.[eff(m, k)] ?? NaN) - (LEVELS[k]?.[valueIn(k, max)] ?? NaN)]));
     if (!Object.values(dist).some((d) => d < 0)) break;
   }
-  const d1 = dist.AV + dist.PR + dist.UI, d2 = dist.AC + dist.AT;
-  const d36 = dist.VC + dist.VI + dist.VA + dist.CR + dist.IR + dist.AR, d4 = dist.SC + dist.SI + dist.SA;
+  const dk = (...ks: string[]) => ks.reduce((sum, k) => sum + (dist[k] ?? NaN), 0);
+  const d1 = dk("AV", "PR", "UI"), d2 = dk("AC", "AT");
+  const d36 = dk("VC", "VI", "VA", "CR", "IR", "AR"), d4 = dk("SC", "SI", "SA");
   const step = 0.1;
   const parts: number[] = [];
   const add = (lower: number | undefined, d: number, depth: number) => { if (lower !== undefined) parts.push((value - lower) * (d / (depth * step))); };
-  add(lower1, d1, MAX_SEVERITY.eq1[eq1]);
-  add(lower2, d2, MAX_SEVERITY.eq2[eq2]);
-  add(lower36, d36, MAX_SEVERITY.eq3eq6[eq3]?.[eq6]);
-  add(lower4, d4, MAX_SEVERITY.eq4[eq4]);
+  add(lower1, d1, MAX_SEVERITY.eq1[eq1] ?? NaN);
+  add(lower2, d2, MAX_SEVERITY.eq2[eq2] ?? NaN);
+  add(lower36, d36, MAX_SEVERITY.eq3eq6[eq3]?.[eq6] ?? NaN);
+  add(lower4, d4, MAX_SEVERITY.eq4[eq4] ?? NaN);
   if (lower5 !== undefined) parts.push(0);
   const mean = parts.length ? parts.reduce((s, x) => s + x, 0) / parts.length : 0;
   return Math.round(Math.min(10, Math.max(0, value - mean)) * 10) / 10;

@@ -45,8 +45,9 @@ function must(cond: unknown, what: string): asserts cond {
 export function ecfrSections(xml: string): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const m of xml.matchAll(/<DIV8 N="([^"]+)"[^>]*>([\s\S]*?)<\/DIV8>/g)) {
-    const t = m[2].replace(/<\/(P|HEAD|FP|TR|HD1|HD2|HD3|CAPTION)>/g, "\n").replace(/<\/(TD|TH)>/g, " | ").replace(/<br\s*\/?>/g, " ").replace(/<[^>]+>/g, "");
-    out.set(m[1], decode(t).split("\n").map(squash).filter(Boolean));
+    const [, n = "", body = ""] = m;
+    const t = body.replace(/<\/(P|HEAD|FP|TR|HD1|HD2|HD3|CAPTION)>/g, "\n").replace(/<\/(TD|TH)>/g, " | ").replace(/<br\s*\/?>/g, " ").replace(/<[^>]+>/g, "");
+    out.set(n, decode(t).split("\n").map(squash).filter(Boolean));
   }
   return out;
 }
@@ -65,11 +66,15 @@ export function parsePoints(lines: string[]) {
     if (/^\(1\) For NIST SP 800-171 R2 basic and derived security requirements/.test(l) && /five \(5\) points are subtracted/.test(l)) cur = 5;
     else if (/^\(2\) For basic and derived security requirements/.test(l) && /three \(3\) points are subtracted/.test(l)) cur = 3;
     else if (/^\(3\) All remaining derived security requirements/.test(l)) cur = null;
-    else if (/^\(4\) Two derived security requirements/.test(l)) partial = cmmcIds(l.split("can be partially effective")[0], 2);
-    else if (/^\(5\) OSAs must have a System Security Plan/.test(l)) ssp = cmmcIds(l.split(" in place ")[0], 2);
+    else if (/^\(4\) Two derived security requirements/.test(l)) partial = cmmcIds(l.split("can be partially effective")[0] ?? "", 2);
+    else if (/^\(5\) OSAs must have a System Security Plan/.test(l)) ssp = cmmcIds(l.split(" in place ")[0] ?? "", 2);
     else if (cur) {
       const m = l.match(/^\((i|ii)\) (Basic|Derived) security requirements\.(.*)$/);
-      if (m) lists[`${cur} ${m[2].toLowerCase()}`].push(...cmmcIds(m[3], 2));
+      if (m) {
+        const [, , kind = "", ids = ""] = m, key = `${cur} ${kind.toLowerCase()}`, list = lists[key];
+        if (!list) throw new Error(`No list for ${key}`);
+        list.push(...cmmcIds(ids, 2));
+      }
     }
   }
   return { lists, partial, ssp };
@@ -84,7 +89,7 @@ export function parsePoamExclusions(lines: string[]) {
     if (/^\(ii\) The POA&M does not include any of following security requirements/.test(l)) { cur = l3; continue; }
     if (!cur) continue;
     const m = l.match(/^\([A-Z]\) ([A-Z]{2}\.L[23]-3\.\d+\.\d+e?) (.+?)\.?$/);
-    if (m) cur.push({ id: m[1], name: m[2] });
+    if (m) cur.push({ id: m[1] ?? "", name: m[2] ?? "" });
     else cur = null;
   }
   return { l2, l3 };
@@ -101,9 +106,9 @@ export function parseL1Map(lines: string[]): Map<string, string[]> {
     // Cells may share a line or sit on lines of their own, depending on the XML's layout.
     for (const cell of l.split("|").map((c) => c.trim()).filter(Boolean)) {
       const id = cell.match(/\b([A-Z]{2}\.L1-b\.1\.[ivx]+)\b/);
-      if (id) { cur = id[1]; continue; }
+      if (id) { cur = id[1] ?? null; continue; }
       const r = cell.match(/^(3\.\d+\.\d+)$/);
-      if (r && cur) map.set(cur, [...(map.get(cur) ?? []), r[1]]);
+      if (r?.[1] && cur) map.set(cur, [...(map.get(cur) ?? []), r[1]]);
     }
   }
   return map;
@@ -119,7 +124,7 @@ export function parseFar(lines: string[]) {
   for (const l of lines.slice(start + 1)) {
     if (/^\(2\) Other requirements\./.test(l)) break;
     const m = l.match(/^\(([ivx]+)\) (.+)$/);
-    if (m && ROMAN.includes(m[1])) items.push({ far: `b.1.${m[1]}`, text: m[2] });
+    if (m?.[1] && ROMAN.includes(m[1])) items.push({ far: `b.1.${m[1]}`, text: m[2] ?? "" });
   }
   const clause = lines.find((l) => /^Basic Safeguarding of Covered Contractor Information Systems \(/.test(l)) ?? "";
   return { items, clause };
@@ -132,9 +137,10 @@ export function parseL3(xml: string): { id: string; text: string; odps: string[]
   const table = xml.slice(i, xml.indexOf("</TABLE>", i));
   const out: { id: string; text: string; odps: string[] }[] = [];
   for (const m of table.matchAll(/<TR>\s*<TD[^>]*>\(([ivx]+)\) ([A-Z]{2}\.L3-3\.\d+\.\d+e)<\/TD>\s*<TD[^>]*>([\s\S]*?)<\/TD>\s*<\/TR>/g)) {
-    const cell = m[3].replace(/<\/E><E T="03">/g, "");
-    const odps = [...cell.matchAll(/<E T="03">([\s\S]*?)<\/E>/g)].map((x) => squash(decode(x[1].replace(/<[^>]+>/g, ""))).replace(/[\s,;.]+$/, "")).filter(Boolean);
-    out.push({ id: m[2], text: squash(decode(cell.replace(/<[^>]+>/g, ""))), odps });
+    const [, , id = "", raw = ""] = m;
+    const cell = raw.replace(/<\/E><E T="03">/g, "");
+    const odps = [...cell.matchAll(/<E T="03">([\s\S]*?)<\/E>/g)].map((x) => squash(decode((x[1] ?? "").replace(/<[^>]+>/g, ""))).replace(/[\s,;.]+$/, "")).filter(Boolean);
+    out.push({ id, text: squash(decode(cell.replace(/<[^>]+>/g, ""))), odps });
   }
   return out;
 }
@@ -164,9 +170,10 @@ export function parseR2(r2: Cprt, a: Cprt) {
     // A requirement with a single determination statement has no letter (e.g. DS-3.14.4).
     const m = e.element_identifier.match(/^DS-(3\.\d+\.\d+)(\[[a-z]+\])?$/);
     must(m, `unexpected SP 800-171A determination id ${e.element_identifier}`);
-    objectives.set(m[1], [...(objectives.get(m[1]) ?? []), { id: m[1] + (m[2] ?? ""), text: squash(e.text) }]);
+    const [, req = "", letter = ""] = m;
+    objectives.set(req, [...(objectives.get(req) ?? []), { id: req + letter, text: squash(e.text) }]);
   }
-  const method = (kind: string, id: string) => squash(a.elements.find((e) => e.element_type === kind && e.element_identifier === `${kind[0].toUpperCase()}-${id}`)?.text ?? "");
+  const method = (kind: string, id: string) => squash(a.elements.find((e) => e.element_type === kind && e.element_identifier === `${kind.charAt(0).toUpperCase()}-${id}`)?.text ?? "");
   const aReqs = new Set(a.elements.filter((e) => e.element_type === "security_requirement").map((e) => e.element_identifier));
   const reqs: R2Req[] = r2.elements.filter((e) => e.element_type === "requirement").map((e) => {
     const id = e.element_identifier;
@@ -188,7 +195,7 @@ const prop = (x: { props?: { name: string; value: string }[] }, n: string) => x.
 /** "AC-02(03)" in the catalog's references becomes the 800-53 OSCAL id "ac-2.3". */
 export const oscalControlId = (t: string) => {
   const m = t.match(/^([A-Z]{2})-(\d+)(?:\((\d+)\))?$/);
-  return m ? `${m[1].toLowerCase()}-${Number(m[2])}${m[3] ? `.${Number(m[3])}` : ""}` : null;
+  return m ? `${(m[1] ?? "").toLowerCase()}-${Number(m[2])}${m[3] ? `.${Number(m[3])}` : ""}` : null;
 };
 
 export function parseR3(json: string) {
@@ -255,14 +262,14 @@ export function buildBundle(src: { r2: string; a: string; r3: string; cfr: strin
   // Domain abbreviations (170.14(b): domains map to the R2 families), read from the identifiers the rule uses.
   const dd = new Map<string, string>();
   for (const l of [...s21, ...s24]) for (const id of cmmcIds(l, 2)) {
-    const fam = id.split("-")[1].split(".").slice(0, 2).join("."), d = id.slice(0, 2);
+    const fam = (id.split("-")[1] ?? "").split(".").slice(0, 2).join("."), d = id.slice(0, 2);
     must(!dd.has(fam) || dd.get(fam) === d, `one domain per family (${fam}: ${dd.get(fam)} and ${d})`);
     dd.set(fam, d);
   }
   must(r2.families.every((f) => dd.has(f.id)), "a domain abbreviation for every family");
 
   const pts = parsePoints(s24);
-  must(pts.lists["5 basic"].length === 23 && pts.lists["5 derived"].length === 19 && pts.lists["3 basic"].length === 7 && pts.lists["3 derived"].length === 7,
+  must(pts.lists["5 basic"]?.length === 23 && pts.lists["5 derived"]?.length === 19 && pts.lists["3 basic"]?.length === 7 && pts.lists["3 derived"]?.length === 7,
     `170.24 point lists (got ${Object.entries(pts.lists).map(([k, v]) => `${k}: ${v.length}`).join(", ")})`);
   must(pts.partial.join() === "IA.L2-3.5.3,SC.L2-3.13.11", "170.24(c)(2)(i)(B)(4) partially effective requirements");
   must(pts.ssp.join() === "CA.L2-3.12.4", "170.24(c)(2)(i)(B)(5) SSP requirement");

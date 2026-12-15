@@ -26,8 +26,8 @@ export function inline(s: string): Inline[] {
   const flush = () => { if (buf) { out.push({ t: "text", v: buf }); buf = ""; } };
   let i = 0;
   while (i < s.length) {
-    const ch = s[i], rest = s.slice(i);
-    if (ch === "\\" && i + 1 < s.length && /[\\`*_[\]()#+\-.!|<>]/.test(s[i + 1])) { buf += s[i + 1]; i += 2; continue; }
+    const ch = s.charAt(i), rest = s.slice(i);
+    if (ch === "\\" && i + 1 < s.length && /[\\`*_[\]()#+\-.!|<>]/.test(s.charAt(i + 1))) { buf += s.charAt(i + 1); i += 2; continue; }
     if (ch === "`") {
       const end = s.indexOf("`", i + 1);
       if (end > i) { flush(); out.push({ t: "code", v: s.slice(i + 1, end) }); i = end + 1; continue; }
@@ -36,7 +36,7 @@ export function inline(s: string): Inline[] {
       const end = s.indexOf("**", i + 2);
       if (end > i + 2) { flush(); out.push({ t: "b", c: inline(s.slice(i + 2, end)) }); i = end + 2; continue; }
     }
-    if ((ch === "*" || ch === "_") && s[i + 1] && s[i + 1] !== " " && (ch === "*" || i === 0 || /[\s(]/.test(s[i - 1]))) {
+    if ((ch === "*" || ch === "_") && s.charAt(i + 1) && s.charAt(i + 1) !== " " && (ch === "*" || i === 0 || /[\s(]/.test(s.charAt(i - 1)))) {
       const re = ch === "*" ? /\*(?!\*)/g : /_(?=[\s.,;:!?)]|$)/g;
       re.lastIndex = i + 1;
       const m = re.exec(s);
@@ -44,7 +44,7 @@ export function inline(s: string): Inline[] {
     }
     if (ch === "[") {
       const m = /^\[((?:[^\][]|\[[^\]]*\])*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/.exec(rest);
-      if (m) { flush(); out.push({ t: "link", href: m[2], c: inline(m[1]) }); i += m[0].length; continue; }
+      if (m) { flush(); out.push({ t: "link", href: m[2] ?? "", c: inline(m[1] ?? "") }); i += m[0].length; continue; }
     }
     if (ch === "<") {
       const m = /^<\/?[a-zA-Z][^>]*>/.exec(rest);
@@ -73,16 +73,17 @@ export function parse(md: string): Block[] {
 
 function blocks(lines: string[]): Block[] {
   const out: Block[] = [];
+  const at = (k: number) => lines[k] ?? ""; // every read is guarded by k < lines.length
   let i = 0;
   while (i < lines.length) {
-    const line = lines[i];
+    const line = at(i);
     if (!line.trim()) { i++; continue; }
     // Code fence
     const fence = /^\s*(```|~~~)/.exec(line);
     if (fence) {
       const body: string[] = [];
       i++;
-      while (i < lines.length && !lines[i].trim().startsWith(fence[1])) body.push(lines[i++]);
+      while (i < lines.length && !at(i).trim().startsWith(fence[1] ?? "")) body.push(at(i++));
       i++;
       out.push({ t: "pre", v: body.join("\n") });
       continue;
@@ -90,8 +91,8 @@ function blocks(lines: string[]): Block[] {
     // Heading
     const h = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
     if (h) {
-      const c = inline(h[2]), text = plain(c);
-      out.push({ t: "h", level: h[1].length, id: slug(text), c, text });
+      const [, hashes = "", title = ""] = h, c = inline(title), text = plain(c);
+      out.push({ t: "h", level: hashes.length, id: slug(text), c, text });
       i++; continue;
     }
     // Raw HTML line (an image, a comment): left out
@@ -99,41 +100,41 @@ function blocks(lines: string[]): Block[] {
     // Quote
     if (/^\s*>/.test(line)) {
       const body: string[] = [];
-      while (i < lines.length && /^\s*>/.test(lines[i])) body.push(lines[i++].replace(/^\s*>\s?/, ""));
+      while (i < lines.length && /^\s*>/.test(at(i))) body.push(at(i++).replace(/^\s*>\s?/, ""));
       out.push({ t: "quote", c: blocks(body) });
       continue;
     }
     // Table
-    if (line.includes("|") && i + 1 < lines.length && isRule(lines[i + 1])) {
+    if (line.includes("|") && i + 1 < lines.length && isRule(at(i + 1))) {
       const head = cells(line).map(inline);
       i += 2;
       const rows: Inline[][][] = [];
-      while (i < lines.length && lines[i].includes("|") && lines[i].trim()) rows.push(cells(lines[i++]).map(inline));
+      while (i < lines.length && at(i).includes("|") && at(i).trim()) rows.push(cells(at(i++)).map(inline));
       out.push({ t: "table", head, rows });
       continue;
     }
     // List
     const li = listRe.exec(line);
     if (li) {
-      const indent = li[1].length, ordered = /\d/.test(li[2]);
+      const indent = (li[1] ?? "").length, ordered = /\d/.test(li[2] ?? "");
       const items: ListItem[] = [];
       while (i < lines.length) {
-        const m = listRe.exec(lines[i]);
-        if (!m || m[1].length !== indent) break;
-        const text = [m[3]];
+        const m = listRe.exec(at(i));
+        if (!m || (m[1] ?? "").length !== indent) break;
+        const text = [m[3] ?? ""];
         const sub: string[] = [];
         i++;
         while (i < lines.length) {
-          const l = lines[i];
+          const l = at(i);
           if (!l.trim()) {
             // A blank line ends the item unless the list (or its sub-list) carries on after it
             const next = lines.slice(i + 1).find((x) => x.trim());
             const nm = next ? listRe.exec(next) : null;
-            if (nm && (nm[1].length > indent || (nm[1].length === indent && /\d/.test(nm[2]) === ordered))) { i++; continue; }
+            if (nm && ((nm[1] ?? "").length > indent || ((nm[1] ?? "").length === indent && /\d/.test(nm[2] ?? "") === ordered))) { i++; continue; }
             break;
           }
           const lm = listRe.exec(l);
-          if (lm && lm[1].length <= indent) break;
+          if (lm && (lm[1] ?? "").length <= indent) break;
           const lead = l.length - l.trimStart().length;
           if (lm || sub.length) { sub.push(l.slice(Math.min(lead, indent + 2))); i++; continue; }
           if (lead > indent || !/^\s*(#|\||>|```)/.test(l)) { text.push(l.trim()); i++; continue; }
@@ -146,8 +147,8 @@ function blocks(lines: string[]): Block[] {
     }
     // Paragraph
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,6})\s/.test(lines[i]) && !listRe.test(lines[i]) && !/^\s*(```|~~~|>)/.test(lines[i])
-      && !(lines[i].includes("|") && i + 1 < lines.length && isRule(lines[i + 1]))) para.push(lines[i++].trim());
+    while (i < lines.length && at(i).trim() && !/^(#{1,6})\s/.test(at(i)) && !listRe.test(at(i)) && !/^\s*(```|~~~|>)/.test(at(i))
+      && !(at(i).includes("|") && i + 1 < lines.length && isRule(at(i + 1)))) para.push(at(i++).trim());
     if (para.length) out.push({ t: "p", c: inline(para.join(" ")) });
     else i++;
   }
@@ -247,7 +248,7 @@ export function search(all: Topic[], query: string, limit = 30): Hit[] {
     if (!words.every((w) => low.includes(w))) continue;
     const title = t.title.toLowerCase();
     const score = words.reduce((a, w) => a + (title.includes(w) ? 10 : 0) + Math.min(5, low.split(w).length - 1), 0);
-    const at = low.indexOf(words[0], title.length);
+    const at = low.indexOf(words[0] ?? "", title.length); // words is not empty here
     const from = Math.max(0, (at < 0 ? 0 : at) - 80);
     const snippet = (from ? "…" : "") + t.text.slice(from, from + 220).replace(/\s+/g, " ").trim() + "…";
     hits.push({ doc: t.doc, id: t.id, title: t.title, snippet, score });
