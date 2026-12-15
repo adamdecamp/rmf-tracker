@@ -5,10 +5,11 @@ import { EDITOR_ROLES } from "./rmf";
 import { getSystem, systemControls } from "./systems";
 import { bareId, revOf, withRev, type Rev } from "./rev";
 import {
-  planCopy, chooseCopies, classificationProblem, groupOffers, orgStatementProblem, parseSource, sourceTag, fileSourceName, ORG_SOURCE_NAME,
+  planCopy, chooseCopies, classificationProblem, groupOffers, orgStatementProblem, parseSource, sourceTag, fileSourceName, ORG_SOURCE_NAME, RAMP_SOURCE_NAME,
   type CopyFrom, type CopyOptions, type CopyPlan, type CopyRow, type CopySource, type CopyTarget,
 } from "./statement-copy-core";
 import { parseTemplateTag } from "./system-template-core";
+import { deployment, rampStatements } from "./ramp-package";
 
 export * from "./statement-copy-core";
 
@@ -109,6 +110,7 @@ type Offered = { problem: string } | { problem: null; name: string; rev: Rev | n
  */
 function offered(u: User, systemId: number, source: CopySource): Offered {
   if (source.kind === "org") return { problem: null, name: ORG_SOURCE_NAME, rev: null, from: all<{ control_id: string; statement: string }>("SELECT control_id, statement FROM org_statements") };
+  if (source.kind === "ramp") return { problem: null, name: RAMP_SOURCE_NAME, rev: "rev5", from: rampStatements(deployment()) };
   if (source.kind === "file") {
     // A Word SSP uploaded to this system (ssp-import.ts); one uploaded to another system is not offered here.
     const f = get<{ file_name: string; rev: Rev; statements: string }>("SELECT file_name, rev, statements FROM ssp_imports WHERE id = ? AND system_id = ?", source.id, systemId);
@@ -217,6 +219,7 @@ export async function copiedSource(u: User, tag: string | null | undefined, cont
   }
   const s = parseSource(tag);
   if (!s) return null;
+  if (s.kind === "ramp") return { name: RAMP_SOURCE_NAME, href: u.is_admin ? "/admin/ramp-package" : null };
   if (s.kind === "file") {
     const f = await q.get<{ file_name: string; system_id: number }>("SELECT file_name, system_id FROM ssp_imports WHERE id = ?", s.id);
     return f ? { name: fileSourceName(f.file_name), href: `/systems/${f.system_id}/controls/copy?source=file:${s.id}` } : { name: "a Word file since removed", href: null };
@@ -243,6 +246,7 @@ export async function sourceNamer(u: User): Promise<(tag: string | null | undefi
     const s = parseSource(tag);
     if (!s) return "";
     if (s.kind === "org") return ORG_SOURCE_NAME;
+    if (s.kind === "ramp") return RAMP_SOURCE_NAME;
     if (s.kind === "file") return files.has(s.id) ? fileSourceName(files.get(s.id)!) : "a Word file since removed";
     const sys = vis === "all" || vis.includes(s.id) ? getSystem(s.id) : undefined;
     return sys ? shortName(sys) : "another system";
