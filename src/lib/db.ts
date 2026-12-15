@@ -2376,6 +2376,18 @@ function migrate(db: DatabaseSync) {
     reviewed_at TEXT NOT NULL DEFAULT (datetime('now'))
   );`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("149", 149);
+  // v150: saved report views (report-core.ts): a person's report builder settings, private or shared with everyone.
+  db.exec(`CREATE TABLE IF NOT EXISTS saved_views (
+    id INTEGER PRIMARY KEY,
+    owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    spec TEXT NOT NULL,
+    shared INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS saved_views_owner ON saved_views(owner_id);`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("150", 150);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

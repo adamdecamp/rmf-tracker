@@ -294,6 +294,7 @@ export const PAGE_HELP: [string, string][] = [
   ["/inbox", "owners-and-my-work"],
   ["/poam", "poam-across-systems"],
   ["/portfolio", "portfolio-report"],
+  ["/reports", "reports-and-saved-views"],
   ["/metrics", "security-metrics"],
   ["/posture-reports", "posture-reports-to-the-organization-above"],
   ["/directives", "security-directives-si-5"],

@@ -157,6 +157,7 @@ import { MFA_POLICIES, MFA_POLICY_LABEL, type MfaPolicy } from "@/lib/totp-core"
 import { importSspDocx, removeSspImport } from "@/lib/ssp-import";
 import { saveCourse, deleteCourse, recordCompletion, deleteCompletion, importCompletions } from "@/lib/training";
 import { recordReview as recordAuditReview, saveReviewEvery } from "@/lib/audit-review";
+import { saveView, deleteView } from "@/lib/report";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -5888,5 +5889,23 @@ export async function saveAuditReviewEveryAction(fd: FormData) {
     const a = await requireAdmin();
     const n = saveReviewEvery(a, fd.get("every_days"));
     return withParam("/admin/audit/review", "ok", `Reviews are now due every ${n} day${n === 1 ? "" : "s"}.`);
+  });
+}
+
+export async function saveViewAction(fd: FormData) {
+  await handle(fd, async () => {
+    const u = await requireUser();
+    let spec: unknown = {};
+    try { spec = JSON.parse(String(fd.get("spec") ?? "{}")); } catch { throw new Error("The report settings could not be read. Build the report again."); }
+    const id = await saveView(u, { id: Number(fd.get("view_id")) || undefined, name: String(fd.get("name") ?? ""), spec, shared: !!fd.get("shared") });
+    return `/reports?view=${id}&ok=${encodeURIComponent("View saved.")}`;
+  });
+}
+
+export async function deleteViewAction(fd: FormData) {
+  await handle(fd, async () => {
+    const u = await requireUser();
+    const name = await deleteView(u, Number(fd.get("view_id")));
+    return withParam("/reports", "ok", `Deleted the view ${name}.`);
   });
 }

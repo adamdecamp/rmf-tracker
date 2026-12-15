@@ -244,6 +244,8 @@ export const PLACES: Place[] = [
     search: ["reference"], redact: { reference: "" }, link: () => "/admin/training" },
   { key: "audit_reviews", label: "Audit record review notes", table: "audit_reviews", select: "SELECT id, notes, follow_up FROM audit_reviews",
     search: ["notes", "follow_up"], redact: { notes: REMOVED, follow_up: "" }, link: () => "/admin/audit/review#history" },
+  { key: "saved_views", label: "Saved report views (names and filters)", table: "saved_views", select: "SELECT id, name, spec FROM saved_views",
+    search: ["name", "spec"], redact: { name: "removed-view-{id}", spec: "{}" }, link: () => "/reports" },
   { key: "org_statements", label: "Organization's standard statements for SP 800-53 controls", table: "org_statements", idCol: "rowid", select: "SELECT rowid AS id, control_id, statement, note FROM org_statements",
     search: ["statement", "note"], redact: { statement: REMOVED, note: "" },
     note: "Copies already made into systems are separate records, listed under control implementations. Write the standard statement again, or remove it, on the control's catalog page.", link: (r) => `/catalog/${r.control_id}` },

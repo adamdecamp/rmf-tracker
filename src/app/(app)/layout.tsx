@@ -56,7 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <NavLink href="/inbox">Inbox {inbox > 0 && <span className="count">{inbox}</span>}</NavLink>
             <NavLink href="/systems">Systems</NavLink>
             {group("oversight", "Oversight", [
-              ["/portfolio", "Portfolio report"], ["/conmon", "Continuous monitoring"], ["/metrics", "Security metrics"], ["/poam", "POA&M (all systems)"], ["/reviews", "Recurring reviews"],
+              ["/portfolio", "Portfolio report"], ["/reports", "Reports"], ["/conmon", "Continuous monitoring"], ["/metrics", "Security metrics"], ["/poam", "POA&M (all systems)"], ["/reviews", "Recurring reviews"],
               navOn("/compliance") && ["/compliance", "Frameworks (all systems)"],
               activePrograms().length > 0 && ["/accreditation", "Accreditation"],
               canViewPosture(u) && ["/posture-reports", "Reported posture"],
