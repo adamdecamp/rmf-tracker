@@ -309,7 +309,8 @@ test("the per-system summary carries each system's controls and its required fra
   const { buildPostureReport } = await import("../../src/lib/posture-report.ts");
   const { reqs, setRequired } = await import("../../src/lib/frameworks.ts");
   const admin = user({ admin: true }), u = unit("TEST Posture Systems Unit");
-  const a = system("TEST posture controls", u), b = system("TEST posture bare", u);
+  const a = system("TEST posture controls", u);
+  system("TEST posture bare", u);
   for (const c of ["tp-1", "tp-2", "tp-3", "tp-4"]) run("INSERT OR IGNORE INTO controls(id, rev, family_id, label, title, sort_id) VALUES (?, 'rev5', 'tp', ?, 'TEST control', ?)", c, c.toUpperCase(), c);
   run("INSERT INTO system_controls(system_id, control_id, impl_status, assess_status) VALUES (?, 'tp-1', 'Implemented', 'Satisfied'), (?, 'tp-2', 'Implemented', 'Not Assessed'), (?, 'tp-3', 'Planned', 'Not Assessed'), (?, 'tp-4', 'Planned', 'Not Assessed')", a, a, a, a);
   setRequired(admin, a, "nist-171r2", "TEST DFARS 7012");

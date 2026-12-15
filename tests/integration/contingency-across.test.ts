@@ -58,7 +58,9 @@ test("contingency reminders are gathered for each live system from its summary, 
   const { contingencySummaries } = await import("../../src/lib/contingency.ts");
   const { gatherReminders } = await import("../../src/lib/reminders.ts");
   const { setModules, MODULE_IDS } = await import("../../src/lib/modules.ts");
-  const late = system("TEST cpr late"), soon = system("TEST cpr soon"), fresh = system("TEST cpr fresh"), unplanned = system("TEST cpr none"), gone = system("TEST cpr gone");
+  const late = system("TEST cpr late"), soon = system("TEST cpr soon"), fresh = system("TEST cpr fresh");
+  system("TEST cpr none"); // a system with no plan at all
+  const gone = system("TEST cpr gone");
   run("UPDATE systems SET disposed_at = datetime('now') WHERE id = ?", gone);
   const art = Number(run("INSERT INTO artifacts(system_id, title, filename, stored_name, mime, size, sha256) VALUES (?, 'TEST plan', 'p.pdf', 'p', 'application/pdf', 1, 'x')", fresh).lastInsertRowid);
   run("INSERT INTO contingency_profiles(system_id, plan_artifact_id) VALUES (?, ?)", fresh, art);

@@ -38,19 +38,19 @@ export const FEDRAMP_PROGRAM: Program = {
       { id: "cla-asf", title: "Alternative security framework completed within the past 12 months", kind: "record", cite: [{ id: "FRC-CLA-ASF" }, { id: "FRC-CLA-EAM" }], when: (f) => cls(f) === "A",
         help: "FedRAMP Rev5 (including FedRAMP Ready), SOC 2 Type II, or GovRAMP; its materials go to all necessary parties.",
         fields: [{ key: "framework", label: "Framework", kind: "choice", options: ["FedRAMP Rev5 (including Ready)", "SOC 2 Type II", "GovRAMP"] }, { key: "completed", label: "Completed on", kind: "date" }, { key: "report", label: "Report or letter", kind: "artifact", required: false }],
-        check: (f, v, today) => withinMonths(v("cla-asf", "completed"), today, 12, "Completed") },
+        check: (_f, v, today) => withinMonths(v("cla-asf", "completed"), today, 12, "Completed") },
     ] },
     { id: "marketplace", title: "FedRAMP Marketplace listing", summary: "Be listed in the Marketplace before applying (FRC-APP-MLF).", items: [
       { id: "pml", title: "Listing requested with the Marketplace Provider Listing Request Form", kind: "record", cite: [{ id: "MKT-CSO-PML" }, { id: "MKT-CSO-MLR" }], fields: [{ key: "requested", label: "Requested on", kind: "date" }] },
       { id: "agu", title: "Intended use case shown", kind: "record", cite: [{ id: "MKT-IIP-AGU" }], fields: [{ key: "use", label: "Use case", kind: "text", placeholder: "Which MKT-IIP-AGU use case, and how it is shown" }] },
       { id: "dcp", title: "Continuous progress published, updated at least quarterly", kind: "record", cite: [{ id: "MKT-IIP-DCP" }],
         fields: [{ key: "where", label: "Where it is published", kind: "text", placeholder: "Trust center or web page" }, { key: "updated", label: "Last updated", kind: "date" }],
-        check: (f, v, today) => withinMonths(v("dcp", "updated"), today, 3, "Last updated") },
+        check: (_f, v, today) => withinMonths(v("dcp", "updated"), today, 3, "Last updated") },
       { id: "listed", title: "Listed in the FedRAMP Marketplace", kind: "record", cite: [{ id: "FRC-APP-MLF" }], fields: [{ key: "listed", label: "Listed on", kind: "date" }],
         check: (f) => f.marketplaceStatus ? { ok: true, detail: `The loaded Marketplace data lists ${f.frId} as "${f.marketplaceStatus}".` } : { ok: true, detail: f.frId ? `${f.frId} isn't in the loaded Marketplace data; that is checked, not required, here.` : "Record the offering's FedRAMP ID to check it against the Marketplace data." } },
       { id: "dla", title: "Assessment for Class B, C or D scheduled within 2 years of listing", kind: "record", cite: [{ id: "MKT-IIP-DLA" }], when: (f) => cls(f) !== "A",
         fields: [{ key: "scheduled", label: "Assessment scheduled for", kind: "date" }],
-        check: (f, v) => { const l = v("listed", "listed"), s = v("dla", "scheduled"); if (!l || !s) return { ok: false, detail: "Record the listing date and the scheduled assessment." };
+        check: (_f, v) => { const l = v("listed", "listed"), s = v("dla", "scheduled"); if (!l || !s) return { ok: false, detail: "Record the listing date and the scheduled assessment." };
           const by = addMonthsIso(l, 24); return ok(s <= by, `Scheduled ${s}, within 2 years of listing (by ${by}).`, `Scheduled ${s}: after ${by}, 2 years from listing.`); } },
     ] },
     { id: "package", title: "FedRAMP Certification Package", summary: "The package FRC-CSO-PKG lists, in human-readable and schema-valid JSON form.", items: [
@@ -75,7 +75,7 @@ export const FEDRAMP_PROGRAM: Program = {
     { id: "assessment", title: "Independent assessment", summary: "A FedRAMP Recognized independent assessment service verifies and validates; the results go in the package unmodified.", items: [
       { id: "fia", title: "Initial independent assessment by a FedRAMP Recognized assessor", kind: "record", cite: [{ id: "FRC-APP-FIA" }, { id: "IVV-CSO-FIA" }], when: (f) => cls(f) !== "A",
         fields: [{ key: "assessor", label: "Assessor", kind: "text" }, { key: "assessor_id", label: "Assessor's FedRAMP ID", kind: "text", placeholder: "6 digits" }, { key: "completed", label: "Completed on", kind: "date" }, { key: "summary", label: "Overall summary (IVV-IAS-OSA)", kind: "artifact", required: false }],
-        check: (f, v) => (/^\d{6}$/.test(v("fia", "assessor_id")) ? { ok: true, detail: `${v("fia", "assessor")}, completed ${v("fia", "completed") || "—"}.` } : { ok: false, detail: "The assessor's FedRAMP ID is six digits." }) },
+        check: (_f, v) => (/^\d{6}$/.test(v("fia", "assessor_id")) ? { ok: true, detail: `${v("fia", "assessor")}, completed ${v("fia", "completed") || "—"}.` } : { ok: false, detail: "The assessor's FedRAMP ID is six digits." }) },
       { id: "fia-a", title: "Independent assessment (optional for Class A)", kind: "attest", cite: [{ id: "FRC-APP-FIA" }, { id: "FRC-CLA-IVV" }], when: (f) => cls(f) === "A", help: "Class A MAY have the package independently verified and validated before submission; confirm once decided either way." },
       { id: "icp", title: "Assessment results included in the package without inappropriate modification", kind: "attest", cite: [{ id: "IVV-CSO-ICP" }], when: (f) => cls(f) !== "A" },
     ] },
@@ -101,7 +101,7 @@ export const FEDRAMP_PROGRAM: Program = {
     { id: "decision", title: "FedRAMP decision", summary: "FedRAMP reviews the package and decides; RAMP records the result.", items: [
       { id: "outcome", title: "FedRAMP's decision recorded", kind: "record", cite: [{ id: "FRD-FCT" }, { id: "FRD-FCR" }],
         fields: [{ key: "outcome", label: "Decision", kind: "choice", options: ["Certified", "Returned for corrections", "Not certified", "Withdrawn"] }, { key: "on", label: "On", kind: "date" }, { key: "report", label: "FedRAMP Certification Report", kind: "artifact", required: false }],
-        check: (f, v) => ok(v("outcome", "outcome") === "Certified", `Certified ${v("outcome", "on")}.`, v("outcome", "outcome") ? `${v("outcome", "outcome")} ${v("outcome", "on")}: address it and apply again.` : "Waiting for FedRAMP.") },
+        check: (_f, v) => ok(v("outcome", "outcome") === "Certified", `Certified ${v("outcome", "on")}.`, v("outcome", "outcome") ? `${v("outcome", "outcome")} ${v("outcome", "on")}: address it and apply again.` : "Waiting for FedRAMP.") },
     ] },
   ],
 };

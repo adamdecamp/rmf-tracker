@@ -2,7 +2,7 @@
 // products used on national security systems to those evaluated against a NIAP-approved protection profile, and DoDI
 // 8500.01 applies the same policy to DoD systems. Where no protection profile exists for a product's technology, a
 // product that relies on cryptography must use FIPS-validated or NSA-approved cryptography (SA-4(7)(b)). Pure.
-import { componentByName, unlinkedNote } from "./component-match-core.ts";
+import { componentByName } from "./component-match-core.ts";
 import type { Reminder } from "./reminder-core.ts";
 
 export const IA_ROLES = ["IA product", "IA-enabled product"] as const;

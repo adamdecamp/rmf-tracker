@@ -10,7 +10,7 @@ import { all, get, run, tx, q, setSetting, getSetting, UPLOAD_DIR } from "@/lib/
 import { openPoamByPrefix } from "@/lib/poam-match";
 import { personFromForm, WHO } from "@/lib/people";
 import {
-  audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, type User,
+  audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, passwordProblem, requireAdmin, requireUser, type User,
   confirmCurrentPassword, endOtherSessions, requireAssessor, requireSignedIn, signedInUser,
 } from "@/lib/auth";
 import { EDITOR_ROLES, WORKFLOWS, TASKS, TASK_STATUSES, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES, roleName } from "@/lib/rmf";
@@ -100,7 +100,7 @@ import { importWorkbook as importAssessmentWb } from "@/lib/assess-workbook";
 import { parseKev, saveKev, clearKev, KEV_URL } from "@/lib/kev";
 import { createAccessRequest, decideAccessRequest, withdrawAccessRequest, acknowledgeRob, saveRob, robGateOn, robStatus } from "@/lib/access";
 import { generatePlan, savePlan, rebaseline, addMilestone, deleteMilestone } from "@/lib/schedule";
-import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc, policyDoc } from "@/lib/policies";
+import { saveDoc as savePolicyDoc, recordReview as recordPolicyReview, deleteDoc as deletePolicyDoc } from "@/lib/policies";
 import { agencyProblem } from "@/lib/agencies-core";
 import { parseKinds as parseCalendarKinds } from "@/lib/calendar-core";
 import { bulkUpdate, bulkMessage, providerProblem, type BulkChange } from "@/lib/control-bulk";
@@ -120,7 +120,7 @@ import { recordExercise as recordIrExerciseLib, EXERCISE_KINDS as IR_EXERCISE_KI
 import { createIncident, updateIncident, setStage as setIncidentStage, recordReport as recordIncidentReport, addNote as addIncidentNote, poamFromIncident, formTime, saveIec, markIecSent, CATEGORIES as INCIDENT_CATEGORIES, type IncidentInput } from "@/lib/incidents";
 import { listOf, type IecReport } from "@/lib/fedramp-iec-core";
 import { submitReport as submitConmon, acknowledgeReport as acknowledgeConmon, MONTH_RE as CONMON_MONTH_RE } from "@/lib/conmon";
-import { assertReviewSeparation, needsValidation, editNeedsValidation, downgradeNeedsApproval, DOWNGRADE_ROLES, requestClosure, decideClosure, withdrawClosure, isClosed, CLOSURE_SCOPES } from "@/lib/sod";
+import { assertReviewSeparation, needsValidation, editNeedsValidation, downgradeNeedsApproval, DOWNGRADE_ROLES, requestClosure, decideClosure, withdrawClosure, CLOSURE_SCOPES } from "@/lib/sod";
 import { BANNER_MODES as LOGIN_BANNER_MODES, BANNER_MAX as LOGIN_BANNER_MAX } from "@/lib/login-notice-core";
 import { IDLE_MIN as SESSION_IDLE_MIN, IDLE_MAX as SESSION_IDLE_MAX, MAX_HOURS_MIN as SESSION_HOURS_MIN, MAX_HOURS_MAX as SESSION_HOURS_MAX } from "@/lib/session-core";
 import { runInactivity, submitReview, INACTIVE_MIN_DAYS, INACTIVE_MAX_DAYS, REVIEW_MONTHS } from "@/lib/account-review";
@@ -830,6 +830,7 @@ export async function setTaskStatus(fd: FormData) {
     }
     setTask(id, s(fd, "task_id"), s(fd, "status"), u.id, fd.has("notes") ? s(fd, "notes") : undefined);
     audit(u, "Updated RMF task", { system: id, entity: "task", id: s(fd, "task_id"), details: { status: s(fd, "status") } });
+    return undefined;
   });
 }
 

@@ -1,7 +1,7 @@
 // Timing of the heavy framework computations at a realistic size (not run in CI):
 //   node --experimental-strip-types --no-warnings --import ./tests/harness/register.mjs tests/perf/frameworks.perf.ts
 import { run } from "../../src/lib/db.ts";
-import { loadBundled, saveLibControl, addMapping, reviewMapping } from "../../src/lib/profiles.ts";
+import { loadBundled, saveLibControl, addMapping } from "../../src/lib/profiles.ts";
 import { createAssessment, saveResult, assessmentById, scoreOf, resultsOf } from "../../src/lib/profile-assess.ts";
 import { coverageAndGaps, assessmentPackage } from "../../src/lib/profile-package.ts";
 import { relatedResults } from "../../src/lib/related-results.ts";

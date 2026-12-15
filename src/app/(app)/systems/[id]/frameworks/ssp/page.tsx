@@ -5,7 +5,7 @@ import { sspPicture, sspVersions, isSspRev, orgOdps } from "@/lib/ssp171";
 import { SSP_STATUSES, PROVIDED_BY, SSP_REVS, entryProblems, sspDue, sspRef, odpsOf, odpShort, odpLabel } from "@/lib/ssp171-core";
 import { fwSspAction } from "@/app/actions";
 import { EDITOR_ROLES } from "@/lib/rmf";
-import { Back, Chip, Flash, Hidden, Kpi, fmtDate, KeyedSelect } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, KeyedSelect } from "@/components/ui";
 
 export const metadata = { title: "SP 800-171 system security plan" };
 

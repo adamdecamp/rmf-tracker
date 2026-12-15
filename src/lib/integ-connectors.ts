@@ -76,7 +76,6 @@ export type Impl = {
 /** Access for file connectors: nothing from RAMP, only whatever the person exporting the file already has. */
 export const FILE_ACCESS = { permissions: "None for RAMP: it never connects to the product. Whoever exports the file needs read access in the product; the file is uploaded here or pushed with an API token that has the import scope.", calls: [] as string[] };
 
-const one = (product: string, batch: Batch): Parsed => [{ product, batch }];
 const text = (f: { data: Buffer }) => decodeText(f.data);
 
 /** Column mappings, shared by the mapped file connector and the Splunk search connector. */

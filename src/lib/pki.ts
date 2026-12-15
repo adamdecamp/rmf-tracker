@@ -101,7 +101,7 @@ export function removeTrust(fingerprint: string) {
   fs.unlinkSync(f);
   forget();
 }
-export function importCrl(name: string, data: Buffer) {
+export function importCrl(_name: string, data: Buffer) {
   const crl = parseCrl(data);
   const issuer = load().pool.find((c) => crlSignedBy(crl, c));
   if (!issuer) throw new Error("No imported CA signed this CRL. Import the issuing CA first.");
