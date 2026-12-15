@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
@@ -25,8 +26,8 @@ export default async function Select({ params, searchParams }: { params: Promise
   // DHS's and CMS's baselines (and CMS's HVA overlay) are offered when their module is on, or the system already uses one.
   const agency = (id: string) => (id.startsWith("dhs-") ? "dhs" : id.startsWith("cms-") ? "cms" : null);
   const offered = (id: string) => { const m = agency(id); return !m || moduleOn(m) || sys.baseline === id; };
-  const baselines = BASELINES.filter((b) => (b.revs as readonly string[]).includes(rev) && offered(b.id));
-  const overlays = OVERLAYS.filter((o) => (o.revs as readonly string[]).includes(rev) && offered(o.id));
+  const baselines = BASELINES.filter((b) => isOneOf(b.revs, rev) && offered(b.id));
+  const overlays = OVERLAYS.filter((o) => isOneOf(o.revs, rev) && offered(o.id));
   const by = (f: (r: (typeof rows)[number]) => string) => rows.reduce<Record<string, number>>((o, r) => ((o[f(r)] = (o[f(r)] ?? 0) + 1), o), {});
   const origins = by((r) => r.origin), types = by((r) => (r.included ? r.control_type : "Tailored out"));
   const drift = baselineCheck(sys.id);

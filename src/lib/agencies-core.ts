@@ -1,6 +1,7 @@
 // The agency a system supports, asked when a system is registered and kept on the Prepare step. The choices are the
 // government issuers of framework profiles (ISSUING_ORGS), so the frameworks an agency issues can be suggested from the
 // same codes. Pure.
+import { isOneOf } from "./guards-core.ts";
 import { ISSUING_ORGS, KNOWN_FAMILIES, type IssuingOrg } from "./profiles-core.ts";
 
 /** The answer for a system that supports no particular agency (a commercial, state or internal system). */
@@ -42,14 +43,14 @@ export const agencyLabel = (v: string | null | undefined) => (!v ? "Not answered
 /** Why an answer can't be saved, or null. Blank is refused: the question needs an agency or N/A. */
 export function agencyProblem(v: string): string | null {
   if (!v) return "Choose the agency the system supports, or N/A.";
-  if (v !== AGENCY_NA && !(AGENCIES as readonly string[]).includes(v)) return "Choose the agency from the list, or N/A.";
+  if (v !== AGENCY_NA && !isOneOf(AGENCIES, v)) return "Choose the agency from the list, or N/A.";
   return null;
 }
 
 /** The agency and the departments above it, nearest first (USMC, DON, DoD). Empty for N/A or no answer. */
 export function agencyChain(v: string | null | undefined): IssuingOrg[] {
   const out: IssuingOrg[] = [];
-  let a = (AGENCIES as readonly string[]).includes(v ?? "") ? (v as IssuingOrg) : undefined;
+  let a = isOneOf(AGENCIES, v ?? "") ? (v as IssuingOrg) : undefined;
   while (a && !out.includes(a)) { out.push(a); a = PARENT[a]; }
   return out;
 }

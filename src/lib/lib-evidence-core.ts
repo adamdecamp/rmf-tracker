@@ -4,6 +4,8 @@
 // suggestion for the assessor: each requirement's own scope, timing and assessment criteria still decide whether the
 // evidence fits, so nothing here sets an assessment result.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const EVIDENCE_KINDS = [
   "Policy", "Procedure", "Training record", "Access review", "Recovery exercise", "Supplier assessment", "Management approval",
   "Tool output", "Configuration result", "Vulnerability scan", "Other",
@@ -31,7 +33,7 @@ export function fitsPeriod(e: EvidenceLite, p: { as_of: string | null; period_st
 }
 
 export function evidenceProblem(x: { kind: string; title: string; collected_on: string | null; valid_until: string | null; today: string }): string | null {
-  if (!(EVIDENCE_KINDS as readonly string[]).includes(x.kind)) return "Choose the kind of evidence.";
+  if (!isOneOf(EVIDENCE_KINDS, x.kind)) return "Choose the kind of evidence.";
   if (!x.title.trim()) return "Give the evidence a title.";
   if (x.collected_on && x.collected_on > x.today) return "The collection date is in the future.";
   if (x.collected_on && x.valid_until && x.valid_until < x.collected_on) return "Valid-until is before the collection date.";
@@ -40,7 +42,7 @@ export function evidenceProblem(x: { kind: string; title: string; collected_on: 
 
 /** Evidence review: by someone other than the person who added it (two-person review), as for mappings. */
 export function evidenceReviewProblem(x: { review: string; addedBy: number | null; reviewer: number; note: string }): string | null {
-  if (!(EVIDENCE_REVIEW as readonly string[]).includes(x.review)) return "Choose a review decision.";
+  if (!isOneOf(EVIDENCE_REVIEW, x.review)) return "Choose a review decision.";
   if (x.review === "Accepted" && x.addedBy === x.reviewer) return "Someone other than the person who added this evidence reviews it.";
   if (x.review === "Rejected" && !x.note.trim()) return "Say why the evidence is rejected.";
   return null;

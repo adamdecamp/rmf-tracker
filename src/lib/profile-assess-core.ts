@@ -3,6 +3,7 @@
 // Five things stay separate for every requirement: how far it is implemented, where its evidence stands, the
 // assessment result, remediation, and (for the assessment as a whole) any formal assurance. A connected tool or a
 // successful scan never sets a result; missing data is "Not assessed", and that counts against readiness, never for it.
+import { isOneOf } from "./guards-core.ts";
 import { isDate } from "./accred-core.ts";
 
 export const RESULTS = ["Satisfied", "Partially satisfied", "Not satisfied", "Not applicable", "Not assessed"] as const;
@@ -31,7 +32,7 @@ export function approvalProblem(x: { status: string; submittedBy: number | null;
  * may give either.
  */
 export function periodProblem(x: { type: string; as_of: string | null; period_start: string | null; period_end: string | null }): string | null {
-  if (!(ASSESS_TYPES as readonly string[]).includes(x.type)) return "Choose the assessment type.";
+  if (!isOneOf(ASSESS_TYPES, x.type)) return "Choose the assessment type.";
   if (x.period_start && x.period_end && x.period_end < x.period_start) return "The period ends before it starts.";
   if (x.type === "SOC 2 Type 1" && !x.as_of) return "A SOC 2 Type 1 report is as of a date: enter it.";
   if (x.type === "SOC 2 Type 1" && (x.period_start || x.period_end)) return "A SOC 2 Type 1 report is as of one date, not a period. Use Type 2 for a period.";
@@ -41,7 +42,7 @@ export function periodProblem(x: { type: string; as_of: string | null; period_st
 
 /** What a result needs: not applicable needs its justification; a shortfall needs a note on what is missing. */
 export function resultProblem(x: { result: string; justification: string; note: string }): string | null {
-  if (!(RESULTS as readonly string[]).includes(x.result)) return "Choose a result.";
+  if (!isOneOf(RESULTS, x.result)) return "Choose a result.";
   if (x.result === "Not applicable" && !x.justification.trim()) return "Not applicable needs its justification (why the requirement is out of scope).";
   if ((x.result === "Not satisfied" || x.result === "Partially satisfied") && !x.note.trim()) return `${x.result} needs a note on what is missing.`;
   return null;

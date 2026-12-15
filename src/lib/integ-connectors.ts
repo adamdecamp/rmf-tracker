@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { all, get, run, getSetting } from "./db";
 import type { User } from "./auth";
@@ -216,7 +217,7 @@ export const IMPLS: Impl[] = [
     { key: "scope", label: "Token scope", help: "Commercial default: https://graph.microsoft.com/.default. Microsoft's pages don't state the GCC High or DoD value; enter the one your tenant issues Graph tokens for." },
     { key: "sources", label: "Services (blank for all)", help: `Comma-separated serviceSource values, e.g. microsoftDefenderForOffice365, microsoftDefenderForIdentity. Known: ${SERVICE_SOURCES.join(", ")}` },
     { key: "lookbackDays", label: "Days of alerts on the first sync", help: "Default 7; later syncs continue from the latest update time" },
-  ], validate: (cfg) => { const bad = (cfg.sources ?? "").split(/[\s,]+/).filter(Boolean).filter((x) => !(SERVICE_SOURCES as readonly string[]).includes(x)); if (bad.length) throw new Error(`Not a Microsoft serviceSource value: ${bad.join(", ")}.`); },
+  ], validate: (cfg) => { const bad = (cfg.sources ?? "").split(/[\s,]+/).filter(Boolean).filter((x) => !isOneOf(SERVICE_SOURCES, x)); if (bad.length) throw new Error(`Not a Microsoft serviceSource value: ${bad.join(", ")}.`); },
     access: { permissions: "A Microsoft Entra application (client credentials) with admin consent to the Microsoft Graph application permission SecurityAlert.Read.All, the least privileged one Microsoft lists for this call. Nothing is written: no alert is updated, assigned or commented.",
       calls: ["POST {sign-in}/{tenant}/oauth2/v2.0/token (client credentials)", "GET {graph}/v1.0/security/alerts_v2 with $filter on lastUpdateDateTime (and serviceSource), following @odata.nextLink"] } },
   { key: "entra_users_api", label: "Microsoft Entra ID accounts (Microsoft Graph, read-only)", kind: "api", fields: [

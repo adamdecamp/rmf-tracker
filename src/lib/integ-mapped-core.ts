@@ -1,5 +1,6 @@
 // Mapped CSV/JSON import: any tool's export, read through column mappings the administrator sets on the connector.
 // No vendor format is assumed; the mapping comes from the person who knows the export. Pure, so it is unit-tested.
+import { isOneOf } from "./guards-core.ts";
 import { parseCsv } from "./table-core.ts";
 import { emptyAsset, emptyObs, sevFromCvss, stigBase, isoTime, normHost, isIp, SEVERITIES, type Batch, type AssetObs, type Obs, type Severity } from "./integ-core.ts";
 
@@ -56,7 +57,7 @@ export function parseSevValues(s: string | undefined): Record<string, Severity> 
     const m = part.match(/^\s*(.+?)\s*=\s*(\w+)\s*$/);
     if (!m) { if (part.trim()) throw new Error(`Severity values: "${part.trim()}" is not "value=level".`); continue; }
     const lv = m[2].toLowerCase();
-    if (!(SEVERITIES as readonly string[]).includes(lv)) throw new Error(`Severity values: "${m[2]}" is not one of ${SEVERITIES.join(", ")}.`);
+    if (!isOneOf(SEVERITIES, lv)) throw new Error(`Severity values: "${m[2]}" is not one of ${SEVERITIES.join(", ")}.`);
     out[m[1].toLowerCase()] = lv as Severity;
   }
   return out;

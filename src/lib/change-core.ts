@@ -1,4 +1,5 @@
 // Configuration change control (CM-3, CM-4; RMF task M-1): stages, who may decide, and separation of duties. Pure.
+import { isOneOf } from "./guards-core.ts";
 import { controlKey } from "./crm-core.ts";
 
 export const STAGES = ["Proposed", "Analyzed", "Approved", "Rejected", "Implemented", "Verified"] as const;
@@ -22,7 +23,7 @@ export function affectedControls(text: string) {
 }
 
 export function analysisProblem(a: { security_impact: string; analysis: string }) {
-  if (!(IMPACTS as readonly string[]).includes(a.security_impact)) return "Choose the security impact.";
+  if (!isOneOf(IMPACTS, a.security_impact)) return "Choose the security impact.";
   if (a.analysis.trim().length < 20) return "Write the security impact analysis: what the change affects and how (CM-4).";
   return null;
 }

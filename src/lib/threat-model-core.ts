@@ -4,6 +4,7 @@
  * Kill Chain, the ODNI Cyber Threat Framework, the NSA/CSS Technical Cyber Threat Framework, the Diamond Model), optionally scored with DREAD, and carried into the SP 800-30 risk register (RA-3,
  * PM-16, SA-8, SA-11(2)). The methods are described here in our own words; none of their publications is bundled. Pure.
  */
+import { isOneOf } from "./guards-core.ts";
 import { LEVELS, type Level } from "./risk-core.ts";
 
 export type Category = { key: string; label: string; question: string; group?: string };
@@ -318,7 +319,7 @@ export function entryProblem(m: Method, x: EntryInput, attackIds: Set<string>): 
   if (!m.categories.some((c) => c.key === x.category)) return `Choose a ${m.name} category.`;
   if (x.attack_id && !attackIds.has(x.attack_id)) return `${x.attack_id} is not an ATT&CK Enterprise technique ID.`;
   for (const [k, v] of [["Likelihood", x.likelihood], ["Impact", x.impact]] as const) if (v && rank(v) < 0) return `${k} must be one of ${LEVELS.join(", ")}.`;
-  if (!(ENTRY_STATUSES as readonly string[]).includes(x.status)) return "Choose a status.";
+  if (!isOneOf(ENTRY_STATUSES, x.status)) return "Choose a status.";
   if (m.tree && !["AND", "OR"].includes(x.gate)) return "Choose AND or OR.";
   if (!m.tree && x.parent_id != null) return "Only attack trees nest entries.";
   return null;

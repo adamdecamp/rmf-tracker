@@ -4,6 +4,7 @@
 // serviceSource, and @odata.nextLink paging. One connector covers the Defender products that report through it; each
 // alert is filed under the product its serviceSource names. Not run against a live tenant.
 
+import { isOneOf } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, isIp, type Batch, type Obs, type AssetObs, type IdentityObs, type Severity } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -27,7 +28,7 @@ export function graphAlerts(d: unknown): Record<string, any>[] {
 
 /** The filter for alerts updated since a time, optionally for some services (OData; Microsoft lists these properties as filterable). */
 export function graphAlertFilter(sinceIso: string, sources: string[]): string {
-  const src = sources.filter((x) => (SERVICE_SOURCES as readonly string[]).includes(x));
+  const src = sources.filter((x) => isOneOf(SERVICE_SOURCES, x));
   return `lastUpdateDateTime ge ${sinceIso}${src.length ? ` and (${src.map((x) => `serviceSource eq '${x}'`).join(" or ")})` : ""}`;
 }
 

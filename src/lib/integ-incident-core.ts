@@ -1,6 +1,8 @@
 // Escalating security tool alerts into incident records (IR-4, IR-5, IR-6). Pure, so it is unit-tested directly.
 
 /** Finding types that go to incident handling rather than the POA&M. */
+import { isOneOf } from "./guards-core.ts";
+
 export const INCIDENT_TYPES = ["alert", "incident"] as const;
 
 export type AlertForIncident = {
@@ -10,7 +12,7 @@ export type AlertForIncident = {
 
 /** Why an alert can't be escalated, or null. */
 export function escalateBlocker(a: Pick<AlertForIncident, "type" | "status">, systemId: number | null): string | null {
-  if (!(INCIDENT_TYPES as readonly string[]).includes(a.type)) return "Only alerts and incidents from security tools are escalated; vulnerabilities and configuration findings go to the POA&M.";
+  if (!isOneOf(INCIDENT_TYPES, a.type)) return "Only alerts and incidents from security tools are escalated; vulnerabilities and configuration findings go to the POA&M.";
   if (!systemId) return "The alert's asset is not assigned to a system.";
   if (a.status === "False positive") return "It is marked a false positive.";
   return null;

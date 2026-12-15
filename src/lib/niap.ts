@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { isDate } from "./accred-core";
 import { all, get, run, tx } from "./db";
@@ -47,8 +48,8 @@ export function saveIaProduct(u: User, systemId: number, x: IaProduct) {
   assertEdit(u, systemId);
   const comp = get<{ id: number; name: string }>("SELECT id, name FROM components WHERE id = ? AND system_id = ?", x.component_id, systemId);
   if (!comp) throw new Error("Choose a component from this system's inventory.");
-  if (!(IA_ROLES as readonly string[]).includes(x.role)) throw new Error("Choose whether it is an IA product or an IA-enabled product.");
-  if (x.niap && !(NIAP_STATUSES as readonly string[]).includes(x.niap)) throw new Error("Choose its NIAP status.");
+  if (!isOneOf(IA_ROLES, x.role)) throw new Error("Choose whether it is an IA product or an IA-enabled product.");
+  if (x.niap && !isOneOf(NIAP_STATUSES, x.niap)) throw new Error("Choose its NIAP status.");
   if (x.maintenance_date && !isDate(x.maintenance_date)) throw new Error("The assurance maintenance date isn't a date.");
   if (x.waiver_expires && !isDate(x.waiver_expires)) throw new Error("The waiver expiry isn't a date.");
   const existed = !!get("SELECT 1 FROM ia_products WHERE component_id = ?", x.component_id);

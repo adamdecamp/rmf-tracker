@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { isDate } from "./accred-core";
 import crypto from "node:crypto";
@@ -37,7 +38,7 @@ export function sspPicture(systemId: number, rev: SspRev) {
 }
 
 const lf = (s: string) => s.replace(/\r\n?/g, "\n");
-const pick = <T extends readonly string[]>(l: T, v: string) => ((l as readonly string[]).includes(v) ? v : "");
+const pick = <T extends readonly string[]>(l: T, v: string) => (isOneOf(l, v) ? v : "");
 
 /**
  * Save some requirements' entries and, for Rev 3, parameter values. Unknown requirements, parameters, statuses and providers

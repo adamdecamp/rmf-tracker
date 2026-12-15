@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser, hasRole } from "@/lib/auth";
@@ -36,7 +37,7 @@ export default async function ProfileAssessment({ params, searchParams }: { para
   const responders = mayRequest ? all<{ id: number; display_name: string }>(`SELECT DISTINCT u.id, u.display_name FROM users u JOIN effective_roles r ON r.user_id = u.id WHERE r.system_id = ? AND r.role IN (${EDITOR_ROLES.map(() => "?").join(",")}) AND u.active = 1 ORDER BY u.display_name`, a.system_id, ...EDITOR_ROLES) : [];
   const canReview = a.status === "In review" && mayAssess(u, a.system_id) && a.submitted_by !== u.id;
   const submitter = a.submitter ?? null;
-  const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
+  const show = isOneOf(SHOW, sp.show) ? sp.show : "all";
   const cg = coverageAndGaps(u, a), gapBy = new Map(cg.gaps.map((g) => [g.ref, g]));
   const shown = show === "Gaps" ? rows.filter((r) => gapBy.has(r.req_ref)).sort((x, y) => gapBy.get(x.req_ref)!.rank - gapBy.get(y.req_ref)!.rank) : rows.filter((r) => show === "all" || r.result === show || (show === "Assigned to me" && r.owner_id === u.id));
   const arts = a.system_id ? all<{ id: number; title: string }>("SELECT id, title FROM artifacts WHERE system_id = ? AND superseded_at IS NULL ORDER BY uploaded_at DESC LIMIT 200", a.system_id) : [];

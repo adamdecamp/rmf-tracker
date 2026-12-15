@@ -1,5 +1,6 @@
 "use server";
 
+import { isOneOf } from "@/lib/guards-core";
 import crypto from "node:crypto";
 import { withParam, localPath } from "@/lib/local-url-core";
 import fs from "node:fs";
@@ -820,7 +821,7 @@ export async function setTaskStatus(fd: FormData) {
       // Check every row before writing any, so a bad row leaves the table as it was.
       for (const t of changed) {
         if (!TASKS.some((x) => x.id === t)) throw new Error("Unknown task");
-        if (!(TASK_STATUSES as readonly string[]).includes(s(fd, `status:${t}`))) throw new Error("Choose a task status.");
+        if (!isOneOf(TASK_STATUSES, s(fd, `status:${t}`))) throw new Error("Choose a task status.");
       }
       for (const t of changed) {
         setTask(id, t, s(fd, `status:${t}`), u.id);
@@ -1903,9 +1904,9 @@ const PPS_TEXT = ["service", "boundary", "remote", "hosts", "purpose", "data_typ
 function ppsFromForm(fd: FormData): PpsDraft[] {
   const protocol = normProtocol(s(fd, "protocol"));
   if (!protocol) throw new Error("Choose a protocol.");
-  const direction = (DIRECTIONS as readonly string[]).includes(s(fd, "direction")) ? s(fd, "direction") : "Inbound";
-  const status = (PPS_STATUSES as readonly string[]).includes(s(fd, "status")) ? s(fd, "status") : "Registered";
-  const cal = (CAL as readonly string[]).includes(s(fd, "cal")) ? s(fd, "cal") : "Not checked";
+  const direction = isOneOf(DIRECTIONS, s(fd, "direction")) ? s(fd, "direction") : "Inbound";
+  const status = isOneOf(PPS_STATUSES, s(fd, "status")) ? s(fd, "status") : "Registered";
+  const cal = isOneOf(CAL, s(fd, "cal")) ? s(fd, "cal") : "Not checked";
   const text = Object.fromEntries(PPS_TEXT.map((k) => [k, s(fd, k).slice(0, k === "purpose" ? 4000 : 2000)])) as Record<(typeof PPS_TEXT)[number], string>;
   if (!text.purpose) throw new Error("Give the purpose or justification. PPSM registration needs one.");
   const ranges: [number, number][] = hasPorts(protocol) ? parsePorts(s(fd, "ports")) : [[0, 0]];
@@ -2032,7 +2033,7 @@ function insertComponent(systemId: number, c: ComponentDraft) {
 function componentFromForm(fd: FormData, prev?: Component): ComponentDraft {
   const name = s(fd, "name").slice(0, 300);
   if (!name) throw new Error("Give the component a name.");
-  const kind = (INV_KINDS as readonly string[]).includes(s(fd, "kind")) ? s(fd, "kind") : "Hardware";
+  const kind = isOneOf(INV_KINDS, s(fd, "kind")) ? s(fd, "kind") : "Hardware";
   const date = (k: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${k.replace(/_/g, " ")}: enter a date.`); } };
   const eol = date("eol_date");
   const ext = date("extended_eol_date");
@@ -2190,7 +2191,7 @@ export async function inventoryToAssessment(fd: FormData) {
 /* ---------- Privacy threshold analysis / privacy impact assessment ---------- */
 
 const PRIV_EDIT: RoleId[] = [...EDITOR_ROLES, "PO"];
-const pick = <T extends readonly string[]>(v: string, allowed: T): T[number] => ((allowed as readonly string[]).includes(v) ? v : allowed[0]) as T[number];
+const pick = <T extends readonly string[]>(v: string, allowed: T): T[number] => (isOneOf(allowed, v) ? v : allowed[0]) as T[number];
 const PIA_ONLY = ["authority", "purpose", "uses", "sharing_detail", "contractor_clauses", "consent", "safeguards", "minimization", "risks", "published_url", "sources", "methods", "sharing"];
 
 export async function savePrivacy(fd: FormData) {
@@ -2303,7 +2304,7 @@ const IC_FIELDS = ["name", "partner_system", "partner_org", "partner_system_id",
 function icFromForm(fd: FormData, id: number, u: User): IcDraft {
   const t = (k: string, max = 300) => s(fd, k).slice(0, max);
   const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
-  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number]) => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number]) => (isOneOf(list, s(fd, k)) ? s(fd, k) : dflt);
   const name = t("name");
   if (!name) throw new Error("Give the interconnection a name.");
   let partnerId: number | null = n(fd, "partner_system_id") || null;
@@ -2323,7 +2324,7 @@ function icFromForm(fd: FormData, id: number, u: User): IcDraft {
     name, partner_system: t("partner_system"), partner_org: t("partner_org"), partner_system_id: partnerId, partner_poc: t("partner_poc", 500),
     partner_ato: one("partner_ato", IC_PARTNER_ATO, "Unknown"), partner_ato_expiration: date("partner_ato_expiration", "Partner ATO expiration"), partner_impact: one("partner_impact", IC_IMPACTS, ""),
     direction: one("direction", IC_DIRECTIONS, "Bidirectional"), method: one("method", IC_METHODS, "Other"), data_types: t("data_types", 1000), classification: one("classification", IC_CLASSIFICATIONS, "Unclassified"),
-    ports: t("ports", 1000), pii_shared: fd.get("pii_shared") ? 1 : 0, cds: fd.get("cds") ? 1 : 0, cds_product: t("cds_product", 200), cds_baseline: (CDS_BASELINE as readonly string[]).includes(s(fd, "cds_baseline")) ? s(fd, "cds_baseline") : "",
+    ports: t("ports", 1000), pii_shared: fd.get("pii_shared") ? 1 : 0, cds: fd.get("cds") ? 1 : 0, cds_product: t("cds_product", 200), cds_baseline: isOneOf(CDS_BASELINE, s(fd, "cds_baseline")) ? s(fd, "cds_baseline") : "",
     security_controls: t("security_controls", 4000),
     agreement_type: one("agreement_type", IC_AGREEMENTS, "None"), agreement_ref: t("agreement_ref", 200), artifact_id: artifactId,
     signed_date: signed, expiration_date: exp, last_review: rev, local_signatory: t("local_signatory"), partner_signatory: t("partner_signatory"),
@@ -2434,7 +2435,7 @@ const SAN_FIELDS = ["component_id", "media_type", "description", "serial", "clas
 function sanitizationFromForm(fd: FormData, id: number): SanitizationDraft {
   const t = (k: string, max = 300) => s(fd, k).slice(0, max);
   const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
-  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number] | "") => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number] | "") => (isOneOf(list, s(fd, k)) ? s(fd, k) : dflt);
   const method = one("method", SAN_METHODS, "");
   if (!method) throw new Error("Choose the sanitization method: Clear, Purge or Destroy.");
   const performed = date("performed_on", "Date");
@@ -2521,7 +2522,7 @@ const MAINT_FIELDS = ["component_id", "performed_on", "kind", "mode", "descripti
 function maintenanceFromForm(fd: FormData, id: number): MaintDraft {
   const t = (k: string, max = 200) => s(fd, k).slice(0, max);
   const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
-  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number] | "") => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number] | "") => (isOneOf(list, s(fd, k)) ? s(fd, k) : dflt);
   const performed = date("performed_on", "Date");
   if (!performed) throw new Error("Enter the date of the maintenance.");
   const today = new Date().toISOString().slice(0, 10);
@@ -2662,7 +2663,7 @@ const CRYPTO_SOURCE = "Cryptographic inventory";
 function cryptoFromForm(fd: FormData, id: number): CryptoDraft {
   const t = (k: string, max = 300) => s(fd, k).slice(0, max);
   const date = (k: string, label: string) => { try { return isoDate(s(fd, k)); } catch { throw new Error(`${label}: enter a date.`); } };
-  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number]) => ((list as readonly string[]).includes(s(fd, k)) ? s(fd, k) : dflt);
+  const one = <T extends readonly string[]>(k: string, list: T, dflt: T[number]) => (isOneOf(list, s(fd, k)) ? s(fd, k) : dflt);
   const name = t("name");
   if (!name) throw new Error("Say where the cryptography is used, for example Portal TLS.");
   let comp: number | null = n(fd, "component_id") || null;
@@ -2672,7 +2673,7 @@ function cryptoFromForm(fd: FormData, id: number): CryptoDraft {
   return {
     component_id: comp, name, use: one("use", CRYPTO_USES, "Other"), protects_cui: fd.get("protects_cui") ? 1 : 0, algorithms: t("algorithms", 1000), module: t("module"), vendor: t("vendor", 200),
     validation, cmvp_cert: fips ? t("cmvp_cert", 100) : "", cert_status: fips ? one("cert_status", CRYPTO_CERT_STATUSES, "") : "", sunset_date: fips ? date("sunset_date", "Validation sunset") : null,
-    quantum: (CRYPTO_QUANTUM as readonly string[]).includes(s(fd, "quantum")) ? s(fd, "quantum") : "", pq_plan: t("pq_plan", 2000), pq_target: date("pq_target", "Planned migration"),
+    quantum: isOneOf(CRYPTO_QUANTUM, s(fd, "quantum")) ? s(fd, "quantum") : "", pq_plan: t("pq_plan", 2000), pq_target: date("pq_target", "Planned migration"),
     status: one("status", CRYPTO_STATUSES, "In use"), notes: t("notes", 4000),
   };
 }
@@ -2785,7 +2786,7 @@ export async function saveReminderSettings(fd: FormData) {
     const base = s(fd, "app_base_url").replace(/\/+$/, "");
     if (base && !/^https?:\/\/[^\s/]+/i.test(base)) throw new Error("Link address must start with https://.");
     const int = (k: string, lo: number, hi: number, d: number) => { const v = Number(s(fd, k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
-    const freq = (REMINDER_FREQUENCIES as readonly string[]).includes(s(fd, "reminders_frequency")) ? s(fd, "reminders_frequency") : "Off";
+    const freq = isOneOf(REMINDER_FREQUENCIES, s(fd, "reminders_frequency")) ? s(fd, "reminders_frequency") : "Off";
     if (freq !== "Off" && (!host || !from)) throw new Error("Set the SMTP server and From address before turning reminders on.");
     const vals: Record<string, string> = {
       smtp_host: host, smtp_port: String(int("smtp_port", 1, 65535, 587)), smtp_security: ["starttls", "tls", "none"].includes(s(fd, "smtp_security")) ? s(fd, "smtp_security") : "starttls",
@@ -2851,7 +2852,7 @@ export async function saveSsoSettings(fd: FormData) {
     const on = fd.get("oidc_enabled") === "1";
     const clientId = s(fd, "oidc_client_id").slice(0, 300);
     if (on && (!issuer || !clientId || !base)) throw new Error("Set the issuer, client ID and app address before turning single sign-on on.");
-    const field = (OIDC_MATCH_FIELDS as readonly string[]).includes(s(fd, "oidc_match_field")) ? s(fd, "oidc_match_field") : "username";
+    const field = isOneOf(OIDC_MATCH_FIELDS, s(fd, "oidc_match_field")) ? s(fd, "oidc_match_field") : "username";
     const vals: Record<string, string> = {
       oidc_enabled: on ? "1" : "0", oidc_issuer: issuer, oidc_client_id: clientId, app_base_url: base,
       oidc_auth_method: ["client_secret_basic", "client_secret_post", "none"].includes(s(fd, "oidc_auth_method")) ? s(fd, "oidc_auth_method") : "client_secret_basic",
@@ -3060,8 +3061,8 @@ export async function saveEmassSlcmDefaults(fd: FormData) {
     const t = (k: string, n = 2000) => s(fd, k).slice(0, n);
     const v = {
       responsible: t("responsible"), criticality: t("criticality"), reporting: t("reporting"), tracking: t("tracking"), comments: t("comments", 4000),
-      frequency: (SLCM_FREQUENCIES as readonly string[]).includes(s(fd, "frequency")) ? s(fd, "frequency") : "",
-      method: (SLCM_METHODS as readonly string[]).includes(s(fd, "method")) ? s(fd, "method") : "",
+      frequency: isOneOf(SLCM_FREQUENCIES, s(fd, "frequency")) ? s(fd, "frequency") : "",
+      method: isOneOf(SLCM_METHODS, s(fd, "method")) ? s(fd, "method") : "",
     };
     saveEmassSlcm(id, v);
     audit(u, "Updated eMASS continuous monitoring defaults", { system: id, details: v });
@@ -3141,7 +3142,7 @@ export async function recordReview(fd: FormData) {
     try { done = isoDate(s(fd, "done_on")); } catch { throw new Error("Date done: enter a date."); }
     if (!done) throw new Error("Enter the date it was done.");
     if (done > today10()) throw new Error("The date done cannot be in the future.");
-    const outcome = (REVIEW_OUTCOMES as readonly string[]).includes(s(fd, "outcome")) ? s(fd, "outcome") : "Completed";
+    const outcome = isOneOf(REVIEW_OUTCOMES, s(fd, "outcome")) ? s(fd, "outcome") : "Completed";
     const summary = s(fd, "summary").slice(0, 4000);
     if (outcome !== "Completed" && !summary) throw new Error("Describe the findings or why it was not completed.");
     let art: number | null = n(fd, "artifact_id") || null;
@@ -3414,7 +3415,7 @@ export async function saveBackupSettings(fd: FormData) {
       try { fs.mkdirSync(dir, { recursive: true }); const probe = path.join(dir, ".rmf-write-test"); fs.writeFileSync(probe, "ok"); fs.rmSync(probe); }
       catch (e) { throw new Error(`The server cannot write to ${dir}: ${msg(e)}`); }
     }
-    const freq = (REMINDER_FREQUENCIES as readonly string[]).includes(s(fd, "backup_frequency")) ? s(fd, "backup_frequency") : "Off";
+    const freq = isOneOf(REMINDER_FREQUENCIES, s(fd, "backup_frequency")) ? s(fd, "backup_frequency") : "Off";
     const keep = Math.min(365, Math.max(1, Math.floor(n(fd, "backup_keep")) || 14));
     const hour = Math.min(23, Math.max(0, Math.floor(n(fd, "backup_hour")) || 0));
     setSetting("backup_dir", dir); setSetting("backup_frequency", freq); setSetting("backup_keep", String(keep)); setSetting("backup_hour", String(hour));
@@ -3438,8 +3439,8 @@ export async function saveSyslogSettings(fd: FormData) {
     const before = syslogConfig();
     const enabled = fd.get("syslog_enabled") === "on";
     const host = s(fd, "syslog_host");
-    const transport = (SYSLOG_TRANSPORTS as readonly string[]).includes(s(fd, "syslog_transport")) ? s(fd, "syslog_transport") as (typeof SYSLOG_TRANSPORTS)[number] : "tls";
-    const format = (SYSLOG_FORMATS as readonly string[]).includes(s(fd, "syslog_format")) ? s(fd, "syslog_format") : "rfc5424";
+    const transport = isOneOf(SYSLOG_TRANSPORTS, s(fd, "syslog_transport")) ? s(fd, "syslog_transport") as (typeof SYSLOG_TRANSPORTS)[number] : "tls";
+    const format = isOneOf(SYSLOG_FORMATS, s(fd, "syslog_format")) ? s(fd, "syslog_format") : "rfc5424";
     const facility = SYSLOG_FACILITIES.some((f) => f.id === n(fd, "syslog_facility")) ? n(fd, "syslog_facility") : 13;
     const port = s(fd, "syslog_port") ? Math.floor(n(fd, "syslog_port")) : SYSLOG_PORTS[transport];
     if (!(port > 0 && port < 65536)) throw new Error("The syslog port must be between 1 and 65535.");
@@ -3585,7 +3586,7 @@ export async function saveLoginBanner(fd: FormData) {
   await handle(fd, async () => {
     const a = await requireAdmin();
     const mode = s(fd, "login_banner_mode");
-    if (!(LOGIN_BANNER_MODES as readonly string[]).includes(mode)) throw new Error("Choose a banner.");
+    if (!isOneOf(LOGIN_BANNER_MODES, mode)) throw new Error("Choose a banner.");
     const text = String(fd.get("login_banner_text") ?? "").replace(/\r\n/g, "\n").trim();
     if (mode === "custom" && text.length < 20) throw new Error("Enter the custom banner text (at least 20 characters).");
     if (text.length > LOGIN_BANNER_MAX) throw new Error(`The banner is limited to ${LOGIN_BANNER_MAX} characters.`);
@@ -3613,7 +3614,7 @@ export async function saveSodSettings(fd: FormData) {
   await handle(fd, async () => {
     const a = await requireAdmin();
     const scope = s(fd, "sod_poam_closure");
-    if (!(CLOSURE_SCOPES as readonly string[]).includes(scope)) throw new Error("Choose which closures need validation.");
+    if (!isOneOf(CLOSURE_SCOPES, scope)) throw new Error("Choose which closures need validation.");
     const reviews = fd.get("sod_reviews") === "on";
     const reason = s(fd, "sod_reason");
     if ((!reviews || scope === "off") && reason.length < 10) throw new Error("Turning a separation-of-duties check off needs a reason (for the audit record), for example a one-person team with a documented compensating control.");

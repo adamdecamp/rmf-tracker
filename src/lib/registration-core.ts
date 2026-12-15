@@ -1,6 +1,8 @@
 // System registration profile (P-18): the inventory attributes eMASS and agency FISMA inventories record, and
 // consistency checks between them. Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const CLASSIFICATIONS = ["Unclassified", "CUI", "Confidential", "Secret", "Top Secret"] as const;
 export const NETWORKS = ["NIPRNet", "SIPRNet", "JWICS", "Internet (public-facing)", "Agency intranet", "Commercial cloud", "Closed restricted network", "Standalone"] as const;
 export const CRITICALITY = ["Mission Critical", "Mission Essential", "Mission Support"] as const;
@@ -52,7 +54,7 @@ export function csspStatus(r: Registration, today: string): { status: "None" | "
   return { status: d < 0 ? "Expired" : d <= 90 ? "Expiring" : "Current", days: d };
 }
 
-const disnOf = (r: Registration) => r.networks.filter((n) => (DISN as readonly string[]).includes(n));
+const disnOf = (r: Registration) => r.networks.filter((n) => isOneOf(DISN, n));
 const approved = (r: Registration) => r.connection_approval === "ATC" || r.connection_approval === "IATC";
 
 /** Where the DISN connection approval stands. "Not needed": no DISN network and no approval recorded. */
@@ -169,15 +171,15 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
 
 /** Validate form input; returns a problem or null. */
 export function inputProblem(r: Registration) {
-  if (r.classification && !(CLASSIFICATIONS as readonly string[]).includes(r.classification)) return "Unknown classification.";
-  if (r.networks.some((n) => !(NETWORKS as readonly string[]).includes(n))) return "Unknown network.";
-  if (r.mission_criticality && !(CRITICALITY as readonly string[]).includes(r.mission_criticality)) return "Unknown mission criticality.";
-  if (r.cloud_model && !(CLOUD_MODELS as readonly string[]).includes(r.cloud_model)) return "Unknown cloud service model.";
-  if (r.cloud_level && !(CLOUD_LEVELS as readonly string[]).includes(r.cloud_level)) return "Unknown cloud impact level.";
+  if (r.classification && !isOneOf(CLASSIFICATIONS, r.classification)) return "Unknown classification.";
+  if (r.networks.some((n) => !isOneOf(NETWORKS, n))) return "Unknown network.";
+  if (r.mission_criticality && !isOneOf(CRITICALITY, r.mission_criticality)) return "Unknown mission criticality.";
+  if (r.cloud_model && !isOneOf(CLOUD_MODELS, r.cloud_model)) return "Unknown cloud service model.";
+  if (r.cloud_level && !isOneOf(CLOUD_LEVELS, r.cloud_level)) return "Unknown cloud impact level.";
   if (r.cssp_signed && r.cssp_expires && r.cssp_expires < r.cssp_signed) return "The CSSP agreement expires before it was signed.";
   if ((r.cssp_signed || r.cssp_expires) && !r.cssp_provider.trim()) return "Name the CSSP the agreement is with.";
-  if (r.connection_approval && !(CONNECTION_APPROVALS as readonly string[]).includes(r.connection_approval)) return "Unknown connection approval.";
-  if (r.operated_by && !(OPERATORS as readonly string[]).includes(r.operated_by)) return "Unknown operator.";
+  if (r.connection_approval && !isOneOf(CONNECTION_APPROVALS, r.connection_approval)) return "Unknown connection approval.";
+  if (r.operated_by && !isOneOf(OPERATORS, r.operated_by)) return "Unknown operator.";
   if (r.fr_type && !["Rev5", "20x"].includes(r.fr_type)) return "Unknown FedRAMP certification type.";
   if (r.fr_path && !["Program", "Agency"].includes(r.fr_path)) return "Unknown FedRAMP certification path.";
   if (r.fr_class && !["A", "B", "C", "D"].includes(r.fr_class)) return "Unknown FedRAMP certification class.";

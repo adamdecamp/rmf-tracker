@@ -2,6 +2,8 @@
 // Levels 1, 2 and 3, the gaps that would stall an assessment, and how an external service provider is treated
 // (Tables 4 and 6). Pure: the server loads the inventory and what was recorded for it.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const CATEGORIES = ["CUI Asset", "Security Protection Asset", "Contractor Risk Managed Asset", "Specialized Asset", "Out-of-Scope Asset", "FCI Asset"] as const;
 export type Category = (typeof CATEGORIES)[number];
 export const isCategory = (v: unknown): v is Category => CATEGORIES.includes(v as Category);
@@ -81,7 +83,7 @@ export type Esp = { csp: boolean; data: string; fedramp: string; crm: boolean };
 
 /** How a service provider counts toward the scope, and what is missing (32 CFR 170.19(c)(2), (d)(2); 170.16(c)(2)-(3)). */
 export function espTreatment(e: Esp): { esp: boolean | null; treatment: string; problems: string[] } {
-  if (!(ESP_DATA as readonly string[]).includes(e.data)) return { esp: null, treatment: "Say whether it processes, stores, or transmits CUI or security protection data.", problems: ["Data it handles not recorded."] };
+  if (!isOneOf(ESP_DATA, e.data)) return { esp: null, treatment: "Say whether it processes, stores, or transmits CUI or security protection data.", problems: ["Data it handles not recorded."] };
   if (e.data === "Neither") return { esp: false, treatment: "Not an External Service Provider under CMMC: it does not process CUI or security protection data.", problems: [] };
   const problems: string[] = [];
   let treatment: string;

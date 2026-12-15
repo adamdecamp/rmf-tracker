@@ -3,6 +3,8 @@
 // and writes the parts of an Office Open XML package (ECMA-376). zip.ts packs them. No dependencies.
 
 /** A run of text. `br` is a line break before the text. */
+import { isOneOf } from "./guards-core.ts";
+
 export type Run = { t: string; b?: boolean; i?: boolean; mono?: boolean; br?: boolean };
 export type Block =
   | { k: "title"; runs: Run[] }
@@ -23,7 +25,7 @@ export const WORD_REPORTS = ["accreditation", "authorization", "categorization",
 export function wordPage(path: string): { systemId: number; doc: string } | null {
   const m = /^\/systems\/([1-9]\d{0,8})\/(?:reports\/([a-z]+)|frameworks\/ssp\/print)\/?$/.exec(path);
   if (!m) return null;
-  if (m[2] && !(WORD_REPORTS as readonly string[]).includes(m[2])) return null;
+  if (m[2] && !isOneOf(WORD_REPORTS, m[2])) return null;
   return { systemId: Number(m[1]), doc: m[2] ?? "ssp-800-171" };
 }
 

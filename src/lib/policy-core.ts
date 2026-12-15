@@ -1,6 +1,8 @@
 // Organization policy and procedure library: the documents behind each family's "-1" control (AC-1, AT-1, ...),
 // with approval and periodic review. Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const KINDS = ["Policy", "Procedure", "Policy and procedures"] as const;
 export type Kind = (typeof KINDS)[number];
 export const STATUSES = ["Draft", "Approved", "Retired"] as const;
@@ -66,9 +68,9 @@ export function dashOneResult(c: Coverage, label: string) {
 
 export function docProblem(x: { family: string; kind: string; title: string; status: string; approved_date: string | null; review_months: number; last_review: string | null }, families: string[], today: string) {
   if (!families.includes(x.family)) return "Choose a control family.";
-  if (!(KINDS as readonly string[]).includes(x.kind)) return "Choose a document type.";
+  if (!isOneOf(KINDS, x.kind)) return "Choose a document type.";
   if (!x.title.trim()) return "Give the document a title.";
-  if (!(STATUSES as readonly string[]).includes(x.status)) return "Unknown status.";
+  if (!isOneOf(STATUSES, x.status)) return "Unknown status.";
   if (x.status === "Approved" && !x.approved_date) return "Enter the approval date for an approved document.";
   if (x.approved_date && x.approved_date > today) return "The approval date is in the future.";
   if (x.last_review && x.approved_date && x.last_review < x.approved_date) return "The last review is before the approval date.";

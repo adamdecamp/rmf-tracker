@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { isDate } from "./accred-core";
 import { all, get, run, tx } from "./db";
@@ -58,7 +59,7 @@ export type ContractInput = { number: string; title: string; customer: string; t
 export function saveContract(u: User, id: number | null, x: ContractInput) {
   const v = {
     number: clip(x.number, 100), title: clip(x.title, 300), customer: clip(x.customer, 200),
-    target: TARGETS.some((t) => t.id === x.target && t.level) ? x.target : "", handles: (HANDLES as readonly string[]).includes(x.handles) ? x.handles : "",
+    target: TARGETS.some((t) => t.id === x.target && t.level) ? x.target : "", handles: isOneOf(HANDLES, x.handles) ? x.handles : "",
     starts_on: isDate(x.starts_on) ? x.starts_on : null, ends_on: isDate(x.ends_on) ? x.ends_on : null, cage_codes: clip(x.cage_codes, 500), notes: clip(x.notes, 4000),
   };
   if (!v.number) throw new Error("Give the contract number.");
@@ -122,7 +123,7 @@ export function saveSub(u: User, contractId: number, id: number | null, x: SubIn
   const level = (v: string) => (TARGETS.some((t) => t.id === v && t.level) ? v : "");
   const date = (v: string) => (isDate(v) ? v : null);
   const v = {
-    name: clip(x.name, 300), cage: clip(x.cage, 20).toUpperCase(), handles: (HANDLES as readonly string[]).includes(x.handles) ? x.handles : "", required: level(x.required), status: level(x.status),
+    name: clip(x.name, 300), cage: clip(x.cage, 20).toUpperCase(), handles: isOneOf(HANDLES, x.handles) ? x.handles : "", required: level(x.required), status: level(x.status),
     conditional: x.conditional ? 1 : 0, status_date: date(x.status_date), uid: clip(x.uid, 100), affirmed_on: date(x.affirmed_on), verified_on: date(x.verified_on), poc: clip(x.poc, 300), notes: clip(x.notes, 4000),
   };
   if (!v.name) throw new Error("Give the subcontractor's name.");

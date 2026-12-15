@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -19,7 +20,7 @@ export default async function CompareAssessments({ params, searchParams }: { par
   const others = all<{ id: number }>(`SELECT x.id FROM profile_assessments x JOIN profiles p ON p.id = x.profile_id WHERE p.family = ? AND x.system_id IS ? AND x.id <> ? ORDER BY COALESCE(x.completed_at, x.created_at) DESC, x.id DESC`, a.family, a.system_id, a.id)
     .map((x) => assessmentById(u, x.id)).filter((x): x is PAssessment => !!x);
   const b = others.find((x) => x.id === Number(sp.with)) ?? others.find((x) => x.id === a.carried_from) ?? others.find((x) => x.status === "Completed") ?? others[0] ?? null;
-  const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "Differences";
+  const show = isOneOf(SHOW, sp.show) ? sp.show : "Differences";
   const back = `/frameworks/profiles/assessments/${a.id}`;
   if (!b) return (
     <>

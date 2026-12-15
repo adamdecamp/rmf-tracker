@@ -5,6 +5,8 @@
 // how recently a source saw it. Nothing here sets an assessment result: an open finding is a reason to look, and the
 // absence of findings is never evidence that a requirement is met.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const OPEN_STATUSES = ["Open", "Fixed - pending verification"] as const;
 export const STALE_DAYS = 30;
 
@@ -18,7 +20,7 @@ export function freshness(f: { last_seen: string | null; first_seen: string }, t
   return seen < cut ? "Stale" : "Current";
 }
 
-export const isOpen = (status: string) => (OPEN_STATUSES as readonly string[]).includes(status);
+export const isOpen = (status: string) => isOneOf(OPEN_STATUSES, status);
 
 /** Counts for a control or a requirement, with the reason each matters. */
 export function summarize(list: LinkedFinding[], today: string) {

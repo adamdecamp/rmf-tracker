@@ -4,6 +4,7 @@
 // assessment starts. A decision carries its rationale and source (a contract, a regulation, a customer
 // requirement), who made it and when, and an optional review date. Nothing here infers applicability.
 
+import { isOneOf } from "./guards-core.ts";
 import type { Reminder } from "./reminder-core.ts";
 import { addMonthsIso, isDate } from "./accred-core.ts";
 
@@ -11,7 +12,7 @@ export const DECISIONS = ["Applies", "Does not apply", "Under review"] as const;
 export type Decision = (typeof DECISIONS)[number];
 
 export function applicabilityProblem(x: { decision: string; rationale: string; review_by: string | null; today: string }): string | null {
-  if (!(DECISIONS as readonly string[]).includes(x.decision)) return "Choose whether the profile applies.";
+  if (!isOneOf(DECISIONS, x.decision)) return "Choose whether the profile applies.";
   if (x.decision !== "Under review" && !x.rationale.trim()) return `"${x.decision}" needs its rationale: the contract, regulation or reason behind it.`;
   if (x.review_by && !isDate(x.review_by)) return "Review by: enter a date.";
   if (x.review_by && x.review_by < x.today) return "The review date is in the past.";

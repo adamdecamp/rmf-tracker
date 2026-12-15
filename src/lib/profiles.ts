@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { isDate } from "./accred-core";
 import { parseCsv } from "./table-core";
@@ -89,7 +90,7 @@ export function importProfile(u: User, meta: { family: string; title: string; pu
 /** The issuer recorded for an imported edition: the one chosen (from ISSUING_ORGS), else the known family's, else none. */
 export function issuerFor(family: string, chosen: string): string | null {
   const c = chosen.trim();
-  if (c) { if (!(ISSUING_ORGS as readonly string[]).includes(c)) throw new Error("Choose the issuer from the list, or leave it blank."); return c; }
+  if (c) { if (!isOneOf(ISSUING_ORGS, c)) throw new Error("Choose the issuer from the list, or leave it blank."); return c; }
   return KNOWN_FAMILIES.find((k) => k.family === family)?.issuer ?? null;
 }
 

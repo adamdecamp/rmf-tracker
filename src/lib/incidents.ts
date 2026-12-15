@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { all, get, getSetting, run, tx } from "./db";
 import { systemRows } from "./org-batch";
@@ -41,7 +42,7 @@ export type IncidentInput = { title: string; category: number; impact: string; p
 function check(x: IncidentInput) {
   if (!x.title.trim()) throw new Error("Give the incident a short title.");
   if (!CATEGORIES.some((c) => c.cat === x.category)) throw new Error("Choose a category.");
-  if (!(IMPACTS as readonly string[]).includes(x.impact)) throw new Error("Choose an impact.");
+  if (!isOneOf(IMPACTS, x.impact)) throw new Error("Choose an impact.");
 }
 
 export function createIncident(u: User, systemId: number, x: IncidentInput) {
@@ -73,7 +74,7 @@ export function updateIncident(u: User, systemId: number, id: number, x: Inciden
 /** Move to a handling stage (IR-4: detection and analysis, containment, eradication, recovery). Closing needs root cause, lessons learned and the report. */
 export function setStage(u: User, systemId: number, id: number, stage: string, note: string) {
   assertCan(u, systemId, "change an incident's stage");
-  if (!(STAGES as readonly string[]).includes(stage)) throw new Error("Unknown stage.");
+  if (!isOneOf(STAGES, stage)) throw new Error("Unknown stage.");
   const cur = incident(systemId, id);
   if (!cur) throw new Error("Incident not found.");
   if (cur.stage === stage) return;
@@ -167,7 +168,7 @@ export function markIecSent(u: User, systemId: number, id: number, type: IecRepo
   assertCan(u, systemId, "record a FedRAMP incident report");
   const i = incident(systemId, id);
   if (!i) throw new Error("Incident not found.");
-  if (!(IEC_REPORTS as readonly string[]).includes(type)) throw new Error("Unknown report type.");
+  if (!isOneOf(IEC_REPORTS, type)) throw new Error("Unknown report type.");
   const x = parseIec(i.fr);
   if (x.reportable !== "yes") throw new Error("Only a FedRAMP Reportable Incident is reported.");
   x.sent = [...x.sent, { type, at }];

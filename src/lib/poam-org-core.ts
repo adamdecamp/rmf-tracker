@@ -1,4 +1,5 @@
 // Organization-wide POA&M view: filters, aging and roll-ups across every system a person can see. Pure.
+import { isOneOf } from "./guards-core.ts";
 import { beyondTimeline, type Timelines } from "./remediation-core.ts";
 import { poamAcceptance, acceptanceNeedsAction } from "./poam-accept-core.ts";
 
@@ -25,7 +26,7 @@ export function readFilter(sp: Record<string, string | undefined>): Filter {
   const sort = (["due", "severity", "age", "system"] as const).find((s) => s === sp.sort) ?? "due";
   const due = Number(sp.due);
   return {
-    status, sort, minSeverity: (SEV_ORDER as readonly string[]).includes(sp.sev ?? "") ? sp.sev! : "", source: (sp.source ?? "").slice(0, 100),
+    status, sort, minSeverity: isOneOf(SEV_ORDER, sp.sev ?? "") ? sp.sev! : "", source: (sp.source ?? "").slice(0, 100),
     overdue: sp.overdue === "1", beyond: sp.beyond === "1", acceptance: sp.acc === "1", msOverdue: sp.ms === "1", dueWithin: [30, 60, 90].includes(due) ? due : null, q: (sp.q ?? "").trim().slice(0, 100), system: Number(sp.system) || null,
   };
 }

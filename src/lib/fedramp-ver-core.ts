@@ -3,6 +3,8 @@
 // system's class, and the reports as JSON shaped by FedRAMP's draft schemas (vulnerability detail report 0.1.1, accepted
 // vulnerability info 0.1.1, historical activity 0.1.1, with the common definitions' vulnerabilityDetail). Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 type Obj = Record<string, any>;
 export type Cls = "A" | "B" | "C" | "D";
 
@@ -71,7 +73,7 @@ export function vulnProblem(v: Pick<Vuln, "title" | "detected_at" | "evaluated_a
   if (v.evaluated_at && (v.irv == null || v.lev == null || v.pain == null)) return "An evaluation records internet reachability, likely exploitability and the N-rating (VER-EVA-EIR, -ELX, -EPA).";
   if (v.evaluated_at && v.evaluated_at < v.detected_at) return "The evaluation is before the detection.";
   if (v.accepted && !v.acceptance.trim()) return "Explain why this is an accepted vulnerability (VER-RPT-AVI).";
-  if (v.disposition && !(DISPOSITIONS as readonly string[]).includes(v.disposition)) return "Unknown final disposition.";
+  if (v.disposition && !isOneOf(DISPOSITIONS, v.disposition)) return "Unknown final disposition.";
   if ((v.next_at == null) !== (v.next_rating == null)) return "A projected next reduction needs both its date and target rating.";
   if (v.next_rating != null && v.pain != null && v.next_rating >= v.pain) return "The next reduction's target rating must be lower than the current one.";
   return null;

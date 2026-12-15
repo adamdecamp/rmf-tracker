@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -89,7 +90,7 @@ export default async function FindingPage({ params, searchParams }: { params: Pr
             <p className="small mut" style={{ marginTop: 0 }}>Operational priority, separate from the sources&apos; severity and from compliance status.</p>
             <ul className="small" style={{ paddingLeft: 18, margin: 0 }}>{why.map((w) => <li key={w}>{w}</li>)}</ul>
           </div>
-          {(INCIDENT_TYPES as readonly string[]).includes(f.type) ? (() => {
+          {isOneOf(INCIDENT_TYPES, f.type) ? (() => {
             const inc = f.incident_id ? get<{ id: number; title: string; stage: string; category: number; system_id: number }>("SELECT id, title, stage, category, system_id FROM incidents WHERE id = ?", f.incident_id) : undefined;
             const block = escalateBlocker(f, f.system_id);
             const may = !!f.system_id && (u.is_admin || hasRole(u, f.system_id, [...INCIDENT_ROLES]));

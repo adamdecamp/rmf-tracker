@@ -1,5 +1,7 @@
 // Personal access tokens for the API: format, parsing and lifetime rules. Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const PREFIX = "rmft_";
 // "calendar" is the narrowest scope: it reads the owner's calendar of due dates and nothing else, so it is the only one
 // that may travel in an address (a calendar program subscribes to an address and can't send a header).
@@ -25,7 +27,7 @@ export const allows = (granted: string, need: Scope) =>
 export function createProblem(x: { name: string; scope: string; days: number; maxDays: number; enabled: boolean; active: number }) {
   if (!x.enabled) return "API access is turned off by your administrator.";
   if (!x.name.trim()) return "Name the token after what will use it, such as \"ACAS weekly import\".";
-  if (!(SCOPES as readonly string[]).includes(x.scope)) return "Choose read, import or calendar.";
+  if (!isOneOf(SCOPES, x.scope)) return "Choose read, import or calendar.";
   if (!Number.isInteger(x.days) || x.days < 1 || x.days > x.maxDays) return `Tokens last 1 to ${x.maxDays} days.`;
   if (x.active >= 10) return "You have 10 active tokens; revoke one first.";
   return null;

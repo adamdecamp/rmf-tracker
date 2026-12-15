@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { isDate as realDay } from "./accred-core";
 import fs from "node:fs";
@@ -377,7 +378,7 @@ export function recordAffirmation(u: User, a: FwAssessment, x: { affirmed_on: st
   const t = mustTarget(a);
   if (!t.level || a.status !== "Completed" || (a.outcome !== "Final" && a.outcome !== "Conditional")) throw new Error("Affirmations are recorded for a Final or Conditional CMMC status.");
   if (!isDate(x.affirmed_on) || x.affirmed_on > today() || (a.status_date && x.affirmed_on < a.status_date)) throw new Error("The affirmation date is on or after the CMMC Status Date, and not in the future.");
-  if (!(OCCASIONS as readonly string[]).includes(x.occasion)) throw new Error("Choose what the affirmation is for.");
+  if (!isOneOf(OCCASIONS, x.occasion)) throw new Error("Choose what the affirmation is for.");
   const official = clip(x.official, 200), title = clip(x.official_title, 200), contact = clip(x.contact, 300);
   if (!official || !title || !contact) throw new Error("An affirmation names the Affirming Official, their title and contact information (32 CFR 170.22(a)(2)).");
   run("INSERT INTO fw_affirmations(assessment_id, affirmed_on, occasion, official, official_title, contact, recorded_by) VALUES (?,?,?,?,?,?,?)", a.id, x.affirmed_on, x.occasion, official, title, contact, u.id);

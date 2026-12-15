@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 // Threat model worksheets for a system (threat-model-core.ts): models, entries, and turning an entry into a risk.
 import { q } from "./db";
@@ -82,7 +83,7 @@ export async function saveStages(u: User, id: number, notes: Record<string, stri
 /** Marks the model reviewed (or back to draft). Any change afterwards keeps the mark; the date says when. */
 export async function setModelStatus(u: User, id: number, status: string) {
   const m = await ownModel(u, id);
-  if (!(MODEL_STATUSES as readonly string[]).includes(status)) throw new Error("Choose a status.");
+  if (!isOneOf(MODEL_STATUSES, status)) throw new Error("Choose a status.");
   await q.run(`UPDATE threat_models SET status = ?, reviewed_by = ?, reviewed_at = ${status === "Reviewed" ? "datetime('now')" : "NULL"} WHERE id = ?`, status, status === "Reviewed" ? u.id : null, id);
   audit(u, status === "Reviewed" ? "Reviewed threat model" : "Reopened threat model", { system: m.system_id, entity: "threat_model", id });
 }

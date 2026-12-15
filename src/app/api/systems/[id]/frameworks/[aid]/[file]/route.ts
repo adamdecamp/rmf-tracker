@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
@@ -16,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id, aid, file } = await params;
   const s = getSystem(Number(id));
   const a = fwAssessment(Number(aid));
-  if (!s || !a || a.system_id !== s.id || !canView(u, s.id) || !(FW_FILES as readonly string[]).includes(file)) return new Response("Not found", { status: 404 });
+  if (!s || !a || a.system_id !== s.id || !canView(u, s.id) || !isOneOf(FW_FILES, file)) return new Response("Not found", { status: 404 });
   const rows = fwCsvRows(a, file as (typeof FW_FILES)[number], s.name);
   const banner = getSetting("classification_banner") || "";
   audit(u, `Exported framework assessment ${file}`, { system: s.id, entity: "fw_assessment", id: a.id });

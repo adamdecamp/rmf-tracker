@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { all, get, run, getSetting } from "./db";
 import { SYSTEM_ROLES } from "./rmf";
@@ -27,7 +28,7 @@ export function oidcConfig() {
     authMethod: (["client_secret_basic", "client_secret_post", "none"].includes(am ?? "") ? am : "client_secret_basic") as "client_secret_basic" | "client_secret_post" | "none",
     scope: getSetting("oidc_scopes") || "openid profile email",
     matchClaim: getSetting("oidc_match_claim") || "preferred_username",
-    matchField: (MATCH_FIELDS as readonly string[]).includes(mf) ? mf : ("username" as MatchField),
+    matchField: isOneOf(MATCH_FIELDS, mf) ? mf : ("username" as MatchField),
     provision: getSetting("oidc_provision") === "1",
     required: getSetting("oidc_required") === "1",
     label: getSetting("oidc_label") || "Sign in with SSO",

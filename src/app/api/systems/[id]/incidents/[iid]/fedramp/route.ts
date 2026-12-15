@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import { moduleGate } from "@/lib/modules";
 import { currentUser, canView, audit } from "@/lib/auth";
 import { getSystem } from "@/lib/systems";
@@ -16,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const s = getSystem(Number(id));
   if (!s || !canView(u, s.id)) return new Response("Not found", { status: 404 });
   const type = new URL(req.url).searchParams.get("type") ?? "Initial";
-  if (!(IEC_REPORTS as readonly string[]).includes(type)) return new Response("Unknown report type", { status: 400 });
+  if (!isOneOf(IEC_REPORTS, type)) return new Response("Unknown report type", { status: 400 });
   const r = iecReportFor(s.id, Number(iid), type as IecReport);
   if (!r) return new Response("Not found", { status: 404 });
   if (!r.report) return new Response(r.error ?? "Not available.", { status: 409, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });

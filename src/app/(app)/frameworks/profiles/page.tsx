@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { profiles, profileCoverage, awaitingReview, bundledProfiles, KNOWN_FAMILIES, ISSUING_ORGS, familiesByIssuer, PROFILE_KINDS, CONTENT_ORIGINS } from "@/lib/profiles";
@@ -16,7 +17,7 @@ export default async function Profiles({ searchParams }: { searchParams: Promise
   for (const p of all) fams.set(p.family, [...(fams.get(p.family) ?? []), p]);
   const waiting = awaitingReview().length;
   const back = "/frameworks/profiles";
-  const issuer = (ISSUING_ORGS as readonly string[]).includes(sp.issuer ?? "") ? sp.issuer : "";
+  const issuer = isOneOf(ISSUING_ORGS, sp.issuer ?? "") ? sp.issuer : "";
   const known = familiesByIssuer(issuer);
   const list = issuer ? all.filter((p) => p.issuer === issuer) : all;
   return (

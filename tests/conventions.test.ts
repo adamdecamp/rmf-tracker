@@ -227,3 +227,15 @@ test("no JSX shows a numeric flag with && (it renders a stray 0 when the flag is
   }
   assert.deepEqual(bad, []);
 });
+
+test("membership in a fixed list uses isOneOf, not a widening cast before .includes", () => {
+  // (LIST as readonly string[]).includes(v) hides the list's type and leaves v a plain string; isOneOf in
+  // src/lib/guards-core.ts needs no cast and narrows v to the list's members.
+  const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
+  const bad: string[] = [];
+  for (const f of all(SRC)) {
+    const t = fs.readFileSync(f, "utf8");
+    for (const m of t.matchAll(/as readonly string\[\]\)\.includes\(/g)) bad.push(`${path.relative(SRC, f)}:${t.slice(0, m.index).split("\n").length}`);
+  }
+  assert.deepEqual(bad, []);
+});

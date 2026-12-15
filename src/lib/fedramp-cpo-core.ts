@@ -4,6 +4,8 @@
 // profile, service types, the next Ongoing Certification Report date and third-party resources come from what RAMP holds; the
 // rest is entered.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const DEPLOYMENT_MODELS = ["Public Cloud", "Government-Only Cloud", "Hybrid Cloud", "Community Cloud", "Government Community Cloud"] as const;
 export const BUSINESS_CATEGORIES = ["Accounting", "Analytics", "Artificial Intelligence (AI)", "Collaboration", "Communication", "Construction", "Contact Center", "Content Management System (CMS)",
   "Customer Relations Management (CRM)", "Customer Service", "Cybersecurity & Risk Management", "Data Management", "Design & Multimedia", "Development Tools", "Education & Training", "Finance",
@@ -32,8 +34,8 @@ const LOGO = /\.(png|jpe?g|gif|svg|webp|ico|bmp|tiff?)([?#].*)?$/;
 export function cpoProblem(e: CpoEntries): string | null {
   if (e.website && !URL.test(e.website)) return "The website must be a full URL.";
   if (e.logo && (!URL.test(e.logo) || !LOGO.test(e.logo))) return "The logo must be a URL to a PNG, JPEG, GIF, SVG, WebP, ICO, BMP or TIFF file.";
-  if (e.deploymentModel && !(DEPLOYMENT_MODELS as readonly string[]).includes(e.deploymentModel)) return "Unknown deployment model.";
-  const bad = e.categories.find((c) => !(BUSINESS_CATEGORIES as readonly string[]).includes(c));
+  if (e.deploymentModel && !isOneOf(DEPLOYMENT_MODELS, e.deploymentModel)) return "Unknown deployment model.";
+  const bad = e.categories.find((c) => !isOneOf(BUSINESS_CATEGORIES, c));
   if (bad) return `Unknown business category: ${bad}.`;
   for (const r of [e.trustCenter, e.secureConfig, ...e.repositories]) {
     if (!r) continue;

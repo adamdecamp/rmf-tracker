@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
@@ -24,7 +25,7 @@ export function techFor(u: User, a: PAssessment) {
   for (const ref of refs) {
     if (!mapped.has(ref)) { tech.set(ref, { mapped: false, findings: 0, openFindings: 0, toolEvidence: 0 }); continue; }
     const f = findingsForRequirement(u, a.profile_id, ref, a.system_id).summary;
-    const ev = reusableFor(u, a.profile_id, ref, a, a.system_id).filter((e) => (TOOL_EVIDENCE as readonly string[]).includes(e.kind)).length;
+    const ev = reusableFor(u, a.profile_id, ref, a, a.system_id).filter((e) => isOneOf(TOOL_EVIDENCE, e.kind)).length;
     tech.set(ref, { mapped: true, findings: f.total, openFindings: f.open, toolEvidence: ev });
   }
   return { refs, tech };

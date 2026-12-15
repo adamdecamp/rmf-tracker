@@ -1,6 +1,7 @@
 // FedRAMP Significant Change Notifications (SCN rules of the Consolidated Rules for 2026) for a change request: the
 // evaluation SCN-CSO-EVA asks for, the notices each type needs with their deadlines, and the notification as JSON shaped by
 // FedRAMP's draft schema fedramp-significant-change-notifications-schema-2026-06-24.json ($schemaVersion 0.1.3). Pure.
+import { isOneOf } from "./guards-core.ts";
 import { isDate } from "./accred-core.ts";
 
 export const SCN_TYPES = ["Not significant", "Routine recurring", "Adaptive", "Transformative", "Certification class change"] as const;
@@ -27,7 +28,7 @@ export function parseScn(json: string | null | undefined): Scn {
 
 /** A problem with an evaluation, or null. Notifiable types need the explanation, description of reason and impact, and a plan. */
 export function scnProblem(s: Scn): string | null {
-  if (s.type && !(SCN_TYPES as readonly string[]).includes(s.type)) return "Unknown significant change type.";
+  if (s.type && !isOneOf(SCN_TYPES, s.type)) return "Unknown significant change type.";
   for (const d of [s.plannedStart, s.plannedCompletion, ...Object.values(s.sent)]) if (d && !isDate(d)) return "Enter dates as dates.";
   if (s.plannedStart && s.plannedCompletion && s.plannedCompletion < s.plannedStart) return "Planned completion is before the planned start.";
   if (s.type && !s.explanation.trim()) return "Explain why the change is this type (SCN-CSO-EVA).";

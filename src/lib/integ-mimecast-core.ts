@@ -6,6 +6,7 @@
 // tables and sample lines for the URL Protect (blocked clicks), Attachment Protect (malicious files) and
 // Impersonation Protect event types. Not run against a live account.
 
+import { isOneOf } from "./guards-core.ts";
 import { emptyObs, type Batch, type Obs, type IdentityObs, type Severity } from "./integ-core.ts";
 
 export const MIMECAST_TYPES = ["url protect", "attachment protect", "impersonation protect"] as const;
@@ -30,7 +31,7 @@ export function fromMimecastEvents(list: Record<string, any>[], label: string): 
   let skipped = 0, other = 0;
   for (const e of list) {
     const type = (s(e.eventType) ?? "").toLowerCase();
-    if (!(MIMECAST_TYPES as readonly string[]).includes(type)) { other++; continue; }
+    if (!isOneOf(MIMECAST_TYPES, type)) { other++; continue; }
     const agg = s(e.aggregateId) ?? s(e.processingId) ?? s(e.messageId), ts = when(e.timestamp);
     if (!agg || !ts) { skipped++; continue; }
     const rcpt = (s(e.recipients) ?? "").split(/[;,]/)[0].trim().toLowerCase() || null;

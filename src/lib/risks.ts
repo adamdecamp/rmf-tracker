@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { get, run, tx } from "./db";
 import { systemRows } from "./org-batch";
@@ -31,9 +32,9 @@ function check(x: RiskInput) {
   if (!lv.includes(x.likelihood) || !lv.includes(x.impact)) throw new Error("Choose a likelihood and impact.");
   if ((x.residual_likelihood && !lv.includes(x.residual_likelihood)) || (x.residual_impact && !lv.includes(x.residual_impact))) throw new Error("Choose a residual likelihood and impact.");
   if (!!x.residual_likelihood !== !!x.residual_impact) throw new Error("Give both the residual likelihood and impact, or neither.");
-  if (x.threat_type && !(THREAT_TYPES as readonly string[]).includes(x.threat_type)) throw new Error("Choose a threat source type.");
-  if (!(RESPONSES as readonly string[]).includes(x.response)) throw new Error("Choose a response.");
-  if (!(STATUSES as readonly string[]).includes(x.status)) throw new Error("Choose a status.");
+  if (x.threat_type && !isOneOf(THREAT_TYPES, x.threat_type)) throw new Error("Choose a threat source type.");
+  if (!isOneOf(RESPONSES, x.response)) throw new Error("Choose a response.");
+  if (!isOneOf(STATUSES, x.status)) throw new Error("Choose a status.");
 }
 
 export async function saveRisk(u: User, systemId: number, id: number, x: RiskInput) {
