@@ -1,6 +1,6 @@
 import "server-only";
 import { forecastTally, dueDayMs } from "./assess-schedule-core";
-import { all, get, run, tx, getSetting, setSetting } from "./db";
+import { all, get, run, tx, getSetting, setSetting, q } from "./db";
 import { perSystem } from "./org-batch";
 import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
@@ -359,3 +359,7 @@ export function myQueue(userId: number, isAdmin: boolean) {
 }
 
 export const stageRole = (w: Workflow): RoleId | undefined => WORKFLOWS[w.kind]?.stages[w.stage];
+
+/** Whether anyone other than `except` holds this role on the system (directly or through a unit), so a review stage has someone to act on it. */
+export const roleHeldByOthers = async (systemId: number, role: string, except: number | null) =>
+  !!(await q.get("SELECT 1 AS x FROM effective_roles WHERE system_id = ? AND role = ? AND user_id IS NOT ?", systemId, role, except));

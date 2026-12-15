@@ -2388,6 +2388,14 @@ function migrate(db: DatabaseSync) {
   );
   CREATE INDEX IF NOT EXISTS saved_views_owner ON saved_views(owner_id);`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("150", 150);
+  // v151: a new installation starts with the package readiness gate on (an authorization package can't go to review
+  // while a required check fails); an existing one keeps what it had, which was off unless an administrator set it.
+  const v = Number((db.prepare("SELECT value FROM settings WHERE key = 'schema_version'").get() as { value: string }).value);
+  if (v < 151 && !db.prepare("SELECT 1 FROM settings WHERE key = 'readiness_gate'").get()) {
+    const fresh = !db.prepare("SELECT 1 FROM users LIMIT 1").get();
+    db.prepare("INSERT INTO settings(key, value) VALUES ('readiness_gate', ?)").run(fresh ? "1" : "0");
+  }
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("151", 151);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

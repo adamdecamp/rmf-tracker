@@ -13,8 +13,8 @@ import {
   audit, assertRole, hasRole, canView, createSession, userForCert, loginBanner, dismissSessionNotice, destroySession, hashPassword, login, passwordProblem, requireAdmin, requireUser, type User,
   confirmCurrentPassword, endOtherSessions, requireAssessor, requireSignedIn, signedInUser,
 } from "@/lib/auth";
-import { EDITOR_ROLES, WORKFLOWS, TASKS, TASK_STATUSES, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES } from "@/lib/rmf";
-import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, taskStatuses, activeWorkflow, stageRole, ensureReady, systemControls } from "@/lib/systems";
+import { EDITOR_ROLES, WORKFLOWS, TASKS, TASK_STATUSES, IMPACT, DECISIONS, riskLevel, type RoleId, SYSTEM_ROLES, SYSTEM_TYPES, LIFECYCLES, POAM_STATUSES, SEVERITIES, IMPL_STATUSES, CONTROL_TYPES, ASSESS_RESULTS, ASSESSMENT_KINDS, ASSESSMENT_STATUSES, roleName } from "@/lib/rmf";
+import { applyBaseline, applyOverlay, getSystem, recomputeCategorization, setTask, taskStatuses, activeWorkflow, stageRole, roleHeldByOthers, ensureReady, systemControls } from "@/lib/systems";
 import { loadCatalog, CATALOG_FILES } from "@/lib/catalog";
 import { outboundFetch, NIST_OSCAL_BASE } from "@/lib/network";
 import { parseAuditSnapshot, evaluateSnapshot, controlEvidence } from "@/lib/audit-status";
@@ -903,7 +903,7 @@ export async function saveCategorization(fd: FormData) {
 /* ---------- Workflows ---------- */
 
 export async function submitWorkflow(fd: FormData) {
-  await handle(fd, (u) => {
+  await handle(fd, async (u) => {
     const id = sysId(fd), kind = s(fd, "kind");
     const def = WORKFLOWS[kind];
     if (!def) throw new Error("Unknown workflow.");
@@ -925,6 +925,7 @@ export async function submitWorkflow(fd: FormData) {
       return wid;
     });
     audit(u, `Submitted ${def.name} for review`, { system: id, entity: "workflow", id: wid });
+    if (!(await roleHeldByOthers(id, def.stages[0], u.id))) return `${def.name} submitted, but no one else holds the ${roleName(def.stages[0])} role on this system, so it waits until someone does. Assign one on the Prepare step.`;
     return `${def.name} submitted to ${def.stages[0]} for review.`;
   });
 }
