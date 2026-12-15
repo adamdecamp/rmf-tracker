@@ -126,7 +126,7 @@ test("administrators keep their local password and never touch the directory", a
 test("disabled directory accounts, ambiguous names and a reused login name are refused", async () => {
   assert.match((await passwordSignIn("offuser", "off-pass")).error!, /disabled in the directory/);
   assert.match((await passwordSignIn("twin", "a")).error!, /directory could not check your sign-in/);
-  assert.ok(all("SELECT details FROM audit_log WHERE action = 'Directory sign-in failed'").some((x) => /More than one directory entry/.test(x.details)));
+  assert.ok(all<{ details: string }>("SELECT details FROM audit_log WHERE action = 'Directory sign-in failed'").some((x) => /More than one directory entry/.test(x.details)));
   // jdoe's login name now belongs to a different entry: the account stays with the entry it was linked to.
   const old = people[0].dn;
   people[0].dn = `CN=Someone Else,OU=Staff,${BASE}`;
