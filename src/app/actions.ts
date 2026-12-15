@@ -1,6 +1,6 @@
 "use server";
 
-import { isOneOf } from "@/lib/guards-core";
+import { isOneOf, errorMessage } from "@/lib/guards-core";
 import crypto from "node:crypto";
 import { withParam, localPath } from "@/lib/local-url-core";
 import fs from "node:fs";
@@ -276,7 +276,7 @@ export async function accountRequestAction(fd: FormData) {
       systemId: Number(s(fd, "system_id")) || null, role: s(fd, "role"), justification: s(fd, "justification"), robAck: !!fd.get("rob_ack") },
       String(fd.get("password") ?? ""), String(fd.get("confirm") ?? ""), s(fd, "rob_version"));
   } catch (e) {
-    redirect("/request-account?err=" + encodeURIComponent((e as Error).message));
+    redirect("/request-account?err=" + encodeURIComponent(errorMessage(e)));
   }
   await rememberRequest(ref);
   redirect("/request-account/status?sent=1");

@@ -7,7 +7,7 @@ import { applyGroupAccess } from "./group-access";
 import { audit, hashPassword, loginBanner, type User } from "./auth";
 import { unitRefs } from "./orgs";
 import {
-  checkDiscovery, authorizationUrl, stateMatches, emailUnverified, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError,
+  checkDiscovery, authorizationUrl, stateMatches, emailUnverified, pkcePair, randomToken, verifyIdToken, allowedUrl, isLoopback, claimText, usernameFrom, UnknownKeyError, parseJwks, tokenResponse,
   MATCH_FIELDS, type Discovery, type Jwk, type Claims, type MatchField,
 } from "./oidc-core";
 export * from "./oidc-core";
@@ -73,10 +73,10 @@ async function jwks(d: Discovery, refresh: boolean): Promise<Jwk[]> {
   if (refresh && c.jwks && c.jwks.uri === d.jwks_uri && Date.now() - c.jwks.at < 60_000) return c.jwks.keys; // rate-limit refetch on unknown kid
   const r = await idpFetch(d.jwks_uri);
   if (!r.ok) throw new Error(`The IdP key set returned HTTP ${r.status}.`);
-  const body = (await r.json().catch(() => null)) as { keys?: Jwk[] } | null;
-  if (!body || !Array.isArray(body.keys)) throw new Error("The IdP key set is not valid.");
-  c.jwks = { uri: d.jwks_uri, keys: body.keys, at: Date.now() };
-  return body.keys;
+  const keys = parseJwks(await r.json().catch(() => null));
+  if (!keys) throw new Error("The IdP key set is not valid.");
+  c.jwks = { uri: d.jwks_uri, keys, at: Date.now() };
+  return keys;
 }
 
 /** Begin sign-in: remember state, nonce and PKCE verifier server-side, and return the IdP URL. */
@@ -98,9 +98,9 @@ async function exchange(d: Discovery, code: string, verifier: string) {
   if (cfg.authMethod === "client_secret_basic" && secret) headers.Authorization = "Basic " + Buffer.from(`${encodeURIComponent(cfg.clientId)}:${encodeURIComponent(secret)}`).toString("base64");
   else { body.set("client_id", cfg.clientId); if (cfg.authMethod === "client_secret_post" && secret) body.set("client_secret", secret); }
   const r = await idpFetch(d.token_endpoint, { method: "POST", headers, body });
-  const j = (await r.json().catch(() => null)) as { id_token?: string; error?: string; error_description?: string } | null;
-  if (!r.ok || !j?.id_token) throw new Error(`The IdP refused the sign-in code${j?.error ? `: ${j.error}${j.error_description ? ` (${j.error_description.slice(0, 200)})` : ""}` : ` (HTTP ${r.status})`}.`);
-  return j.id_token;
+  const j = tokenResponse(await r.json().catch(() => null));
+  if (!r.ok || !j.idToken) throw new Error(`The IdP refused the sign-in code${j.error ? `: ${j.error}${j.errorDescription ? ` (${j.errorDescription.slice(0, 200)})` : ""}` : ` (HTTP ${r.status})`}.`);
+  return j.idToken;
 }
 
 type Row = User & { oidc_iss: string | null; oidc_sub: string | null };

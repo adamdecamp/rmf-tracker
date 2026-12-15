@@ -1,6 +1,7 @@
 import { currentUser, canView } from "@/lib/auth";
 import { draftStatement, aiReady, DRAFT_MAX } from "@/lib/ai-draft";
 import { readCapped } from "@/lib/api-body";
+import { isRecord, strField } from "@/lib/guards-core";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // Read up to the cap and no further, so a request without a Content-Length can't fill the server's memory.
     try { raw = (await readCapped(req, DRAFT_MAX * 4 * 4)).toString("utf8"); } catch { return no(413, "The statement in the box is too long to send for a draft."); }
     if (raw.length > DRAFT_MAX * 4) return no(413, "The statement in the box is too long to send for a draft.");
-    const body = JSON.parse(raw || "{}") as { current?: unknown };
-    current = typeof body.current === "string" ? body.current : "";
+    const body: unknown = JSON.parse(raw || "{}");
+    if (!isRecord(body)) return no(400, "The request could not be read.");
+    current = strField(body, "current") ?? "";
   } catch { return no(400, "The request could not be read."); }
   try {
     const r = await draftStatement(u, id, cid, current);

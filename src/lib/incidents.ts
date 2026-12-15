@@ -1,4 +1,4 @@
-import { isOneOf } from "./guards-core";
+import { isOneOf, errorMessage } from "./guards-core";
 import "server-only";
 import { all, get, getSetting, run, tx } from "./db";
 import { systemRows } from "./org-batch";
@@ -184,7 +184,7 @@ export function iecReportFor(systemId: number, id: number, type: IecReport) {
   const x = parseIec(i.fr);
   try {
     return { i, x, report: buildIecReport(type, { ...i, events: incidentEvents(id) }, x, registration(systemId).fr_cpo_uri), error: null as string | null };
-  } catch (e) { return { i, x, report: null, error: (e as Error).message }; }
+  } catch (e) { return { i, x, report: null, error: errorMessage(e) }; }
 }
 
 /** Incidents on every live system the user can see: all open ones, and those closed within the lookback. One query; most urgent first. */

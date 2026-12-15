@@ -1,6 +1,7 @@
 // OpenID Connect relying party: authorization code flow with PKCE (RFC 7636), state and nonce,
 // and ID token validation (OIDC Core 1.0 §3.1.3.7) using node:crypto. No third-party dependency.
 import crypto from "node:crypto";
+import { isRecord, strField } from "./guards-core.ts";
 
 export const b64url = (b: Buffer) => b.toString("base64url");
 export const randomToken = (bytes = 32) => b64url(crypto.randomBytes(bytes));
@@ -69,6 +70,20 @@ export function selectKey(keys: Jwk[], alg: string, kid?: string): Jwk | null {
   const usable = keys.filter((k) => k.kty === spec.kty && (!k.use || k.use === "sig") && (!k.alg || k.alg === alg));
   if (kid) return usable.find((k) => k.kid === kid) ?? null;
   return usable.length === 1 ? usable[0] : null;
+}
+
+/**
+ * The keys of a JWKS document (RFC 7517 §5) fetched from the IdP. Entries that aren't objects with a key type are
+ * dropped, so selectKey never reads a field of something that isn't a key. Null when there is no keys array.
+ */
+export function parseJwks(body: unknown): Jwk[] | null {
+  if (!isRecord(body) || !Array.isArray(body.keys)) return null;
+  return body.keys.filter((k: unknown): k is Jwk => isRecord(k) && typeof k.kty === "string");
+}
+
+/** The fields RAMP reads from the token endpoint's answer (OIDC Core 1.0 §3.1.3.3 and §3.1.3.4), when they are text. */
+export function tokenResponse(body: unknown): { idToken?: string; error?: string; errorDescription?: string } {
+  return { idToken: strField(body, "id_token"), error: strField(body, "error"), errorDescription: strField(body, "error_description") };
 }
 
 export class UnknownKeyError extends Error {}

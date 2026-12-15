@@ -1,4 +1,4 @@
-import { isOneOf } from "./guards-core";
+import { isOneOf, errorMessage } from "./guards-core";
 import "server-only";
 import { forecastTally, dueDayMs } from "./assess-schedule-core";
 import { all, get, run, tx, getSetting, setSetting, q } from "./db";
@@ -156,7 +156,7 @@ export function baselineCheck(systemId: number): { baseline: string; missing: { 
   if (!s?.baseline) return null;
   const rev = sysRev(systemId);
   let ids: string[];
-  try { ids = baselineIds(s.baseline, rev, { c: s.conf, i: s.integ, a: s.avail }); } catch (e) { return { baseline: s.baseline, missing: [], extra: [], error: (e as Error).message }; }
+  try { ids = baselineIds(s.baseline, rev, { c: s.conf, i: s.integ, a: s.avail }); } catch (e) { return { baseline: s.baseline, missing: [], extra: [], error: errorMessage(e) }; }
   const cat = all<{ id: string; label: string }>("SELECT id, label FROM controls WHERE rev = ? AND withdrawn = 0", rev);
   const label = new Map(cat.map((c) => [c.id, c.label]));
   const d = baselineDrift(ids, all<{ control_id: string; origin: string; included: number }>("SELECT control_id, origin, included FROM system_controls WHERE system_id = ?", systemId), new Set(label.keys()));

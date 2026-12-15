@@ -1,3 +1,4 @@
+import { errorMessage } from "./guards-core";
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
@@ -136,7 +137,7 @@ export async function checkFr26Release() {
     setSetting("fr26_latest_error", "");
     return fr26ReleaseCheck();
   } catch (e) {
-    setSetting("fr26_latest_error", `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC: ${(e as Error).message}`.slice(0, 500));
+    setSetting("fr26_latest_error", `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC: ${errorMessage(e)}`.slice(0, 500));
     throw e;
   }
 }

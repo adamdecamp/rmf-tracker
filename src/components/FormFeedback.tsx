@@ -3,6 +3,7 @@
 // - the button that submitted a form shows it is working, and a second click is ignored until the page comes back;
 // - when a save comes back with its result (?ok= or ?err=, see handle() in app/actions.ts), the result is also shown
 //   next to where the person was working, since the page's own message sits at the top of what can be a long page.
+import { isRecord } from "@/lib/guards-core";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -11,6 +12,9 @@ const STALE_MS = 60_000; // a remembered form older than this is not the one the
 const RESET_MS = 30_000; // a submit that never navigates (a download, a lost connection) stops looking busy after this
 
 type Last = { path: string; index: number; at: number };
+/** The stored submit, when it has the shape this component wrote; anything else in storage is ignored. */
+const readLast = (v: unknown): Last | null =>
+  isRecord(v) && typeof v.path === "string" && typeof v.index === "number" && typeof v.at === "number" ? { path: v.path, index: v.index, at: v.at } : null;
 
 /** Forms that answer with a file rather than a page: marking them busy would leave them looking stuck. */
 const isDownload = (f: HTMLFormElement) => !!f.target || /\/api\//.test(f.getAttribute("action") ?? "");
@@ -56,7 +60,7 @@ function Feedback() {
     setWorking(false);
     const ok = sp.get("ok"), err = sp.get("err");
     let last: Last | null = null;
-    try { last = JSON.parse(sessionStorage.getItem(KEY) ?? "null"); sessionStorage.removeItem(KEY); } catch { /* none */ }
+    try { last = readLast(JSON.parse(sessionStorage.getItem(KEY) ?? "null")); sessionStorage.removeItem(KEY); } catch { /* none */ }
     if (!last || last.path !== path || Date.now() - last.at > STALE_MS || (!ok && !err)) return;
     const form = document.forms[last.index];
     const seen = (el: Element | null | undefined) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; };

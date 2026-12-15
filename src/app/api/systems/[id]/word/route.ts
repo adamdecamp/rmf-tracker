@@ -3,6 +3,7 @@ import { getSystem } from "@/lib/systems";
 import { getSetting } from "@/lib/db";
 import { zip } from "@/lib/zip";
 import { readCapped } from "@/lib/api-body";
+import { strField } from "@/lib/guards-core";
 import { parseWordDoc, docxFiles, wordPage, wordFileName, WORD_TYPE } from "@/lib/docx-core";
 
 export const dynamic = "force-dynamic";
@@ -23,9 +24,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   // Read up to the cap and no further, with or without a Content-Length, so a request can't fill the server's memory.
   let text: string;
   try { text = (await readCapped(req, MAX_BYTES)).toString("utf8"); } catch { return no(413, "The report is too long to export as Word. Filter it, or print it to PDF."); }
-  let raw: { page?: unknown } & Record<string, unknown>;
+  let raw: unknown;
   try { raw = JSON.parse(text); } catch { return no(400, "The report could not be read for export."); }
-  const page = wordPage(typeof raw?.page === "string" ? raw.page : "");
+  const page = wordPage(strField(raw, "page") ?? "");
   if (!page || page.systemId !== s.id) return no(400, "This page can't be exported as Word.");
   const r = parseWordDoc(raw);
   if (r.problem !== null) return no(400, r.problem);
