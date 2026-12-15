@@ -79,7 +79,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               navOn("/zero-trust") && ["/zero-trust", "Zero Trust reference"],
             ])}
             {!!u.is_admin && group("admin", "Administration", [
-              ["/admin/users", "Users"], navOn("/admin/personnel") && ["/admin/personnel", "Personnel security"], navOn("/admin/training") && ["/admin/training", "Training"], ["/admin/settings", "Settings & data"], ["/admin/audit", "Audit log"],
+              ["/admin/users", "Users"], navOn("/admin/personnel") && ["/admin/personnel", "Personnel security"], navOn("/admin/training") && ["/admin/training", "Training"], ["/admin/settings", "Settings & data"], ["/admin/audit", "Audit log"], ["/admin/audit/review", "Audit review"],
             ])}
             <div className="help-nav"><HelpNav /></div>
           </nav>

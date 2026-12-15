@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdminPage, audit } from "@/lib/auth";
 import { verifyAuditChain, chainStart, chainHead } from "@/lib/audit-chain";
 import path from "node:path";
-import { all } from "@/lib/db";
+import { q as db } from "@/lib/db";
 import { likePattern } from "@/lib/search-core";
 import { retentionSettings, listArchives, archivePlan, DEFAULT_ARCHIVE_DIR, RETENTION_MIN_DAYS, RETENTION_MAX_DAYS } from "@/lib/audit-archive";
 import { saveAuditRetention, archiveAuditNow } from "@/app/actions";
@@ -25,7 +25,7 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Re
   const q = (sp.q ?? "").trim();
   const before = pageStart(sp.before);
   const conds = [...(q ? ["(a.action LIKE ? ESCAPE '\\' OR a.username LIKE ? ESCAPE '\\' OR a.details LIKE ? ESCAPE '\\')"] : []), ...(before ? ["a.id < ?"] : [])];
-  const { rows, older } = pageOf(all<{ id: number; at: string; username: string; system_id: number | null; system: string | null; action: string; entity: string | null; entity_id: string | null; details: string | null }>(
+  const { rows, older } = pageOf(await db.all<{ id: number; at: string; username: string; system_id: number | null; system: string | null; action: string; entity: string | null; entity_id: string | null; details: string | null }>(
     `SELECT a.*, s.name system FROM audit_log a LEFT JOIN systems s ON s.id = a.system_id ${conds.length ? `WHERE ${conds.join(" AND ")}` : ""} ORDER BY a.id DESC LIMIT ${AUDIT_PAGE + 1}`,
     ...(q ? [likePattern(q), likePattern(q), likePattern(q)] : []), ...(before ? [before] : [])));
   const pager = (rows.length > 0 || before) && (
@@ -37,7 +37,8 @@ export default async function Audit({ searchParams }: { searchParams: Promise<Re
   );
   return (
     <>
-      <div className="head"><div><h1>Audit log</h1><div className="sub">All security-relevant events, newest first (AU-2, AU-3, AU-12)</div></div></div>
+      <div className="head"><div><h1>Audit log</h1><div className="sub">All security-relevant events, newest first (AU-2, AU-3, AU-12)</div></div>
+        <div className="actions"><Link className="btn auto" href="/admin/audit/review">Review audit records (AU-6)</Link></div></div>
       <Flash sp={sp} />
       <div className="card">
         <h2>Integrity (AU-9)</h2>

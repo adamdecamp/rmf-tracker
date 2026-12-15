@@ -62,6 +62,7 @@ import { reportStatus } from "./incident-core";
 import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives, pullsFromHere } from "./posture-report";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
 import { personTraining, trainingReminders, type Completion, type Course } from "./training-core";
+import { auditReviewReminder, clampEvery, DEFAULT_EVERY_DAYS } from "./audit-review-core";
 import { libEvidenceReminders } from "./lib-evidence-core";
 import { applicabilityRemindersNow, reassessRows } from "./applicability";
 import { assignmentReminderRows, reviewReminderRows, pastPeriodRows } from "./profile-assess";
@@ -288,6 +289,12 @@ function gatherAll(day: string): Reminder[] {
         "SELECT u.id, u.is_admin, (SELECT string_agg(role, ',') FROM (SELECT DISTINCT e.role FROM effective_roles e WHERE e.user_id = u.id AND e.role <> 'VIEW')) AS roles FROM users u WHERE u.active = 1 AND u.external_org IS NULL");
       out.push(...trainingReminders(ps.map((p) => ({ id: p.id, items: personTraining({ id: p.id, is_admin: p.is_admin, roles: p.roles ? p.roles.split(",") : [] }, courses, done.get(p.id) ?? [], day) })), ps.filter((p) => p.is_admin).map((p) => p.id)));
     }
+  }
+  { // Audit record review (AU-6): administrators, when a review is overdue and entries are waiting.
+    const r = get<{ at: string | null; pending: number; admins: string | null }>(
+      "SELECT (SELECT reviewed_at FROM audit_reviews ORDER BY to_id DESC, id DESC LIMIT 1) AS at, (SELECT count(*) FROM audit_log WHERE id > coalesce((SELECT max(to_id) FROM audit_reviews), 0)) AS pending, (SELECT string_agg(id, ',') FROM users WHERE is_admin = 1 AND active = 1) AS admins");
+    const rem = r && auditReviewReminder(r.at, clampEvery(getSetting("audit_review_days") ?? DEFAULT_EVERY_DAYS), r.pending, r.admins ? r.admins.split(",").map(Number) : [], day);
+    if (rem) out.push(rem);
   }
   out.push(...acceptanceReminders(all<AcceptRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.severity, p.status, p.acceptance_expires FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status = 'Risk Accepted' AND p.acceptance_expires IS NOT NULL AND p.acceptance_expires <= date(?, '+30 days') ORDER BY p.acceptance_expires", day), day));
   out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
