@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
-import { all } from "@/lib/db";
+import { all, q } from "@/lib/db";
 import { SYSTEM_ROLES, roleName, SEVERITIES, SYSTEM_TYPES, LIFECYCLES } from "@/lib/rmf";
 import { appointmentPicture, appointmentKey, appointmentState } from "@/lib/appointments";
 import { updateSystem, assignRole, removeRole, appointmentAction, registerSystem, addComponent, deleteComponent, addRisk, deleteRisk, setSystemUnitAction } from "@/app/actions";
@@ -14,6 +14,8 @@ import { RegistrationProfile } from "@/components/RegistrationProfile";
 import { systemRequests } from "@/lib/access";
 import { systemPersonnel, eligibilityNeeded } from "@/lib/personnel";
 import { hasRole } from "@/lib/auth";
+import { moduleOn } from "@/lib/modules";
+import { systemTraining, worst, STATUS_TONE } from "@/lib/training";
 import { agencyOptions, agencyLabel, agencyFrameworks } from "@/lib/agencies-core";
 import { decisionFor } from "@/lib/applicability";
 
@@ -27,11 +29,14 @@ export default async function Prepare({ params, searchParams }: { params: Promis
   const back = `/systems/${sys.id}/prepare`;
   // Personnel security status (PS-3, PS-6) for the people holding roles here: status only, no dates; for administrators and the system's leads.
   const people = hasRole(u, sys.id, ["AO", "SO", "ISSM", "ISSO"]) ? systemPersonnel(sys.id) : null;
+  // Required training of the people holding roles here (AT-3), for the same leads: names and status only.
+  const trained = hasRole(u, sys.id, ["AO", "SO", "ISSM", "ISSO"]) && moduleOn("training") ? (await systemTraining(sys.id)).filter((p) => p.items.length) : [];
+  const untrained = trained.filter((p) => worst(p.items.map((i) => i.status)) !== "Current");
   const roles = all<{ user_id: number; role: string; display_name: string; username: string; source: string; active: number }>("SELECT r.user_id, r.role, r.source, u.display_name, u.username, u.active FROM system_roles r JOIN users u ON u.id = r.user_id WHERE r.system_id = ? ORDER BY r.role", sys.id);
   const inherited = all<{ user_id: number; role: string; display_name: string; unit: string; active: number }>("SELECT DISTINCT er.user_id, er.role, u.display_name, o.name AS unit, u.active FROM effective_roles er JOIN users u ON u.id = er.user_id JOIN org_units o ON o.id = er.via_unit WHERE er.system_id = ? AND er.source = 'org' ORDER BY er.role, u.display_name", sys.id);
-  const users = all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name");
-  const comps = all<{ id: number; name: string; kind: string; vendor: string; version: string; location: string; ip_or_fqdn: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
-  const risks = all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
+  const users = await q.all<{ id: number; display_name: string; username: string }>("SELECT id, display_name, username FROM users WHERE active = 1 ORDER BY display_name");
+  const comps = await q.all<{ id: number; name: string; kind: string; vendor: string; version: string; location: string; ip_or_fqdn: string }>("SELECT * FROM components WHERE system_id = ? ORDER BY kind, name", sys.id);
+  const risks = await q.all<{ id: number; title: string; threat: string; likelihood: string; impact: string; risk: string; response: string }>("SELECT * FROM risk_assessments WHERE system_id = ? ORDER BY id DESC", sys.id);
   const ro = !edit;
   const pendingAccess = systemRequests(sys.id);
   const ap = appointmentPicture(sys.id);
@@ -157,6 +162,20 @@ export default async function Prepare({ params, searchParams }: { params: Promis
           </div>
         </div>
       </div>
+
+      {trained.length > 0 && (
+        <div className="card" id="training">
+          <h2>Training of role holders (AT-3)</h2>
+          <p className="small" style={{ marginTop: 0 }}><b>{trained.length - untrained.length}</b> of {trained.length} role holder{trained.length === 1 ? " is" : "s are"} current on the training required of them. {u.is_admin ? <>Records are kept on <Link href="/admin/training">Training</Link>.</> : "Administrators keep the records."}</p>
+          {untrained.length > 0 && <div className="tx"><table>
+            <thead><tr><th scope="col">Person</th><th scope="col">Not current</th></tr></thead>
+            <tbody>{untrained.map((p) => (
+              <tr key={p.id}><td>{u.is_admin ? <Link href={`/admin/training?person=${p.id}#person`}>{p.display_name}</Link> : p.display_name}</td>
+                <td className="small">{p.items.filter((i) => i.status !== "Current").map((i) => <span key={i.course.id} style={{ marginRight: 10 }}><Chip v={i.status} tone={STATUS_TONE[i.status]} /> {i.course.name}</span>)}</td></tr>
+            ))}</tbody>
+          </table></div>}
+        </div>
+      )}
 
       {people && (eligibilityNeeded(people.classification) || people.bad + people.warn > 0) && (
         <div className="card" id="personnel">

@@ -2332,6 +2332,32 @@ function migrate(db: DatabaseSync) {
   );
   CREATE INDEX IF NOT EXISTS ssp_imports_system ON ssp_imports(system_id);`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("147", 147);
+  // v148: required training and qualifications (training-core.ts): the courses, who each applies to, and each person's
+  // completions (kept as history: the latest decides).
+  db.exec(`CREATE TABLE IF NOT EXISTS training_courses (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'Awareness',
+    months_valid INTEGER NOT NULL DEFAULT 12,
+    audience TEXT NOT NULL DEFAULT '[]',
+    description TEXT NOT NULL DEFAULT '',
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS training_courses_name ON training_courses(lower(name));
+  CREATE TABLE IF NOT EXISTS training_records (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id INTEGER NOT NULL REFERENCES training_courses(id) ON DELETE CASCADE,
+    completed_on TEXT NOT NULL,
+    expires_on TEXT,
+    reference TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'manual',
+    recorded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    recorded_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS training_records_user ON training_records(user_id, course_id);`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("148", 148);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

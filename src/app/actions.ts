@@ -155,6 +155,7 @@ import { DREAD } from "@/lib/threat-model-core";
 import { beginSecondStep, beginAccountSetup, currentChallenge, endChallenge, verifyChallengeCode, disableOwn, regenerateCodes, showCodesOnce, clearMfa } from "@/lib/mfa";
 import { MFA_POLICIES, MFA_POLICY_LABEL, type MfaPolicy } from "@/lib/totp-core";
 import { importSspDocx, removeSspImport } from "@/lib/ssp-import";
+import { saveCourse, deleteCourse, recordCompletion, deleteCompletion, importCompletions } from "@/lib/training";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -5835,5 +5836,40 @@ export async function threatIntelAction(fd: FormData) {
     if (!(f instanceof File) || !f.size) throw new Error("Choose a STIX 2.1 bundle (.json).");
     if (f.size > 50 * 1024 * 1024) throw new Error("The file is larger than 50 MB.");
     return importStixBundle(u, { name: path.basename(f.name), data: Buffer.from(await f.arrayBuffer()) });
+  });
+}
+
+/* ---------- required training and qualifications (AT-2, AT-3, AT-4) ---------- */
+
+export async function saveCourseAction(fd: FormData) {
+  moduleForm("training");
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const id = n(fd, "course_id") || undefined;
+    if (s(fd, "op") === "delete" && id) { await deleteCourse(a, id); return "Course deleted."; }
+    await saveCourse(a, { id, name: s(fd, "name"), kind: s(fd, "kind"), months: Number(s(fd, "months_valid") || "0"), audience: fd.getAll("audience").map(String), description: s(fd, "description"), active: !!fd.get("active") });
+    return id ? "Course saved." : "Course added.";
+  });
+}
+
+export async function recordTrainingAction(fd: FormData) {
+  moduleForm("training");
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    if (s(fd, "op") === "delete") { await deleteCompletion(a, n(fd, "record_id")); return "Completion record deleted."; }
+    const r = await recordCompletion(a, { user_id: n(fd, "user_id"), course_id: n(fd, "course_id"), completed_on: s(fd, "completed_on"), expires_on: s(fd, "expires_on"), reference: s(fd, "reference") });
+    return `Recorded ${r.course} for ${r.username}.`;
+  });
+}
+
+export async function importTrainingAction(fd: FormData) {
+  moduleForm("training");
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose the spreadsheet (.csv or .xlsx).");
+    if (f.size > 10 * 1024 * 1024) throw new Error("File is larger than 10 MB.");
+    const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^(user ?name|login|account|e-?mail)$/i.test((c ?? "").trim())));
+    return withParam("/admin/training", "ok", await importCompletions(a, rows, !!fd.get("check_only")));
   });
 }

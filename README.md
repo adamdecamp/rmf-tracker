@@ -422,6 +422,15 @@ Each assessment is checked against its own plan. One still open after its end da
 - **Reminders:** the digest tells the system's SCA and ISSM, once per system.
 - **Portfolio:** flags them (amber) and counts them in an "Assessments Behind Plan" CSV column.
 
+## Training and qualifications (AT-2, AT-3, AT-4)
+
+Administrators keep the organization's required training under **Admin → Training** (the *Training and qualifications* module).
+- **Courses:** each has a name, a kind (awareness, insider threat, social engineering, role-based, privacy, a DoD 8140 qualification such as Security+, or other, each tied to its AT control), how many months a completion stays current (12 by default; 0 for one that never expires), and who must take it: everyone, administrators, or the holders of a system role (AO, SO, ISSM, ISSO, SCA, CCP, PO and so on) on any system, directly or through an organization unit. External assessors are not included. A course with completions can't be deleted, because they are AT-4 evidence; clear *Required now* to retire it.
+- **Completions:** recorded one at a time (person, course, date, optional expiry and certificate number) or imported from a training system's spreadsheet with the columns Username or Email, Course, Completed, and optionally Expires and Reference. **Check only** reports what would be recorded, and each refused row says why. A completion already recorded is skipped. Every completion is kept: the latest decides.
+- **Status:** each person's required courses are *Current*, *Due soon* (expiring within 30 days), *Expired* or *Missing*. The page counts them, lists who needs attention, and shows each person's history. **Export status** gives everyone's status on every required course as CSV for the evidence file.
+- **Where people see it:** the Account page shows each person's own required training. A system's Prepare page shows its AO, SO, ISSM and ISSO how many role holders are current and names those who aren't (no dates). Email reminders tell each person about their own expired, missing or soon-due courses, and give administrators the counts.
+- Adding, changing and deleting courses and completions, imports and exports are audited.
+
 ## Personnel security (PS-3, PS-6)
 
 Administrators keep one record per account under **Administration > Personnel security**. A record holds:
@@ -568,7 +577,7 @@ The core is always on: systems and the seven RMF steps, controls, POA&M, risks, 
 | Integrations | A.U.D.I.T., eMASS, security tool integrations |
 | Security operations | STIG checklists, vulnerability scans, PPSM, incident handling, contingency planning, security directives |
 | Assets | cryptographic inventory, PKI certificates, inventory and maintenance, software packages, supply chain |
-| Physical and personnel | facilities, personnel security, privacy (PTA and PIA) |
+| Physical and personnel | facilities, personnel security, training and qualifications, privacy (PTA and PIA) |
 
 ## Organization hierarchy
 

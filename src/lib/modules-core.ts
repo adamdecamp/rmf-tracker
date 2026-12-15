@@ -7,7 +7,7 @@
 export type ModuleId =
   | "fedramp" | "govramp" | "txramp" | "icd503" | "jsig" | "dhs" | "cms"
   | "frameworks" | "profiles" | "zerotrust" | "audit" | "emass" | "stigs" | "scans" | "ppsm" | "crypto"
-  | "pki" | "facilities" | "personnel" | "privacy" | "supply" | "packages" | "incidents" | "contingency"
+  | "pki" | "facilities" | "personnel" | "training" | "privacy" | "supply" | "packages" | "incidents" | "contingency"
   | "inventory" | "directives" | "integrations" | "pentest" | "threats";
 
 export type Module = {
@@ -57,6 +57,7 @@ export const MODULES: Module[] = [
   { id: "supply", group: "Assets", name: "Supply chain", summary: "Suppliers, attestations and supply chain risk (SR family).", nav: ["/supply-chain"], tabs: ["/supply-chain"], reminders: ["Supplier"] },
   { id: "facilities", group: "Physical and personnel", name: "Facilities", summary: "The facilities classified systems run in, with their approvals.", nav: ["/facilities"], reminders: ["Facility"] },
   { id: "personnel", group: "Physical and personnel", name: "Personnel security", summary: "Eligibility, investigations and SF 312 per account, checked against the systems people hold roles on.", nav: ["/admin/personnel"], reminders: ["Personnel"] },
+  { id: "training", group: "Physical and personnel", name: "Training and qualifications", summary: "Required security and privacy courses and DoD 8140 qualifications, each person's completions, and who is due (AT-2, AT-3, AT-4).", nav: ["/admin/training"], reminders: ["Training"] },
   { id: "privacy", group: "Physical and personnel", name: "Privacy (PTA and PIA)", summary: "Privacy threshold analyses and privacy impact assessments.", nav: ["/privacy"], tabs: ["/privacy"], reminders: ["Privacy"] },
 ];
 
