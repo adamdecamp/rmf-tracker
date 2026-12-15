@@ -7,15 +7,16 @@
 // against a live instance.
 
 import { emptyObs, type Batch, type Obs, type Severity } from "./integ-core.ts";
+import { isObjectLike, isRecord } from "./guards-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const iso = (v: unknown) => { if (typeof v !== "string" || !v) return null; const t = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(v) ? v : `${v}Z`); return Number.isNaN(t) ? null : new Date(t).toISOString(); };
 
-export function soarPage(d: unknown): { data: Record<string, any>[]; count: number | null; numPages: number | null } {
-  const o = d as any;
+export function soarPage(d: unknown): { data: Record<string, unknown>[]; count: number | null; numPages: number | null } {
+  const o = isRecord(d) ? d : null;
   if (!o || typeof o !== "object" || !Array.isArray(o.data)) throw new Error("Expecting a Splunk SOAR REST list response ({ \"count\", \"num_pages\", \"data\": [...] }).");
   const n = (v: unknown) => { const x = Number(v); return v == null || !Number.isFinite(x) ? null : x; };
-  return { data: o.data.filter((x: unknown) => !!x && typeof x === "object"), count: n(o.count), numPages: n(o.num_pages) };
+  return { data: o.data.filter(isObjectLike), count: n(o.count), numPages: n(o.num_pages) };
 }
 
 const SEV: Record<string, Severity> = { low: "low", medium: "medium", high: "high" };
@@ -24,7 +25,7 @@ const SEV: Record<string, Severity> = { low: "low", medium: "medium", high: "hig
  * Each container is an alert (RAMP files alerts as incident records). New and Open are open, Closed closed; a custom
  * status is kept for review. Severity Low, Medium and High map directly; a custom severity is kept as written.
  */
-export function fromSoarContainers(list: Record<string, any>[], label: string): Batch {
+export function fromSoarContainers(list: Record<string, unknown>[], label: string): Batch {
   const obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, customStatus = 0, customSev = 0;
   for (const c of list) {

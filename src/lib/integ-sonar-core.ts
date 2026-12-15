@@ -11,7 +11,7 @@ import { emptyObs, emptyAsset, type Batch, type Obs, type AssetObs, type Severit
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const iso = (v: unknown) => { if (typeof v !== "string") return null; const t = Date.parse(v.replace(/([+-]\d{2})(\d{2})$/, "$1:$2")); return Number.isNaN(t) ? null : new Date(t).toISOString(); };
 
-export type SonarPage = { issues: Record<string, any>[]; components: Record<string, any>[]; total: number | null; pageIndex: number; pageSize: number };
+export type SonarPage = { issues: Record<string, unknown>[]; components: Record<string, unknown>[]; total: number | null; pageIndex: number; pageSize: number };
 export function sonarIssuesPage(d: unknown): SonarPage {
   const o = d as any;
   if (!o || typeof o !== "object" || !Array.isArray(o.issues)) throw new Error("Expecting a SonarQube api/issues/search response ({ \"issues\": [...] }).");
@@ -32,7 +32,7 @@ const SEV: Record<string, Severity> = { BLOCKER: "critical", HIGH: "high", MEDIU
  * are open, FIXED closed; FALSE_POSITIVE, ACCEPTED and DEFERRED are decisions made in SonarQube, kept for review rather
  * than closed. Severity is the security impact's severity (BLOCKER read as critical).
  */
-export function fromSonarIssues(issues: Record<string, any>[], components: Record<string, any>[], label: string, opts: { complete?: string[] } = {}): Batch {
+export function fromSonarIssues(issues: Record<string, unknown>[], components: Record<string, unknown>[], label: string, opts: { complete?: string[] } = {}): Batch {
   const assets = new Map<string, AssetObs>(), obs: Obs[] = [], warn: string[] = [];
   const path = new Map(components.map((c) => [String(c?.key ?? ""), s(c?.path) ?? s(c?.longName)]));
   let skipped = 0, decided = 0;

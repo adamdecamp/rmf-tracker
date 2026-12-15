@@ -10,6 +10,7 @@
 // sample lists New, Escalated, Investigation, Resolved and Dismissed. Not run against a live Enforce Server.
 
 import { emptyObs, emptyAsset, isIp, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
+import { isObjectLike, isRecord } from "./guards-core.ts";
 
 export const SYMDLP_COLUMNS = ["incidentId", "creationDate", "detectionDate", "incidentDateLastUpdated", "policyName", "severityId", "incidentStatusName", "messageSource", "messageTypeId", "matchCount", "isHidden",
   "endpointMachineName", "endpointMachineIpAddress", "networkSenderIdentifier", "recipientIdentifier", "messageSubject", "discoverName", "discoverServer", "discoverUrl", "detectionServerName"];
@@ -24,10 +25,10 @@ export function symdlpQuery(since: string, limit: number) {
   };
 }
 
-export function symdlpIncidents(d: unknown): Record<string, any>[] {
-  const o = d as any;
+export function symdlpIncidents(d: unknown): Record<string, unknown>[] {
+  const o = isRecord(d) ? d : null;
   if (!o || typeof o !== "object" || !Array.isArray(o.incidents)) throw new Error("Expecting a Symantec DLP incident list response ({ \"incidents\": [...] }).");
-  return o.incidents.filter((x: unknown) => !!x && typeof x === "object");
+  return o.incidents.filter(isObjectLike);
 }
 
 /** "yyyy-MM-ddTHH:mm:ss" (no zone) for a time; RAMP uses UTC only for the first sync's lookback. */
@@ -41,7 +42,7 @@ const SEV: Record<number, Severity> = { 1: "high", 2: "medium", 3: "low", 4: "in
  * Enforce; Dismissed, custom statuses and hidden incidents are kept for review. Endpoint incidents name the computer,
  * which becomes an asset.
  */
-export function fromSymantecDlp(incidents: Record<string, any>[], label: string): Batch {
+export function fromSymantecDlp(incidents: Record<string, unknown>[], label: string): Batch {
   const assets = new Map<string, AssetObs>(), obs: Obs[] = [], warn: string[] = [], custom = new Set<string>();
   let dismissed = 0, hidden = 0;
   for (const i of incidents) {

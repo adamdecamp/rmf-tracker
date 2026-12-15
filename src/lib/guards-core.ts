@@ -13,6 +13,11 @@ export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+/** Whether a value is any non-null object, arrays included: the loose check parsers use before reading fields. */
+export function isObjectLike(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null;
+}
+
 /** A field of an unchecked object when it is a string, else undefined. */
 export function strField(v: unknown, key: string): string | undefined {
   if (!isRecord(v)) return undefined;

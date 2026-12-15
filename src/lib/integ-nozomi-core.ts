@@ -9,6 +9,7 @@
 // Not run against a live sensor.
 
 import { emptyObs, emptyAsset, isIp, sevFromCvss, type Batch, type Obs, type AssetObs } from "./integ-core.ts";
+import { isObjectLike, isRecord } from "./guards-core.ts";
 
 export const NOZOMI_NODE_LIMIT = 20000;
 export const NOZOMI_CVE_LIMIT = 50000;
@@ -19,11 +20,11 @@ const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
 const ms = (v: unknown) => { const n = num(v); return n && n > 0 ? new Date(n).toISOString() : null; };
 
-export function nozomiRows(d: unknown): Record<string, any>[] {
-  const o = d as any;
+export function nozomiRows(d: unknown): Record<string, unknown>[] {
+  const o = isRecord(d) ? d : null;
   if (o && typeof o === "object" && !Array.isArray(o) && o.error) throw new Error(`Nozomi OpenAPI: ${String(o.error).slice(0, 300)}`);
   if (!Array.isArray(o?.result)) throw new Error("Expecting a Nozomi OpenAPI query response ({ \"header\", \"result\": [...], \"total\" }).");
-  return o.result.filter((x: unknown) => !!x && typeof x === "object");
+  return o.result.filter(isObjectLike);
 }
 
 /**
@@ -32,8 +33,8 @@ export function nozomiRows(d: unknown): Record<string, any>[] {
  * were read in full, the batch covers the nodes for vulnerabilities, so a CVE that stops appearing becomes "not
  * detected", never closed.
  */
-export function fromNozomi(nodes: Record<string, any>[], cves: Record<string, any>[], label: string, opts: { complete: boolean }): Batch {
-  const assets: AssetObs[] = [], obs: Obs[] = [], warn: string[] = [], known = new Map<string, Record<string, any>>();
+export function fromNozomi(nodes: Record<string, unknown>[], cves: Record<string, unknown>[], label: string, opts: { complete: boolean }): Batch {
+  const assets: AssetObs[] = [], obs: Obs[] = [], warn: string[] = [], known = new Map<string, Record<string, unknown>>();
   let skipped = 0, low = 0, resolved = 0, orphan = 0;
   for (const n of nodes) {
     const id = s(n.id); if (!id) continue;
@@ -85,7 +86,7 @@ export const nozomiAlertsQuery = (since: number, limit = NOZOMI_ALERT_LIMIT) =>
  * Severity is RAMP's reading of Nozomi's 0 to 10 risk. The alert is placed on its source node when that node is known,
  * otherwise its destination. Non-security (network monitoring) alerts are left out unless asked for.
  */
-export function fromNozomiAlerts(alerts: Record<string, any>[], label: string, opts: { securityOnly: boolean; knownNodes?: Set<string> | undefined }): Batch {
+export function fromNozomiAlerts(alerts: Record<string, unknown>[], label: string, opts: { securityOnly: boolean; knownNodes?: Set<string> | undefined }): Batch {
   const obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, incidents = 0;
   for (const a of alerts) {

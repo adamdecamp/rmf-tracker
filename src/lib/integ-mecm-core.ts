@@ -14,9 +14,9 @@ import { emptyObs, emptyAsset, isIp, type Batch, type Obs, type AssetObs, type S
 export type MecmKind = "systems" | "compliance" | "updates";
 
 /** Rows of an OData { value: [...] } response, a PowerShell array, or a single object; and which class they are. */
-export function mecmRows(d: unknown): { kind: MecmKind; rows: Record<string, any>[] } {
+export function mecmRows(d: unknown): { kind: MecmKind; rows: Record<string, unknown>[] } {
   const o = d as any;
-  const rows: Record<string, any>[] = (Array.isArray(o) ? o : Array.isArray(o?.value) ? o.value : o && typeof o === "object" ? [o] : []).filter((x: unknown) => !!x && typeof x === "object");
+  const rows: Record<string, unknown>[] = (Array.isArray(o) ? o : Array.isArray(o?.value) ? o.value : o && typeof o === "object" ? [o] : []).filter((x: unknown) => !!x && typeof x === "object");
   const r = rows[0];
   if (r && "MachineID" in r && "CI_ID" in r && "Status" in r) return { kind: "compliance", rows };
   if (r && "ResourceID" in r && ("NetbiosName" in r || "Name" in r)) return { kind: "systems", rows };
@@ -42,7 +42,7 @@ const SEV: Record<string, Severity> = { critical: "critical", important: "high",
  * the client health tools mark inactive, is an open configuration finding. Each update a computer requires (Status 2) is
  * an open vulnerability; installed (3) is not open; not required (1) and unknown (0) are counted only.
  */
-export function fromMecm(systems: Record<string, any>[], compliance: Record<string, any>[], updates: Record<string, any>[], label: string, now = new Date()): Batch {
+export function fromMecm(systems: Record<string, unknown>[], compliance: Record<string, unknown>[], updates: Record<string, unknown>[], label: string, now = new Date()): Batch {
   const assets = new Map<string, AssetObs>(), names = new Map<string, string>(), obs: Obs[] = [], warn: string[] = [], nowIso = now.toISOString();
   let gone = 0, noClient = 0, inactive = 0, notReq = 0, unknown = 0, orphan = 0, installed = 0;
   for (const r of systems) {
@@ -64,7 +64,7 @@ export function fromMecm(systems: Record<string, any>[], compliance: Record<stri
       raw: { benchmark: "mecm-client", resource_id: id, client, active, client_version: s(r.ClientVersion), domain: s(r.ResourceDomainORWorkgroup) },
     }));
   }
-  const upd = new Map<string, Record<string, any>>(); for (const u of updates) { const ci = s(u.CI_ID); if (ci) upd.set(ci, u); }
+  const upd = new Map<string, Record<string, unknown>>(); for (const u of updates) { const ci = s(u.CI_ID); if (ci) upd.set(ci, u); }
   for (const c of compliance) {
     const mid = s(c.MachineID), ci = s(c.CI_ID), st = Number(c.Status); if (!mid || !ci) continue;
     if (st === 1) { notReq++; continue; } if (st !== 2 && st !== 3) { unknown++; continue; }

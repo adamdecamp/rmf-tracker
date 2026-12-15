@@ -8,6 +8,7 @@
 // against a live Vault.
 
 import { emptyObs, type Batch, type Obs, type IdentityObs } from "./integ-core.ts";
+import { isObjectLike, isRecord } from "./guards-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 /** CyberArk documents these as date-times; its example shows numbers, read as epoch seconds (or milliseconds when that large). */
@@ -17,12 +18,12 @@ const when = (v: unknown) => {
   return null;
 };
 
-export function cyberarkAccountsPage(d: unknown): { accounts: Record<string, any>[]; count: number | null; nextLink: string | null } {
-  const o = d as any;
+export function cyberarkAccountsPage(d: unknown): { accounts: Record<string, unknown>[]; count: number | null; nextLink: string | null } {
+  const o = isRecord(d) ? d : null;
   if (!o || typeof o !== "object" || !Array.isArray(o.value)) throw new Error("Expecting a CyberArk Get accounts response ({ \"value\": [...] }).");
   const n = Number(o.count);
   // Drop the secret before anything else sees the record.
-  const accounts = o.value.filter((a: unknown) => !!a && typeof a === "object").map((a: Record<string, any>) => { const { secret: _drop, ...rest } = a; return rest; });
+  const accounts = o.value.filter(isObjectLike).map((a: Record<string, unknown>) => { const { secret: _drop, ...rest } = a; return rest; });
   return { accounts, count: Number.isFinite(n) ? n : null, nextLink: s(o.nextLink) };
 }
 
@@ -31,7 +32,7 @@ export function cyberarkAccountsPage(d: unknown): { accounts: Record<string, any
  * manage the account's secret (automatic management disabled) or its last management action failed. Deleted accounts
  * awaiting purge are left out.
  */
-export function fromCyberarkAccounts(list: Record<string, any>[], label: string, opts: { now?: Date; reportedCount?: number | null } = {}): Batch {
+export function fromCyberarkAccounts(list: Record<string, unknown>[], label: string, opts: { now?: Date; reportedCount?: number | null } = {}): Batch {
   const now = (opts.now ?? new Date()).toISOString();
   const ids = new Map<string, IdentityObs>(), obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, deleted = 0, manual = 0, failed = 0;
@@ -41,7 +42,7 @@ export function fromCyberarkAccounts(list: Record<string, any>[], label: string,
     if (a.deletionTime) { deleted++; continue; }
     const ref = `${address ?? ""}\\${user}`.toLowerCase();
     if (!ids.has(ref)) ids.set(ref, { ref, account: user.toLowerCase(), domain: address?.toLowerCase() ?? null, upn: null });
-    const sm = (a.secretManagement ?? {}) as Record<string, any>;
+    const sm = (a.secretManagement ?? {}) as Record<string, unknown>;
     const isManual = sm.automaticManagementEnabled === false, status = s(sm.status), isFailed = /^failure$/i.test(status ?? "");
     if (isManual) manual++; if (isFailed) failed++;
     const open = isManual || isFailed;

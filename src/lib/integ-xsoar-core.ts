@@ -9,6 +9,7 @@
 // pending, 1 active, 2 done, 3 archive). Not run against a live server.
 
 import { emptyObs, type Batch, type Obs, type Severity } from "./integ-core.ts";
+import { isObjectLike, isRecord } from "./guards-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const iso = (v: unknown) => { if (typeof v !== "string" || !v || v.startsWith("0001-01-01")) return null; const t = Date.parse(v); return Number.isNaN(t) ? null : new Date(t).toISOString(); };
@@ -16,18 +17,18 @@ const iso = (v: unknown) => { if (typeof v !== "string" || !v || v.startsWith("0
 /** One search, newest change first; job incidents (scheduled tasks) left out as in the specification's example. */
 export const xsoarSearch = (page: number, size: number) => ({ filter: { query: "-category:job", page, size, sort: [{ field: "modified", asc: false }] } });
 
-export function xsoarPage(d: unknown): { data: Record<string, any>[]; total: number | null } {
-  const o = d as any;
+export function xsoarPage(d: unknown): { data: Record<string, unknown>[]; total: number | null } {
+  const o = isRecord(d) ? d : null;
   if (!o || typeof o !== "object" || !("data" in o)) throw new Error("Expecting a Cortex XSOAR incidents search response ({ \"data\": [...], \"total\": n }).");
   const t = Number(o.total);
-  return { data: Array.isArray(o.data) ? o.data.filter((x: unknown) => !!x && typeof x === "object") : [], total: Number.isFinite(t) ? t : null };
+  return { data: Array.isArray(o.data) ? o.data.filter(isObjectLike) : [], total: Number.isFinite(t) ? t : null };
 }
 
 const SEV = new Map<number, Severity | null>([[0, null], [0.5, "info"], [1, "low"], [2, "medium"], [3, "high"], [4, "critical"]]);
 const STATUS: Record<number, string> = { 0: "pending", 1: "active", 2: "done", 3: "archive" };
 
 /** Each incident is an alert (filed as an incident record). Pending and active are open; done and archived closed. */
-export function fromXsoarIncidents(list: Record<string, any>[], label: string): Batch {
+export function fromXsoarIncidents(list: Record<string, unknown>[], label: string): Batch {
   const obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, unknownStatus = 0;
   for (const i of list) {
