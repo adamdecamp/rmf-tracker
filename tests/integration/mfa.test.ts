@@ -45,7 +45,11 @@ test("signing in: the code used to set up can't be replayed; the next one works 
   const u = add("mfa.signin");
   const { secret, step } = await setUp(u);
   const sign = async (code: string) => verifyChallengeCode((await challengeByToken((await createChallenge(u.id, "sign-in", "password", null)).token))!, code);
-  assert.equal((await sign(codeAt(secret, step))).ok, false, "same step as the set-up");
+  const replay = await sign(codeAt(secret, step));
+  assert.equal(replay.ok, false, "same step as the set-up");
+  assert.match(!replay.ok ? replay.error : "", /used already\. Wait for your app to show the next one/, "says why, so someone who just set it up isn't told their phone is wrong");
+  const wrong = await sign(codeAt(secret, now() + 7));
+  assert.match(!wrong.ok ? wrong.error : "", /is not right/, "a code that was never right still reads as wrong");
   const r = await sign(codeAt(secret, now() + 1));
   assert.deepEqual(r, { ok: true, done: true, method: "totp" });
   assert.equal((await sign(codeAt(secret, now() + 1))).ok, false, "and that one only once");
@@ -122,4 +126,12 @@ test("the policy marks who must have it", async () => {
   setSetting("mfa_policy", "all");
   assert.equal((await mfaState(staff)).required, true);
   setSetting("mfa_policy", "optional");
+});
+
+test("a used code can't turn two-factor off or make new recovery codes either", async () => {
+  const u = add("mfa.used");
+  const { secret, step } = await setUp(u);
+  await assert.rejects(disableOwn(u, codeAt(secret, step)), /used already/);
+  await assert.rejects(regenerateCodes(u, codeAt(secret, step)), /used already/);
+  assert.equal((await mfaState(u)).enabled, true);
 });

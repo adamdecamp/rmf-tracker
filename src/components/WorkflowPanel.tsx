@@ -1,11 +1,12 @@
+import Link from "next/link";
 import { submitWorkflow, decideWorkflow, cancelWorkflow } from "@/app/actions";
 import { WORKFLOWS, roleName } from "@/lib/rmf";
-import { lastWorkflow, workflowEvents, stageRole } from "@/lib/systems";
+import { lastWorkflow, workflowEvents, stageRole, roleHeldByOthers } from "@/lib/systems";
 import { hasRole, type User } from "@/lib/auth";
 import { reviewProblem } from "@/lib/sod";
 import { Back, Chip, Hidden } from "./ui";
 
-export function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: User; systemId: number; kind: string; back: string; refId?: number; note?: string }) {
+export async function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: User; systemId: number; kind: string; back: string; refId?: number; note?: string }) {
   const def = WORKFLOWS[kind];
   const w = lastWorkflow(systemId, kind);
   const open = w?.status === "In Review" ? w : undefined;
@@ -14,6 +15,7 @@ export function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: Use
   // Separation of duties: the person who submitted it, or approved an earlier stage, sees why they can't act instead of buttons that would refuse.
   const sod = canAct && open ? reviewProblem(u.id, open.id) : null;
   const canSubmit = !open && hasRole(u, systemId, def.submitRoles);
+  const nobody = !!open && !!role && !(await roleHeldByOthers(systemId, role, open.submitted_by));
   const events = w ? workflowEvents(w.id) : [];
   return (
     <div className="card" id={w ? `w${w.id}` : undefined}>
@@ -33,6 +35,7 @@ export function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: Use
           <button className="pri">{w ? "Resubmit" : "Submit"} for review</button>
         </form>
       )}
+      {nobody && <div className="note">No one {open.submitted_by ? "other than the submitter " : ""}holds the {roleName(role)} role on this system, so this review waits until someone does. Assign one on the <Link href={`/systems/${systemId}/prepare`}>Prepare step</Link>.</div>}
       {sod && <p className="small mut">{sod}</p>}
       {canAct && open && !sod && (
         <form action={decideWorkflow}>

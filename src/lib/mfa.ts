@@ -91,12 +91,13 @@ export async function beginAccountSetup(u: User) {
  * A wrong code counts toward the same lockout as a wrong password (AC-7): five of either, and the account locks for
  * 15 minutes and this half-done sign-in ends. Returns the message to show.
  */
-async function wrongCode(userId: number, code = ""): Promise<string> {
+async function wrongCode(userId: number, code = "", used = false): Promise<string> {
   const u = await q.get<{ failed_logins: number }>("SELECT failed_logins FROM users WHERE id = ?", userId);
   const n = (u?.failed_logins ?? 0) + 1, lock = n >= LOCK_AFTER;
   await q.run("UPDATE users SET failed_logins = ?, locked_until = ?, failed_since_success = failed_since_success + 1, last_failed_at = ? WHERE id = ?",
     lock ? 0 : n, lock ? new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() : null, new Date().toISOString(), userId);
   if (lock) { await q.run("DELETE FROM mfa_challenges WHERE user_id = ?", userId); return `That code is not right. After ${LOCK_AFTER} failed attempts the account is locked for ${LOCK_MINUTES} minutes.`; }
+  if (used) return "That code has been used already. Wait for your app to show the next one (codes change every 30 seconds), then type it.";
   return isRecoveryShape(code) ? "That recovery code is not right, or it has been used already." : "That code is not right. Check the time on your phone and try the newest code.";
 }
 
@@ -107,19 +108,27 @@ const locked = async (userId: number) =>
  * Check a code from the app, or a recovery code, for an account with two-factor on. Records the step used so the code
  * can't be replayed, or marks the recovery code used. Returns "totp", "recovery" or null.
  */
-async function checkCode(userId: number, code: string): Promise<"totp" | "recovery" | null> {
+async function checkCode(userId: number, code: string): Promise<"totp" | "recovery" | "used" | null> {
   const u = await q.get<{ totp_secret: string | null; totp_last_step: number | null }>("SELECT totp_secret, totp_last_step FROM users WHERE id = ?", userId);
   if (!u?.totp_secret) return null;
   if (normalizeCode(code).length) {
-    const step = verifyTotp(u.totp_secret, code, Date.now(), u.totp_last_step);
-    if (step === null) return null;
+    const now = Date.now();
+    const step = verifyTotp(u.totp_secret, code, now, u.totp_last_step);
+    // A right code from a step already used (often the one that just turned two-factor on) is refused but named as such.
+    if (step === null) return verifyTotp(u.totp_secret, code, now) !== null ? "used" : null;
     // Conditional, so two requests racing with the same code can't both pass.
     const r = await q.run("UPDATE users SET totp_last_step = ? WHERE id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)", step, userId, step);
-    return Number(r.changes) ? "totp" : null;
+    return Number(r.changes) ? "totp" : "used";
   }
   if (!isRecoveryShape(code)) return null;
   const r = await q.run("UPDATE mfa_recovery_codes SET used_at = datetime('now') WHERE user_id = ? AND code_hash = ? AND used_at IS NULL", userId, recoveryHash(code));
   return Number(r.changes) ? "recovery" : null;
+}
+
+/** For a change to one's own two-factor set-up: throws unless the code is right and unused (a used one counts as wrong). */
+async function requireCode(u: User, code: string) {
+  const m = await checkCode(u.id, code);
+  if (!m || m === "used") { audit(u, "Two-factor code refused"); throw new Error(await wrongCode(u.id, code, m === "used")); }
 }
 
 async function enable(userId: number, secret: string, step: number): Promise<string[]> {
@@ -143,7 +152,7 @@ export async function verifyChallengeCode(ch: Challenge, code: string): Promise<
   if (await locked(ch.user.id)) { await q.run("DELETE FROM mfa_challenges WHERE user_id = ?", ch.user.id); return { ok: false, error: `Account locked after ${LOCK_AFTER} failed attempts. Try again later or ask an administrator.` }; }
   if (ch.kind === "sign-in") {
     const m = await checkCode(ch.user.id, code);
-    if (!m) { audit(ch.user, "Two-factor code refused"); return { ok: false, error: await wrongCode(ch.user.id, code) }; }
+    if (!m || m === "used") { audit(ch.user, "Two-factor code refused", m ? { details: { reason: "already used" } } : {}); return { ok: false, error: await wrongCode(ch.user.id, code, m === "used") }; }
     if (m === "recovery") {
       const left = (await mfaState(ch.user)).recoveryLeft;
       audit(ch.user, "Signed in with a recovery code", { details: { recovery_codes_left: left } });
@@ -170,7 +179,7 @@ export async function disableOwn(u: User, code: string) {
   if (!st.enabled) throw new Error("Two-factor sign-in is not on.");
   if (st.required) throw new Error("Your administrator requires two-factor sign-in for your account, so it can't be turned off. To move it to a new phone, ask an administrator to reset it.");
   if (await locked(u.id)) throw new Error(`Account locked after ${LOCK_AFTER} failed attempts. Try again later.`);
-  if (!(await checkCode(u.id, code))) { audit(u, "Two-factor code refused"); throw new Error(await wrongCode(u.id, code)); }
+  await requireCode(u, code);
   await clearMfa(u.id);
   audit(u, "Turned off two-factor sign-in");
 }
@@ -179,7 +188,7 @@ export async function disableOwn(u: User, code: string) {
 export async function regenerateCodes(u: User, code: string): Promise<string[]> {
   if (!(await mfaState(u)).enabled) throw new Error("Two-factor sign-in is not on.");
   if (await locked(u.id)) throw new Error(`Account locked after ${LOCK_AFTER} failed attempts. Try again later.`);
-  if (!(await checkCode(u.id, code))) { audit(u, "Two-factor code refused"); throw new Error(await wrongCode(u.id, code)); }
+  await requireCode(u, code);
   const codes = newRecoveryCodes();
   await q.tx(async () => {
     await q.run("DELETE FROM mfa_recovery_codes WHERE user_id = ?", u.id);
