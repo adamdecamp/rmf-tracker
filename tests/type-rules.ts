@@ -18,7 +18,6 @@ type Finding = { file: string; line: number; rule: string; text: string };
 // Findings already reported as bugs and awaiting their own fix, by file, rule and the start of the flagged text. Fix the
 // code and remove the entry; don't add entries to get a new finding through.
 const KNOWN: { file: string; rule: string; text: string; why: string }[] = [
-  { file: "src/lib/integ-connectors.ts", rule: "misused-promise", text: "async () => { if (g.__rmfIntegBusy) return;", why: "the connector timer's TAXII import and dueConnectors() can reject with no handler" },
 ];
 // The rules' own test fixture holds the mistakes on purpose.
 const FIXTURES = path.join("tests", "fixtures", "type-rules");

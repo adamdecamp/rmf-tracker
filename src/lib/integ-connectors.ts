@@ -2277,28 +2277,36 @@ type G = typeof globalThis & { __rmfIntegTimer?: NodeJS.Timeout; __rmfIntegBusy?
 export function ensureIntegScheduler() {
   const g = globalThis as G;
   if (g.__rmfIntegTimer || process.env.RMF_DISABLE_SCHEDULER === "1" || process.env.NEXT_PHASE === "phase-production-build") return;
-  g.__rmfIntegTimer = setInterval(async () => {
-    if (g.__rmfIntegBusy) return;
-    g.__rmfIntegBusy = true;
-    try {
-      // Once a day (claimed in the database): lapse expired exceptions and re-score overdue findings.
-      try { dailyMaintenance(null); } catch (e) { console.error("[integrations] daily maintenance", e instanceof Error ? e.message : e); }
-      for (const c of dueConnectors()) {
-        const kind = impl(c.impl)?.kind;
-        try {
-          if (kind === "file") { if (configOf(c).watchDir) syncWatched(null, c); }
-          else if (c.impl === "syslog_spool") syncSpool(null, c); else if (c.impl === "acas_app" || c.impl === "stig_app") syncInternal(null, c); else if (kind === "api") await syncApi(null, c);
-        }
-        catch (e) { console.error("[integrations]", c.name, e instanceof Error ? e.message : e); }
-      }
-      // TAXII feeds due for a pull (loaded here to keep the modules free of an import cycle).
-      const ti = await import("./ti");
-      for (const f of ti.dueFeeds()) {
-        try { await ti.pullFeed(null, f.id); } catch (e) { console.error("[taxii]", f.name, e instanceof Error ? e.message : e); }
-      }
-    } finally { g.__rmfIntegBusy = false; }
-  }, 60_000);
+  g.__rmfIntegTimer = setInterval(() => void integTick(g), 60_000);
   g.__rmfIntegTimer.unref?.();
+}
+
+/**
+ * One scheduler pass. Every failure is caught here: an error from listing due connectors or feeds (a locked or broken
+ * database, say) is logged and the next pass tries again, rather than becoming an unhandled rejection.
+ */
+async function integTick(g: G) {
+  if (g.__rmfIntegBusy) return;
+  g.__rmfIntegBusy = true;
+  try {
+    // Once a day (claimed in the database): lapse expired exceptions and re-score overdue findings.
+    try { dailyMaintenance(null); } catch (e) { console.error("[integrations] daily maintenance", e instanceof Error ? e.message : e); }
+    for (const c of dueConnectors()) {
+      const kind = impl(c.impl)?.kind;
+      try {
+        if (kind === "file") { if (configOf(c).watchDir) syncWatched(null, c); }
+        else if (c.impl === "syslog_spool") syncSpool(null, c); else if (c.impl === "acas_app" || c.impl === "stig_app") syncInternal(null, c); else if (kind === "api") await syncApi(null, c);
+      }
+      catch (e) { console.error("[integrations]", c.name, e instanceof Error ? e.message : e); }
+    }
+    // TAXII feeds due for a pull (loaded here to keep the modules free of an import cycle).
+    const ti = await import("./ti");
+    for (const f of ti.dueFeeds()) {
+      try { await ti.pullFeed(null, f.id); } catch (e) { console.error("[taxii]", f.name, e instanceof Error ? e.message : e); }
+    }
+  } catch (e) {
+    console.error("[integrations] scheduler", e instanceof Error ? e.message : e);
+  } finally { g.__rmfIntegBusy = false; }
 }
 
 export const anyConnectors = () => !!get("SELECT 1 AS x FROM integ_connectors LIMIT 1");
