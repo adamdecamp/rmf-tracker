@@ -17,8 +17,9 @@ export function findUnit(ref: string, units: UnitRef[]): { unit?: UnitRef; error
   const norm = (x: string) => x.split(/\s*[/›>]\s*/).map((p) => p.trim().toLowerCase()).filter(Boolean).join("/");
   if (/[/›>]/.test(t)) { const u = units.find((x) => norm(x.path) === norm(t)); return u ? { unit: u } : { error: `no unit with the path "${t}"` }; }
   const hits = units.filter((x) => x.name.toLowerCase() === t.toLowerCase());
-  if (hits.length === 1) return { unit: hits[0] };
-  if (hits.length > 1) return { error: `"${t}" names ${hits.length} units; use its path, for example "${hits[0].path.replace(/ › /g, " / ")}"` };
+  const [first] = hits;
+  if (hits.length === 1 && first) return { unit: first };
+  if (hits.length > 1 && first) return { error: `"${t}" names ${hits.length} units; use its path, for example "${first.path.replace(/ › /g, " / ")}"` };
   return { error: `no unit "${t}"` };
 }
 
@@ -35,12 +36,13 @@ export function parseGroupMap(text: string, systems: SystemRef[], roles: readonl
     if (/^sign-?in$/i.test(rhs)) { rules.push({ line: i + 1, group, kind: "signin" }); return; }
     const m = rhs.match(/^([A-Za-z]+)\s*@\s*(.+)$/);
     if (!m) { errors.push(`Line ${i + 1}: "${rhs}" is not admin, signin, ROLE @ system or ROLE @ unit name.`); return; }
-    const role = roles.find((r) => r.toLowerCase() === m[1].toLowerCase());
-    if (!role) { errors.push(`Line ${i + 1}: unknown role "${m[1]}" (use ${roles.join(", ")}).`); return; }
-    const ref = m[2].trim();
+    const [, roleName = "", target = ""] = m;
+    const role = roles.find((r) => r.toLowerCase() === roleName.toLowerCase());
+    if (!role) { errors.push(`Line ${i + 1}: unknown role "${roleName}" (use ${roles.join(", ")}).`); return; }
+    const ref = target.trim();
     const um = ref.match(/^unit\s+(.+)$/i);
     if (um) {
-      const f = findUnit(um[1], units);
+      const f = findUnit(um[1] ?? "", units);
       if (!f.unit) { errors.push(`Line ${i + 1}: ${f.error}.`); return; }
       rules.push({ line: i + 1, group, kind: "unitrole", role, unitId: f.unit.id });
       return;

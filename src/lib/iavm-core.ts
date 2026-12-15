@@ -10,7 +10,7 @@ export type Notice = { iav: string; title: string; released: string | null; comp
 /** "IAVA #2026-A-0042", "2026-a-42" → "2026-A-0042". */
 export function normIav(v: string): string | null {
   const m = v.toUpperCase().match(/(\d{4})\s*-\s*([ABT])\s*-\s*(\d{1,4})/);
-  return m ? `${m[1]}-${m[2]}-${m[3].padStart(4, "0")}` : null;
+  return m ? `${m[1]}-${m[2]}-${(m[3] ?? "").padStart(4, "0")}` : null;
 }
 
 const norm = (h: string) => h.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

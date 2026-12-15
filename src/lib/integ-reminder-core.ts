@@ -53,7 +53,7 @@ export function integReminders(x: IntegSystemInput, today: string, since: string
   const kevLate = vulns.filter((f) => f.kev && f.due_date && f.due_date < today);
   const kevSoon = vulns.filter((f) => f.kev && f.due_date && f.due_date >= today && days(today, f.due_date) <= KEV_LEAD_DAYS);
   const listPath = `/integrations/findings?system=${x.system_id}`;
-  const earliest = (fs: typeof vulns) => fs.map((f) => f.due_date!).sort()[0];
+  const earliest = (fs: typeof vulns) => fs.map((f) => f.due_date!).sort()[0] ?? null; // only called with a non-empty list
   if (kevLate.length) out.push({ ...base, urgency: "Overdue", due: earliest(kevLate), path: listPath, roles: ["ISSO", "ISSM", "SO"], title: `${n(kevLate.length, "known exploited vulnerability", "known exploited vulnerabilities")} past the BOD 22-01 due date (earliest ${earliest(kevLate)}).` });
   if (kevSoon.length) out.push({ ...base, urgency: "Due soon", due: earliest(kevSoon), path: listPath, roles: ["ISSO", "ISSM", "SO"], title: `${n(kevSoon.length, "known exploited vulnerability", "known exploited vulnerabilities")} due by ${earliest(kevSoon)} (BOD 22-01).` });
   // Each owner hears about their own KEV findings too.
@@ -74,7 +74,7 @@ export function integReminders(x: IntegSystemInput, today: string, since: string
   // Exceptions: soon to expire, or past expiry (they lapse at the next daily maintenance run).
   const exc = (x.exceptions ?? []).filter((f) => f.exception_until);
   const excLate = exc.filter((f) => f.exception_until! < today), excSoon = exc.filter((f) => f.exception_until! >= today && days(today, f.exception_until!) <= EXCEPTION_LEAD_DAYS);
-  const soonest = (fs: typeof exc) => fs.map((f) => f.exception_until!).sort()[0];
+  const soonest = (fs: typeof exc) => fs.map((f) => f.exception_until!).sort()[0] ?? null; // only called with a non-empty list
   if (excLate.length) out.push({ ...base, urgency: "Overdue", due: soonest(excLate), path: `${listPath}&status=Exception`, roles: ["ISSO", "ISSM", "SO"], title: `${n(excLate.length, "finding exception")} expired (earliest ${soonest(excLate)}); the findings open again at the next daily run.` });
   if (excSoon.length) out.push({ ...base, urgency: "Due soon", due: soonest(excSoon), path: `${listPath}&status=Exception`, roles: ["ISSO", "ISSM", "SO"], title: `${n(excSoon.length, "finding exception")} expire${excSoon.length === 1 ? "s" : ""} by ${soonest(excSoon)}: remediate, or renew with a fresh justification.` });
   const excOwners = new Map<number, typeof exc>();

@@ -41,7 +41,7 @@ export function checkFacility(f: Facility, classification: string, today: string
   if (need) {
     if (!f.approved_level) out.problems.push(`Approval not recorded; a ${classification} system needs a facility approved for ${classification} (PE-3).`);
     else if (have < need) out.problems.push(`${f.approved_level === "None" ? "Not approved for classified processing" : `Approved for ${f.approved_level}`}; the system is ${classification} (PE-3).`);
-    else if (f.kind === "Cloud provider") out.warnings.push(need >= RANK["Top Secret"]
+    else if (f.kind === "Cloud provider") out.warnings.push(need >= (RANK["Top Secret"] ?? 3)
       ? "A cloud provider for Top Secret: no DoD Cloud Computing SRG impact level covers Top Secret, so check the authorization and record it in the reference."
       : `A cloud provider for ${classification}: it needs a DoD provisional authorization at Impact Level 6 (DoD Cloud Computing SRG); record it in the reference.`);
     else if (!APPROVING_KINDS.includes(f.kind)) out.warnings.push(`A ${f.kind.toLowerCase()} approved for ${f.approved_level}: classified processing is approved for a SCIF, an open storage area or a closed area; check the kind.`);
@@ -147,7 +147,7 @@ export function parseFacilityRows(rows: string[][], today: string): { entries: F
   const errors: string[] = [], entries: FacilityImport[] = [];
   const hi = rows.findIndex((r) => r.some((c) => /^(facility|name|area|room)$/i.test((c ?? "").trim())));
   if (hi < 0) return { entries, errors: ["No header row with a Facility column."] };
-  const head = rows[hi].map((c) => (c ?? "").trim());
+  const head = (rows[hi] ?? []).map((c) => (c ?? "").trim());
   const i = {
     name: colOf(head, /^(facility|name|area|room)$/i), location: colOf(head, /^(location|address|building)$/i), kind: colOf(head, /^(kind|type)$/i), status: colOf(head, /^status$/i),
     level: colOf(head, /^(approved for|approval level|level|classification)$/i), ref: colOf(head, /^(approval reference|accreditation|accreditation id|reference)$/i),

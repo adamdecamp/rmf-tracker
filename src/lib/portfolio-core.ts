@@ -156,7 +156,7 @@ export const BASELINE_FAMILIES = [
   { id: "nist", name: "NIST SP 800-53B" }, { id: "rev4", name: "NIST Rev. 4" }, { id: "cnssi", name: "CNSSI 1253" },
   { id: "fedramp", name: "FedRAMP" }, { id: "dhs", name: "DHS 4300A" }, { id: "cms", name: "CMS ARS" }, { id: "none", name: "No baseline" },
 ] as const;
-export const baselineFamily = (baseline: string | null | undefined): string => (baseline ? baseline.split("-")[0] : "none");
+export const baselineFamily = (baseline: string | null | undefined): string => (baseline ? (baseline.split("-")[0] ?? "") : "none");
 
 export function rowForModules(r: PortfolioRow, on: Set<string>): PortfolioRow {
   const x: PortfolioRow = { ...r };

@@ -112,18 +112,20 @@ export function maintenanceReminders(s: { id: number; name: string }, list: Main
   const cutoff = new Date(Date.parse(`${today}T00:00:00Z`) - SETTLE_DAYS * 86_400_000).toISOString().slice(0, 10);
   const late = list.filter((r) => r.performed_on <= cutoff && checkMaintenance(r, roster).length);
   const out: Reminder[] = [];
-  if (late.length) {
-    const oldest = late.reduce((m, r) => (r.performed_on < m ? r.performed_on : m), late[0].performed_on);
+  const late0 = late[0];
+  if (late0) {
+    const oldest = late.reduce((m, r) => (r.performed_on < m ? r.performed_on : m), late0.performed_on);
     out.push({ system_id: s.id, system: s.name, kind: "Review", urgency: "Waiting", due: null, path: `/systems/${s.id}/inventory/maintenance`, roles: ["ISSO", "ISSM"],
       title: `${late.length} maintenance record${late.length === 1 ? "" : "s"} need${late.length === 1 ? "s" : ""} attention, the oldest from ${oldest} (MA-2).` });
   }
   // Entries on the authorized maintenance list ending within 30 days, so they are renewed or removed before the next visit.
   const soon = new Date(Date.parse(`${today}T00:00:00Z`) + ROSTER_LEAD_DAYS * 86_400_000).toISOString().slice(0, 10);
   const ending = roster.filter((e) => e.authorized_until && e.authorized_until >= today && e.authorized_until <= soon);
-  if (ending.length) {
-    const first = ending.reduce((m, e) => (e.authorized_until! < m ? e.authorized_until! : m), ending[0].authorized_until!);
+  const ending0 = ending[0];
+  if (ending0) {
+    const first = ending.reduce((m, e) => (e.authorized_until! < m ? e.authorized_until! : m), ending0.authorized_until!);
     out.push({ system_id: s.id, system: s.name, kind: "Review", urgency: "Due soon", due: first, path: `/systems/${s.id}/inventory/maintenance#personnel`, roles: ["ISSO", "ISSM"],
-      title: `${ending.length === 1 ? `${ending[0].name || ending[0].organization}'s maintenance authorization ends` : `${ending.length} maintenance authorizations end`} ${ending.length === 1 ? first : `from ${first}`} (MA-5).` });
+      title: `${ending.length === 1 ? `${ending0.name || ending0.organization}'s maintenance authorization ends` : `${ending.length} maintenance authorizations end`} ${ending.length === 1 ? first : `from ${first}`} (MA-5).` });
   }
   return out;
 }

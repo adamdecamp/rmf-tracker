@@ -8,7 +8,7 @@ export const pageStart = (v: string | undefined) => { const n = Number(v); retur
 /** Rows fetched with LIMIT AUDIT_PAGE + 1: the page to show, and where an "Older" link starts (null on the last page). */
 export function pageOf<T extends { id: number }>(rows: T[], size = AUDIT_PAGE): { rows: T[]; older: number | null } {
   const page = rows.slice(0, size);
-  return { rows: page, older: rows.length > size && page.length ? page[page.length - 1].id : null };
+  return { rows: page, older: rows.length > size ? (page.at(-1)?.id ?? null) : null };
 }
 
 /** The query string for a page link, keeping the filter. */

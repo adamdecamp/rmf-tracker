@@ -12,7 +12,7 @@ export type OcrInput = { cpoUri: string; from: string; to: string; entries: OcrE
 
 /** Add calendar months to an ISO date, keeping the day where it exists (Jan 31 + 1 month is Feb 28 or 29). */
 export function plusMonths(date: string, months: number) {
-  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  const [y = NaN, m = NaN, d = NaN] = date.slice(0, 10).split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1 + months, 1));
   const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
   return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);

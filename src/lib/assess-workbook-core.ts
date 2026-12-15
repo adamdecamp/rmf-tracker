@@ -63,7 +63,7 @@ export function planImport(rows: string[][], ctx: { scope: Map<string, Set<strin
     const line = i + 2;
     const [k = "", , , , rawResult = "", rawMethods = "", evidence = "", finding = "", rawSev = "", exportedResult = "", exportedAssessed = ""] = r.map((x) => String(x ?? "").trim());
     if (!k && !rawResult) return;
-    const [control, objective = ""] = k.split("|");
+    const [control = "", objective = ""] = k.split("|");
     const label = ctx.labels.get(k) ?? `${ctx.labels.get(control) ?? control}${objective ? ` ${objective}` : ""}`;
     if (!ctx.scope.has(control) || (objective && !ctx.scope.get(control)!.has(objective))) { plan.errors.push(`Row ${line}: "${k}" is not part of this assessment; don't edit the Key column.`); return; }
     if (seen.has(k)) { plan.errors.push(`Row ${line}: ${label} appears more than once.`); return; }

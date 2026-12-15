@@ -223,7 +223,7 @@ const pickOf = (list: readonly string[], v: string) => list.find((x) => x.toLowe
 export function resultSheetChanges(rows: string[][], current: Map<string, ResultValues>, toDate: (v: string) => string | null, today: string) {
   const h = rows.findIndex((r) => r.some((c) => /^requirement$/i.test((c ?? "").trim())) && r.some((c) => /^result$/i.test((c ?? "").trim())));
   if (h < 0) throw new Error("No header row with Requirement and Result columns. Start from the assessment's results CSV.");
-  const col = new Map(SHEET_COLS.map(([k, re]) => [k, rows[h].findIndex((c) => re.test((c ?? "").trim()))]).filter(([, i]) => (i as number) >= 0) as [string, number][]);
+  const col = new Map(SHEET_COLS.map(([k, re]) => [k, (rows[h] ?? []).findIndex((c) => re.test((c ?? "").trim()))]).filter(([, i]) => (i as number) >= 0) as [string, number][]);
   const changes: { ref: string; values: ResultValues }[] = [], errors: string[] = [], unknown: string[] = [];
   let unchanged = 0;
   for (const [i, r] of rows.slice(h + 1).entries()) {
@@ -278,7 +278,7 @@ export function compareResults(before: { ref: string; result: string }[], after:
 export function ownerSheetChanges(rows: string[][], current: Map<string, { owner_id: number | null; due_date: string | null }>, people: { id: number; name: string; username: string }[], toDate: (v: string) => string | null, today: string) {
   const h = rows.findIndex((r) => r.some((c) => /^requirement$/i.test((c ?? "").trim())) && r.some((c) => /^result$/i.test((c ?? "").trim())));
   if (h < 0) return { changes: [], errors: [] };
-  const at = (re: RegExp) => rows[h].findIndex((c) => re.test((c ?? "").trim()));
+  const at = (re: RegExp) => (rows[h] ?? []).findIndex((c) => re.test((c ?? "").trim()));
   const ci = at(/^requirement$/i), oi = at(/^owner$/i), di = at(/^due$/i);
   const changes: { ref: string; owner_id: number | null; due_date: string | null }[] = [], errors: string[] = [];
   if (oi < 0 && di < 0) return { changes, errors };
@@ -292,7 +292,7 @@ export function ownerSheetChanges(rows: string[][], current: Map<string, { owner
       const v = String(r[oi] ?? "").trim();
       if (!v) owner = null;
       else { const u = byUser.get(v.toLowerCase()), n = byName.get(v.toLowerCase()) ?? [];
-        if (u) owner = u.id; else if (n.length === 1) owner = n[0].id;
+        if (u) owner = u.id; else if (n.length === 1 && n[0]) owner = n[0].id;
         else { errors.push(n.length > 1 ? `${line}: more than one person is named "${v.slice(0, 60)}"; give the user name.` : `${line}: owner "${v.slice(0, 60)}" is not someone who can own work here.`); continue; } }
     }
     if (di >= 0) {

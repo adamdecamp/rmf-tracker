@@ -127,7 +127,7 @@ export function vsAuthorization(f: Facts, recorded: string, date: string, corres
 
 /** An item's entered values as "Label: value" text, with artifacts named by the given lookup. */
 export function valuesText(it: Item, values: Values, artifact: (id: string) => string = (id) => `artifact #${id}`): string {
-  return (it.fields ?? []).filter((f) => (values[f.key] ?? "").trim()).map((f) => `${f.label}: ${f.kind === "artifact" ? artifact(values[f.key]) : values[f.key]}`).join("; ");
+  return (it.fields ?? []).filter((f) => (values[f.key] ?? "").trim()).map((f) => `${f.label}: ${f.kind === "artifact" ? artifact(values[f.key] ?? "") : values[f.key]}`).join("; ");
 }
 
 /** The offering's entry in the loaded FedRAMP Marketplace data (registration's FedRAMP ID), when there is one. */
@@ -164,7 +164,7 @@ export function standing(r: { outcome: string | null; granted: boolean | null; c
 
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400_000);
 export function addMonthsIso(date: string, months: number) {
-  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  const [y = NaN, m = NaN, d = NaN] = date.slice(0, 10).split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1 + months, 1));
   const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
   return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);

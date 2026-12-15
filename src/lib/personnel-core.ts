@@ -66,10 +66,10 @@ export function checkPerson(p: PersonRecord | undefined, classification: string,
   if (!p) {
     if (need) out.problems.push(`No personnel security record; a ${classification} system needs ${need} eligibility (PS-3).`);
   } else {
-    const have = RANK[p.eligibility];
+    const have = RANK[p.eligibility] ?? NaN, needRank = need ? (RANK[need] ?? NaN) : NaN; // NaN compares false, as undefined did
     if (need) {
       if (!p.eligibility) out.problems.push(`Eligibility not recorded; a ${classification} system needs ${need} (PS-3).`);
-      else if (have < RANK[need]) out.problems.push(`${p.eligibility === "None" ? "No eligibility" : `${p.eligibility} eligibility`}; a ${classification} system needs ${need} (PS-3).`);
+      else if (have < needRank) out.problems.push(`${p.eligibility === "None" ? "No eligibility" : `${p.eligibility} eligibility`}; a ${classification} system needs ${need} (PS-3).`);
       if (!p.nda_signed_on) out.problems.push("No SF 312 (Classified Information Nondisclosure Agreement) recorded (PS-6).");
     }
     const due = investigationDue(p);
@@ -80,7 +80,7 @@ export function checkPerson(p: PersonRecord | undefined, classification: string,
       out.warnings.push(`Top Secret eligibility rests on a Tier 5 investigation; the record shows ${p.investigation}.`);
     if ((p.eligibility === "Secret" || p.eligibility === "Confidential") && (p.investigation === "Tier 1" || p.investigation === "Tier 2"))
       out.warnings.push(`${p.eligibility} eligibility rests on a Tier 3 investigation or higher; the record shows ${p.investigation}.`);
-    if (need && have >= RANK[need] && !p.investigation) out.warnings.push("Investigation not recorded.");
+    if (need && have >= needRank && !p.investigation) out.warnings.push("Investigation not recorded.");
     if (p.investigated_on && p.investigated_on > today) out.warnings.push(`Investigation date ${p.investigated_on} is in the future.`);
     if (p.nda_signed_on && p.nda_signed_on > today) out.warnings.push(`SF 312 date ${p.nda_signed_on} is in the future.`);
     // A debriefing ends access to classified information; an SF 312 signed after it starts it again.
@@ -175,7 +175,8 @@ const LEGACY_TIERS: Record<string, string> = { naclc: "Tier 3", anaci: "Tier 3",
 export function investigationOf(v: string): string | null {
   const s = v.trim();
   if (!s) return "";
-  if (LEGACY_TIERS[s.toLowerCase()]) return LEGACY_TIERS[s.toLowerCase()];
+  const legacy = LEGACY_TIERS[s.toLowerCase()];
+  if (legacy) return legacy;
   const m = /^(?:tier\s*|t)([1-5])r?$/i.exec(s);
   if (m) return `Tier ${m[1]}`;
   return oneOf(INVESTIGATIONS, s) || null;
@@ -195,7 +196,7 @@ export function parsePersonnel(rows: string[][], users: { id: number; username: 
   const ID_HEAD = /^(edipi|dod ?id( \(edipi\))?( number)?)$/i;
   const hi = rows.findIndex((r) => r.some((c) => /^(user ?name|login|account|e-?mail)$/i.test((c ?? "").trim()) || ID_HEAD.test((c ?? "").trim())));
   if (hi < 0) return { entries, errors: ["No header row with a Username, Email or DoD ID column."] };
-  const head = rows[hi].map((c) => (c ?? "").trim());
+  const head = (rows[hi] ?? []).map((c) => (c ?? "").trim());
   const ni = head.findIndex((c) => /^(name|full name|display name)$/i.test(c));
   const ui = head.findIndex((c) => /^(user ?name|login|account)$/i.test(c)), ei = head.findIndex((c) => /^e-?mail$/i.test(c)), di = head.findIndex((c) => ID_HEAD.test(c));
   const cols = COLUMNS.map(([f, re]) => [f, head.findIndex((c) => re.test(c))] as const).filter(([, i]) => i >= 0);

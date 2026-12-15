@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isOneOf, isRecord, isObjectLike, strField, errorMessage, dig, asRecord, asArray, arrayOrNull, textOrNull } from "../src/lib/guards-core.ts";
+import { isOneOf, isRecord, isObjectLike, strField, errorMessage, dig, asRecord, asArray, arrayOrNull, textOrNull, readItems } from "../src/lib/guards-core.ts";
 
 test("isOneOf: members of the list, and nothing else", () => {
   const KINDS = ["Policy", "Procedure"] as const;
@@ -57,4 +57,12 @@ test("asRecord, asArray, arrayOrNull, isObjectLike and textOrNull mirror the exp
   assert.equal(textOrNull(5), "5");
   assert.equal(textOrNull(null), null);
   assert.equal(textOrNull(undefined), null);
+});
+
+test("readItems: keeps items whose required fields check, copies only well-typed optional fields", () => {
+  const got = readItems(
+    [{ id: 1, name: "a", extra: true }, { id: "2", name: "b" }, null, [1], { id: 3, name: 7, note: null }, { id: Number.NaN }, { id: 4, flag: false, n: null }],
+    { id: "number" }, { name: "string", note: "string|null", flag: "boolean", n: "number|null" });
+  assert.deepEqual(got, [{ id: 1, name: "a" }, { id: 3, note: null }, { id: 4, flag: false, n: null }]);
+  assert.deepEqual(readItems([{}, 5], {}, { a: "string" }), [{}]);
 });

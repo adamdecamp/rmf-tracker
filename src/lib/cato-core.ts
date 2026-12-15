@@ -27,11 +27,11 @@ export type CatoFacts = {
   maintRecords?: number;
 };
 
-const prevMonth = (m: string) => { const [y, mo] = m.split("-").map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`; };
+const prevMonth = (m: string) => { const [y = NaN, mo = NaN] = m.split("-").map(Number); return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`; };
 const n = (v: number, one: string, many = `${one}s`) => `${v} ${v === 1 ? one : many}`;
 const its = (v: number) => (v === 1 ? "its" : "their");
 /** Join the non-empty parts into one sentence, or "" when there are none. */
-const sentence = (parts: (string | false | 0 | undefined)[]) => { const s = parts.filter(Boolean).join("; "); return s ? `${s[0].toUpperCase()}${s.slice(1)}.` : ""; };
+const sentence = (parts: (string | false | 0 | undefined)[]) => { const s = parts.filter(Boolean).join("; "); return s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}.` : ""; };
 
 export function catoChecks(f: CatoFacts): CatoCheck[] {
   const out: CatoCheck[] = [];

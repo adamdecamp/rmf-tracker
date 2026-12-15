@@ -2,7 +2,7 @@ import "server-only";
 import { all, getSetting } from "./db";
 import { audit } from "./auth";
 import { sendMail } from "./smtp";
-import { smtpConfig, reminderSettings } from "./reminders";
+import { smtpConfig, reminderSettings } from "./reminder-settings";
 
 /**
  * E-mail an event notice to users who have an address and haven't opted out of e-mail, when SMTP is set up.

@@ -30,7 +30,7 @@ export function conditionReminders(s: { id: number; name: string }, cs: Conditio
   const out: Reminder[] = [];
   const base = { system_id: s.id, system: s.name, kind: "Authorization" as const, path: `/systems/${s.id}/authorize#conditions` };
   const late = cs.filter((c) => conditionState(c, today) === "Overdue"), soon = cs.filter((c) => conditionState(c, today) === "Due soon");
-  const first = (xs: Condition[]) => xs.map((c) => c.due_date!).sort()[0];
+  const first = (xs: Condition[]) => xs.map((c) => c.due_date!).sort()[0] ?? null; // only called with a non-empty list
   const list = (xs: Condition[]) => xs.slice(0, 2).map((c) => c.text.slice(0, 80)).join("; ") + (xs.length > 2 ? "; ..." : "");
   if (late.length) out.push({ ...base, urgency: "Overdue", due: first(late), roles: ["ISSM", "SO", "AO"], title: `${late.length} condition${late.length === 1 ? "" : "s"} of the authorization past due (earliest ${first(late)}): ${list(late)}` });
   if (soon.length) out.push({ ...base, urgency: "Due soon", due: first(soon), roles: ["ISSM", "SO"], title: `${soon.length} condition${soon.length === 1 ? "" : "s"} of the authorization due by ${soon.map((c) => c.due_date!).sort().pop()}: ${list(soon)}` });

@@ -10,7 +10,8 @@ export type BaselineComponent = {
   eol_date: string | null; extended_eol_date: string | null; software_type: string; license: string;
   public_facing: number; virtual_asset: number; critical_asset: number; emass_asset_id: string | null; emass_hash: string | null;
 };
-export type RemoteAsset = Record<string, unknown> & { hardwareId?: string | null; softwareId?: string | null };
+/** One eMASS hardware or software baseline entry. Fields are read with s()/flag()/fromUnix() and the IDs with String(), so each value stays unchecked. */
+export type RemoteAsset = Record<string, unknown>;
 
 const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/, IPV6 = /^[0-9a-f:]+:[0-9a-f:]*$/i;
 const isIp = (s: string) => IPV4.test(s) || (s.includes(":") && IPV6.test(s));

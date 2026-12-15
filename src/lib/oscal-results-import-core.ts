@@ -12,7 +12,7 @@ const obj = (v: unknown): J => (v && typeof v === "object" && !Array.isArray(v) 
 const arr = (v: unknown): J[] => (Array.isArray(v) ? v.map(obj) : []);
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 /** The calendar day an OSCAL date or date-time names; null for anything that isn't a real date (2026-02-30). */
-const day = (v: unknown) => { const m = str(v).match(/^(\d{4}-\d{2}-\d{2})/); return m && isDate(m[1]) ? m[1] : null; };
+const day = (v: unknown) => { const d = str(v).match(/^(\d{4}-\d{2}-\d{2})/)?.[1]; return d && isDate(d) ? d : null; };
 /** The first of each UUID: a second item with the same UUID would be imported twice and then match neither on update. */
 const firstByUuid = <T extends { uuid: string }>(xs: T[]) => { const seen = new Set<string>(); return xs.filter((x) => !seen.has(x.uuid) && !!seen.add(x.uuid)); };
 const prop = (o: J, name: string) => str(arr(o.props).find((p) => str(p.name).toLowerCase() === name)?.value);

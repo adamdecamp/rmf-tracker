@@ -63,7 +63,7 @@ export function fromQualys(hosts: XNode[], kb: Map<string, QualysKb>, label: str
       obs.push(emptyObs({
         type: "vulnerability", assetRef: ref, sourceId: `${id}|${qid}|${port ?? 0}|${proto ?? ""}|${textOf(d, "SSL")}`, title: cap(k?.title || `QID ${qid}`, 300),
         description: cap([k?.diagnosis, textOf(d, "RESULTS") ? `Results: ${textOf(d, "RESULTS")}` : "", type === "Potential" ? "Qualys reports this as potential (not confirmed)." : ""].filter(Boolean).join("\n\n"), 4000),
-        severityOrig: level ? `Qualys level ${level}${type ? ` (${type})` : ""}` : null, severity: score != null ? sevFromCvss(score) : level ? SEV[Math.min(5, Math.max(1, level)) - 1] : null,
+        severityOrig: level ? `Qualys level ${level}${type ? ` (${type})` : ""}` : null, severity: score != null ? sevFromCvss(score) : level ? (SEV[Math.min(5, Math.max(1, level)) - 1] ?? null) : null,
         cvss: score, cvssVersion: k?.cvss3 ? "3" : k?.cvss2 ? "2" : null, cves: k?.cves ?? [], pluginId: qid, port, protocol: proto, remediation: k?.solution || null,
         detectedAt: iso(textOf(d, "FIRST_FOUND_DATETIME")), firstSeen: iso(textOf(d, "FIRST_FOUND_DATETIME")), lastSeen: iso(textOf(d, "LAST_FOUND_DATETIME")), observedAt: iso(textOf(d, "LAST_PROCESSED_DATETIME")) ?? iso(textOf(d, "LAST_TEST_DATETIME")),
         statusOrig: [status, flagged ? (textOf(d, "IS_IGNORED") === "1" ? "ignored in Qualys" : "disabled in Qualys") : ""].filter(Boolean).join(", ") || null,

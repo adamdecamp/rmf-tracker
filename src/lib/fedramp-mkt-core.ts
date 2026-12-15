@@ -11,7 +11,7 @@ export type MktProduct = { id: string; csp: string; cso: string; status: string;
 export type MktData = { lastChange: string | null; products: MktProduct[] };
 
 const str = (v: unknown, n = 300) => (typeof v === "string" ? v.trim().slice(0, n) : "");
-const day = (v: unknown) => { const m = /^(\d{4}-\d{2}-\d{2})/.exec(str(v)); return m && isDate(m[1]) ? m[1] : null; };
+const day = (v: unknown) => { const d = /^(\d{4}-\d{2}-\d{2})/.exec(str(v))?.[1]; return d && isDate(d) ? d : null; };
 
 /** Parse data.json as FedRAMP publishes it. Products without an ID are skipped. */
 export function parseMarketplace(text: string): MktData & { skipped: number } {

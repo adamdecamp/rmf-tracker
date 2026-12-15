@@ -14,7 +14,7 @@ export const SPECIALIZED = ["Internet of Things (IoT)", "Industrial Internet of 
 export type Level = 1 | 2 | 3;
 
 type Rule = { inScope: boolean | null; organization: string[]; assessment: string };
-const DOC = ["Document in the asset inventory.", "Document asset treatment in the SSP.", "Document in the network diagram of the CMMC Assessment Scope."];
+const DOC = ["Document in the asset inventory.", "Document asset treatment in the SSP.", "Document in the network diagram of the CMMC Assessment Scope."] as const;
 
 /** What a category means at a level: whether it is in the CMMC Assessment Scope, and what each side must do. */
 export function rule(level: Level, c: Category): Rule {
@@ -51,7 +51,7 @@ export function gaps(level: Level, assets: ScopeAsset[]): Gap[] {
     const g = (gap: string) => out.push({ id: a.id, name: a.name, gap });
     if (!isCategory(a.category)) { g("No CMMC asset category."); continue; }
     const r = rule(level, a.category);
-    if (r.inScope === null) { g(r.organization[0]); continue; }
+    if (r.inScope === null) { g(r.organization[0] ?? ""); continue; }
     if (level === 1) continue; // Level 1 sets no documentation requirements by category (170.19(b))
     if (r.inScope && !a.diagram) g("Not marked as shown in the network diagram of the CMMC Assessment Scope.");
     if (a.category === "Specialized Asset" && !a.specialized) g("Say which kind of Specialized Asset it is (IoT, IIoT, OT, GFE, restricted information system or test equipment).");

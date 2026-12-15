@@ -17,7 +17,7 @@ const TABLE_I2 = [
 ];
 export function riskOf(likelihood: string | null | undefined, impact: string | null | undefined): Level | "" {
   const l = LEVELS.indexOf((likelihood ?? "") as Level), i = LEVELS.indexOf((impact ?? "") as Level);
-  return l < 0 || i < 0 ? "" : LEVELS[TABLE_I2[l][i]];
+  return l < 0 || i < 0 ? "" : (LEVELS[TABLE_I2[l]?.[i] ?? -1] ?? "");
 }
 
 /** SP 800-30 Table D-2 threat source types. */
@@ -54,7 +54,8 @@ export function heatMap(rows: { likelihood: string | null; impact: string | null
   const grid = LEVELS.map(() => LEVELS.map(() => 0));
   for (const r of rows) {
     const l = LEVELS.indexOf((r.likelihood ?? "") as Level), i = LEVELS.indexOf((r.impact ?? "") as Level);
-    if (l >= 0 && i >= 0) grid[l][i]++;
+    const row = grid[l];
+    if (row && i >= 0) row[i] = (row[i] ?? 0) + 1;
   }
   return grid;
 }

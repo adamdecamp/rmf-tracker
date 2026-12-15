@@ -49,10 +49,12 @@ export function forecastTally(today: string, months = 12) {
     add(due: number | null) {
       if (due === null) { f.neverAssessed++; return; }
       if (due < today0) { f.overdue++; return; }
-      if (due >= starts[months]) { f.later++; return; }
+      // starts has months + 1 entries, so the fallbacks below never apply.
+      if (due >= (starts[months] ?? Infinity)) { f.later++; return; }
       let i = 0;
-      while (due >= starts[i + 1]) i++;
-      f.months[i].due++;
+      while (due >= (starts[i + 1] ?? Infinity)) i++;
+      const slot = f.months[i];
+      if (slot) slot.due++;
     },
   };
 }

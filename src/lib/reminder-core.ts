@@ -273,14 +273,14 @@ export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today
   const systems = [...new Set(d.items.map((i) => i.system_id))];
   for (const sid of systems) {
     const mine = d.items.filter((i) => i.system_id === sid);
-    lines.push(`== ${mine[0].system} ==`, `   ${url(sid === ORG.system_id ? "/organization" : `/systems/${sid}`)}`);
+    lines.push(`== ${mine[0]?.system ?? ""} ==`, `   ${url(sid === ORG.system_id ? "/organization" : `/systems/${sid}`)}`);
     // Every kind present is written, in KIND_ORDER first; a kind missing from the order still comes last rather than vanishing.
     for (const k of [...KIND_ORDER, ...new Set(mine.map((i) => i.kind).filter((x) => !KIND_ORDER.includes(x)))]) {
       const ks = mine.filter((i) => i.kind === k);
       if (!ks.length) continue;
       lines.push("", `${k}${ks.length > 1 ? ` (${ks.length})` : ""}`);
       for (const i of ks.slice(0, PER_SECTION)) lines.push(`  [${i.urgency}] ${i.title}`);
-      if (ks.length > PER_SECTION) lines.push(`  ...and ${ks.length - PER_SECTION} more: ${url(ks[0].path.replace(/\/\d+$/, ""))}`);
+      if (ks.length > PER_SECTION) lines.push(`  ...and ${ks.length - PER_SECTION} more: ${url((ks[0]?.path ?? "").replace(/\/\d+$/, ""))}`);
     }
     lines.push("");
   }

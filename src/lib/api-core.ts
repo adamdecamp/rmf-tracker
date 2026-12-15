@@ -11,8 +11,8 @@ export const DEFAULT_MAX_DAYS = 90, LIMIT_MAX_DAYS = 365;
 
 /** The token from an "Authorization: Bearer …" header, if it has the right shape. */
 export function bearer(header: string | null): string | null {
-  const m = (header ?? "").match(/^Bearer\s+(\S+)\s*$/i);
-  return m && new RegExp(`^${PREFIX}[A-Za-z0-9_-]{40,64}$`).test(m[1]) ? m[1] : null;
+  const tok = (header ?? "").match(/^Bearer\s+(\S+)\s*$/i)?.[1];
+  return tok && new RegExp(`^${PREFIX}[A-Za-z0-9_-]{40,64}$`).test(tok) ? tok : null;
 }
 
 /** The token from a calendar address's ?token=, if it has the right shape. */

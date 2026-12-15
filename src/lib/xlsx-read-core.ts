@@ -45,7 +45,7 @@ export function readXlsx(buf: Buffer, maxBytes = 60 * 1024 * 1024): SheetRows[] 
   const date1904 = /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(wb);
   const dates = dateStyles(files.get("styles.xml") ?? "");
   const rels = new Map([...(files.get("workbook.xml.rels") ?? "").matchAll(/<Relationship\b[^>]*>/g)].map((m) => [m[0].match(/\bId="([^"]+)"/)?.[1] ?? "", m[0].match(/\bTarget="([^"]+)"/)?.[1] ?? ""]));
-  const shared = [...(files.get("sharedStrings.xml") ?? "").matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((m) => text(m[1]));
+  const shared = [...(files.get("sharedStrings.xml") ?? "").matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((m) => text(m[1] ?? ""));
   const out: SheetRows[] = [];
   for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) {
     const name = xmlDecode(m[0].match(/\bname="([^"]*)"/)?.[1] ?? "");
@@ -55,21 +55,22 @@ export function readXlsx(buf: Buffer, maxBytes = 60 * 1024 * 1024): SheetRows[] 
     if (!xml) continue;
     const rows: string[][] = [];
     for (const r of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
-      const rn = Number(r[1].match(/\br="(\d+)"/)?.[1] ?? rows.length + 1) - 1;
+      const rn = Number((r[1] ?? "").match(/\br="(\d+)"/)?.[1] ?? rows.length + 1) - 1;
       const row: string[] = [];
       let auto = 0;
-      for (const c of r[2].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-        const ref = c[1].match(/\br="([A-Z]+\d+)"/)?.[1];
+      for (const c of (r[2] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const attrs = c[1] ?? "";
+        const ref = attrs.match(/\br="([A-Z]+\d+)"/)?.[1];
         const idx = ref ? colIndex(ref) : auto;
         auto = idx + 1;
-        const type = c[1].match(/\bt="([^"]+)"/)?.[1] ?? "n";
+        const type = attrs.match(/\bt="([^"]+)"/)?.[1] ?? "n";
         const inner = c[2] ?? "";
         const v = inner.match(/<v>([\s\S]*?)<\/v>/)?.[1];
         let val = "";
         if (type === "s") val = shared[Number(v)] ?? "";
         else if (type === "inlineStr") val = text(inner);
         else if (type === "b") val = v === "1" ? "TRUE" : v === "0" ? "FALSE" : "";
-        else if (type === "n" && v != null && dates.has(Number(c[1].match(/\bs="(\d+)"/)?.[1] ?? -1))) val = serialDate(Number(v), date1904) ?? xmlDecode(v);
+        else if (type === "n" && v != null && dates.has(Number(attrs.match(/\bs="(\d+)"/)?.[1] ?? -1))) val = serialDate(Number(v), date1904) ?? xmlDecode(v);
         else val = v != null ? xmlDecode(v) : "";
         row[idx] = val;
       }
@@ -94,9 +95,9 @@ export function cellDate(v: string): string | null {
   if (!t) return null;
   if (/^\d{4,5}(\.\d+)?$/.test(t)) { const n = Number(t); if (n > 20000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(n) * 86_400_000).toISOString().slice(0, 10); }
   let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return realDay(m[1], m[2], m[3]);
+  if (m) return realDay(m[1] ?? "", m[2] ?? "", m[3] ?? "");
   m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (m) return realDay(m[3], m[1], m[2]);
+  if (m) return realDay(m[3] ?? "", m[1] ?? "", m[2] ?? "");
   const d = Date.parse(t);
   if (!Number.isFinite(d)) return null;
   // Text such as "Dec 10, 2026" parses as local midnight: take the local day, not the UTC one, or east of UTC it is a day early.

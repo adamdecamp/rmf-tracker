@@ -43,7 +43,7 @@ export function fromOktaLog(events: Record<string, unknown>[], label: string): B
   const ids = new Map<string, IdentityObs>(), obs: Obs[] = [], warn: string[] = [], counts = new Map<string, number>();
   const ident = (login: string | null) => {
     if (!login) return null;
-    const ref = login.toLowerCase(), [acct, dom] = ref.includes("@") ? [ref.split("@")[0], ref.split("@")[1]] : [ref, null];
+    const ref = login.toLowerCase(), [acct = ref, dom = null] = ref.includes("@") ? ref.split("@") : [ref];
     if (!ids.has(ref)) ids.set(ref, { ref, account: acct, domain: dom, upn: login.includes("@") ? login : null });
     return ref;
   };

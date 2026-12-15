@@ -662,7 +662,7 @@ export function figureTrend(history: { as_of: string; report: Pick<PostureReport
     if (l !== null) points.push({ as_of: h.as_of.slice(0, 10), level: l });
   }
   points.reverse();
-  const d = points.length > 1 ? points[points.length - 1].level - points[0].level : 0;
+  const d = points.length > 1 ? (points.at(-1)?.level ?? 0) - (points[0]?.level ?? 0) : 0;
   const word = points.length < 2 ? null : !d ? "Steady" : !better ? (d > 0 ? "Rising" : "Falling") : (d > 0) === (better === "up") ? "Improving" : "Worsening";
   return { points, word, tone: word === "Improving" ? "ok" as const : word === "Worsening" ? "bad" as const : "" as const };
 }

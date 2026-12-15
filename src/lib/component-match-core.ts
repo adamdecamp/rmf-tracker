@@ -9,7 +9,7 @@ export function componentByName(components: { id: number; name: string }[]) {
   for (const c of components) { const k = c.name.trim().toLowerCase(); ids.set(k, [...(ids.get(k) ?? []), c.id]); }
   return (name: string): { id: number | null; count: number } => {
     const found = ids.get(name.trim().toLowerCase()) ?? [];
-    return { id: found.length === 1 ? found[0] : null, count: found.length };
+    return { id: found.length === 1 ? (found[0] ?? null) : null, count: found.length };
   };
 }
 

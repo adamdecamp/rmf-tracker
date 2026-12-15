@@ -95,9 +95,9 @@ export const REPORT_MODULE: Record<string, ModuleId> = { cpo: "fedramp", ocr: "f
 export function linkOff(href: string, on: Set<ModuleId>): boolean {
   const own = (id: ModuleId | undefined) => !!id && !on.has(id);
   const csv = /\/export\/([\w.-]+\.csv)/.exec(href);
-  if (csv) return own(CSV_MODULE[csv[1]]);
+  if (csv) return own(CSV_MODULE[csv[1] ?? ""]);
   const rep = /\/reports\/([a-z]+)(?:[/?#]|$)/.exec(href);
-  if (rep) return own(REPORT_MODULE[rep[1]]);
+  if (rep) return own(REPORT_MODULE[rep[1] ?? ""]);
   if (/\/systems\/\d+\/frameworks(?:[/?#]|$)/.test(href)) return own("frameworks");
   if (/\/emass(?:[/?#]|$)/.test(href)) return own("emass");
   return false;

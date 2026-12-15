@@ -14,7 +14,7 @@ const desc = (v: unknown) => { const d = str(v); return PLACEHOLDER.test(d) ? ""
 
 const STATE: Record<string, string> = { implemented: "Implemented", partial: "Partially Implemented", planned: "Planned", alternative: "Alternative Implementation", "not-applicable": "Not Applicable" };
 const RANK = ["Planned", "Partially Implemented", "Alternative Implementation", "Implemented", "Not Applicable"];
-const LEVEL = (v: string) => { const m = v.toLowerCase().match(/(low|moderate|high)$/); return m ? m[1][0].toUpperCase() + m[1].slice(1) : null; };
+const LEVEL = (v: string) => { const m = v.toLowerCase().match(/(low|moderate|high)$/); return m?.[1] ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : null; };
 
 export type SspControl = { id: string; status: string | null; statement: string; responsible: string; controlType: string | null; params: Record<string, string> };
 /** An OSCAL metadata location: where the system runs. */
@@ -54,7 +54,7 @@ export function parseSsp(json: unknown): ParsedSsp {
     if (reqState) states.push(reqState);
     // Several components: the control is only as far along as its least-implemented part (N/A only when all are N/A).
     const applicable = states.filter((s) => s !== "Not Applicable");
-    const status = !states.length ? null : applicable.length ? applicable.sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b))[0] : "Not Applicable";
+    const status = !states.length ? null : applicable.length ? (applicable.sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b))[0] ?? null) : "Not Applicable";
     const roles = arr(ir["responsible-roles"]).map((r) => str(r["role-id"])).filter(Boolean);
     const fromRemarks = str(ir.remarks).match(/^Responsible role:\s*(.+)$/im)?.[1]?.trim() ?? "";
     const orig = str(arr(ir.props).find((p) => str(p.name) === "control-origination")?.value);

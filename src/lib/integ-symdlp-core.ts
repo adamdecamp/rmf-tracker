@@ -58,7 +58,7 @@ export function fromSymantecDlp(incidents: Record<string, unknown>[], label: str
     const host = s(i.endpointMachineName)?.toLowerCase(), ip = s(i.endpointMachineIpAddress);
     if (host || (ip && isIp(ip))) {
       assetRef = `symdlp:${host ?? ip}`;
-      if (!assets.has(assetRef)) assets.set(assetRef, emptyAsset({ ref: assetRef, hostname: host && !isIp(host) ? host.split(".")[0] : null, fqdn: host?.includes(".") && !isIp(host) ? host : null, ip: ip && isIp(ip) ? ip : null }));
+      if (!assets.has(assetRef)) assets.set(assetRef, emptyAsset({ ref: assetRef, hostname: host && !isIp(host) ? (host.split(".")[0] ?? null) : null, fqdn: host?.includes(".") && !isIp(host) ? host : null, ip: ip && isIp(ip) ? ip : null }));
     }
     const src = s(i.messageSource), sev = typeof i.severityId === "number" ? SEV[i.severityId] ?? null : null;
     obs.push(emptyObs({

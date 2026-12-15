@@ -18,13 +18,13 @@ const iso = (v: string) => { const d = Date.parse(v.replace(/\s+(EST|EDT|CST|CDT
 /** True when the rows look like a vulnerability export (a plugin column and a host address column). */
 export function isScanCsv(header: string[]) {
   const h = header.map(norm);
-  return h.some((x) => COLS.plugin.test(x)) && h.some((x) => COLS.ip.test(x) || COLS.dns.test(x));
+  return h.some((x) => COLS.plugin?.test(x)) && h.some((x) => COLS.ip?.test(x) || COLS.dns?.test(x));
 }
 
 export function parseScanCsv(rows: string[][], reportName: string): Scan & { warnings: string[] } {
   const hi = rows.slice(0, 30).findIndex((r) => r && isScanCsv(r));
   if (hi < 0) throw new Error('Not a vulnerability export: the CSV needs a "Plugin" (or "Plugin ID") column and an "IP Address" (or "Host") column.');
-  const head = rows[hi].map(norm);
+  const head = (rows[hi] ?? []).map(norm);
   const c: Record<string, number> = {};
   for (const [k, re] of Object.entries(COLS)) { const i = head.findIndex((x) => re.test(x)); if (i >= 0) c[k] = i; }
   const g = (r: string[], k: string) => (c[k] != null ? (r[c[k]] ?? "").trim() : "");
@@ -50,7 +50,7 @@ export function parseScanCsv(rows: string[][], reportName: string): Scan & { war
     if (pid === 19506) { h.hasInfo19506 = true; h.credentialed = /Credentialed checks\s*:\s*yes/i.test(g(r, "output")); }
     // Nessus writes one row per CVE: the same plugin on the same port is one finding, its CVEs merged.
     const cves = [...new Set(g(r, "cve").split(/[\s,;]+/).filter((x) => /^CVE-\d{4}-\d+$/i.test(x)).map((x) => x.toUpperCase()))];
-    const xref = g(r, "xref"), iavm = [...new Set([...xref.matchAll(/IAV[ABT]\s*#?\s*:?\s*(\d{4}-[ABT]-\d{4})/gi)].map((m) => m[1].toUpperCase()))];
+    const xref = g(r, "xref"), iavm = [...new Set([...xref.matchAll(/IAV[ABT]\s*#?\s*:?\s*(\d{4}-[ABT]-\d{4})/gi)].map((m) => (m[1] ?? "").toUpperCase()))];
     const fk = `${pid}|${proto}|${port}`, again = pid > 0 && seenFinding.get(key)!.has(fk);
     if (pid > 0) seenFinding.get(key)!.add(fk);
     if (/compliance/i.test(g(r, "family"))) { if (!again) h.compliance++; continue; }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acronymToId, decisionFromEmass, fromUnix, profilePlan, controlImportPlan, poamDraft, poamImportPlan, type LocalControlRow } from "../src/lib/emass-import-core.ts";
+import { acronymToId, decisionFromEmass, fromUnix, profilePlan, controlImportPlan, poamDraft, poamImportPlan, readControls, readPoamsFull, type LocalControlRow } from "../src/lib/emass-import-core.ts";
 
 const ts = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 12) / 1000;
 
@@ -61,4 +61,9 @@ test("POA&M import", () => {
     [["Linked", 11], ["Link", 7], ["Linked", 7]]);
   const done = poamDraft(remote[3]);
   assert.deepEqual([done.status, done.severity, done.completed_at, done.scheduled_completion], ["Completed", "Moderate", "2026-10-01", "2026-09-30"], "unknown severity falls back to Moderate");
+});
+
+test("readControls and readPoamsFull keep well-typed fields only", () => {
+  assert.deepEqual(readControls([{ acronym: "AC-1", implementationStatus: null, estimatedCompletionDate: "soon" }, "x"]), [{ acronym: "AC-1", implementationStatus: null }]);
+  assert.deepEqual(readPoamsFull([{ poamId: 4, severity: "High", completionDate: null, milestones: [] }, { poamId: null }]), [{ poamId: 4, severity: "High", completionDate: null }]);
 });

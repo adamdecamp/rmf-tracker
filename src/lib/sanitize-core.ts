@@ -59,8 +59,9 @@ export const VERIFY_WITHIN_DAYS = 7;
 export function sanitizationReminders(s: { id: number; name: string }, list: SanitizationRecord[], today: string): Reminder[] {
   const cutoff = new Date(Date.parse(`${today}T00:00:00Z`) - VERIFY_WITHIN_DAYS * 86_400_000).toISOString().slice(0, 10);
   const late = list.filter((r) => !r.verified_by.trim() && r.performed_on <= cutoff);
-  if (!late.length) return [];
-  const oldest = late.reduce((m, r) => (r.performed_on < m ? r.performed_on : m), late[0].performed_on);
+  const first = late[0];
+  if (!first) return [];
+  const oldest = late.reduce((m, r) => (r.performed_on < m ? r.performed_on : m), first.performed_on);
   return [{ system_id: s.id, system: s.name, kind: "Review", urgency: "Waiting", due: null, path: `/systems/${s.id}/inventory/sanitization`, roles: ["ISSO", "ISSM"],
     title: `${late.length} media sanitization record(s) not verified, the oldest from ${oldest} (MP-6(1)).` }];
 }

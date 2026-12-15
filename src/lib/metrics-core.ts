@@ -427,6 +427,6 @@ const METRIC_MODULE: Record<string, string> = { scans_current: "scans", not_scan
 /** The groups and figures of the modules in use; a group left with nothing (or only its count of systems) is dropped. */
 export function forModules(gs: Group[], on: Set<string>): Group[] {
   return gs.filter((g) => { const m = GROUP_MODULE.find(([t]) => g.title.startsWith(t)); return !m || on.has(m[1]); })
-    .map((g) => ({ ...g, metrics: g.metrics.filter((m) => !METRIC_MODULE[m.key] || on.has(METRIC_MODULE[m.key])) }))
+    .map((g) => ({ ...g, metrics: g.metrics.filter((m) => { const mod = METRIC_MODULE[m.key]; return !mod || on.has(mod); }) }))
     .filter((g) => g.metrics.length > 0 && !(g.title.startsWith("Classified systems") && g.metrics.length === 1));
 }

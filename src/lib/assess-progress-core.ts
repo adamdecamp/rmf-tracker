@@ -34,7 +34,7 @@ export function progressReminder(sys: { id: number; name: string }, xs: Progress
   const late = xs.some((x) => x.state === "Past end date");
   return {
     system_id: sys.id, system: sys.name, kind: "Assessment", urgency: late ? "Overdue" : "Waiting", due: xs.find((x) => x.state === "Past end date")?.end_date?.slice(0, 10) ?? null,
-    path: xs.length === 1 ? `/systems/${sys.id}/assess/${xs[0].id}` : `/systems/${sys.id}/assess`, roles: ["SCA", "ISSM"],
+    path: xs.length === 1 && xs[0] ? `/systems/${sys.id}/assess/${xs[0].id}` : `/systems/${sys.id}/assess`, roles: ["SCA", "ISSM"],
     title: `${progressLines(xs).join("; ")}. Finish it, move its dates and record why, or reopen it for the missing results (CA-2).`,
   };
 }

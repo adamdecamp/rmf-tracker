@@ -33,7 +33,7 @@ export function workbookCsv(reqs: WorkbookReq[], state: Record<string, { objecti
     const note = st.note ?? r.note, partial = st.partial ?? r.partialSet;
     const result = r.objectives.length ? "" : st.result ?? r.result;
     const reqChanged = note !== r.note || partial !== r.partialSet || (!r.objectives.length && result !== r.result && !!result);
-    for (const o of changedObjs) rows.push([r.id, o.id, objs[o.id], "", ""]);
+    for (const o of changedObjs) rows.push([r.id, o.id, objs[o.id] ?? "", "", ""]);
     if (reqChanged || changedObjs.length) rows.push([r.id, "", result, note, r.partial ? (partial ? "Yes" : "No") : ""]);
   }
   return rows.map((row) => row.map(q).join(",")).join("\r\n") + "\r\n";

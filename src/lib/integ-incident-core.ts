@@ -29,6 +29,7 @@ export function incidentDraft(alerts: AlertForIncident[]) {
   const hosts = [...new Set(alerts.flatMap((a) => [a.asset && `${a.asset}${a.asset_ip && a.asset_ip !== a.asset ? ` (${a.asset_ip})` : ""}`]).filter((x): x is string => !!x))];
   const ids = [...new Set(alerts.map((a) => a.identity).filter((x): x is string => !!x))];
   const first = alerts[0];
+  if (!first) throw new Error("An incident draft needs at least one alert.");
   const title = (alerts.length === 1 ? first.title : `${first.title} and ${alerts.length - 1} related alert${alerts.length > 2 ? "s" : ""}`).slice(0, 200);
   const lines = alerts.map((a) => `- Integration finding #${a.id} (${a.sources.join(", ") || "unknown source"}): ${a.title}; severity ${a.severity ?? "unknown"}; ${a.asset ?? "no asset"}; first ${a.first_seen.slice(0, 16).replace("T", " ")} UTC${a.last_seen ? `, last ${a.last_seen.slice(0, 16).replace("T", " ")} UTC` : ""}${a.description ? `. ${a.description.slice(0, 300)}` : ""}`);
   const markings = [...new Set(alerts.map((a) => a.marking).filter(Boolean))];

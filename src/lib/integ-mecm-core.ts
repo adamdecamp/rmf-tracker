@@ -32,7 +32,7 @@ export function mecmTime(v: unknown): string | null {
   if (typeof v !== "string" || !v) return null;
   const ps = v.match(/^\/Date\((-?\d+)(?:[+-]\d+)?\)\/$/); if (ps) { const n = Number(ps[1]); return n > 0 ? new Date(n).toISOString() : null; }
   const dm = v.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\.\d+([+-])(\d{3})$/);
-  if (dm) { const t = Date.UTC(+dm[1], +dm[2] - 1, +dm[3], +dm[4], +dm[5], +dm[6]) - (dm[7] === "+" ? 1 : -1) * Number(dm[8]) * 60000; return t > 0 ? new Date(t).toISOString() : null; }
+  if (dm) { const t = Date.UTC(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), Number(dm[4]), Number(dm[5]), Number(dm[6])) - (dm[7] === "+" ? 1 : -1) * Number(dm[8]) * 60000; return t > 0 ? new Date(t).toISOString() : null; }
   const t = Date.parse(v); return Number.isNaN(t) || t <= 0 ? null : new Date(t).toISOString();
 }
 const macOf = (v: string | undefined) => { const t = v?.toLowerCase().replace(/[^0-9a-f]/g, ""); return t && t.length === 12 ? t.match(/../g)!.join(":") : null; };

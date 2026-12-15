@@ -28,8 +28,8 @@ export function regressions(rows: ResultRow[]): Regression[] {
   for (const r of rows) { const xs = by.get(r.control_id) ?? []; xs.push(r); by.set(r.control_id, xs); }
   const out: Regression[] = [];
   for (const xs of by.values()) {
-    const last = xs[xs.length - 1];
-    if (last.result !== "Other Than Satisfied") continue;
+    const last = xs.at(-1);
+    if (last?.result !== "Other Than Satisfied") continue;
     const before = [...xs].reverse().find((x) => x.assessment_id !== last.assessment_id);
     if (before?.result === "Satisfied") out.push({ control_id: last.control_id, label: last.label, was: before.day, now: last.day, assessment: last.assessment });
   }

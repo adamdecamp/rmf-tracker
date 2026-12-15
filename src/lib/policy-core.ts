@@ -20,7 +20,7 @@ export function familyOfDashOne(controlId: string) {
 }
 
 export function addMonths(date: string, months: number) {
-  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  const [y = NaN, m = NaN, d = NaN] = date.slice(0, 10).split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1 + months, 1));
   const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
   t.setUTCDate(Math.min(d, last));

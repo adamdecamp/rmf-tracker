@@ -19,7 +19,7 @@ export function oktaUsers(d: unknown): Record<string, unknown>[] {
 export function nextLink(header: string | null): string | null {
   for (const part of (header ?? "").split(",")) {
     const m = /<([^>]+)>\s*;\s*rel="?next"?/i.exec(part.trim());
-    if (m) return m[1];
+    if (m?.[1]) return m[1];
   }
   return null;
 }
@@ -39,7 +39,7 @@ export function fromOktaUsers(list: Record<string, unknown>[], label: string, op
   for (const u of list) {
     const id = s(u.id), login = s(dig(u.profile, "login"));
     if (!id || !login) { skipped++; continue; }
-    const ref = login.toLowerCase(), [acct, dom] = ref.includes("@") ? [ref.split("@")[0], ref.split("@")[1]] : [ref, null];
+    const ref = login.toLowerCase(), [acct = ref, dom = null] = ref.includes("@") ? ref.split("@") : [ref];
     ids.push({ ref, account: acct, domain: dom, upn: login.includes("@") ? login : null });
     const status = s(u.status);
     if (!status || !IN_USE.has(status)) { other++; continue; }

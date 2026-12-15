@@ -225,7 +225,7 @@ export function groupOffers(rows: { id: number; name: string; statement: string 
     g.systems.push({ id: r.id, name: r.name });
     by.set(k, g);
   }
-  const all = [...by.values()].sort((a, b) => b.systems.length - a.systems.length || a.systems[0].name.localeCompare(b.systems[0].name));
+  const all = [...by.values()].sort((a, b) => b.systems.length - a.systems.length || (a.systems[0]?.name ?? "").localeCompare(b.systems[0]?.name ?? ""));
   return { groups: all.slice(0, limit), more: all.slice(limit).reduce((n, g) => n + g.systems.length, 0) };
 }
 

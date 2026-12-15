@@ -41,7 +41,7 @@ function stem(w: string): string {
 export function citedRefs(s: string): string[] {
   const out = new Set<string>();
   for (const m of s.matchAll(/\b([A-Z]{2})-(\d{1,2})(\(\d{1,2}\))?(?![\d-])/g)) out.add(`${m[1]}-${Number(m[2])}${m[3] ?? ""}`);
-  for (const m of s.matchAll(/(?<![\w.])([A-Z]\.\d{1,2}(?:\.\d{1,3}){1,2}|\d{1,2}(?:\.\d{1,3}){2,3})(?!\w|\.\w)/g)) out.add(m[1]);
+  for (const m of s.matchAll(/(?<![\w.])([A-Z]\.\d{1,2}(?:\.\d{1,3}){1,2}|\d{1,2}(?:\.\d{1,3}){2,3})(?!\w|\.\w)/g)) out.add(m[1] ?? "");
   return [...out];
 }
 
@@ -77,11 +77,11 @@ export function textSuggestions(controls: SugControl[], reqs: SugReq[], skip: Se
     for (const [t, f] of tf) { const w = (1 + Math.log(f)) * Math.log((N + 1) / ((df.get(t) ?? 0) + 1)); if (w > 0) { v.set(t, w); norm += w * w; } }
     return { v, norm: Math.sqrt(norm) };
   };
-  const cv = controls.map((c, i) => ({ c, ...vec(docs[i]), refs: new Set(citedRefs(`${c.title} ${c.statement}`)) }));
+  const cv = controls.map((c, i) => ({ c, ...vec(docs[i] ?? []), refs: new Set(citedRefs(`${c.title} ${c.statement}`)) }));
   const out: Suggestion[] = [];
   for (const [j, r] of reqs.entries()) {
     if (r.kind === "Domain") continue;
-    const rv = vec(docs[controls.length + j]), rrefs = new Set([...citedRefs(`${r.title} ${r.text}`), r.ref]);
+    const rv = vec(docs[controls.length + j] ?? []), rrefs = new Set([...citedRefs(`${r.title} ${r.text}`), r.ref]);
     const cands: Suggestion[] = [];
     for (const c of cv) {
       if (skip.has(key(c.c.id, r.ref))) continue;
@@ -137,7 +137,7 @@ export function carriedSuggestions(fromEdition: string, fromReqs: SugReq[], toRe
 export function norm80053(v: string): string | null {
   const m = /^([A-Z]{2})(?:-0*(\d{1,2})(?:\(0*(\d{1,2})\))?)?$/.exec(v.trim().toUpperCase());
   if (!m) return null;
-  return m[2] ? `${m[1]}-${Number(m[2])}${m[3] ? `(${Number(m[3])})` : ""}` : m[1];
+  return m[2] ? `${m[1]}-${Number(m[2])}${m[3] ? `(${Number(m[3])})` : ""}` : (m[1] ?? null);
 }
 
 export type RefPair = { req_ref: string; ref: string };

@@ -39,7 +39,7 @@ export function fromEntraUsers(list: Record<string, unknown>[], label: string, o
   for (const u of list) {
     const id = s(u.id), upn = s(u.userPrincipalName);
     if (!id || !upn) { skipped++; continue; }
-    const ref = upn.toLowerCase(), account = (s(u.onPremisesSamAccountName) ?? upn.split("@")[0]).toLowerCase();
+    const ref = upn.toLowerCase(), account = (s(u.onPremisesSamAccountName) ?? upn.split("@")[0] ?? "").toLowerCase();
     ids.push({ ref, account, domain: (s(u.onPremisesDomainName) ?? upn.split("@")[1] ?? "").toLowerCase() || null, upn });
     if (u.userType === "Guest") guests++;
     if (u.accountEnabled === false) { disabled++; continue; }

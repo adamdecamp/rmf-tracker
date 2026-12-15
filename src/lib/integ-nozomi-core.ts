@@ -41,7 +41,7 @@ export function fromNozomi(nodes: Record<string, unknown>[], cves: Record<string
     if (n.is_broadcast === true || n.is_public === true) { skipped++; continue; }
     known.set(id, n);
     const ip = s(n.ip), lab = s(n.label);
-    assets.push(emptyAsset({ ref: `nozomi:${id}`, hostname: lab && !isIp(lab) && !/\s/.test(lab) ? lab.toLowerCase().split(".")[0] : null, fqdn: lab && !isIp(lab) && /^[\w-]+(\.[\w-]+)+$/.test(lab) ? lab.toLowerCase() : null,
+    assets.push(emptyAsset({ ref: `nozomi:${id}`, hostname: lab && !isIp(lab) && !/\s/.test(lab) ? (lab.toLowerCase().split(".")[0] ?? null) : null, fqdn: lab && !isIp(lab) && /^[\w-]+(\.[\w-]+)+$/.test(lab) ? lab.toLowerCase() : null,
       ip: ip && isIp(ip) ? ip : null, mac: s(n.mac_address)?.toLowerCase() ?? null, os: s(n.os) ?? (s(n.firmware_version) ? `firmware ${n.firmware_version}` : null) }));
   }
   for (const v of cves) {

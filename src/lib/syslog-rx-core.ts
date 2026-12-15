@@ -38,7 +38,7 @@ export function syslogConfig(env: Record<string, string | undefined>): SyslogCon
 
 const v4 = (s: string) => { const p = s.split("."); if (p.length !== 4 || p.some((x) => !/^\d{1,3}$/.test(x) || Number(x) > 255)) return null; return p.reduce((n, x) => n * 256 + Number(x), 0); };
 function validAllow(a: string) {
-  const [ip, bits] = a.split("/");
+  const [ip = "", bits] = a.split("/");
   if (bits !== undefined) return v4(ip) !== null && /^\d{1,2}$/.test(bits) && Number(bits) <= 32;
   return v4(a) !== null || /^[0-9a-f:]+$/i.test(a) && a.includes(":");
 }
@@ -48,7 +48,7 @@ export function senderAllowed(addr: string, allow: string[]) {
   if (!allow.length) return true;
   const a = addr.replace(/^::ffff:/i, "").toLowerCase(), n = v4(a);
   return allow.some((rule) => {
-    const [ip, bits] = rule.toLowerCase().split("/");
+    const [ip = "", bits] = rule.toLowerCase().split("/");
     if (bits === undefined) return ip === a;
     const base = v4(ip); if (n === null || base === null) return false;
     const b = Number(bits), mask = b === 0 ? 0 : (0xffffffff << (32 - b)) >>> 0;

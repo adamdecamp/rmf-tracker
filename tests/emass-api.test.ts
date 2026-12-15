@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { unixDate, chunk, hash, poamPostBody, poamPutBody, poamProblems, planPoams, responseItems, errorText, planTests, apMapFromRows, milestoneBody, type LocalPoam } from "../src/lib/emass-api-core.ts";
+import { unixDate, chunk, hash, poamPostBody, poamPutBody, poamProblems, planPoams, responseItems, errorText, planTests, apMapFromRows, milestoneBody, readSystems, readRemotePoams, readMilestones, type LocalPoam } from "../src/lib/emass-api-core.ts";
 
 const ms = (o: Partial<LocalPoam["milestones"][number]> = {}) => ({ id: 1, description: "Patch hosts", due_date: "2027-01-15", status: "Pending", completed_at: null, emass_milestone_id: null, emass_hash: null, ...o });
 const poam = (o: Partial<LocalPoam> = {}): LocalPoam => ({
@@ -116,4 +116,12 @@ test("a risk acceptance's expiry is sent in the comments", () => {
   const ra = poamPostBody(poam({ status: "Risk Accepted", risk_acceptance: "AO accepted", acceptance_expires: "2027-06-30" }), { org: "Test PMO", uid: "DMA-7" });
   assert.match(String(ra.comments), /AO accepted\nRisk acceptance expires 2027-06-30\./);
   assert.doesNotMatch(String(poamPostBody(poam({ acceptance_expires: "2027-06-30" }), { org: "o", uid: "u" }).comments), /expires/, "only when risk accepted");
+});
+
+test("eMASS list readers drop items without a numeric ID and fields of the wrong type", () => {
+  assert.deepEqual(readSystems([{ systemId: 5, name: "Sys", acronym: null, policy: "RMF" }, { systemId: "6", name: "x" }]), [{ systemId: 5, name: "Sys", acronym: null }]);
+  assert.deepEqual(readRemotePoams([{ poamId: 1, displayPoamId: 10, externalUid: "u", status: "Ongoing" }, { displayPoamId: 2 }, { poamId: 3, externalUid: 9 }]),
+    [{ poamId: 1, displayPoamId: 10, externalUid: "u", status: "Ongoing" }, { poamId: 3 }]);
+  assert.deepEqual(readMilestones([{ milestoneId: 7, description: "Patch", scheduledCompletionDate: 1767225600 }, { milestoneId: 8, description: null }, { milestoneId: 9, description: "d", scheduledCompletionDate: null }]),
+    [{ milestoneId: 7, description: "Patch", scheduledCompletionDate: 1767225600 }, { milestoneId: 9, description: "d", scheduledCompletionDate: null }]);
 });

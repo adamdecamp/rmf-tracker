@@ -48,7 +48,7 @@ export type Completion = { id: number; user_id: number; course_id: number; compl
 export type Person = { id: number; is_admin: number; roles: string[] };
 
 export function addMonths(date: string, months: number): string {
-  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  const [y = NaN, m = NaN, d = NaN] = date.slice(0, 10).split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1 + months, 1));
   // Keep the day, or the month's last day when it is shorter (Jan 31 + 1 month is Feb 28 or 29).
   const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();

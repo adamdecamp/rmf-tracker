@@ -15,7 +15,7 @@ import { isObjectLike, isRecord } from "./guards-core.ts";
 const pad = (n: number) => String(n).padStart(2, "0");
 /** "dd/MM/yyyy HH:mm:ss" in UTC. */
 export const fpDate = (ms: number) => { const d = new Date(ms); return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
-export const fpParse = (v: unknown) => { const m = typeof v === "string" ? v.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/) : null; return m ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6])).toISOString() : null; };
+export const fpParse = (v: unknown) => { const m = typeof v === "string" ? v.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/) : null; return m ? new Date(Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6]))).toISOString() : null; };
 
 export function fpIncidents(d: unknown): { incidents: Record<string, unknown>[]; total: number; returned: number } {
   const o = isRecord(d) ? d : null;

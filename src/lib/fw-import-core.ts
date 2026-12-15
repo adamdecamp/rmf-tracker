@@ -39,11 +39,11 @@ export function objectiveOf(cell: string, r: Req): string | null {
   if (!c) return null;
   const exact = r.objectives.find((o) => o.id.toLowerCase() === c);
   if (exact) return exact.id;
-  const tail = (id: string) => { const m = id.toLowerCase().match(/(\[[^\]]+\]|\.[a-z0-9]+|odp\[\d+\])$/); return m ? m[1].replace(/^\./, "").replace(/^\[|\]$/g, "") : null; };
+  const tail = (id: string) => { const m = id.toLowerCase().match(/(\[[^\]]+\]|\.[a-z0-9]+|odp\[\d+\])$/); return m ? (m[1] ?? "").replace(/^\./, "").replace(/^\[|\]$/g, "") : null; };
   const want = c.match(/\[([^\]]+)\]$/)?.[1] ?? (/^([a-z]{1,3}|odp\d+)$/.test(c) ? c : c.match(/\.([a-z]{1,3})$/)?.[1] ?? null);
   if (!want) return null;
   const hit = r.objectives.filter((o) => tail(o.id) === want);
-  return hit.length === 1 ? hit[0].id : null;
+  return hit.length === 1 ? (hit[0]?.id ?? null) : null;
 }
 
 /**
@@ -53,13 +53,14 @@ export function objectiveOf(cell: string, r: Req): string | null {
  */
 export function parseResults(rows: string[][], reqs: Req[]): { rows: ImportRow[]; objectives: ObjectiveRow[]; problems: string[] } {
   const problems: string[] = [];
-  if (!rows.length || !isResultsHeader(rows[0])) return { rows: [], objectives: [], problems: ["No header row with a Requirement (or Objective) column and a Result column was found."] };
-  const head = rows[0].map((c) => (c ?? "").trim().toLowerCase().replace(/\s+/g, " "));
+  const top = rows[0];
+  if (!top || !isResultsHeader(top)) return { rows: [], objectives: [], problems: ["No header row with a Requirement (or Objective) column and a Result column was found."] };
+  const head = top.map((c) => (c ?? "").trim().toLowerCase().replace(/\s+/g, " "));
   const col = (re: RegExp) => head.findIndex((c) => re.test(c));
   const ci = col(REQ_COL), oi = col(OBJ_COL), ri = col(RESULT_COL), rri = col(REQ_RESULT_COL), ori = col(OBJ_RESULT_COL), ni = col(NOTE_COL), pi = col(PARTIAL_COL);
   const reqResult = rri >= 0 ? rri : ri, objResult = ori >= 0 ? ori : ri;
   const byId = new Map<string, string>();
-  for (const r of reqs) { byId.set(r.id.toLowerCase(), r.id); if (r.nist.length === 1 && !byId.has(r.nist[0])) byId.set(r.nist[0], r.id); }
+  for (const r of reqs) { byId.set(r.id.toLowerCase(), r.id); const only = r.nist.length === 1 ? r.nist[0] : undefined; if (only !== undefined && !byId.has(only)) byId.set(only, r.id); }
   const known = new Map(reqs.map((r) => [r.id, r]));
   // A requirement named with an objective's suffix (AC.L2-3.1.1[a], 3.1.1[a], A.03.01.01.a): the requirement it belongs to.
   const reqOf = (raw: string) => {

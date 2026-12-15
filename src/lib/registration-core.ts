@@ -143,7 +143,7 @@ export function checks(r: Registration, sys: { impact: string | null; conf: stri
   if ((lvl === "IL2" || lvl === "IL4") && sys.conf === "High") amber(`Confidentiality is High; the Cloud Computing SRG generally calls for IL5 or above, not ${lvl}.`);
   const fr: Record<string, number> = { "FedRAMP Tailored (LI-SaaS)": 0, "FedRAMP Low": 0, "FedRAMP Moderate": 1, "FedRAMP High": 2 };
   const need = sys.impact === "High" ? 2 : sys.impact === "Moderate" ? 1 : 0;
-  if (lvl in fr && fr[lvl] < need) red(`The system is ${sys.impact} impact, but the cloud service is authorized only at ${lvl}.`);
+  if (lvl in fr && (fr[lvl] ?? 0) < need) red(`The system is ${sys.impact} impact, but the cloud service is authorized only at ${lvl}.`);
 
   // CSSP alignment.
   const cs = csspStatus(r, today);

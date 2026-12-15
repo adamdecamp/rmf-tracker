@@ -64,7 +64,7 @@ export function fromGraphAlerts(list: Record<string, unknown>[], label: string):
     let identityRef: string | null = null;
     if (user && (s(user.userPrincipalName) || s(user.accountName))) {
       identityRef = (s(user.userPrincipalName) ?? `${s(user.domainName) ?? ""}\\${s(user.accountName)}`).toLowerCase();
-      if (!b.ids.has(identityRef)) b.ids.set(identityRef, { ref: identityRef, account: s(user.accountName) ?? String(user.userPrincipalName).split("@")[0], domain: s(user.domainName), upn: s(user.userPrincipalName) });
+      if (!b.ids.has(identityRef)) b.ids.set(identityRef, { ref: identityRef, account: s(user.accountName) ?? String(user.userPrincipalName).split("@")[0] ?? "", domain: s(user.domainName), upn: s(user.userPrincipalName) });
     }
     const status = s(a.status);
     b.obs.push(emptyObs({

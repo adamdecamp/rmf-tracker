@@ -10,7 +10,7 @@ export type Catalog = { version: string; released: string | null; entries: KevEn
 
 const CVE = /^CVE-\d{4}-\d{4,}$/;
 export const normCve = (v: string) => { const c = v.trim().toUpperCase(); return CVE.test(c) ? c : null; };
-const day = (v: unknown) => { const m = String(v ?? "").trim().match(/^(\d{4}-\d{2}-\d{2})/); return m && isDate(m[1]) ? m[1] : null; };
+const day = (v: unknown) => { const d = String(v ?? "").trim().match(/^(\d{4}-\d{2}-\d{2})/)?.[1]; return d && isDate(d) ? d : null; };
 
 function entry(r: Record<string, unknown>): KevEntry | null {
   const cve = normCve(String(r.cveID ?? r.cveId ?? ""));

@@ -99,8 +99,8 @@ export function fromTanium(nodes: Record<string, unknown>[], label: string): Bat
       obs.push(emptyObs({
         type: "vulnerability", assetRef: ref, sourceId: `${id}|patch:${kb ?? title}`.slice(0, 400), title: `Patch: ${title}`.slice(0, 300),
         description: [where ? `Endpoint: ${where}.` : "", `Tanium Patch: ${st || "unknown status"}.`, bull[k] && bull[k] !== "N/A" ? `Bulletin ${bull[k]}.` : "", cls[k] && cls[k] !== "None" ? `Classification ${cls[k]}.` : ""].filter(Boolean).join(" "),
-        severityOrig: sev[k], severity: ({ critical: "critical", important: "high", moderate: "medium", low: "low" } as Record<string, Severity>)[sv] ?? null, cves: cveList, pluginId: kb,
-        remediation: `Deploy ${kb ?? title}.`, statusOrig: st || null, open, reviewNeeded: open === null, firstSeen: rd ? new Date(Date.UTC(+rd[3], +rd[1] - 1, +rd[2])).toISOString() : null, provenance: "api",
+        severityOrig: sev[k] ?? null, severity: ({ critical: "critical", important: "high", moderate: "medium", low: "low" } as Record<string, Severity>)[sv] ?? null, cves: cveList, pluginId: kb,
+        remediation: `Deploy ${kb ?? title}.`, statusOrig: st || null, open, reviewNeeded: open === null, firstSeen: rd ? new Date(Date.UTC(Number(rd[3]), Number(rd[1]) - 1, Number(rd[2]))).toISOString() : null, provenance: "api",
         raw: { endpoint_id: id, source: "patch", kb, release_date: rel[k] ?? null, classification: cls[k] ?? null },
       }));
     }

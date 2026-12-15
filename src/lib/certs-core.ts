@@ -152,7 +152,7 @@ export function parseCertRows(rows: string[][]): { entries: CertImport[]; errors
   const errors: string[] = [], entries: CertImport[] = [];
   const hi = rows.findIndex((r) => r.some((c) => /^(where used|name|certificate)$/i.test((c ?? "").trim())));
   if (hi < 0) return { entries, errors: ["No header row with a Where Used column."] };
-  const head = rows[hi].map((c) => (c ?? "").trim());
+  const head = (rows[hi] ?? []).map((c) => (c ?? "").trim());
   const i = {
     name: colOf(head, /^(where used|name|certificate)$/i), use: colOf(head, /^use$/i), status: colOf(head, /^status$/i), subject: colOf(head, /^subject( dn)?$/i),
     issuer: colOf(head, /^issuer( dn)?$/i), type: colOf(head, /^(issued by|issuer type)$/i), serial: colOf(head, /^serial( number)?$/i),

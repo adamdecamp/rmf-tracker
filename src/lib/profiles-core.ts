@@ -204,7 +204,7 @@ export const PROFILE_TEXT_MAX = 20000;
 export function parseProfileRows(rows: string[][]): { reqs: ParsedReq[]; errors: string[] } {
   const errors: string[] = [];
   const head = (rows[0] ?? []).map((c) => norm(c ?? ""));
-  const at = (k: keyof typeof COLS) => head.findIndex((h) => COLS[k].test(h));
+  const at = (k: keyof typeof COLS) => head.findIndex((h) => COLS[k]?.test(h));
   const i = { ref: at("ref"), parent: at("parent"), title: at("title"), text: at("text"), kind: at("kind") };
   if (i.ref < 0) return { reqs: [], errors: ["No ID column: the first row needs a column named ID, Ref or Requirement ID."] };
   if (i.title < 0 && i.text < 0) return { reqs: [], errors: ["No Title or Text column: each requirement needs a title, its text, or both."] };

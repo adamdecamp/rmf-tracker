@@ -43,7 +43,7 @@ export const TABLE_ACCEPT = ".csv,.tsv,.txt,.xlsx";
  * Rows of the uploaded table, starting at its header row (the first of the first 30 rows that `isHeader` accepts, so title
  * rows above a table are skipped). For a workbook, the first sheet with such a header is used.
  */
-export function readTable(name: string, data: Buffer, isHeader: (row: string[]) => boolean): { rows: string[][]; sheet?: string } {
+export function readTable(name: string, data: Buffer, isHeader: (row: string[]) => boolean): { rows: string[][]; sheet?: string | undefined } {
   if (!TABLE_EXT.test(name)) throw new Error("Choose a .csv, .tsv or .xlsx file. Save older .xls workbooks as .xlsx first.");
   const start = (rows: string[][]) => { const i = rows.slice(0, 30).findIndex((r) => r && isHeader(r)); return i < 0 ? -1 : i; };
   if (/\.xlsx$/i.test(name)) {

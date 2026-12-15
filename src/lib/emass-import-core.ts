@@ -1,6 +1,7 @@
 // Import from eMASS: map GET /api/systems/{id}, /controls and /poams responses (API v3.22) onto RAMP records,
 // and plan what would change. Pure; no network or database.
 import { controlAcronym } from "./emass-core.ts";
+import { readItems } from "./guards-core.ts";
 
 export const fromUnix = (n: unknown) => (typeof n === "number" && n > 0 ? new Date(n * 1000).toISOString().slice(0, 10) : null);
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -9,7 +10,7 @@ const RISK = ["Very Low", "Low", "Moderate", "High", "Very High"];
 /** "AC-2(1)" → "ac-2.1"; returns "" for anything that is not a control acronym. */
 export function acronymToId(a: string) {
   const m = a.trim().toUpperCase().match(/^([A-Z]{2})-(\d+)(?:\s*\((\d+)\))?$/);
-  return m ? `${m[1].toLowerCase()}-${+m[2]}${m[3] ? `.${+m[3]}` : ""}` : "";
+  return m ? `${(m[1] ?? "").toLowerCase()}-${Number(m[2])}${m[3] ? `.${Number(m[3])}` : ""}` : "";
 }
 
 /** eMASS authorizationStatus (free text) → RAMP decision, or null when not an authorization. */
@@ -90,6 +91,15 @@ export function controlImportPlan(local: LocalControlRow[], remote: RemoteContro
 
 export type RemotePoamFull = { poamId: number; displayPoamId?: number | undefined; externalUid?: string | null; status?: string; vulnerabilityDescription?: string; sourceIdentifyingVulnerability?: string; pocOrganization?: string; pocFirstName?: string; pocLastName?: string;
   resources?: string; controlAcronym?: string; severity?: string; likelihood?: string; impact?: string; scheduledCompletionDate?: number | null; completionDate?: number | null; comments?: string; recommendations?: string; mitigations?: string };
+/** Readers for eMASS control and POA&M lists: a POA&M without a numeric poamId is dropped, and a field of the wrong type is left out. */
+export const readControls = (items: unknown[]): RemoteControl[] => readItems(items, {}, {
+  acronym: "string", implementationStatus: "string|null", implementationNarrative: "string|null", responsibleEntities: "string|null",
+  controlDesignation: "string|null", estimatedCompletionDate: "number|null", naJustification: "string|null" });
+export const readPoamsFull = (items: unknown[]): RemotePoamFull[] => readItems(items, { poamId: "number" }, {
+  displayPoamId: "number", externalUid: "string|null", status: "string", vulnerabilityDescription: "string", sourceIdentifyingVulnerability: "string",
+  pocOrganization: "string", pocFirstName: "string", pocLastName: "string", resources: "string", controlAcronym: "string", severity: "string",
+  likelihood: "string", impact: "string", scheduledCompletionDate: "number|null", completionDate: "number|null", comments: "string",
+  recommendations: "string", mitigations: "string" });
 export type PoamDraftIn = { weakness: string; description: string; control: string | null; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null };
 export type PoamImport = { remote: RemotePoamFull; action: "Import" | "Link" | "Linked"; localId?: number; draft?: PoamDraftIn };
 
@@ -126,8 +136,8 @@ export function poamImportPlan(local: { id: number; emass_poam_id: number | null
   return remote.map((r) => {
     if (linked.has(r.poamId)) return { remote: r, action: "Linked" };
     const m = str(r.externalUid).match(new RegExp(`^${tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d+)$`));
-    if (m && free.delete(+m[1])) return { remote: r, action: "Link", localId: +m[1] };
-    if (m && ids.has(+m[1])) return { remote: r, action: "Linked", localId: +m[1] };
+    if (m && free.delete(Number(m[1]))) return { remote: r, action: "Link", localId: Number(m[1]) };
+    if (m && ids.has(Number(m[1]))) return { remote: r, action: "Linked", localId: Number(m[1]) };
     return { remote: r, action: "Import", draft: poamDraft(r) };
   });
 }

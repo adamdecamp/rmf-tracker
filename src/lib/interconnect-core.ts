@@ -108,7 +108,7 @@ export function checkInterconnection(c: Interconnection, today: string, ctx: IcC
     else if (c.cds_baseline === "Not on the list") issues.push("The cross-domain solution is not on the NCDSMO Baseline List: it needs an approved exception, or a solution from the list (DoDI 8540.01).");
   }
   // A connection cannot carry data above the classification the system itself is registered to process (P-18).
-  if (systemClassification in CLASS_RANK && (CLASS_RANK[c.classification] ?? 0) > CLASS_RANK[systemClassification])
+  if (systemClassification in CLASS_RANK && (CLASS_RANK[c.classification] ?? 0) > (CLASS_RANK[systemClassification] ?? 0))
     issues.push(`Carries ${c.classification} data, but the system is registered to process at most ${systemClassification}.`);
   if (c.pii_shared && ctx.ptaNoPii) issues.push("Shares PII, but the privacy threshold analysis finds the system handles none; revisit the PTA (RA-8, PT-2).");
   if (registry.some((e) => e.status !== "Removed")) {
