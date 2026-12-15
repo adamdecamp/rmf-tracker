@@ -8,7 +8,7 @@ import tls from "node:tls";
 import { APP_ROOT, all, get, getSetting, setSetting } from "./db";
 import { audit, type User } from "./auth";
 import { sendMail } from "./smtp";
-import { smtpConfig } from "./reminders";
+import { smtpConfig } from "./reminder-settings";
 import type { ChainRow } from "./audit-chain-core";
 import { rfc5424, cef, frame, testMessage, hostProblem, TRANSPORTS, FORMATS, FACILITIES, DEFAULT_PORT, type Transport, type Format, type Origin } from "./syslog-core";
 export * from "./syslog-core";

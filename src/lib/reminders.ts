@@ -19,7 +19,8 @@ import type { System } from "./systems";
 import { privacyPicture } from "./privacy";
 import { pentestPicture } from "./pentest";
 import { interconnectPicture } from "./interconnect";
-import { sendMail, type SmtpConfig, type SmtpSecurity } from "./smtp";
+import { sendMail } from "./smtp";
+import { reminderSettings, smtpConfig } from "./reminder-settings";
 import { allActiveReviews } from "./reviews";
 import { registrationPicture } from "./registration";
 import { schedulePicture } from "./schedule";
@@ -37,7 +38,7 @@ import { conditionsFor } from "./ato-conditions";
 import { conditionReminders } from "./ato-conditions-core";
 import { reciprocityFor } from "./reciprocity";
 import { reciprocityReminders } from "./reciprocity-core";
-import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, contingencyReminders, supplierReminders, scanReminders, stigReminders, ppsmReminders, incidentReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, DEFAULT_POLICY, FREQUENCIES, type Frequency, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
+import { atoReminder, reviewReminders, poamReminders, privacyReminder, pentestReminders, contingencyReminders, supplierReminders, scanReminders, stigReminders, ppsmReminders, incidentReminders, agreementReminders, csspReminder, connectionReminder, policyReminders, pkiReminders, milestoneReminders, artifactReminders, ownerReminders, approvalReminder, buildDigests, renderDigest, runDue, type PoamRow, type Reminder, type RosterEntry } from "./reminder-core";
 import { cryptoItems, cryptoReminders } from "./crypto";
 import { certificates, certReminders, systemIsDod } from "./certs";
 import { facilities, facilityReminders } from "./facility";
@@ -67,32 +68,9 @@ import { libEvidenceReminders } from "./lib-evidence-core";
 import { applicabilityRemindersNow, reassessRows } from "./applicability";
 import { assignmentReminderRows, reviewReminderRows, pastPeriodRows } from "./profile-assess";
 export * from "./reminder-core";
+// Settings readers live in their own module so notify.ts can read them without importing reminders (which imports notify).
+export { reminderSettings, smtpConfig, smtpPasswordSet } from "./reminder-settings";
 
-const num = (k: string, d: number, lo: number, hi: number) => { const v = Number(getSetting(k)); return Number.isInteger(v) && v >= lo && v <= hi ? v : d; };
-
-export function reminderSettings() {
-  const f = getSetting("reminders_frequency") as Frequency;
-  return {
-    frequency: FREQUENCIES.includes(f) ? f : ("Off" as Frequency),
-    hour: num("reminders_hour", 7, 0, 23),
-    atoLeadDays: num("reminders_ato_days", DEFAULT_POLICY.atoLeadDays, 1, 730),
-    poamLeadDays: num("reminders_poam_days", DEFAULT_POLICY.poamLeadDays, 0, 180),
-    baseUrl: getSetting("app_base_url") ?? "",
-    lastRun: getSetting("reminders_last_run") || null,
-  };
-}
-
-/** SMTP settings. The password is never stored in the database; it comes from RMF_SMTP_PASSWORD. */
-export function smtpConfig(): SmtpConfig {
-  const sec = getSetting("smtp_security");
-  return {
-    host: getSetting("smtp_host") ?? "", port: num("smtp_port", 587, 1, 65535),
-    security: (["starttls", "tls", "none"].includes(sec ?? "") ? sec : "starttls") as SmtpSecurity,
-    from: getSetting("smtp_from") ?? "", user: getSetting("smtp_user") || undefined, pass: process.env.RMF_SMTP_PASSWORD || undefined,
-    verifyTls: getSetting("smtp_verify") !== "0",
-  };
-}
-export const smtpPasswordSet = () => !!process.env.RMF_SMTP_PASSWORD;
 
 const today = () => new Date().toISOString().slice(0, 10);
 

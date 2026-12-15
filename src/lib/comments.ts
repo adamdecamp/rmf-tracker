@@ -4,7 +4,7 @@ import { all, get, run, getSetting } from "./db";
 import { audit, canView, hasRole, type User } from "./auth";
 import type { RoleId } from "./rmf";
 import { sendMail } from "./smtp";
-import { smtpConfig, reminderSettings } from "./reminders";
+import { smtpConfig, reminderSettings } from "./reminder-settings";
 import { parseMentions, bodyProblem, mentionProblem, canResolve, canDelete, MAX_BODY, type Entity } from "./comment-core";
 export * from "./comment-core";
 
