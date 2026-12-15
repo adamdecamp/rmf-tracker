@@ -727,6 +727,15 @@ The sidebar count shows late or due-soon items, expiring exceptions and overdue 
 
 **Record cross-checks:** "Needs attention" also lists, as watch items marked "Records", the places a system's records disagree with each other: an assessor who also owns, manages or operates the system, inherited controls on a provider that is no longer authorized, privacy records that contradict the PTA, PPSM entries that disagree with the registration profile, and open POA&M items for controls no longer selected.
 
+## Reports and saved views
+
+**Reports** (in the sidebar under Oversight) builds a table across the systems the signed-in person can open, without a spreadsheet.
+- **What to list:** systems, POA&M items, control implementations or inventory components.
+- **Columns:** pick up to 14 from the list's columns (for POA&M items: system, organization unit, weakness, control, severity, status, source, point of contact, scheduled completion, risk acceptance expiry and more).
+- **Filters:** up to four, all of which must match: *contains*, *is*, *is not*, *is empty*, *is not empty* for text; *is before*, *is on or after*, *is within the next N days*, *has passed* for dates; and =, > or < for counts. A condition that doesn't fit its column is left out, and the heading above the results says which filters were used.
+- **Results:** the first 200 rows on the page; **Download CSV** gives up to 50,000, with the classification banner. Decommissioned systems are left out except in the systems list. Downloads are audited.
+- **Saved views:** save the report under a name to open it again from the top of the page. A view is private unless **Share with everyone** is ticked; a shared view shows each person only the systems they can open. Only its owner or an administrator can change or delete a view. Saving, changing and deleting views are audited.
+
 ## Change control (CM-3, CM-4)
 
 Changes are requested and worked on the **Monitor** step. Each moves through set stages.
