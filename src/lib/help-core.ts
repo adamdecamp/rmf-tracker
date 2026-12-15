@@ -318,6 +318,7 @@ export const PAGE_HELP: [string, string][] = [
   ["/admin/users", "bulk-account-provisioning-roster-import"],
   ["/admin/personnel", "personnel-security-ps-3-ps-6"],
   ["/admin/audit/review", "audit-record-review-au-6"],
+  ["/admin/ramp-package", "authorizing-ramp-itself"],
   ["/admin/audit", "tamper-evident-audit-log-au-9"],
   ["/admin/training", "training-and-qualifications-at-2-at-3-at-4"],
   ["/admin/settings", "deploying-air-gapped-or-connected"],

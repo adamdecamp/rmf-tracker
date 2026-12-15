@@ -36,7 +36,9 @@ export default async function CopyStatements({ params, searchParams }: { params:
   const file = source?.kind === "file" ? files.find((f) => f.id === source.id) : undefined;
   const here = source ? `${controls}/copy?source=${chosen}${family ? `&family=${family}` : ""}` : `${controls}/copy`;
   const waiting = copiedWaiting(sys.id).length;
-  const srcHref = (r: CopyRow) => (!source || !r.from_id || source.kind === "file" ? null : source.kind === "org" ? `/catalog/${r.from_id}` : `/systems/${source.id}/controls/${r.from_id}`);
+  // RAMP's statements about itself are offered on the system that is RAMP (by its name), or when asked for.
+  const rampOffer = source?.kind === "ramp" || /\bramp\b/i.test(`${sys.name} ${sys.acronym ?? ""}`);
+  const srcHref = (r: CopyRow) => (!source || !r.from_id || source.kind === "file" || source.kind === "ramp" ? null : source.kind === "org" ? `/catalog/${r.from_id}` : `/systems/${source.id}/controls/${r.from_id}`);
 
   return (
     <>
@@ -65,7 +67,7 @@ export default async function CopyStatements({ params, searchParams }: { params:
         )}
       </form>
 
-      {!org && !systems.length && !files.length ? (
+      {!org && !systems.length && !files.length && !rampOffer ? (
         <div className="card"><p style={{ margin: 0 }}>There is nothing to copy from yet. No other system you can open has a statement for one of this system&apos;s selected controls, and the organization has no <Link href={`/catalog/statements?rev=${sys.control_rev}`}>standard statements</Link> for them.{!waiting && " Select a control baseline first if this system has no controls."}</p></div>
       ) : (
         <form className="card row" method="get">
@@ -73,6 +75,7 @@ export default async function CopyStatements({ params, searchParams }: { params:
             <KeyedSelect name="source" defaultValue={chosen} required>
               <option value="">Choose a source</option>
               {files.length > 0 && <optgroup label="Word files uploaded here">{files.map((f) => <option key={f.id} value={`file:${f.id}`}>{f.file_name}: {plural(f.n, "statement")}</option>)}</optgroup>}
+              {rampOffer && <option value="ramp">RAMP&apos;s statements about itself, for registering RAMP</option>}
               {org > 0 && <option value="org">The organization&apos;s standard statements ({plural(org, "control")} of this system)</option>}
               {usable.some((s) => !s.disposed) && <optgroup label="Systems you can open">{usable.filter((s) => !s.disposed).map((s) => <option key={s.id} value={s.id}>{sysLabel(s)}: {plural(s.n, "statement")}{s.rev !== sys.control_rev ? `, ${revName(s.rev)}` : ""}</option>)}</optgroup>}
               {usable.some((s) => s.disposed) && <optgroup label="Decommissioned systems">{usable.filter((s) => s.disposed).map((s) => <option key={s.id} value={s.id}>{sysLabel(s)}: {plural(s.n, "statement")}{s.rev !== sys.control_rev ? `, ${revName(s.rev)}` : ""}</option>)}</optgroup>}
@@ -109,9 +112,9 @@ export default async function CopyStatements({ params, searchParams }: { params:
         const extras = fill.some((r) => r.role || Object.keys(r.params).length) || replace.some((r) => r.role || Object.keys(r.params).length);
         const also = (r: CopyRow) => { const k = Object.keys(r.params).length; return <>{r.role && <div>Role: {r.role}</div>}{k > 0 && <div>{plural(k, "parameter value")}</div>}</>; };
         // The organization's statements are "the standard statement" of a control; a system's are "the statement in CMA".
-        const isOrg = source!.kind === "org", isFile = source!.kind === "file";
-        const col = isOrg ? "Standard statement" : isFile ? "Statement in the Word file" : `Statement in ${pv.name}`;
-        const from = (r: CopyRow) => isFile && r.from.trim().length > 260 ? <details><summary>{excerpt(r.from, 260)}</summary><div style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{r.from.trim()}</div></details> : <>{excerpt(r.from, 260)}{srcHref(r) && <div><Link href={srcHref(r)!}>{r.from.trim().length > 260 ? `Read all ${r.from.trim().length.toLocaleString("en-US")} characters` : "Open it"} in {isOrg ? "the catalog" : pv.name}</Link></div>}</>;
+        const isOrg = source!.kind === "org", isFile = source!.kind === "file", isRamp = source!.kind === "ramp";
+        const col = isOrg ? "Standard statement" : isFile ? "Statement in the Word file" : isRamp ? "RAMP's statement" : `Statement in ${pv.name}`;
+        const from = (r: CopyRow) => (isFile || isRamp) && r.from.trim().length > 260 ? <details><summary>{excerpt(r.from, 260)}</summary><div style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{r.from.trim()}</div></details> : <>{excerpt(r.from, 260)}{srcHref(r) && <div><Link href={srcHref(r)!}>{r.from.trim().length > 260 ? `Read all ${r.from.trim().length.toLocaleString("en-US")} characters` : "Open it"} in {isOrg ? "the catalog" : pv.name}</Link></div>}</>;
         return (
           <>
             <div className="card">
@@ -119,7 +122,7 @@ export default async function CopyStatements({ params, searchParams }: { params:
               <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
                 <li><b>{plural(n.fill, "control")}</b> {n.fill === 1 ? "has" : "have"} no statement here and can be filled.{flagged > 0 && <> {plural(flagged, "is", "are")} not ticked for you: the reason is under the control&apos;s name.</>}</li>
                 <li><b>{plural(n.replace, "control")}</b> {n.replace === 1 ? "has" : "have"} a different statement here. It stays unless you tick the control for replacement.</li>
-                <li>{plural(n.same, "control")} already read{n.same === 1 ? "s" : ""} the same, and {plural(n.none, "control")} {n.none === 1 ? "has" : "have"} {isOrg ? "no standard statement" : `no statement in ${pv.name}`}.{n.out > 0 && <> {plural(n.out, "control")} tailored out of this system {n.out === 1 ? "is" : "are"} left alone.</>}</li>
+                <li>{plural(n.same, "control")} already read{n.same === 1 ? "s" : ""} the same, and {plural(n.none, "control")} {n.none === 1 ? "has" : "have"} {isOrg ? "no standard statement" : isRamp ? "no statement from RAMP" : `no statement in ${pv.name}`}.{n.out > 0 && <> {plural(n.out, "control")} tailored out of this system {n.out === 1 ? "is" : "are"} left alone.</>}</li>
               </ul>
               {crossRev && <p className="small" style={{ margin: "8px 0 0", color: "var(--warn)" }}>{pv.name} uses {revName(pv.rev)} and this system {revName(sys.control_rev)}. Controls are matched by identifier, but their wording differs between revisions, so read each copied statement against this system&apos;s control text. Parameter values are not copied between revisions.</p>}
             </div>
@@ -166,7 +169,7 @@ export default async function CopyStatements({ params, searchParams }: { params:
                 <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="source" value={chosen} />
                 {source!.kind === "system" && <label className="chk"><input type="checkbox" name="with_role" defaultChecked /> Also copy the responsible role, where this system names none</label>}
                 {source!.kind === "system" && !crossRev && <label className="chk"><input type="checkbox" name="with_params" defaultChecked /> Also copy parameter values this system has not set</label>}
-                <p className="small mut" style={{ margin: "8px 0" }}>A control whose statement changes here{isOrg ? ", or whose standard statement changes," : isFile ? "" : ` or in ${pv.name}`} before you press the button is left alone, and named afterwards.</p>
+                <p className="small mut" style={{ margin: "8px 0" }}>A control whose statement changes here{isOrg ? ", or whose standard statement changes," : isFile || isRamp ? "" : ` or in ${pv.name}`} before you press the button is left alone, and named afterwards.</p>
                 <button className="pri">Copy the ticked statements</button>
               </form>
             )}
