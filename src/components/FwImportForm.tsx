@@ -1,7 +1,7 @@
 import { Back, Hidden } from "@/components/ui";
 
 /** Import results or a C3PAO's findings from a spreadsheet (staff on the assessment's page, or its assessor on theirs). */
-export function FwImportForm({ aid, back, action, example }: { aid: number; back: string; action: (fd: FormData) => Promise<void>; example: { id: string; nist?: string; objective?: string } }) {
+export function FwImportForm({ aid, back, action, example }: { aid: number; back: string; action: (fd: FormData) => Promise<void>; example: { id: string; nist?: string; objective?: string | undefined } }) {
   return (
     <details className="card">
       <summary>Import results or findings from a spreadsheet</summary>

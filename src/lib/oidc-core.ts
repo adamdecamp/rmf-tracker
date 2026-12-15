@@ -82,7 +82,7 @@ export function parseJwks(body: unknown): Jwk[] | null {
 }
 
 /** The fields RAMP reads from the token endpoint's answer (OIDC Core 1.0 §3.1.3.3 and §3.1.3.4), when they are text. */
-export function tokenResponse(body: unknown): { idToken?: string; error?: string; errorDescription?: string } {
+export function tokenResponse(body: unknown): { idToken: string | undefined; error: string | undefined; errorDescription: string | undefined } {
   return { idToken: strField(body, "id_token"), error: strField(body, "error"), errorDescription: strField(body, "error_description") };
 }
 

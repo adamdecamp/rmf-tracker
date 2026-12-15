@@ -366,7 +366,7 @@ export type IdentityRow = { id: number; account: string; domain: string; upn: st
  * The identity inventory: accounts the sources named, with the findings about them. A non-administrator sees an
  * identity only through findings on systems they can see, and only those findings are counted.
  */
-export function identities(u: User, f: { q?: string; env?: string }) {
+export function identities(u: User, f: { q?: string | undefined; env?: string | undefined }) {
   const v = visibleSql(u, "f.system_id"), v2 = visibleSql(u, "f2.system_id");
   const where: string[] = [], args: (string | number)[] = [];
   if (f.q) { const p = likePattern(f.q); where.push("(i.account LIKE ? ESCAPE '\\' OR i.domain LIKE ? ESCAPE '\\' OR i.upn LIKE ? ESCAPE '\\')"); args.push(p, p, p); }
@@ -381,7 +381,7 @@ export function identities(u: User, f: { q?: string; env?: string }) {
 
 export type AssetRow = { id: number; system_id: number | null; system: string | null; environment: string; kind: string; name: string; hostname: string | null; fqdn: string | null; ip: string | null; mac: string | null; os: string | null; app_id: string | null;
   ports: string | null; owner_id: number | null; first_seen: string; last_seen: string; review: number; match_note: string | null; merged_into: number | null; open: number; sources: string | null };
-export function assets(u: User, f: { system?: number; q?: string; review?: boolean; source?: string }) {
+export function assets(u: User, f: { system?: number | undefined; q?: string | undefined; review?: boolean; source?: string | undefined }) {
   const v = visibleSql(u, "a.system_id");
   const where = [v.sql, "a.merged_into IS NULL"], args: (string | number)[] = [...v.args];
   if (f.system) { where.push("a.system_id = ?"); args.push(f.system); }

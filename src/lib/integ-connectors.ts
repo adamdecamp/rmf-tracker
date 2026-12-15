@@ -775,7 +775,7 @@ function tscBase(c: Connector) { const b = (configOf(c).baseUrl ?? "").replace(/
 const tscHeaders = (c: Connector) => ({ "x-apikey": `accesskey=${secret(c, "accessKeyEnv")}; secretkey=${secret(c, "secretKeyEnv")};`, "Content-Type": "application/json", Accept: "application/json" });
 
 async function tscJson(f: Fetcher, c: Connector, path: string, body?: unknown) {
-  const r = await request(f, `${tscBase(c)}${path}`, { method: body ? "POST" : "GET", headers: tscHeaders(c), body: body ? JSON.stringify(body) : undefined }, `Tenable.sc ${path}`);
+  const r = await request(f, `${tscBase(c)}${path}`, { method: body ? "POST" : "GET", headers: tscHeaders(c), ...(body ? { body: JSON.stringify(body) } : {}) }, `Tenable.sc ${path}`);
   const j = await r.json() as { error_code?: number; error_msg?: string; response?: Record<string, any> };
   if (j.error_code) throw new Error(`Tenable.sc ${path}: error ${j.error_code}: ${j.error_msg ?? ""}`.trim());
   return j.response ?? {};

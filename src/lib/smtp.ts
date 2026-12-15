@@ -8,7 +8,7 @@ import crypto from "node:crypto";
 export type SmtpSecurity = "starttls" | "tls" | "none";
 export type SmtpConfig = {
   host: string; port: number; security: SmtpSecurity; from: string;
-  user?: string; pass?: string; verifyTls?: boolean; timeoutMs?: number; heloName?: string;
+  user?: string | undefined; pass?: string | undefined; verifyTls?: boolean; timeoutMs?: number; heloName?: string;
 };
 export type Mail = { to: string[]; subject: string; text: string };
 

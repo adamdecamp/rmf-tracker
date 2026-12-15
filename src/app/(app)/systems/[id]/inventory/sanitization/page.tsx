@@ -10,7 +10,7 @@ export const metadata = { title: "Media sanitization log" };
 
 const METHOD_TONE: Record<string, string> = { Clear: "warn", Purge: "info", Destroy: "ok" };
 
-function SanForm({ sysId, back, r, comps, arts, today }: { sysId: number; back: string; r?: SanitizationRow; comps: { id: number; name: string }[]; arts: { id: number; title: string }[]; today: string }) {
+function SanForm({ sysId, back, r, comps, arts, today }: { sysId: number; back: string; r?: SanitizationRow | undefined; comps: { id: number; name: string }[]; arts: { id: number; title: string }[]; today: string }) {
   const opts = (list: readonly string[], blank?: string) => list.map((x) => <option key={x} value={x}>{x || blank}</option>);
   return (
     <form action={saveSanitization} className="card">

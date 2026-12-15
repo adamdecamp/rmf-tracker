@@ -77,7 +77,7 @@ const toInt = (b: Buffer) => { let n = 0; for (const x of b) n = n * 256 + x; re
 export type LdapResult = { code: number; matchedDN: string; message: string };
 export type Entry = { dn: string; attrs: Record<string, string[]> };
 export type Msg =
-  | { id: number; kind: "bind" | "searchDone" | "extended"; result: LdapResult; name?: string }
+  | { id: number; kind: "bind" | "searchDone" | "extended"; result: LdapResult; name?: string | undefined }
   | { id: number; kind: "entry"; entry: Entry }
   | { id: number; kind: "reference" }
   | { id: number; kind: "other"; tag: number };

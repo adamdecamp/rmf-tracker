@@ -15,7 +15,7 @@ export const metadata = { title: "Threat model" };
 
 const STATUS_TONE: Record<string, string> = { Open: "warn", Mitigated: "ok", Accepted: "", "Not applicable": "" };
 
-function EntryForm({ m, sysId, modelId, back, e, entries, elements }: { m: Method; sysId: number; modelId: number; back: string; e?: ThreatEntry; entries: ThreatEntry[]; elements: string; }) {
+function EntryForm({ m, sysId, modelId, back, e, entries, elements }: { m: Method; sysId: number; modelId: number; back: string; e?: ThreatEntry | undefined; entries: ThreatEntry[]; elements: string; }) {
   const dread = e?.dread ? parseDread(JSON.parse(e.dread)) : null;
   const key = e ? `e${e.id}` : "new";
   return (

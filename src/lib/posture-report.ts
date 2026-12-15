@@ -283,7 +283,7 @@ export const postureViewers = () => { const ids = postureViewerIds(); return ids
 export const expectedReporters = () => all<ExpectedReporter>("SELECT id, organization, unit, every_days, note FROM posture_expected ORDER BY organization, unit");
 
 /** Add an organization expected to report, or change one (administrators). */
-export function saveExpectedReporter(u: User, x: ExpectedInput & { id?: number }) {
+export function saveExpectedReporter(u: User, x: ExpectedInput & { id?: number | undefined }) {
   if (!u.is_admin) throw new Error("Only administrators choose which organizations are expected to report.");
   const v = { ...x, organization: x.organization.trim(), unit: x.unit.trim(), note: x.note.trim() };
   const prob = expectedProblem(v);

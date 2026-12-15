@@ -16,7 +16,7 @@ const TONE: Record<string, string> = {
   "Not Implemented": "bad", "Other Than Satisfied": "bad", Open: "bad", Returned: "bad", DATO: "bad", Denied: "bad", Overdue: "bad", Missing: "bad", "Non-compliant": "bad", Expired: "bad", "Not Authorized": "bad", returned: "bad", High: "bad", "Very High": "bad",
   Low: "info", "Very Low": "info",
 };
-export function Chip({ v, tone }: { v: string | null | undefined; tone?: string }) {
+export function Chip({ v, tone }: { v: string | null | undefined; tone?: string | undefined }) {
   if (!v) return <span className="chip">—</span>;
   return <span className={`chip ${tone ?? TONE[v] ?? ""}`}>{v}</span>;
 }
@@ -28,7 +28,7 @@ export function Hidden({ name, value }: { name: string; value: string | number }
   return <input type="hidden" name={name} value={String(value)} />;
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string | undefined; children: ReactNode }) {
   return (
     <label className="f">
       {label}
@@ -51,7 +51,7 @@ export function KeyedSelect(props: ComponentProps<"select">) {
 }
 
 /** A select; options with a group (`g`) are listed under that group's heading, in the order the groups first appear. */
-export function Select({ name, options, value, required }: { name: string; options: readonly (string | { v: string | number; l: string; g?: string })[]; value?: string | number | null; required?: boolean }) {
+export function Select({ name, options, value, required }: { name: string; options: readonly (string | { v: string | number; l: string; g?: string })[]; value?: string | number | null | undefined; required?: boolean }) {
   const opt = (o: string | { v: string | number; l: string }) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.l}</option>);
   const groups = [...new Set(options.map((o) => (typeof o === "string" ? "" : o.g ?? "")))];
   return (

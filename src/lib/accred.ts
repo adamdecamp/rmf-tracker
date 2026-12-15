@@ -164,7 +164,7 @@ export function portfolioAccreditation(systems: { id: number; name: string; acro
   return systems.flatMap((s) => systemPrograms(s.id, today, programs).map((st) => ({ system: s, st, deadlines: deadlines(st, today, ACCRED_LEAD_DAYS) })));
 }
 
-export type StepChange = { at: string; by: string; item: string; title: string; values: Values; attested?: boolean };
+export type StepChange = { at: string; by: string; item: string; title: string; values: Values; attested?: boolean | undefined };
 /** Who recorded what in a program's steps, newest first, from the audit log (which keeps every save). */
 export function stepHistory(systemId: number, programId: string, limit = 500): StepChange[] {
   const p = programById(programId);

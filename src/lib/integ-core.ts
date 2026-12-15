@@ -245,8 +245,8 @@ export function nextStatus(cur: FindingStatus | null, states: ObsState[], except
 
 /* ---------- list filters ---------- */
 
-export type FindingFilter = { type?: string; severity?: string; status?: string; source?: string; system?: number; asset?: number; owner?: number; q?: string; since?: string; until?: string;
-  env?: string; unit?: number; profile?: number; control?: number; identity?: number; limit?: number };
+export type FindingFilter = { type?: string | undefined; severity?: string | undefined; status?: string | undefined; source?: string | undefined; system?: number | undefined; asset?: number | undefined; owner?: number | undefined; q?: string | undefined; since?: string | undefined; until?: string | undefined;
+  env?: string | undefined; unit?: number | undefined; profile?: number | undefined; control?: number | undefined; identity?: number | undefined; limit?: number | undefined };
 
 /**
  * The findings filters from a query string, checked, for the page and its CSV alike (so an export holds exactly what

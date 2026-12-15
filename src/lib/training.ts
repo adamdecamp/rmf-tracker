@@ -50,7 +50,7 @@ export const historyOf = (userId: number) => q.all<Completion & { course: string
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function saveCourse(a: User, f: { id?: number; name: string; kind: string; months: number; audience: string[]; description: string; active: boolean }) {
+export async function saveCourse(a: User, f: { id?: number | undefined; name: string; kind: string; months: number; audience: string[]; description: string; active: boolean }) {
   const name = f.name.trim().slice(0, 200);
   if (!name) throw new Error("Give the course a name.");
   const months = Math.floor(f.months);

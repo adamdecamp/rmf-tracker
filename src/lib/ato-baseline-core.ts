@@ -79,7 +79,7 @@ export type FieldChange = { field: string; before: string; after: string; long?:
 export type Change = {
   area: Area; kind: "added" | "removed" | "changed"; key: string; label: string; fields: FieldChange[];
   /** Why this kind of change commonly needs a security impact analysis, when it does. */
-  review?: string;
+  review?: string | undefined;
 };
 
 const IMPACT = ["Low", "Moderate", "High"];

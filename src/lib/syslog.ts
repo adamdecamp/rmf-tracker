@@ -119,7 +119,7 @@ async function alertAdmins(c: SyslogConfig, message: string) {
   return true;
 }
 
-type G = typeof globalThis & { __rmfSyslogBusy?: boolean; __rmfSyslogAgain?: boolean; __rmfSyslogTimer?: NodeJS.Timeout; __rmfSyslogNudge?: NodeJS.Timeout; __rmfAuditNudge?: () => void };
+type G = typeof globalThis & { __rmfSyslogBusy?: boolean; __rmfSyslogAgain?: boolean; __rmfSyslogTimer?: NodeJS.Timeout; __rmfSyslogNudge?: NodeJS.Timeout | undefined; __rmfAuditNudge?: () => void };
 
 /** Send every audit entry after the cursor, in order. The cursor moves only after a batch is delivered, so nothing is skipped. */
 export async function forwardPending(): Promise<{ sent: number; error?: string }> {

@@ -58,7 +58,7 @@ export type PostureReport = {
    */
   includes?: PostureReport[];
   /** The producer's own words: a statement on the report as a whole, and remarks on figures (for example why a target is missed, and the plan). */
-  remarks?: PostureRemarks;
+  remarks?: PostureRemarks | undefined;
   sha256: string;
   /**
    * The producing installation's signature over the checksum, with its public key, when it has a signing key. Unlike the
@@ -733,7 +733,7 @@ export const signatureProblem = (r: PostureReport): string | null => checkSignat
 
 /** How far a report's signature can be relied on, given the keys this installation trusts (fingerprint to organization). */
 export type SignatureState = { state: "Trusted" | "Other organization's key" | "Unregistered key" | "Unsigned"; tone: "ok" | "warn" | "bad"; fingerprint: string | null; registeredTo: string | null };
-export function signatureState(r: { organization: string; signature?: PostureSignature }, trusted: Map<string, string>): SignatureState {
+export function signatureState(r: { organization: string; signature?: PostureSignature | undefined }, trusted: Map<string, string>): SignatureState {
   const fp = r.signature?.fingerprint?.toLowerCase() ?? null;
   if (!fp) return { state: "Unsigned", tone: "warn", fingerprint: null, registeredTo: null };
   const org = trusted.get(fp) ?? null;

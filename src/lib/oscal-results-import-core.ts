@@ -165,7 +165,7 @@ export function parseAr(json: unknown): ParsedAr {
 }
 
 export type LocalAssessment = { id: number; status: string; ext_id: string | null };
-export type ArPlanRow = { result: OscalResult; action: "Create" | "Update" | "Skip" | "Own"; localId?: number; inScope: number; outOfScope: string[]; reason?: string };
+export type ArPlanRow = { result: OscalResult; action: "Create" | "Update" | "Skip" | "Own"; localId?: number | undefined; inScope: number; outOfScope: string[]; reason?: string };
 
 /**
  * Each result becomes one assessment, In Progress, so control status changes only when someone marks it Complete in RAMP.

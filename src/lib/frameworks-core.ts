@@ -451,9 +451,9 @@ export type FwReminderInput = {
   /** Frameworks the system must meet, with where each stands. */
   required?: { target: string; basis: string; standing: Standing }[];
   /** CMMC scoping gaps (32 CFR 170.19), when a CMMC level is required. */
-  scope?: { level: number; gaps: number; espProblems: number };
+  scope?: { level: number; gaps: number; espProblems: number } | undefined;
   /** The SP 800-171 system security plan, when a required framework calls for one (3.12.4). */
-  plan?: { rev: "r2" | "r3"; published_on: string | null };
+  plan?: { rev: "r2" | "r3"; published_on: string | null } | undefined;
   /** Third-party assessments under way (or in their POA&M closeout) with CMMC Assessment Process milestones past their planned date. */
   process?: { id: number; target: string; name: string; overdue: { label: string; planned_on: string }[] }[];
 };

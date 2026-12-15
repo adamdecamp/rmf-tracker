@@ -10,7 +10,7 @@ export * from "./search-core";
 
 export const PER_GROUP = 25;
 
-export type Hit = { title: string; text: string; href: string; system: string | null; meta?: string };
+export type Hit = { title: string; text: string; href: string; system: string | null; meta?: string | undefined };
 export type Group = { key: string; label: string; hits: Hit[]; more: boolean };
 
 type Source = {

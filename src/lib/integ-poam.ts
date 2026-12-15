@@ -100,7 +100,7 @@ export function completeVerified(u: User, systemId: number) {
 }
 
 /** Findings on a system that could be raised now (not yet linked to a live item), for the bulk action. */
-export function raisable(systemId: number, f: { type?: string; minSeverity?: Severity }) {
+export function raisable(systemId: number, f: { type?: string | undefined; minSeverity?: Severity | undefined }) {
   const rank: Record<string, number> = { critical: 5, high: 4, medium: 3, low: 2, info: 1 };
   return all<{ id: number; severity: Severity | null }>(
     `SELECT f.id, f.severity FROM integ_findings f LEFT JOIN poam_items p ON p.id = f.poam_id AND p.status IN ('Open','Ongoing','Risk Accepted')

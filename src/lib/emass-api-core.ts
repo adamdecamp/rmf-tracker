@@ -90,7 +90,7 @@ export function poamProblems(p: PoamIn, org: string, existing: boolean): PoamPro
   return out;
 }
 
-export type PoamAction = { item: LocalPoam; uid: string; action: "Create" | "Update" | "Unchanged" | "Blocked"; problems: PoamProblem[]; remote?: RemotePoam; body?: ReturnType<typeof poamPostBody>; bodyHash?: string;
+export type PoamAction = { item: LocalPoam; uid: string; action: "Create" | "Update" | "Unchanged" | "Blocked"; problems: PoamProblem[]; remote?: RemotePoam | undefined; body?: ReturnType<typeof poamPostBody>; bodyHash?: string;
   milestones: { create: LocalPoam["milestones"]; update: LocalPoam["milestones"] } };
 
 /** Decide what to send for each local item. Remote items are matched by eMASS poamId, then by externalUid (items created from the import workbook carry the same UID). */

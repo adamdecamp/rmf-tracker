@@ -160,7 +160,7 @@ export function ensureCrlScheduler() {
 
 /* ---------- reading and validating the presented certificate ---------- */
 
-export type Presented = { cert: X509Certificate; id: CertIdentity; valid: boolean; error?: string } | null;
+export type Presented = { cert: X509Certificate; id: CertIdentity; valid: boolean; error?: string | undefined } | null;
 
 export async function presentedCert(): Promise<Presented> {
   const h = await headers();

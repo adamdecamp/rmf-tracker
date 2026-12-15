@@ -85,7 +85,7 @@ export const nozomiAlertsQuery = (since: number, limit = NOZOMI_ALERT_LIMIT) =>
  * Severity is RAMP's reading of Nozomi's 0 to 10 risk. The alert is placed on its source node when that node is known,
  * otherwise its destination. Non-security (network monitoring) alerts are left out unless asked for.
  */
-export function fromNozomiAlerts(alerts: Record<string, any>[], label: string, opts: { securityOnly: boolean; knownNodes?: Set<string> }): Batch {
+export function fromNozomiAlerts(alerts: Record<string, any>[], label: string, opts: { securityOnly: boolean; knownNodes?: Set<string> | undefined }): Batch {
   const obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, incidents = 0;
   for (const a of alerts) {

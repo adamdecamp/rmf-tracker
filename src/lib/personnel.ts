@@ -11,7 +11,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export const personRecord = (userId: number) => get<PersonRecord>("SELECT * FROM personnel_security WHERE user_id = ?", userId);
 export const personRecords = () => onceInBatch("personRecords", () => new Map(all<PersonRecord>("SELECT * FROM personnel_security").map((r) => [r.user_id, r])));
 
-export type SystemPerson = { user_id: number; display_name: string; username: string; roles: string; rec?: PersonRecord; check: PersonCheck };
+export type SystemPerson = { user_id: number; display_name: string; username: string; roles: string; rec?: PersonRecord | undefined; check: PersonCheck };
 
 /** Active accounts holding a role on the system (directly or through its organization unit), checked against its classification. */
 export function systemPersonnel(systemId: number) {

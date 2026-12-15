@@ -70,7 +70,7 @@ export const scanImports = (systemId: number) => all<{ id: number; filename: str
 export type VulnRow = { id: number; host_id: number; host_key: string; ip: string; plugin_id: number; plugin_name: string; family: string; severity: number; cat: Cat; port: number; protocol: string; cves: string; iavm: string; cvss3: number | null; vpr: number | null; exploit: number; synopsis: string; solution: string; output: string; first_seen: string; scan_end: string };
 
 /** Vulnerabilities on each host's current scan. */
-export function currentVulns(systemId: number, opts: { cat?: string; host?: string; plugin?: number } = {}) {
+export function currentVulns(systemId: number, opts: { cat?: string | undefined; host?: string | undefined; plugin?: number } = {}) {
   const where = ["h.system_id = ?", "h.superseded = 0"], args: (string | number)[] = [systemId];
   if (opts.cat) { where.push("f.cat = ?"); args.push(opts.cat); }
   if (opts.host) { where.push("h.host_key = ?"); args.push(opts.host); }
@@ -86,7 +86,7 @@ type DueContext = { today: string; notices: ReturnType<typeof iavmNotices>; kev:
 const dueContext = (): DueContext => ({ today: new Date().toISOString().slice(0, 10), notices: iavmNotices(), kev: kevMap(), days: catDays(remediationTimelines()) });
 
 /** Current vulnerabilities grouped by plugin (one POA&M-ready weakness per plugin). */
-export function vulnsByPlugin(systemId: number, opts: { cat?: string; host?: string } = {}): PluginGroup[] {
+export function vulnsByPlugin(systemId: number, opts: { cat?: string | undefined; host?: string | undefined } = {}): PluginGroup[] {
   return groupByPlugin(currentVulns(systemId, opts), dueContext());
 }
 

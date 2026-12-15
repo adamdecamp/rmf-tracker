@@ -9,50 +9,50 @@ export type Facts = {
   interconnections: { active: number; withoutAgreement: number };
   contingencyGaps: number; components: number; unsupported: number; scanHosts: number; staleHosts: number; stigChecklists: number;
   registrationConflicts: number; reviewsOverdue: number; dod: boolean; csspCurrent: boolean;
-  artifactsOverdue?: number;
+  artifactsOverdue?: number | undefined;
   /** Selected controls whose statement was copied from another system or the organization's standard statements and has not been reviewed for this system. */
-  statementsCopied?: string[];
+  statementsCopied?: string[] | undefined;
   /** Controls whose implementation statement an assessor would likely send back (statement-quality-core.ts), as "AC-2: Too short to assess". */
-  statementQuality?: { checked: number; flagged: string[] };
+  statementQuality?: { checked: number; flagged: string[] } | undefined;
   /** Information types (P-12, used by C-2): how many, those from RAMP's earlier list that SP 800-60 doesn't define as named, and
    *  those whose levels differ from the provisional ones with no rationale. */
-  infoTypes?: { total: number; retired: string[]; unjustified: string[] };
+  infoTypes?: { total: number; retired: string[]; unjustified: string[] } | undefined;
   /** Controls the system's baseline selects now that aren't on the system (after recategorization or a baseline change). */
-  baselineDrift?: { baseline: string; missing: string[]; extra: number; error?: string };
+  baselineDrift?: { baseline: string; missing: string[]; extra: number; error?: string | undefined } | undefined;
   /** On a CMS ARS or DHS 4300A baseline: whose frequencies apply, and the controls assessed less often than they require. */
-  agencyFrequency?: { source: string; short: string[] };
+  agencyFrequency?: { source: string; short: string[] } | undefined;
   /** With a FedRAMP 2026 certification profile: MUST rules for providers with no response, and those recorded as not followed
    *  whose reason no senior official has accepted. */
-  fedramp2026?: { rules: number; mustUnrecorded: string[]; notAccepted: string[] };
+  fedramp2026?: { rules: number; mustUnrecorded: string[]; notAccepted: string[] } | undefined;
   /** With a FedRAMP 2026 certification profile: overdue vulnerability records and those to be accepted (VER, VDR-TFR), findings
    *  without a record, overdue change notices (SCN), the Ongoing Certification Report due date, and Package Overview gaps. */
-  fedrampOps?: { vulnsOverdue: string[]; mustAccept: string[]; withoutRecord: number; scnOverdue: string[]; ocrDue: string | null; ocrOverdue: boolean; ocrNone: boolean; cpoGaps: string[] };
+  fedrampOps?: { vulnsOverdue: string[]; mustAccept: string[]; withoutRecord: number; scnOverdue: string[]; ocrDue: string | null; ocrOverdue: boolean; ocrNone: boolean; cpoGaps: string[] } | undefined;
   /** Holders of roles the organization appoints in writing, and those without a current appointment. */
-  appointments?: { required: number; missing: string[]; ended: string[] };
+  appointments?: { required: number; missing: string[]; ended: string[] } | undefined;
   /** Cryptographic uses in service, and those that are neither FIPS-validated nor NSA-approved or have a revoked certificate. */
-  crypto?: { inUse: number; failing: string[] };
+  crypto?: { inUse: number; failing: string[] } | undefined;
   /** IA and IA-enabled products listed, those not meeting SA-4(7), and whether NIAP evaluation is required (NSS or DoD). */
-  ia?: { total: number; failing: string[]; required: boolean };
+  ia?: { total: number; failing: string[]; required: boolean } | undefined;
   /** Open security directives that apply, those overdue or not acknowledged, and those reported not met (SI-5). */
-  directives?: { open: number; late: string[]; notMet: string[] };
+  directives?: { open: number; late: string[]; notMet: string[] } | undefined;
   /** People holding the SCA role together with SO, ISSM or ISSO on the system (CA-2(1)). */
-  assessorsNotIndependent?: string[];
+  assessorsNotIndependent?: string[] | undefined;
   /** Problems with internal common control providers the system inherits from (unauthorized, expired, decommissioned). */
-  inheritance?: { providers: number; problems: string[] };
+  inheritance?: { providers: number; problems: string[] } | undefined;
   /** On a classified system, how many role holders lack eligibility at its level or a signed SF 312 (PS-3, PS-6). A count only: the records are PII. */
-  personnel?: { classified: boolean; holders: number; notCleared: number };
+  personnel?: { classified: boolean; holders: number; notCleared: number } | undefined;
   /** On a classified system, problems with the facilities it runs in: none recorded, or not approved at its level (PE-3). */
-  facilities?: { classified: boolean; problems: string[] };
+  facilities?: { classified: boolean; problems: string[] } | undefined;
   /** PKI certificates in use, and the names of those expired. */
-  certificates?: { inUse: number; expired: string[] };
+  certificates?: { inUse: number; expired: string[] } | undefined;
   /** POA&M risk acceptances expired or with no expiry, and open items scheduled beyond the remediation timeline. */
-  poamRisk?: { expired: string[]; noExpiry: string[]; beyond: string[] };
+  poamRisk?: { expired: string[]; noExpiry: string[]; beyond: string[] } | undefined;
   /** The system's own controls not yet implemented that are past their planned date, or have none (PL-2, CA-5). */
-  implPlan?: { late: string[]; noDate: string[] };
+  implPlan?: { late: string[]; noDate: string[] } | undefined;
   /** The system's own controls assessed Satisfied, and sentences for those without current evidence (CA-2). */
-  evidence?: { satisfied: number; lines: string[] };
+  evidence?: { satisfied: number; lines: string[] } | undefined;
   /** Inherited controls and those with a problem at the common control provider, as "AC-2 from CCP" with the problem. */
-  inherit?: { inherited: number; problems: string[] };
+  inherit?: { inherited: number; problems: string[] } | undefined;
 };
 
 export type Status = "pass" | "fail" | "warn" | "na";

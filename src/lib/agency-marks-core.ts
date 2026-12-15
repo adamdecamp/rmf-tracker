@@ -29,7 +29,7 @@ export type AgencyMarks = {
 };
 
 /** Marks for the given controls on a CMS ARS or DHS 4300A baseline; null for any other baseline or without the data. */
-export function agencyMarks(baseline: string | null, ids: string[], data: { cms?: CmsData; dhs?: DhsData }): AgencyMarks | null {
+export function agencyMarks(baseline: string | null, ids: string[], data: { cms?: CmsData | undefined; dhs?: DhsData | undefined }): AgencyMarks | null {
   if (isCmsBaseline(baseline) && data.cms) {
     const d = data.cms, level = baseline.slice(4) as keyof CmsData["baselines"];
     const sel = new Set(d.baselines[level]), hva = new Set(d.hva), sup = new Set(d.supplemental);

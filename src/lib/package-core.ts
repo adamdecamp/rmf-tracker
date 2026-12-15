@@ -1,7 +1,7 @@
 // Authorization package: manifest, checksums, standalone HTML documents and the index page. Pure; no I/O.
 import crypto from "node:crypto";
 
-export type PkgFile = { path: string; data: Buffer; title?: string; group: "Documents" | "Exports" | "OSCAL" | "eMASS" | "Evidence" | "Package" };
+export type PkgFile = { path: string; data: Buffer; title?: string | undefined; group: "Documents" | "Exports" | "OSCAL" | "eMASS" | "Evidence" | "Package" };
 export type ManifestEntry = { path: string; bytes: number; sha256: string };
 
 export const sha256 = (b: Buffer | string) => crypto.createHash("sha256").update(b).digest("hex");
