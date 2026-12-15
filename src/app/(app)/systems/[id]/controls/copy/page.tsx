@@ -5,8 +5,9 @@ import { EDITOR_ROLES } from "@/lib/rmf";
 import { revName } from "@/lib/rev";
 import { Back, Flash, Hidden, KeyedSelect } from "@/components/ui";
 import { CheckAll } from "@/components/CheckAll";
-import { copySources, copyPreview, copiedWaiting, countActions, excerpt, parseSource, pickValue, type CopyRow } from "@/lib/statement-copy";
-import { copyStatementsAction } from "@/app/actions";
+import { copySources, copyPreview, copiedWaiting, countActions, excerpt, parseSource, pickValue, sourceParam, type CopyRow } from "@/lib/statement-copy";
+import { copyStatementsAction, importSspAction, removeSspImportAction } from "@/app/actions";
+import { sspImports } from "@/lib/ssp-import";
 
 export const metadata = { title: "Copy statements" };
 
@@ -21,7 +22,7 @@ export default async function CopyStatements({ params, searchParams }: { params:
   const { u, sys, can } = await loadSystem(params);
   const sp = await searchParams;
   const controls = `/systems/${sys.id}/controls`;
-  const head = <><p className="small"><Link href={controls}>← Controls</Link></p><h2 className="doc-title">Copy implementation statements</h2></>;
+  const head = <><p className="small"><Link href={controls}>← Controls</Link></p><h2 className="doc-title">Copy or import implementation statements</h2></>;
   if (!can(EDITOR_ROLES)) return <>{head}<div className="card"><p style={{ margin: 0 }}>You need one of these roles on this system to copy statements into it: {EDITOR_ROLES.join(", ")}.</p></div></>;
 
   const { org, systems, classification } = copySources(u, sys.id);
@@ -30,10 +31,12 @@ export default async function CopyStatements({ params, searchParams }: { params:
   const family = fams.some((f) => f.id === sp.family) ? sp.family : "";
   const source = parseSource(sp.source);
   const pv = source ? copyPreview(u, sys.id, source, family || undefined) : null;
-  const chosen = source ? (source.kind === "org" ? "org" : String(source.id)) : "";
+  const chosen = source ? sourceParam(source) : "";
+  const files = await sspImports(sys.id);
+  const file = source?.kind === "file" ? files.find((f) => f.id === source.id) : undefined;
   const here = source ? `${controls}/copy?source=${chosen}${family ? `&family=${family}` : ""}` : `${controls}/copy`;
   const waiting = copiedWaiting(sys.id).length;
-  const srcHref = (r: CopyRow) => (!source || !r.from_id ? null : source.kind === "org" ? `/catalog/${r.from_id}` : `/systems/${source.id}/controls/${r.from_id}`);
+  const srcHref = (r: CopyRow) => (!source || !r.from_id || source.kind === "file" ? null : source.kind === "org" ? `/catalog/${r.from_id}` : `/systems/${source.id}/controls/${r.from_id}`);
 
   return (
     <>
@@ -45,13 +48,31 @@ export default async function CopyStatements({ params, searchParams }: { params:
         {waiting > 0 && <p className="small" style={{ margin: "6px 0 0" }}><Link href={`${controls}?copied=1`}>{plural(waiting, "copied statement")} on this system {waiting === 1 ? "is" : "are"} waiting for review</Link>.</p>}
       </div>
 
-      {!org && !systems.length ? (
+      <form action={importSspAction} className="card">
+        <Back to={`${controls}/copy`} /><Hidden name="system_id" value={sys.id} />
+        <h2>Bring statements in from a Word SSP</h2>
+        <p className="small">Upload the system security plan you have now (.docx). RAMP finds each control&apos;s statement, either under a heading that starts with the control (&quot;AC-2 Account Management&quot;, as in the FedRAMP template) or in a table with a control column and an implementation statement column. You then see the same preview as below and tick what to bring in. The file itself is not kept.</p>
+        <div className="row">
+          <label className="f" style={{ flex: 2 }}>Word document<input type="file" name="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required /></label>
+          <button className="auto" style={{ marginBottom: 10 }}>Read the Word file</button>
+        </div>
+        {files.length > 0 && (
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+            {files.map((f) => (
+              <li key={f.id}><Link href={`${controls}/copy?source=file:${f.id}`}>{f.file_name}</Link>: {plural(f.n, "statement")}, read {f.created_at.slice(0, 10)}{f.by ? ` by ${f.by}` : ""}</li>
+            ))}
+          </ul>
+        )}
+      </form>
+
+      {!org && !systems.length && !files.length ? (
         <div className="card"><p style={{ margin: 0 }}>There is nothing to copy from yet. No other system you can open has a statement for one of this system&apos;s selected controls, and the organization has no <Link href={`/catalog/statements?rev=${sys.control_rev}`}>standard statements</Link> for them.{!waiting && " Select a control baseline first if this system has no controls."}</p></div>
       ) : (
         <form className="card row" method="get">
           <label className="f" style={{ flex: 2 }}>Copy from
             <KeyedSelect name="source" defaultValue={chosen} required>
               <option value="">Choose a source</option>
+              {files.length > 0 && <optgroup label="Word files uploaded here">{files.map((f) => <option key={f.id} value={`file:${f.id}`}>{f.file_name}: {plural(f.n, "statement")}</option>)}</optgroup>}
               {org > 0 && <option value="org">The organization&apos;s standard statements ({plural(org, "control")} of this system)</option>}
               {usable.some((s) => !s.disposed) && <optgroup label="Systems you can open">{usable.filter((s) => !s.disposed).map((s) => <option key={s.id} value={s.id}>{sysLabel(s)}: {plural(s.n, "statement")}{s.rev !== sys.control_rev ? `, ${revName(s.rev)}` : ""}</option>)}</optgroup>}
               {usable.some((s) => s.disposed) && <optgroup label="Decommissioned systems">{usable.filter((s) => s.disposed).map((s) => <option key={s.id} value={s.id}>{sysLabel(s)}: {plural(s.n, "statement")}{s.rev !== sys.control_rev ? `, ${revName(s.rev)}` : ""}</option>)}</optgroup>}
@@ -64,6 +85,22 @@ export default async function CopyStatements({ params, searchParams }: { params:
       {blocked.length > 0 && <p className="small mut">Not offered, because {blocked.length === 1 ? "it is" : "they are"} registered at a higher classification than this system: {blocked.map(sysLabel).join(", ")}. Statements are not copied from a higher classification to a lower one.{!classification && <> This system has no classification recorded; if it is at that level too, <Link href={`/systems/${sys.id}/prepare#registration`}>record it in the registration profile</Link> first.</>}</p>}
 
       {pv && pv.problem !== null && <div className="card"><p role="alert" style={{ margin: 0, color: "var(--bad)" }}>{pv.problem}</p></div>}
+      {file && pv && pv.problem === null && (
+        <div className="card">
+          <h2>What was found in {file.file_name}</h2>
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+            <li>Statements for <b>{plural(file.report.found, "control")}</b>{file.report.tables || file.report.sections ? ` (${[file.report.sections && `${file.report.sections} under headings`, file.report.tables && `${file.report.tables} in tables`].filter(Boolean).join(", ")})` : ""}; {plural(file.report.matched, "is", "are")} selected for this system.</li>
+            {file.report.notHere.length > 0 && <li>Not in this system&apos;s baseline, so not offered: {file.report.notHere.slice(0, 40).join(", ")}{file.report.notHere.length > 40 ? ` and ${file.report.notHere.length - 40} more` : ""}. <Link href={`/systems/${sys.id}/select`}>Select them</Link> first if they belong.</li>}
+            {file.report.out.length > 0 && <li>Tailored out here, so left alone: {file.report.out.join(", ")}.</li>}
+            {file.report.duplicates.length > 0 && <li>Found more than once (the longer text is offered): {file.report.duplicates.join(", ")}.</li>}
+          </ul>
+          <p className="small mut" style={{ margin: "8px 0 0" }}>Read each statement before you tick it: a plan&apos;s layout can put a heading&apos;s neighbour text in the wrong place. Statement quality checks run on what you bring in, as on anything typed.</p>
+          <form action={removeSspImportAction} style={{ marginTop: 8 }}>
+            <Back to={`${controls}/copy`} /><Hidden name="system_id" value={sys.id} /><Hidden name="import_id" value={file.id} />
+            <button className="sm">Remove what was read from this file</button>
+          </form>
+        </div>
+      )}
       {pv && pv.problem === null && (() => {
         const n = countActions(pv.rows);
         const fill = pv.rows.filter((r) => r.action === "fill"), replace = pv.rows.filter((r) => r.action === "replace");
@@ -72,9 +109,9 @@ export default async function CopyStatements({ params, searchParams }: { params:
         const extras = fill.some((r) => r.role || Object.keys(r.params).length) || replace.some((r) => r.role || Object.keys(r.params).length);
         const also = (r: CopyRow) => { const k = Object.keys(r.params).length; return <>{r.role && <div>Role: {r.role}</div>}{k > 0 && <div>{plural(k, "parameter value")}</div>}</>; };
         // The organization's statements are "the standard statement" of a control; a system's are "the statement in CMA".
-        const isOrg = source!.kind === "org";
-        const col = isOrg ? "Standard statement" : `Statement in ${pv.name}`;
-        const from = (r: CopyRow) => <>{excerpt(r.from, 260)}{srcHref(r) && <div><Link href={srcHref(r)!}>{r.from.trim().length > 260 ? `Read all ${r.from.trim().length.toLocaleString("en-US")} characters` : "Open it"} in {isOrg ? "the catalog" : pv.name}</Link></div>}</>;
+        const isOrg = source!.kind === "org", isFile = source!.kind === "file";
+        const col = isOrg ? "Standard statement" : isFile ? "Statement in the Word file" : `Statement in ${pv.name}`;
+        const from = (r: CopyRow) => isFile && r.from.trim().length > 260 ? <details><summary>{excerpt(r.from, 260)}</summary><div style={{ whiteSpace: "pre-wrap", marginTop: 6 }}>{r.from.trim()}</div></details> : <>{excerpt(r.from, 260)}{srcHref(r) && <div><Link href={srcHref(r)!}>{r.from.trim().length > 260 ? `Read all ${r.from.trim().length.toLocaleString("en-US")} characters` : "Open it"} in {isOrg ? "the catalog" : pv.name}</Link></div>}</>;
         return (
           <>
             <div className="card">
@@ -129,7 +166,7 @@ export default async function CopyStatements({ params, searchParams }: { params:
                 <Back to={here} /><Hidden name="system_id" value={sys.id} /><Hidden name="source" value={chosen} />
                 {source!.kind === "system" && <label className="chk"><input type="checkbox" name="with_role" defaultChecked /> Also copy the responsible role, where this system names none</label>}
                 {source!.kind === "system" && !crossRev && <label className="chk"><input type="checkbox" name="with_params" defaultChecked /> Also copy parameter values this system has not set</label>}
-                <p className="small mut" style={{ margin: "8px 0" }}>A control whose statement changes here{isOrg ? ", or whose standard statement changes," : ` or in ${pv.name}`} before you press the button is left alone, and named afterwards.</p>
+                <p className="small mut" style={{ margin: "8px 0" }}>A control whose statement changes here{isOrg ? ", or whose standard statement changes," : isFile ? "" : ` or in ${pv.name}`} before you press the button is left alone, and named afterwards.</p>
                 <button className="pri">Copy the ticked statements</button>
               </form>
             )}

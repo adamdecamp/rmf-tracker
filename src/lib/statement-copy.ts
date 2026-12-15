@@ -5,7 +5,7 @@ import { EDITOR_ROLES } from "./rmf";
 import { getSystem, systemControls } from "./systems";
 import { bareId, revOf, withRev, type Rev } from "./rev";
 import {
-  planCopy, chooseCopies, classificationProblem, groupOffers, orgStatementProblem, parseSource, sourceTag, ORG_SOURCE_NAME,
+  planCopy, chooseCopies, classificationProblem, groupOffers, orgStatementProblem, parseSource, sourceTag, fileSourceName, ORG_SOURCE_NAME,
   type CopyFrom, type CopyOptions, type CopyPlan, type CopyRow, type CopySource, type CopyTarget,
 } from "./statement-copy-core";
 import { parseTemplateTag } from "./system-template-core";
@@ -109,6 +109,12 @@ type Offered = { problem: string } | { problem: null; name: string; rev: Rev | n
  */
 function offered(u: User, systemId: number, source: CopySource): Offered {
   if (source.kind === "org") return { problem: null, name: ORG_SOURCE_NAME, rev: null, from: all<{ control_id: string; statement: string }>("SELECT control_id, statement FROM org_statements") };
+  if (source.kind === "file") {
+    // A Word SSP uploaded to this system (ssp-import.ts); one uploaded to another system is not offered here.
+    const f = get<{ file_name: string; rev: Rev; statements: string }>("SELECT file_name, rev, statements FROM ssp_imports WHERE id = ? AND system_id = ?", source.id, systemId);
+    if (!f) return { problem: "That Word file is no longer here. Upload it again." };
+    return { problem: null, name: fileSourceName(f.file_name), rev: f.rev, from: JSON.parse(f.statements) as CopyFrom[] };
+  }
   const s = source.id === systemId ? undefined : getSystem(source.id);
   // One answer for a system that does not exist and one this user cannot open, so the form does not reveal which.
   if (!s || !canView(u, s.id)) return { problem: "Choose a system you can open, other than this one, to copy from." };
@@ -211,6 +217,10 @@ export async function copiedSource(u: User, tag: string | null | undefined, cont
   }
   const s = parseSource(tag);
   if (!s) return null;
+  if (s.kind === "file") {
+    const f = await q.get<{ file_name: string; system_id: number }>("SELECT file_name, system_id FROM ssp_imports WHERE id = ?", s.id);
+    return f ? { name: fileSourceName(f.file_name), href: `/systems/${f.system_id}/controls/copy?source=file:${s.id}` } : { name: "a Word file since removed", href: null };
+  }
   if (s.kind === "org") {
     const ids = (await q.all<{ control_id: string }>("SELECT control_id FROM org_statements WHERE control_id IN (?, ?)", withRev("rev5", controlId), withRev("rev4", controlId))).map((r) => r.control_id);
     const id = ids.find((x) => revOf(x) === revOf(controlId)) ?? ids[0];
@@ -226,12 +236,14 @@ export async function copiedSource(u: User, tag: string | null | undefined, cont
 export async function sourceNamer(u: User): Promise<(tag: string | null | undefined) => string> {
   const vis = visibleSystemIds(u);
   const templates = new Map((await q.all<{ id: number; name: string }>("SELECT id, name FROM system_templates")).map((r) => [r.id, r.name]));
+  const files = new Map((await q.all<{ id: number; file_name: string }>("SELECT id, file_name FROM ssp_imports")).map((r) => [r.id, r.file_name]));
   return (tag) => {
     const tid = parseTemplateTag(tag);
     if (tid) return templates.has(tid) ? `template ${templates.get(tid)}` : "a deleted template";
     const s = parseSource(tag);
     if (!s) return "";
     if (s.kind === "org") return ORG_SOURCE_NAME;
+    if (s.kind === "file") return files.has(s.id) ? fileSourceName(files.get(s.id)!) : "a Word file since removed";
     const sys = vis === "all" || vis.includes(s.id) ? getSystem(s.id) : undefined;
     return sys ? shortName(sys) : "another system";
   };

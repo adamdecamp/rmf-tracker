@@ -5,7 +5,7 @@ import { roleName } from "@/lib/rmf";
 import { changePassword, bindMyCert, saveMyNotifications, startMfaSetup, disableMyMfa, regenMyMfaCodes } from "@/app/actions";
 import { mfaState } from "@/lib/mfa";
 import { CodeField } from "@/components/TwoFactor";
-import { get } from "@/lib/db";
+import { get, q } from "@/lib/db";
 import { pkiConfig, presentedCert, transport } from "@/lib/pki";
 import { Back, Chip, Flash } from "@/components/ui";
 import { robStatus } from "@/lib/access";
@@ -17,7 +17,7 @@ export const metadata = { title: "Account" };
 export default async function Account({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const me = get<{ email: string | null; email_reminders: number; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; cert_bound_at: string | null }>("SELECT email, email_reminders, cert_edipi, cert_upn, cert_subject, cert_bound_at FROM users WHERE id = ?", u.id)!;
+  const me = (await q.get<{ email: string | null; email_reminders: number; cert_edipi: string | null; cert_upn: string | null; cert_subject: string | null; cert_bound_at: string | null }>("SELECT email, email_reminders, cert_edipi, cert_upn, cert_subject, cert_bound_at FROM users WHERE id = ?", u.id))!;
   const certOn = pkiConfig().enabled && transport() !== "none";
   const p = certOn ? await presentedCert() : null;
   const signIns = all<{ at: string; action: string; details: string | null }>(
@@ -25,9 +25,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
      WHERE (user_id = ? AND (action LIKE 'Login%' OR action LIKE 'Session%' OR action = 'Logout'))
         OR (user_id IS NULL AND action = 'Login failed' AND json_extract(details, '$.username') = ? COLLATE NOCASE)
      ORDER BY id DESC LIMIT 15`, u.id, u.username);
-  const last = get<{ last_login_at: string | null; last_login_ip: string | null; last_login_method: string | null }>("SELECT last_login_at, last_login_ip, last_login_method FROM users WHERE id = ?", u.id);
+  const last = await q.get<{ last_login_at: string | null; last_login_ip: string | null; last_login_method: string | null }>("SELECT last_login_at, last_login_ip, last_login_method FROM users WHERE id = ?", u.id);
   const rb = robStatus(u.id);
-  const roles = all<{ system_id: number; name: string; role: string; signed_on: string | null; expires_on: string | null }>("SELECT r.system_id, s.name, r.role, a.signed_on, a.expires_on FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id LEFT JOIN role_appointments a ON a.system_id = r.system_id AND a.user_id = r.user_id AND a.role = r.role WHERE r.user_id = ? ORDER BY s.name", u.id);
+  const roles = await q.all<{ system_id: number; name: string; role: string; signed_on: string | null; expires_on: string | null }>("SELECT r.system_id, s.name, r.role, a.signed_on, a.expires_on FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id LEFT JOIN role_appointments a ON a.system_id = r.system_id AND a.user_id = r.user_id AND a.role = r.role WHERE r.user_id = ? ORDER BY s.name", u.id);
   const today = new Date().toISOString().slice(0, 10);
   const appointRoles = requiredAppointmentRoles();
   const mfa = await mfaState(u);

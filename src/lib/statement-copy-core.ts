@@ -18,18 +18,24 @@ import { bareId, revOf, revName } from "./rev.ts";
 import { classRank } from "./registration-core.ts";
 import { skippedText } from "./control-bulk-core.ts";
 
-/** Where statements are copied from: the organization's standard statements, or another system. */
-export type CopySource = { kind: "org" } | { kind: "system"; id: number };
+/** Where statements are copied from: the organization's standard statements, another system, or a Word SSP uploaded to this system. */
+export type CopySource = { kind: "org" } | { kind: "system"; id: number } | { kind: "file"; id: number };
 
-/** Reads "org", "12" or "system:12" (the form a control's copy mark is stored in); anything else is null. */
+/** Reads "org", "12", "system:12" or "file:3" (the form a control's copy mark is stored in); anything else is null. */
 export function parseSource(raw: unknown): CopySource | null {
   const v = typeof raw === "string" ? raw.trim() : "";
   if (v === "org") return { kind: "org" };
+  const f = /^file:([1-9]\d{0,8})$/.exec(v);
+  if (f) return { kind: "file", id: Number(f[1]) };
   const m = /^(?:system:)?([1-9]\d{0,8})$/.exec(v);
   return m ? { kind: "system", id: Number(m[1]) } : null;
 }
-/** The mark stored on a copied statement: "org" or "system:12". */
-export const sourceTag = (s: CopySource) => (s.kind === "org" ? "org" : `system:${s.id}`);
+/** The mark stored on a copied statement: "org", "system:12" or "file:3". */
+export const sourceTag = (s: CopySource) => (s.kind === "org" ? "org" : `${s.kind}:${s.id}`);
+/** The source as the copy page's address and form carry it: "org", "12" or "file:3". */
+export const sourceParam = (s: CopySource) => (s.kind === "system" ? String(s.id) : sourceTag(s));
+/** What a Word SSP is called as a source. */
+export const fileSourceName = (fileName: string) => `the Word file ${fileName}`;
 
 export const ORG_SOURCE_NAME = "the organization's standard statements";
 export const STATEMENT_MAX = 20000;

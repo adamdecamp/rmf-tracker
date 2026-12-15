@@ -2317,6 +2317,21 @@ function migrate(db: DatabaseSync) {
     expires_at TEXT NOT NULL
   );`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("146", 146);
+  // v147: statements read from a Word SSP uploaded to a system (ssp-docx-core.ts), offered on the copy page until removed.
+  // The file itself is not kept: only its name, fingerprint and the statements found, by control.
+  db.exec(`CREATE TABLE IF NOT EXISTS ssp_imports (
+    id INTEGER PRIMARY KEY,
+    system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    rev TEXT NOT NULL,
+    statements TEXT NOT NULL,
+    report TEXT NOT NULL DEFAULT '{}',
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS ssp_imports_system ON ssp_imports(system_id);`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("147", 147);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */
