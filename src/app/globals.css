@@ -210,3 +210,5 @@ button.busy::after, .btn.busy::after { content: ""; display: inline-block; width
 .mfa-code { font-size: var(--t-md); letter-spacing: .2em; max-width: 14em; }
 .mfa-codes { columns: 2; list-style: none; padding: var(--s3); margin: 0 0 var(--s4); border: 1px solid var(--line); border-radius: var(--radius); font-size: var(--t-base); }
 .mfa-codes li { padding: 2px 0; }
+/* Audit record review: one ruled, foldable block per category of notable entries. */
+.rev-group { margin: 0; padding: var(--s3) var(--s4); border-top: 1px solid var(--line); } .rev-group > summary .small { font-weight: 400; margin-top: 2px; } .rev-group .tw { margin-top: var(--s2); }

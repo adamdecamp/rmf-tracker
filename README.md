@@ -1638,6 +1638,16 @@ Under **Settings & data → Audit forwarding**, the audit log can be sent to a c
 - **New destinations** start from the current entry unless you choose to send the existing log as well. **Send a test message** checks the connection without touching the cursor.
 - **Air-gapped mode:** the collector must be on the local network. No other outbound access is opened.
 
+## Audit record review (AU-6)
+
+**Admin → Audit review** (also linked from the Audit log page) is where an administrator reviews what was written to the audit log since the last review, and signs off.
+- **What it shows:** every entry after the last review, with the notable ones grouped in the order to read them: changes to the audit trail; failed and refused sign-ins; possible spillage; accounts, roles and credentials; security settings; failures of backups and scheduled jobs; deletions; exports and bulk reads. Routine work (editing controls, statements, POA&M items) is counted but left out of the groups; it stays in the full log. Each group shows its newest 50 entries.
+- **Look at these first:** names with 5 or more failed or refused sign-ins in the period, and how many notable entries are the reviewer's own. Those should be looked over by another administrator, so nobody reviews only their own actions.
+- **Sign-off:** the reviewer writes what they looked at and what they found, and what needs follow-up and who is doing it. Recording the review checks the audit chain and keeps its head hash with the review. The review covers the entries up to the newest one the page showed; anything written later is left for the next review. The review itself is audited, so the next review sees it.
+- **Past reviews** lists each review with its range, counts, chain result and findings, as AU-6 evidence.
+- **Frequency:** set *Review every (days)* to what your policy names (30 days by default). When a review is overdue, or none was ever recorded, and entries are waiting, administrators get an email reminder.
+- This reviews RAMP's own audit log. Reviewing each system's audit records is the system's recurring AU-6 activity (*Recurring reviews*).
+
 ## Audit retention and archives (AU-11)
 
 By default the audit log stays in the database indefinitely. Under **Admin → Audit log → Retention**, an administrator can keep it in the database for a set period (90 to 3650 days). Check your records schedule (for example NARA GRS 3.2) before choosing one.

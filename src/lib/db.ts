@@ -2358,6 +2358,24 @@ function migrate(db: DatabaseSync) {
   );
   CREATE INDEX IF NOT EXISTS training_records_user ON training_records(user_id, course_id);`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("148", 148);
+  // v149: audit record reviews (AU-6, audit-review-core.ts): who reviewed which range of the audit log, the chain head
+  // they saw, and what they found.
+  db.exec(`CREATE TABLE IF NOT EXISTS audit_reviews (
+    id INTEGER PRIMARY KEY,
+    reviewer_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    reviewer TEXT NOT NULL,
+    from_id INTEGER,
+    to_id INTEGER NOT NULL,
+    entries INTEGER NOT NULL DEFAULT 0,
+    notable INTEGER NOT NULL DEFAULT 0,
+    counts TEXT NOT NULL DEFAULT '{}',
+    chain_ok INTEGER NOT NULL DEFAULT 0,
+    head_hash TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    follow_up TEXT NOT NULL DEFAULT '',
+    reviewed_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("149", 149);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

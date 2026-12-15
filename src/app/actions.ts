@@ -156,6 +156,7 @@ import { beginSecondStep, beginAccountSetup, currentChallenge, endChallenge, ver
 import { MFA_POLICIES, MFA_POLICY_LABEL, type MfaPolicy } from "@/lib/totp-core";
 import { importSspDocx, removeSspImport } from "@/lib/ssp-import";
 import { saveCourse, deleteCourse, recordCompletion, deleteCompletion, importCompletions } from "@/lib/training";
+import { recordReview as recordAuditReview, saveReviewEvery } from "@/lib/audit-review";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -5871,5 +5872,21 @@ export async function importTrainingAction(fd: FormData) {
     if (f.size > 10 * 1024 * 1024) throw new Error("File is larger than 10 MB.");
     const { rows } = readTable(f.name, Buffer.from(await f.arrayBuffer()), (row) => row.some((c) => /^(user ?name|login|account|e-?mail)$/i.test((c ?? "").trim())));
     return withParam("/admin/training", "ok", await importCompletions(a, rows, !!fd.get("check_only")));
+  });
+}
+
+export async function recordAuditReviewAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const { summary, chainOk } = await recordAuditReview(a, { toId: Number(fd.get("to_id")), notes: String(fd.get("notes") ?? ""), followUp: String(fd.get("follow_up") ?? ""), needsFollowUp: !!fd.get("needs_follow_up") });
+    return withParam("/admin/audit/review#history", "ok", `Review recorded: ${summary.total} entr${summary.total === 1 ? "y" : "ies"}, ${summary.notable} notable.${chainOk ? "" : " The audit chain did not verify: see the Audit log page."}`);
+  });
+}
+
+export async function saveAuditReviewEveryAction(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const n = saveReviewEvery(a, fd.get("every_days"));
+    return withParam("/admin/audit/review", "ok", `Reviews are now due every ${n} day${n === 1 ? "" : "s"}.`);
   });
 }
