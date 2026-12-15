@@ -51,6 +51,7 @@ test("every table is searched for spillage, or exempt for a stated reason", asyn
     users: "account identities; correct names and addresses on the Users page",
     sessions: "sign-in sessions; they expire and can be ended",
     oidc_states: "single sign-on state that lasts minutes",
+    mfa_challenges: "half-done sign-ins that last minutes", mfa_recovery_codes: "hashes of recovery codes, no text",
     api_tokens: "token names and fingerprints; revoke and recreate",
     catalog_meta: "reference data from the official catalog", control_families: "reference data from the official catalog", controls: "reference data from the official catalog",
     info_types: "reference data (SP 800-60)", kev_catalog: "reference data from CISA", fedramp_marketplace: "reference data from FedRAMP (Marketplace)", iavm_notices: "reference data from DISA",

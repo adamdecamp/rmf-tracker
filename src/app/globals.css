@@ -203,3 +203,10 @@ button.busy::after, .btn.busy::after { content: ""; display: inline-block; width
 /* Targets: 32px for small buttons; 44px for anything you tap on a touch screen. */
 .btn.sm, button.sm { min-height: 30px; }
 @media (pointer: coarse) { .btn, button, input:not([type=checkbox]):not([type=radio]), select, .side nav a, .side details.grp > summary, .tabs a, .subtabs a { min-height: 44px; } .tabs a, .subtabs a, .side nav a { display: inline-flex; align-items: center; } }
+/* Two-factor sign-in: the set-up steps, the QR code (always black on white so any camera reads it), the key and codes. */
+.mfa-steps { margin: 0 0 var(--s4); padding-left: var(--s5); } .mfa-steps li { margin-bottom: var(--s3); }
+.mfa-qr { display: block; margin: var(--s2) 0; width: 200px; height: 200px; border: 1px solid var(--line); }
+.mfa-key { display: block; margin-top: var(--s1); padding: var(--s2); background: var(--info-soft); border-radius: var(--r-ctl); letter-spacing: .03em; font-size: var(--t-sm); }
+.mfa-code { font-size: var(--t-md); letter-spacing: .2em; max-width: 14em; }
+.mfa-codes { columns: 2; list-style: none; padding: var(--s3); margin: 0 0 var(--s4); border: 1px solid var(--line); border-radius: var(--radius); font-size: var(--t-base); }
+.mfa-codes li { padding: 2px 0; }

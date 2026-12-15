@@ -8,6 +8,7 @@ import { IavmSettings } from "@/components/IavmSettings";
 import { BackupSettings } from "@/components/BackupSettings";
 import { SyslogSettings } from "@/components/SyslogSettings";
 import { SessionSettings } from "@/components/SessionSettings";
+import { MfaSettings } from "@/components/MfaSettings";
 import { BannerSettings } from "@/components/BannerSettings";
 import { SodSettings } from "@/components/SodSettings";
 import { IncidentSettings } from "@/components/IncidentSettings";
@@ -79,6 +80,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <ModuleSettings back={back} />
       <SsoSettings back={back} />
       <LdapSettings back={back} />
+      <MfaSettings back={back} />
       <SessionSettings back={back} me={admin.id} />
       <BannerSettings back={back} />
       <SodSettings back={back} />
