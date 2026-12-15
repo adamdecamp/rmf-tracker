@@ -9,11 +9,16 @@ export function sodSettings(): { reviews: boolean; closureScope: ClosureScope } 
   return { reviews: getSetting("sod_reviews") !== "0", closureScope: closureScope(getSetting("sod_poam_closure")) };
 }
 
-/** Throws if separation of duties stops this user acting on the current stage of this review. */
-export function assertReviewSeparation(u: User, workflowId: number) {
+/** Why separation of duties stops this user acting on the current stage of this review, or null when it doesn't. */
+export function reviewProblem(userId: number, workflowId: number): string | null {
   const w = get<{ submitted_by: number | null }>("SELECT submitted_by FROM workflows WHERE id = ?", workflowId);
   const approvedBy = all<{ user_id: number }>("SELECT user_id FROM workflow_events WHERE workflow_id = ? AND action = 'Approved' AND user_id IS NOT NULL", workflowId).map((r) => r.user_id);
-  const p = reviewActionProblem({ enforced: sodSettings().reviews, userId: u.id, submittedBy: w?.submitted_by ?? null, approvedBy });
+  return reviewActionProblem({ enforced: sodSettings().reviews, userId, submittedBy: w?.submitted_by ?? null, approvedBy });
+}
+
+/** Throws if separation of duties stops this user acting on the current stage of this review. */
+export function assertReviewSeparation(u: User, workflowId: number) {
+  const p = reviewProblem(u.id, workflowId);
   if (p) throw new Error(p);
 }
 

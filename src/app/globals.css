@@ -212,3 +212,9 @@ button.busy::after, .btn.busy::after { content: ""; display: inline-block; width
 .mfa-codes li { padding: 2px 0; }
 /* Audit record review: one ruled, foldable block per category of notable entries. */
 .rev-group { margin: 0; padding: var(--s3) var(--s4); border-top: 1px solid var(--line); } .rev-group > summary .small { font-weight: 400; margin-top: 2px; } .rev-group .tw { margin-top: var(--s2); }
+/* Nothing wider than a phone's screen: a form's fieldset may shrink below its widest field, long code wraps, and a table
+   that isn't already in a scrolling box (.tw, .tx) scrolls by itself rather than widening the page. */
+fieldset { min-width: 0; }
+main { overflow-wrap: break-word; } main code { overflow-wrap: anywhere; }
+@media (max-width: 760px) { main table:not(.tw table, .tx table) { display: block; max-width: 100%; overflow-x: auto; } }
+@media (max-width: 760px) { .grid[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; } } /* a filter rail beside a list stacks above it */

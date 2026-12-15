@@ -98,3 +98,19 @@ test("FedRAMP template rows with the part and its text in one cell; unfilled par
   ].join("")));
   assert.deepEqual(f, { "ac-1": "a. The ISSM publishes the policy.\n\nc. Reviewed every year." }, "a line in the text naming a control doesn't start a section where headings are used; an empty template is not a statement");
 });
+
+test("RAMP's own SSP read back: the 'Implementation:' label comes off and 'Not documented.' brings nothing in", () => {
+  const r = read([
+    p("AC-1 Policy and Procedures — Implemented · System-Specific", "Heading3"),
+    p("Implementation: Not documented."),
+    p("AC-2 Account Management — Implemented · System-Specific", "Heading3"),
+    p("Implementation: Accounts are managed in AD by the ISSO."),
+    p("AT-1 Policy and Procedures — Planned · System-Specific", "Heading3"),
+    p("Implementation: Not documented."),
+    p("Responsible: Training lead"),
+  ].join(""));
+  const f = byId(r);
+  assert.equal(f["ac-1"], undefined);
+  assert.equal(f["ac-2"], "Accounts are managed in AD by the ISSO.");
+  assert.equal(f["at-1"], undefined, "a role line alone is not a statement");
+});

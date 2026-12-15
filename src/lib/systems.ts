@@ -5,6 +5,7 @@ import { perSystem } from "./org-batch";
 import { TASKS, TASK_STATUSES, WORKFLOWS, highWater, INFO_TYPES_SEED, type RoleId } from "./rmf";
 import { ensureCatalog } from "./catalog";
 import { audit } from "./auth";
+import { reviewProblem } from "./sod";
 import { overlayControls } from "./zt";
 import { baselineDrift } from "./baseline-core";
 import { cnssiBaselineAt, cnssiBaselineFor } from "./cnssi";
@@ -351,8 +352,9 @@ export function myQueue(userId: number, isAdmin: boolean) {
   return open.filter((w) => {
     const role = WORKFLOWS[w.kind]?.stages[w.stage];
     if (!role) return false;
-    if (isAdmin) return true;
-    return !!get("SELECT 1 AS x FROM effective_roles WHERE system_id = ? AND user_id = ? AND role = ?", w.system_id, userId, role);
+    if (!isAdmin && !get("SELECT 1 AS x FROM effective_roles WHERE system_id = ? AND user_id = ? AND role = ?", w.system_id, userId, role)) return false;
+    // Not waiting on someone who submitted it or approved an earlier stage: another person has to act (AC-5).
+    return !reviewProblem(userId, w.id);
   });
 }
 

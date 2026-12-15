@@ -102,7 +102,7 @@ export type ImportRow = { user_id: number; course_id: number; completed_on: stri
  * recorded and, for each that can't, why (by spreadsheet row number).
  */
 export function parseImport(rows: string[][], courses: Pick<Course, "id" | "name">[], people: ImportPerson[], today: string): { ok: ImportRow[]; problems: string[] } {
-  const head = (rows[0] ?? []).map((c) => (c ?? "").trim().toLowerCase());
+  const head = (rows[0] ?? []).map((c) => (c ?? "").trim().toLowerCase().replace(/_+/g, " ")); // "completed_on" as well as "Completed on"
   const col = (re: RegExp) => head.findIndex((h) => re.test(h));
   const ui = col(/^(user ?name|login|account)$/), ei = col(/e-?mail/), ci = col(/^(course|training|course name|title|qualification|certification)$/);
   const di = col(/^(completed|completion( date)?|date completed|completed on|date)$/), xi = col(/^(expires|expiry|expiration( date)?|valid until|expires on)$/), ri = col(/^(reference|certificate|certificate (number|no\.?)|cert(ificate)? id)$/);

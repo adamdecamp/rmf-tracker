@@ -8,6 +8,7 @@ import { CheckAll } from "@/components/CheckAll";
 import { copySources, copyPreview, copiedWaiting, countActions, excerpt, parseSource, pickValue, sourceParam, type CopyRow } from "@/lib/statement-copy";
 import { copyStatementsAction, importSspAction, removeSspImportAction } from "@/app/actions";
 import { sspImports } from "@/lib/ssp-import";
+import { q } from "@/lib/db";
 
 export const metadata = { title: "Copy statements" };
 
@@ -36,6 +37,7 @@ export default async function CopyStatements({ params, searchParams }: { params:
   const file = source?.kind === "file" ? files.find((f) => f.id === source.id) : undefined;
   const here = source ? `${controls}/copy?source=${chosen}${family ? `&family=${family}` : ""}` : `${controls}/copy`;
   const waiting = copiedWaiting(sys.id).length;
+  const noControls = !(await q.get("SELECT 1 AS x FROM system_controls WHERE system_id = ?", sys.id));
   // RAMP's statements about itself are offered on the system that is RAMP (by its name), or when asked for.
   const rampOffer = source?.kind === "ramp" || /\bramp\b/i.test(`${sys.name} ${sys.acronym ?? ""}`);
   const srcHref = (r: CopyRow) => (!source || !r.from_id || source.kind === "file" || source.kind === "ramp" ? null : source.kind === "org" ? `/catalog/${r.from_id}` : `/systems/${source.id}/controls/${r.from_id}`);
@@ -162,7 +164,9 @@ export default async function CopyStatements({ params, searchParams }: { params:
               </div>
             )}
 
-            {fill.length + replace.length === 0 ? (
+            {noControls ? (
+              <div className="card"><p style={{ margin: 0 }}>This system has no controls selected yet, so there is nothing to copy into. <Link href={`/systems/${sys.id}/select`}>Select a control baseline</Link> first.</p></div>
+            ) : fill.length + replace.length === 0 ? (
               <div className="card"><p style={{ margin: 0 }}>Nothing to copy from {pv.name}{family ? ` in ${family.toUpperCase()}` : ""}: {n.same ? "every statement on offer for these controls already reads the same here" : "there is no statement for these controls"}.</p></div>
             ) : (
               <form id="copy" action={copyStatementsAction} className="card">
