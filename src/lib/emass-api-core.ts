@@ -7,6 +7,7 @@
 // - Dates are Unix time. Responses: { meta, data: [{ success, errors, ... }] }.
 import crypto from "node:crypto";
 import { controlAcronym, emassStatus, residualRisk, securityChecks, vulnDescription, lastFirst, compliance, type PoamIn, type Milestone, type TestIn } from "./emass-core.ts";
+import { readItems } from "./guards-core.ts";
 
 export const BATCH = 50;
 const RISK = ["Very Low", "Low", "Moderate", "High", "Very High"];
@@ -137,6 +138,12 @@ export function responseItems(status: number, body: unknown): ApiItemResult[] {
   }
   return Array.isArray(b.data) ? (b.data as ApiItemResult[]) : [];
 }
+
+/* Readers for eMASS list responses: an item without its numeric ID is dropped, and a field of the wrong type is left out. */
+export const readSystems = (items: unknown[]) => readItems(items, { systemId: "number" }, { name: "string|null", acronym: "string|null" });
+export const readRemotePoams = (items: unknown[]): RemotePoam[] =>
+  readItems(items, { poamId: "number" }, { displayPoamId: "number", externalUid: "string|null", status: "string", reviewStatus: "string" });
+export const readMilestones = (items: unknown[]) => readItems(items, { milestoneId: "number", description: "string" }, { scheduledCompletionDate: "number|null" });
 
 /* ---------- test results ---------- */
 

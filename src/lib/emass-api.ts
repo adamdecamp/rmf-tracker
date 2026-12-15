@@ -7,12 +7,13 @@ import { audit, type User } from "./auth";
 import { getSystem, type System } from "./systems";
 import { emassPoams, emassTestResults } from "./emass";
 import {
-  planPoams, planTests, planControls, responseItems, errorText, chunk, hash, milestoneBody, SLCM_FIELDS,
+  planPoams, planTests, planControls, responseItems, errorText, chunk, hash, milestoneBody, SLCM_FIELDS, readSystems, readRemotePoams, readMilestones,
   type Slcm, type ControlIn, type ControlPlanRow, type LocalPoam, type RemotePoam, type PoamAction, type TestPlanRow, type ApiItemResult,
 } from "./emass-api-core";
-import { profilePlan, controlImportPlan, poamImportPlan, decisionFromEmass, fromUnix, type RemoteSystem, type LocalSystem, type RemoteControl, type LocalControlRow, type RemotePoamFull } from "./emass-import-core";
+import { profilePlan, controlImportPlan, poamImportPlan, decisionFromEmass, fromUnix, readControls, readPoamsFull, type RemoteSystem, type RemoteControl, type LocalControlRow } from "./emass-import-core";
 import { controlAcronym } from "./emass-core";
 import { bareId, withRev } from "./rev";
+import { asRecord, isRecord } from "./guards-core";
 export * from "./emass-api-core";
 export * from "./emass-import-core";
 import { planBaseline, hwBody, swBody, componentFromRemote, type BaselineComponent, type RemoteAsset } from "./emass-baseline-core";
@@ -92,7 +93,7 @@ export async function testEmassConnection() {
 
 export async function emassSystems() {
   const r = await call("GET", "/api/systems?policy=rmf&includeDecommissioned=false");
-  return (responseItems(r.status, r.body) as unknown as { systemId: number; name: string | null; acronym: string | null }[])
+  return readSystems(responseItems(r.status, r.body))
     .map((s) => ({ systemId: s.systemId, name: s.name ?? "", acronym: s.acronym ?? "" })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -119,7 +120,7 @@ function linked(systemId: number) {
 
 async function remotePoams(eid: number): Promise<RemotePoam[]> {
   const r = await call("GET", `/api/systems/${eid}/poams?systemOnly=true`);
-  return responseItems(r.status, r.body) as unknown as RemotePoam[];
+  return readRemotePoams(responseItems(r.status, r.body));
 }
 
 export async function poamPlan(systemId: number) {
@@ -193,7 +194,7 @@ export async function pushPoams(systemId: number, u: User) {
         if (!r) continue;
         run("UPDATE poam_items SET emass_display_id = ? WHERE id = ?", r.displayPoamId ?? null, a.item.id);
         const mr = await call("GET", `/api/systems/${eid}/poams/${r.poamId}/milestones`);
-        const got = responseItems(mr.status, mr.body) as unknown as { milestoneId: number; description: string; scheduledCompletionDate: number }[];
+        const got = readMilestones(responseItems(mr.status, mr.body));
         // Two milestones with the same text and date are two eMASS milestones: each remote one is claimed once.
         const claimed = new Set<number>();
         for (const m of a.item.milestones.filter((x) => x.due_date)) {
@@ -225,7 +226,7 @@ export function saveApPairs(systemId: number, pairs: [string, string][], source:
 export async function fetchApMap(systemId: number) {
   const { eid } = linked(systemId);
   const r = await call("GET", `/api/systems/${eid}/test-results?latestOnly=false`);
-  const rows = responseItems(r.status, r.body) as unknown as { cci?: string; assessmentProcedure?: string }[];
+  const rows = responseItems(r.status, r.body).map(asRecord);
   const pairs = rows.filter((x) => x.cci && x.assessmentProcedure).map((x) => [String(x.cci).startsWith("CCI-") ? String(x.cci) : `CCI-${String(x.cci).padStart(6, "0")}`, String(x.assessmentProcedure)] as [string, string]);
   saveApPairs(systemId, pairs, "eMASS test results");
   return new Set(pairs.map((p) => p[0])).size;
@@ -308,10 +309,10 @@ async function fetchRemote(systemId: number) {
   const controls: RemoteControl[] = [];
   for (const batch of chunk(local.map((c) => controlAcronym(c.control_id)), 50)) {
     const r = await call("GET", `/api/systems/${eid}/controls?acronyms=${encodeURIComponent(batch.join(","))}`);
-    controls.push(...(responseItems(r.status, r.body) as unknown as RemoteControl[]));
+    controls.push(...readControls(responseItems(r.status, r.body)));
   }
   const pr = await call("GET", `/api/systems/${eid}/poams?systemOnly=true`);
-  const poams = responseItems(pr.status, pr.body) as unknown as RemotePoamFull[];
+  const poams = readPoamsFull(responseItems(pr.status, pr.body));
   return { s, eid, remoteSys, local, controls, poams };
 }
 
@@ -320,7 +321,7 @@ export async function importPreview(systemId: number, mode: "fill" | "overwrite"
   const localPoamIds = all<{ id: number; emass_poam_id: number | null }>("SELECT id, emass_poam_id FROM poam_items WHERE system_id = ?", systemId);
   return {
     eid, remoteName: remoteSys.name ?? "",
-    profile: profilePlan(s as unknown as LocalSystem, remoteSys),
+    profile: profilePlan(s, remoteSys),
     controls: controlImportPlan(local, controls, mode),
     poams: poamImportPlan(localPoamIds, poams, tag(s)),
   };
@@ -328,7 +329,7 @@ export async function importPreview(systemId: number, mode: "fill" | "overwrite"
 
 export async function importProfile(systemId: number, u: User, fields: string[]) {
   const { s, eid, remoteSys } = await fetchRemote(systemId);
-  const plan = profilePlan(s as unknown as LocalSystem, remoteSys).filter((c) => fields.includes(c.field));
+  const plan = profilePlan(s, remoteSys).filter((c) => fields.includes(c.field));
   if (!plan.length) throw new Error("Nothing selected to import.");
   tx(() => {
     for (const c of plan) {
@@ -376,10 +377,10 @@ export async function importPoams(systemId: number, u: User) {
   const localIds = all<{ id: number; emass_poam_id: number | null }>("SELECT id, emass_poam_id FROM poam_items WHERE system_id = ?", systemId);
   const plan = poamImportPlan(localIds, poams, tag(s)).filter((p) => p.action !== "Linked");
   if (!plan.length) throw new Error("Every eMASS POA&M item is already tracked here.");
-  const milestones = new Map<number, { milestoneId: number; description: string; scheduledCompletionDate: number }[]>();
+  const milestones = new Map<number, ReturnType<typeof readMilestones>>();
   for (const p of plan.filter((x) => x.action === "Import")) {
     const r = await call("GET", `/api/systems/${eid}/poams/${p.remote.poamId}/milestones`);
-    milestones.set(p.remote.poamId, responseItems(r.status, r.body) as unknown as { milestoneId: number; description: string; scheduledCompletionDate: number }[]);
+    milestones.set(p.remote.poamId, readMilestones(responseItems(r.status, r.body)));
   }
   const created: number[] = [];
   let linkedCount = 0;
@@ -413,7 +414,7 @@ async function remoteAssets(eid: number, which: "hw" | "sw") {
   const out: RemoteAsset[] = [];
   for (let page = 0; page < 50; page++) {
     const r = await call("GET", `/api/systems/${eid}/${which}-baseline?pageIndex=${page}&pageSize=20000`);
-    const items = responseItems(r.status, r.body) as unknown as RemoteAsset[];
+    const items: RemoteAsset[] = responseItems(r.status, r.body).filter(isRecord);
     out.push(...items);
     const pg = (r.body as { pagination?: { totalPages?: number } })?.pagination;
     if (!pg || !pg.totalPages || page + 1 >= pg.totalPages || !items.length) break;
@@ -474,7 +475,7 @@ export async function importBaseline(systemId: number, u: User) {
       const c = componentFromRemote(kind, remote);
       if (!c.name) continue;
       const gid = String((kind === "Hardware" ? remote.hardwareId : remote.softwareId) ?? "") || null;
-      const asComp = { ...c, id: 0, emass_asset_id: gid, emass_hash: null } as unknown as BaselineComponent;
+      const asComp: BaselineComponent = { ...c, id: 0, emass_asset_id: gid, emass_hash: null };
       run(`INSERT INTO components(system_id, ${cols.join(", ")}, emass_asset_id, emass_hash, updated_at) VALUES (?, ${cols.map(() => "?").join(",")}, ?, ?, datetime('now'))`,
         systemId, ...cols.map((k) => (c as Record<string, string | number | null>)[k]), gid, hash(kind === "Hardware" ? hwBody(asComp) : swBody(asComp)));
       added++;

@@ -1,6 +1,7 @@
 // Import from eMASS: map GET /api/systems/{id}, /controls and /poams responses (API v3.22) onto RAMP records,
 // and plan what would change. Pure; no network or database.
 import { controlAcronym } from "./emass-core.ts";
+import { readItems } from "./guards-core.ts";
 
 export const fromUnix = (n: unknown) => (typeof n === "number" && n > 0 ? new Date(n * 1000).toISOString().slice(0, 10) : null);
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
@@ -90,6 +91,15 @@ export function controlImportPlan(local: LocalControlRow[], remote: RemoteContro
 
 export type RemotePoamFull = { poamId: number; displayPoamId?: number | undefined; externalUid?: string | null; status?: string; vulnerabilityDescription?: string; sourceIdentifyingVulnerability?: string; pocOrganization?: string; pocFirstName?: string; pocLastName?: string;
   resources?: string; controlAcronym?: string; severity?: string; likelihood?: string; impact?: string; scheduledCompletionDate?: number | null; completionDate?: number | null; comments?: string; recommendations?: string; mitigations?: string };
+/** Readers for eMASS control and POA&M lists: a POA&M without a numeric poamId is dropped, and a field of the wrong type is left out. */
+export const readControls = (items: unknown[]): RemoteControl[] => readItems(items, {}, {
+  acronym: "string", implementationStatus: "string|null", implementationNarrative: "string|null", responsibleEntities: "string|null",
+  controlDesignation: "string|null", estimatedCompletionDate: "number|null", naJustification: "string|null" });
+export const readPoamsFull = (items: unknown[]): RemotePoamFull[] => readItems(items, { poamId: "number" }, {
+  displayPoamId: "number", externalUid: "string|null", status: "string", vulnerabilityDescription: "string", sourceIdentifyingVulnerability: "string",
+  pocOrganization: "string", pocFirstName: "string", pocLastName: "string", resources: "string", controlAcronym: "string", severity: "string",
+  likelihood: "string", impact: "string", scheduledCompletionDate: "number|null", completionDate: "number|null", comments: "string",
+  recommendations: "string", mitigations: "string" });
 export type PoamDraftIn = { weakness: string; description: string; control: string | null; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null };
 export type PoamImport = { remote: RemotePoamFull; action: "Import" | "Link" | "Linked"; localId?: number; draft?: PoamDraftIn };
 

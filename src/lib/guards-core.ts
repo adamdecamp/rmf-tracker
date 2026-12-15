@@ -63,3 +63,36 @@ export function textOrNull(v: unknown): string | null {
 export function arrayOrNull(v: unknown): unknown[] | null {
   return Array.isArray(v) ? v : null;
 }
+
+/** The field types readItems can check. "string|null" also accepts null. */
+type FieldKind = "string" | "number" | "boolean" | "string|null" | "number|null";
+type KindType<K extends FieldKind> = K extends "string" ? string : K extends "number" ? number : K extends "boolean" ? boolean : K extends "string|null" ? string | null : number | null;
+type FieldSpec = Record<string, FieldKind>;
+/** The type readItems returns for a spec: required fields always present, optional ones present only when valid. */
+export type ReadShape<R extends FieldSpec, O extends FieldSpec> = { [K in keyof R]: KindType<R[K]> } & { [K in keyof O]?: KindType<O[K]> };
+
+const kindOk = (k: FieldKind, v: unknown) =>
+  k === "string" ? typeof v === "string"
+  : k === "number" ? typeof v === "number" && Number.isFinite(v)
+  : k === "boolean" ? typeof v === "boolean"
+  : k === "string|null" ? v === null || typeof v === "string"
+  : v === null || (typeof v === "number" && Number.isFinite(v));
+
+/**
+ * Reads a list of unchecked records (an API response's items) against a field spec: an item is kept only when it is an
+ * object whose required fields have the stated types, and an optional field is copied only when its type is right.
+ * Fields the spec doesn't name are dropped. A small in-house stand-in for a validation library (CONTRIBUTING: no new
+ * dependencies without discussion); the returned type is derived from the spec.
+ */
+export function readItems<R extends FieldSpec, O extends FieldSpec>(items: unknown[], required: R, optional: O): ReadShape<R, O>[] {
+  const out: ReadShape<R, O>[] = [];
+  for (const it of items) {
+    if (!isRecord(it)) continue;
+    if (!Object.entries(required).every(([k, kind]) => kindOk(kind, it[k]))) continue;
+    const o: Record<string, unknown> = {};
+    for (const [k, kind] of [...Object.entries(required), ...Object.entries(optional)]) if (kindOk(kind, it[k])) o[k] = it[k];
+    // Every required field was checked above and each optional one only copied when its type matched the spec.
+    out.push(o as ReadShape<R, O>);
+  }
+  return out;
+}
