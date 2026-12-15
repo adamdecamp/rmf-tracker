@@ -7,6 +7,7 @@
 // recipient, sender, senderIP, threatID, threatTime, threatURL, threatStatus, classification, campaignId). Threat
 // statuses active, cleared and falsePositive. Not run against a live account.
 
+import { isObjectLike } from "./guards-core.ts";
 import { emptyObs, type Batch, type Obs, type IdentityObs, type Severity } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -14,13 +15,13 @@ const iso = (v: unknown) => { if (typeof v !== "string") return null; const t = 
 const cap = (v: string, n: number) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
 const num = (v: unknown) => { const n = Number(v); return v == null || v === "" || !Number.isFinite(n) ? null : n; };
 
-export type TapResponse = { queryEndTime: string | null; messagesDelivered: Record<string, any>[]; messagesBlocked: Record<string, any>[]; clicksPermitted: Record<string, any>[]; clicksBlocked: Record<string, any>[] };
+export type TapResponse = { queryEndTime: string | null; messagesDelivered: Record<string, unknown>[]; messagesBlocked: Record<string, unknown>[]; clicksPermitted: Record<string, unknown>[]; clicksBlocked: Record<string, unknown>[] };
 const KEYS = ["messagesDelivered", "messagesBlocked", "clicksPermitted", "clicksBlocked"] as const;
 
 export function tapResponse(d: unknown): TapResponse {
-  const o = d as any;
-  if (!o || typeof o !== "object" || Array.isArray(o) || !KEYS.some((k) => Array.isArray(o[k]))) throw new Error("Expecting a Proofpoint TAP SIEM API JSON response (messagesDelivered, messagesBlocked, clicksPermitted, clicksBlocked).");
-  const list = (k: string) => (Array.isArray(o[k]) ? o[k].filter((x: unknown) => !!x && typeof x === "object") : []);
+  const o: unknown = d;
+  if (!isObjectLike(o) || Array.isArray(o) || !KEYS.some((k) => Array.isArray(o[k]))) throw new Error("Expecting a Proofpoint TAP SIEM API JSON response (messagesDelivered, messagesBlocked, clicksPermitted, clicksBlocked).");
+  const list = (k: string) => (Array.isArray(o[k]) ? o[k].filter(isObjectLike) : []);
   return { queryEndTime: iso(o.queryEndTime), messagesDelivered: list("messagesDelivered"), messagesBlocked: list("messagesBlocked"), clicksPermitted: list("clicksPermitted"), clicksBlocked: list("clicksBlocked") };
 }
 
@@ -43,7 +44,7 @@ export function fromTap(r: TapResponse, label: string): Batch {
     if (!ids.has(addr)) ids.set(addr, { ref: addr, account: at > 0 ? addr.slice(0, at) : addr, domain: at > 0 ? addr.slice(at + 1) : null, upn: null });
     return addr;
   };
-  const add = (kind: "delivered" | "blocked" | "permitted" | "clicked-blocked", ev: Record<string, any>, t: Record<string, any>, guid: string) => {
+  const add = (kind: "delivered" | "blocked" | "permitted" | "clicked-blocked", ev: Record<string, unknown>, t: Record<string, unknown>, guid: string) => {
     const threatId = s(t.threatID) ?? s(t.threatId), cls = (s(t.classification) ?? "").toLowerCase(), status = s(t.threatStatus);
     const reached = kind === "delivered" || kind === "permitted";
     const sev: Severity | null = !reached ? "info" : HIGH.has(cls) ? "high" : cls === "spam" ? "low" : null;
@@ -72,7 +73,7 @@ export function fromTap(r: TapResponse, label: string): Batch {
     }));
   };
   for (const [key, kind] of [["messagesDelivered", "delivered"], ["messagesBlocked", "blocked"]] as const) for (const ev of r[key]) {
-    const guid = s(ev.GUID), threats: Record<string, any>[] = Array.isArray(ev.threatsInfoMap) ? ev.threatsInfoMap.filter((x: unknown) => !!x && typeof x === "object") : [];
+    const guid = s(ev.GUID), threats: Record<string, unknown>[] = Array.isArray(ev.threatsInfoMap) ? ev.threatsInfoMap.filter(isObjectLike) : [];
     if (!guid || !threats.length) { skipped++; continue; }
     for (const t of threats) add(kind, ev, t, guid);
   }

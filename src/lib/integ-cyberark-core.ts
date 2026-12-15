@@ -8,7 +8,7 @@
 // against a live Vault.
 
 import { emptyObs, type Batch, type Obs, type IdentityObs } from "./integ-core.ts";
-import { isObjectLike, isRecord } from "./guards-core.ts";
+import { isObjectLike, isRecord, asRecord } from "./guards-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 /** CyberArk documents these as date-times; its example shows numbers, read as epoch seconds (or milliseconds when that large). */
@@ -42,7 +42,7 @@ export function fromCyberarkAccounts(list: Record<string, unknown>[], label: str
     if (a.deletionTime) { deleted++; continue; }
     const ref = `${address ?? ""}\\${user}`.toLowerCase();
     if (!ids.has(ref)) ids.set(ref, { ref, account: user.toLowerCase(), domain: address?.toLowerCase() ?? null, upn: null });
-    const sm = (a.secretManagement ?? {}) as Record<string, unknown>;
+    const sm = (asRecord(a.secretManagement)) as Record<string, unknown>;
     const isManual = sm.automaticManagementEnabled === false, status = s(sm.status), isFailed = /^failure$/i.test(status ?? "");
     if (isManual) manual++; if (isFailed) failed++;
     const open = isManual || isFailed;

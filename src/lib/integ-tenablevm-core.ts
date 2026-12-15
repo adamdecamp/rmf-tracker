@@ -4,6 +4,7 @@
 // GET /vulns/export/{uuid}/chunks/{id} (an array of vulnerabilities: asset, plugin, port, severity info..critical,
 // state, ISO timestamps). Not run against a live container.
 
+import { isObjectLike, asRecord, dig } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, sevFromCvss, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -21,9 +22,9 @@ export function tenableExportBodies(sinceSec: number, numAssets = 500) {
   ];
 }
 
-export function tenableChunk(d: unknown): Record<string, any>[] {
+export function tenableChunk(d: unknown): Record<string, unknown>[] {
   if (!Array.isArray(d)) throw new Error("Expecting a JSON array of vulnerabilities, as a Tenable export chunk is.");
-  return d.filter((o: unknown) => !!o && typeof o === "object");
+  return d.filter(isObjectLike);
 }
 
 /**
@@ -31,16 +32,16 @@ export function tenableChunk(d: unknown): Record<string, any>[] {
  * (info to critical), else from the CVSS score. Assets carry Tenable's asset UUID, host names, the first IPv4 and MAC,
  * and the agent UUID, so they match the same hosts from Tenable.sc and Nessus.
  */
-export function fromTenableVulns(list: Record<string, any>[], label: string): Batch {
+export function fromTenableVulns(list: Record<string, unknown>[], label: string): Batch {
   const assets = new Map<string, AssetObs>(), obs: Obs[] = [], warn: string[] = [];
   let skipped = 0;
   const seenObs = new Set<string>();
   for (const v of list) {
-    const a = v.asset ?? {}, p = v.plugin ?? {}, auuid = s(a.uuid), pid = s(p.id);
+    const a = asRecord(v.asset), p = asRecord(v.plugin), auuid = s(a.uuid), pid = s(p.id);
     if (!auuid || !pid) { skipped++; continue; }
     if (!assets.has(auuid)) assets.set(auuid, emptyAsset({ ref: auuid, hostname: normHost(s(a.hostname)?.split(".")[0] ?? s(a.netbios_name)), fqdn: normHost(first(a.fqdn)), ip: first(a.ipv4), mac: first(a.mac_address)?.toLowerCase() ?? null,
       netbios: s(a.netbios_name), agentId: s(a.agent_uuid), os: Array.isArray(a.operating_system) ? a.operating_system.join("; ") || null : s(a.operating_system) }));
-    const port = Number(v.port?.port) || null, proto = s(v.port?.protocol)?.toLowerCase() ?? null;
+    const port = Number(dig(v.port, "port")) || null, proto = s(dig(v.port, "protocol"))?.toLowerCase() ?? null;
     const sid = `${auuid}|${pid}|${port ?? 0}|${proto ?? ""}`;
     if (seenObs.has(sid)) continue; seenObs.add(sid);
     const cvss3 = Number(p.cvss3_base_score), cvss2 = Number(p.cvss_base_score), score = Number.isFinite(cvss3) && cvss3 > 0 ? cvss3 : Number.isFinite(cvss2) && cvss2 > 0 ? cvss2 : null;
@@ -53,7 +54,7 @@ export function fromTenableVulns(list: Record<string, any>[], label: string): Ba
       detectedAt: iso(v.first_found), firstSeen: iso(v.first_found), lastSeen: iso(v.last_found) ?? iso(v.last_fixed), observedAt: iso(v.indexed) ?? iso(v.last_found),
       statusOrig: [state, s(v.severity_modification_type) && !/^none$/i.test(String(v.severity_modification_type)) ? `severity ${String(v.severity_modification_type).toLowerCase()}` : ""].filter(Boolean).join(", ") || null,
       open: state === "OPEN" || state === "REOPENED" ? true : state === "FIXED" ? false : null,
-      raw: { plugin_family: s(p.family), vpr: p.vpr?.score ?? null, epss: p.epss_score ?? null, last_fixed: iso(v.last_fixed), finding_id: s(v.finding_id), source: s(v.source) },
+      raw: { plugin_family: s(p.family), vpr: dig(p.vpr, "score") ?? null, epss: p.epss_score ?? null, last_fixed: iso(v.last_fixed), finding_id: s(v.finding_id), source: s(v.source) },
     }));
   }
   if (skipped) warn.push(`${skipped} record(s) without an asset UUID or plugin ID were skipped.`);

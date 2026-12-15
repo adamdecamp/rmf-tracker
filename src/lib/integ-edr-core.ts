@@ -10,6 +10,7 @@
 // output_mode=csv; the rows go through the same column mappings as the mapped CSV/JSON connector, so no Enterprise
 // Security field names are assumed.
 
+import { isObjectLike, dig, asArray } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, isIp, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -26,23 +27,23 @@ export const FALCON_CLOUDS: Record<string, string> = {
 
 const FALCON_SEV: Record<string, Severity> = { critical: "critical", high: "high", medium: "medium", low: "low", informational: "info", info: "info" };
 
-export function falconAlerts(doc: any): Record<string, any>[] {
+export function falconAlerts(doc: unknown): Record<string, unknown>[] {
   if (Array.isArray(doc)) return doc;
-  if (Array.isArray(doc?.resources)) return doc.resources;
-  if (Array.isArray(doc?.body?.resources)) return doc.body.resources;
+  { const v = dig(doc, "resources"); if (Array.isArray(v)) return v; }
+  { const v = dig(doc, "body", "resources"); if (Array.isArray(v)) return v; }
   throw new Error("No alerts: expecting the alerts entities response ({\"resources\": [...]}) or a list of alerts.");
 }
 
-export function fromFalconAlerts(list: Record<string, any>[], label: string): Batch {
+export function fromFalconAlerts(list: Record<string, unknown>[], label: string): Batch {
   const assets = new Map<string, AssetObs>(), obs: Obs[] = [], warn: string[] = [];
   let skipped = 0;
   for (const a of list) {
     const id = s(a?.composite_id) ?? s(a?.id);
     if (!id || !a.name) { skipped++; continue; }
     // Device details aren't shown in the SDK sample, so they're used only when the alert carries them.
-    const host = normHost(s(a.device?.hostname)), ip = s(a.device?.local_ip);
-    const ref = s(a.device?.device_id) ?? host ?? (ip && isIp(ip) ? ip : null);
-    if (ref && !assets.has(ref)) assets.set(ref, emptyAsset({ ref, hostname: host, ip: ip && isIp(ip) ? ip : null, agentId: s(a.device?.device_id) }));
+    const host = normHost(s(dig(a.device, "hostname"))), ip = s(dig(a.device, "local_ip"));
+    const ref = s(dig(a.device, "device_id")) ?? host ?? (ip && isIp(ip) ? ip : null);
+    if (ref && !assets.has(ref)) assets.set(ref, emptyAsset({ ref, hostname: host, ip: ip && isIp(ip) ? ip : null, agentId: s(dig(a.device, "device_id")) }));
     const sevName = s(a.severity_name), status = s(a.status)?.toLowerCase() ?? null;
     obs.push(emptyObs({
       type: "alert", assetRef: ref, sourceId: id, sourceRef: s(a.falcon_host_link), title: cap(String(a.name), 300), description: cap(s(a.description) ?? "", 4000),
@@ -93,19 +94,19 @@ export const splunkTime = (ms: number) => (ms / 1000).toFixed(3);
 
 export const FALCON_HOST_FIELDS = "device_id,hostname,local_ip,mac_address,os_version,platform_name,product_type_desc,machine_domain,serial_number,agent_version,status,reduced_functionality_mode,first_seen,last_seen";
 
-export function falconHostsPage(d: unknown): { hosts: Record<string, any>[]; next: string | null; total: number | null } {
-  const o = d as any;
-  if (Array.isArray(o?.errors) && o.errors.length && !Array.isArray(o?.resources)) throw new Error(`CrowdStrike hosts: ${String(o.errors[0]?.message ?? "error").slice(0, 300)}`);
-  if (!Array.isArray(o?.resources)) throw new Error("Expecting a CrowdStrike combined devices response ({ \"resources\": [...] }).");
-  const n = o?.meta?.pagination?.next, t = Number(o?.meta?.pagination?.total);
-  return { hosts: o.resources.filter((x: unknown) => !!x && typeof x === "object"), next: typeof n === "string" && n ? n : null, total: Number.isFinite(t) && o?.meta?.pagination?.total != null ? t : null };
+export function falconHostsPage(d: unknown): { hosts: Record<string, unknown>[]; next: string | null; total: number | null } {
+  const o: unknown = d;
+  if (Array.isArray(dig(o, "errors")) && dig(o, "errors", "length") && !Array.isArray(dig(o, "resources"))) throw new Error(`CrowdStrike hosts: ${String(dig(o, "errors", 0, "message") ?? "error").slice(0, 300)}`);
+  if (!Array.isArray(dig(o, "resources"))) throw new Error("Expecting a CrowdStrike combined devices response ({ \"resources\": [...] }).");
+  const n = dig(o, "meta", "pagination", "next"), t = Number(dig(o, "meta", "pagination", "total"));
+  return { hosts: asArray(dig(o, "resources")).filter(isObjectLike), next: typeof n === "string" && n ? n : null, total: Number.isFinite(t) && dig(o, "meta", "pagination", "total") != null ? t : null };
 }
 
 /**
  * Hosts are assets keyed by the Falcon device ID (as alerts are). RAMP's sensor check, one finding per host: open when
  * the sensor hasn't been seen in `staleDays`, or runs in reduced functionality mode.
  */
-export function fromFalconHosts(hosts: Record<string, any>[], label: string, opts: { staleDays: number; now?: Date }): Batch {
+export function fromFalconHosts(hosts: Record<string, unknown>[], label: string, opts: { staleDays: number; now?: Date }): Batch {
   const now = opts.now ?? new Date(), nowIso = now.toISOString(), cut = now.getTime() - opts.staleDays * 86400000;
   const assets: AssetObs[] = [], obs: Obs[] = [], warn: string[] = [];
   let stale = 0, rfm = 0;

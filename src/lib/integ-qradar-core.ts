@@ -4,6 +4,7 @@
 // Times are milliseconds since the epoch; status is one of OPEN, HIDDEN or CLOSED; offense_type is an id looked up in
 // /siem/offense_types. Not run against a live QRadar.
 
+import { isObjectLike, dig, arrayOrNull } from "./guards-core.ts";
 import { emptyObs, emptyAsset, isIp, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -22,9 +23,9 @@ export function qradarSeverity(n: unknown): Severity | null {
 
 /** The offenses list: a JSON array, or an object wrapping one (as some saved exports do). */
 export function qradarOffenses(d: unknown): Record<string, unknown>[] {
-  const list = Array.isArray(d) ? d : Array.isArray((d as any)?.offenses) ? (d as any).offenses : null;
+  const list = Array.isArray(d) ? d : arrayOrNull(dig(d, "offenses"));
   if (!list) throw new Error("Expecting a JSON array of offenses, as GET /api/siem/offenses returns.");
-  return list.filter((o: unknown) => !!o && typeof o === "object");
+  return list.filter(isObjectLike);
 }
 
 export type QRadarLookups = { sources: Map<number, string>; destinations: Map<number, string>; types: Map<number, string>; closing: Map<number, string> };

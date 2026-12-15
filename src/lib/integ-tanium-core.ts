@@ -11,6 +11,7 @@
 // Moderate, None), KB Articles, CVE IDs, Superseded, Release Date (M/D/YYYY), Bulletins, Classification.
 // Not run against a live instance.
 
+import { isObjectLike, dig, asArray, asRecord } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, isIp, stigBase, sevFromCvss, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" || v === "[no results]" || /^TSE-Error/.test(String(v)) ? null : String(v));
@@ -37,12 +38,12 @@ export function taniumQuery(opts: { compliance: boolean; cves: boolean; patches?
 }
 
 /** One page of the endpoints connection; GraphQL errors are raised. */
-export function taniumPage(d: unknown): { nodes: Record<string, any>[]; hasNext: boolean; endCursor: string | null } {
-  const o = d as any;
-  if (Array.isArray(o?.errors) && o.errors.length) throw new Error(`Tanium Gateway: ${String(o.errors[0]?.message ?? "GraphQL error").slice(0, 300)}`);
-  const c = o?.data?.endpoints ?? o?.endpoints;
-  if (!c || !Array.isArray(c.edges)) throw new Error("Expecting a Tanium Gateway endpoints response ({ \"data\": { \"endpoints\": { \"edges\": [...] } } }).");
-  return { nodes: c.edges.map((e: any) => e?.node).filter((n: unknown) => !!n && typeof n === "object"), hasNext: c.pageInfo?.hasNextPage === true, endCursor: s(c.pageInfo?.endCursor) };
+export function taniumPage(d: unknown): { nodes: Record<string, unknown>[]; hasNext: boolean; endCursor: string | null } {
+  const o: unknown = d;
+  if (Array.isArray(dig(o, "errors")) && dig(o, "errors", "length")) throw new Error(`Tanium Gateway: ${String(dig(o, "errors", 0, "message") ?? "GraphQL error").slice(0, 300)}`);
+  const c = dig(o, "data", "endpoints") ?? dig(o, "endpoints");
+  if (!c || !Array.isArray(dig(c, "edges"))) throw new Error("Expecting a Tanium Gateway endpoints response ({ \"data\": { \"endpoints\": { \"edges\": [...] } } }).");
+  return { nodes: asArray(dig(c, "edges")).map((e: unknown) => dig(e, "node")).filter(isObjectLike), hasNext: dig(c, "pageInfo", "hasNextPage") === true, endCursor: s(dig(c, "pageInfo", "endCursor")) };
 }
 
 const SEV: Record<string, Severity> = { critical: "critical", high: "high", medium: "medium", low: "low", none: "info" };
@@ -53,7 +54,7 @@ const SEV: Record<string, Severity> = { critical: "critical", high: "high", medi
  * finding is a vulnerability: open, or kept for review when excepted in Tanium. Tanium reports findings, not passes, so
  * no coverage is claimed: a finding that stops appearing is never marked not detected from this source.
  */
-export function fromTanium(nodes: Record<string, any>[], label: string): Batch {
+export function fromTanium(nodes: Record<string, unknown>[], label: string): Batch {
   const assets: AssetObs[] = [], obs: Obs[] = [], warn: string[] = [];
   let health = 0, errors = 0, excepted = 0, unscored = 0, kev = 0, superseded = 0, installed = 0, patchOdd = 0;
   const odd = new Set<string>();
@@ -62,9 +63,10 @@ export function fromTanium(nodes: Record<string, any>[], label: string): Batch {
     const ref = `tanium:${id}`, name = normHost(s(n.name)), dom = normHost(s(n.domainName));
     const fq = name?.includes(".") ? name : name && dom && dom !== "(none)" ? `${name}.${dom}` : null;
     const ip = s(n.ipAddress);
-    assets.push(emptyAsset({ ref, hostname: name?.split(".")[0] ?? null, fqdn: fq, ip: ip && isIp(ip) ? ip : null, agentId: s(n.computerID) ?? id, os: s(n.os?.name) }));
-    const where = [s(n.name), s(n.os?.name)].filter(Boolean).join(", ");
-    for (const f of Array.isArray(n.compliance?.complianceFindings) ? n.compliance.complianceFindings : []) {
+    assets.push(emptyAsset({ ref, hostname: name?.split(".")[0] ?? null, fqdn: fq, ip: ip && isIp(ip) ? ip : null, agentId: s(n.computerID) ?? id, os: s(dig(n.os, "name")) }));
+    const where = [s(n.name), s(dig(n.os, "name"))].filter(Boolean).join(", ");
+    for (const fRaw of asArray(dig(n.compliance, "complianceFindings"))) {
+      const f = asRecord(fRaw);
       const cat = s(f?.category), rule = s(f?.ruleId), fid = s(f?.id) ?? rule;
       if (!fid) continue;
       if (cat === "Health Check") { health++; continue; }
@@ -80,7 +82,7 @@ export function fromTanium(nodes: Record<string, any>[], label: string): Batch {
         raw: { endpoint_id: id, computer_id: s(n.computerID), standard: s(f.standard), standard_version: s(f.standardVersion), profile: s(f.profile), profile_version: s(f.profileVersion), rule_id: rule, category: cat, state: s(f.state), excepted: ex },
       }));
     }
-    const cols = Array.isArray(n.sensorReadings?.columns) ? n.sensorReadings.columns as { name?: string; values?: unknown[] }[] : [];
+    const cols = asArray(dig(n.sensorReadings, "columns")) as { name?: string; values?: unknown[] }[];
     const col = (name: string) => (cols.find((c) => c?.name === name)?.values ?? []).map((x) => (x == null ? null : String(x)));
     const titles = col("Title"), status = col("Install Status"), sev = col("Severity"), kbs = col("KB Articles"), cvecol = col("CVE IDs"), sup = col("Superseded"), rel = col("Release Date"), bull = col("Bulletins"), cls = col("Classification");
     for (let k = 0; k < titles.length; k++) {
@@ -102,7 +104,8 @@ export function fromTanium(nodes: Record<string, any>[], label: string): Batch {
         raw: { endpoint_id: id, source: "patch", kb, release_date: rel[k] ?? null, classification: cls[k] ?? null },
       }));
     }
-    for (const v of Array.isArray(n.compliance?.cveFindings) ? n.compliance.cveFindings : []) {
+    for (const vRaw of asArray(dig(n.compliance, "cveFindings"))) {
+      const v = asRecord(vRaw);
       const cve = s(v?.cveId)?.toUpperCase(); if (!cve || !/^CVE-\d{4}-\d{4,}$/.test(cve)) continue;
       const ex = v.excepted === true; if (ex) excepted++;
       const sevOrig = s(v.severityV3), score = num(v.cvssScoreV3);

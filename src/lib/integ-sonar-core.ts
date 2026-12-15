@@ -6,6 +6,7 @@
 // components list (key, path, longName); and api/projects/search (organization, p, ps). SonarQube Server publishes the
 // same reference only inside each instance. Not run against a live organization or server.
 
+import { isObjectLike, dig } from "./guards-core.ts";
 import { emptyObs, emptyAsset, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -13,16 +14,16 @@ const iso = (v: unknown) => { if (typeof v !== "string") return null; const t = 
 
 export type SonarPage = { issues: Record<string, unknown>[]; components: Record<string, unknown>[]; total: number | null; pageIndex: number; pageSize: number };
 export function sonarIssuesPage(d: unknown): SonarPage {
-  const o = d as any;
-  if (!o || typeof o !== "object" || !Array.isArray(o.issues)) throw new Error("Expecting a SonarQube api/issues/search response ({ \"issues\": [...] }).");
+  const o: unknown = d;
+  if (!isObjectLike(o) || !Array.isArray(o.issues)) throw new Error("Expecting a SonarQube api/issues/search response ({ \"issues\": [...] }).");
   const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : null; };
-  return { issues: o.issues.filter((i: unknown) => !!i && typeof i === "object"), components: Array.isArray(o.components) ? o.components : [], total: n(o.paging?.total ?? o.total), pageIndex: n(o.paging?.pageIndex ?? o.p) ?? 1, pageSize: n(o.paging?.pageSize ?? o.ps) ?? 100 };
+  return { issues: o.issues.filter(isObjectLike), components: Array.isArray(o.components) ? o.components : [], total: n(dig(o.paging, "total") ?? o.total), pageIndex: n(dig(o.paging, "pageIndex") ?? o.p) ?? 1, pageSize: n(dig(o.paging, "pageSize") ?? o.ps) ?? 100 };
 }
 export function sonarProjectKeys(d: unknown): { keys: string[]; total: number | null } {
-  const o = d as any;
-  if (!o || typeof o !== "object" || !Array.isArray(o.components)) throw new Error("Expecting a SonarQube api/projects/search response ({ \"components\": [...] }).");
-  const t = Number(o.paging?.total);
-  return { keys: o.components.map((c: any) => s(c?.key)).filter((k: string | null): k is string => !!k), total: Number.isFinite(t) ? t : null };
+  const o: unknown = d;
+  if (!isObjectLike(o) || !Array.isArray(o.components)) throw new Error("Expecting a SonarQube api/projects/search response ({ \"components\": [...] }).");
+  const t = Number(dig(o.paging, "total"));
+  return { keys: o.components.map((c: unknown) => s(dig(c, "key"))).filter((k: string | null): k is string => !!k), total: Number.isFinite(t) ? t : null };
 }
 
 const SEV: Record<string, Severity> = { BLOCKER: "critical", HIGH: "high", MEDIUM: "medium", LOW: "low", INFO: "info" };
@@ -41,7 +42,7 @@ export function fromSonarIssues(issues: Record<string, unknown>[], components: R
   for (const i of issues) {
     const key = s(i.key), project = s(i.project), message = s(i.message);
     if (!key || !project || !message) { skipped++; continue; }
-    const sec = (Array.isArray(i.impacts) ? i.impacts : []).find((x: any) => x?.softwareQuality === "SECURITY");
+    const sec = (Array.isArray(i.impacts) ? i.impacts : []).find((x: unknown) => dig(x, "softwareQuality") === "SECURITY");
     const status = s(i.issueStatus) ?? s(i.status);
     const open = status === "OPEN" || status === "CONFIRMED" || status === "REOPENED" ? true : status === "FIXED" || status === "CLOSED" ? false : null;
     if (open === null) decided++;

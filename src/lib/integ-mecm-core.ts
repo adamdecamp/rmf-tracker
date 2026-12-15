@@ -9,14 +9,15 @@
 // list of SeverityName values; RAMP reads Microsoft's Critical, Important, Moderate and Low ratings. RAMP doesn't sign in
 // to the administration service (it takes Windows or Entra ID sign-in only), so these are file imports.
 
+import { isObjectLike, dig, arrayOrNull } from "./guards-core.ts";
 import { emptyObs, emptyAsset, isIp, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
 
 export type MecmKind = "systems" | "compliance" | "updates";
 
 /** Rows of an OData { value: [...] } response, a PowerShell array, or a single object; and which class they are. */
 export function mecmRows(d: unknown): { kind: MecmKind; rows: Record<string, unknown>[] } {
-  const o = d as any;
-  const rows: Record<string, unknown>[] = (Array.isArray(o) ? o : Array.isArray(o?.value) ? o.value : o && typeof o === "object" ? [o] : []).filter((x: unknown) => !!x && typeof x === "object");
+  const o: unknown = d;
+  const rows: Record<string, unknown>[] = (Array.isArray(o) ? o : arrayOrNull(dig(o, "value")) ?? (isObjectLike(o) ? [o] : [])).filter(isObjectLike);
   const r = rows[0];
   if (r && "MachineID" in r && "CI_ID" in r && "Status" in r) return { kind: "compliance", rows };
   if (r && "ResourceID" in r && ("NetbiosName" in r || "Name" in r)) return { kind: "systems", rows };

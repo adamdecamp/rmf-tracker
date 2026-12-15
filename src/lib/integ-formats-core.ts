@@ -6,6 +6,7 @@
 //    findings: Security Hub controls, GuardDuty, Inspector, Config and other integrated products.
 //  - OWASP ZAP traditional JSON report ({"site": [{"@name", "alerts": [...]}]}).
 
+import { asRecord, dig, isObjectLike, asArray } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, isIp, sevFromCvss, type Batch, type Obs, type AssetObs, type Severity, type RecordType } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" || v === "-" || v === "(empty)" ? null : String(v));
@@ -76,8 +77,8 @@ const ASFF_SEV: Record<string, Severity> = { INFORMATIONAL: "info", LOW: "low", 
 const ASFF_PRODUCTS: [RegExp, string][] = [[/guardduty/i, "aws_guardduty"], [/inspector/i, "aws_inspector"], [/\bconfig\b/i, "aws_config"]];
 
 /** The catalog product a finding came from: GuardDuty, Inspector or Config by name, otherwise Security Hub. */
-export function asffProduct(f: Record<string, any>) {
-  const name = `${f.ProductName ?? ""} ${f.ProductFields?.["aws/securityhub/ProductName"] ?? ""} ${f.ProductArn ?? ""}`;
+export function asffProduct(f: Record<string, unknown>) {
+  const name = `${f.ProductName ?? ""} ${dig(f.ProductFields, "aws/securityhub/ProductName") ?? ""} ${f.ProductArn ?? ""}`;
   return ASFF_PRODUCTS.find(([re]) => re.test(name))?.[1] ?? "aws_security_hub";
 }
 
@@ -89,7 +90,7 @@ export function asffControls(reqs: unknown): string[] {
   return [...out];
 }
 
-function asffType(f: Record<string, any>): RecordType {
+function asffType(f: Record<string, unknown>): RecordType {
   if (Array.isArray(f.Vulnerabilities) && f.Vulnerabilities.length) return "vulnerability";
   const types: string[] = Array.isArray(f.Types) ? f.Types.map(String) : [];
   if (f.Compliance || types.some((t) => /^Software and Configuration Checks\/(Industry and Regulatory Standards|AWS Security Best Practices)/i.test(t))) return "configuration";
@@ -105,11 +106,11 @@ function asffType(f: Record<string, any>): RecordType {
 export function fromAsff(json: string, label: string): { product: string; batch: Batch }[] {
   let doc: unknown;
   try { doc = JSON.parse(json); } catch { throw new Error("That file is not valid JSON."); }
-  const list = Array.isArray(doc) ? doc : Array.isArray((doc as any)?.Findings) ? (doc as any).Findings : (doc as any)?.SchemaVersion ? [doc] : null;
+  const list = Array.isArray(doc) ? doc : Array.isArray(dig(doc, "Findings")) ? dig(doc, "Findings") : dig(doc, "SchemaVersion") ? [doc] : null;
   if (!list) throw new Error("No ASFF findings: expecting the GetFindings response ({\"Findings\": [...]}), a list of findings, or one finding.");
   const by = new Map<string, { assets: Map<string, AssetObs>; obs: Obs[]; warn: string[] }>();
   let skipped = 0;
-  for (const f of list as Record<string, any>[]) {
+  for (const f of list as Record<string, unknown>[]) {
     if (!f || typeof f !== "object" || !f.Id || !f.Title) { skipped++; continue; }
     const product = asffProduct(f);
     const b = by.get(product) ?? { assets: new Map<string, AssetObs>(), obs: [] as Obs[], warn: [] as string[] }; by.set(product, b);
@@ -117,23 +118,23 @@ export function fromAsff(json: string, label: string): { product: string; batch:
     const rid = s(res?.Id), ec2 = res?.Details?.AwsEc2Instance;
     if (rid && !b.assets.has(rid)) b.assets.set(rid, emptyAsset({ ref: rid, kind: /Ec2Instance/i.test(res?.Type ?? "") ? "host" : "cloud", cloudId: rid,
       ip: Array.isArray(ec2?.IpV4Addresses) ? s(ec2.IpV4Addresses[0]) : null, hostname: normHost(ec2?.PrivateDnsName?.split(".")[0] ?? null), fqdn: normHost(ec2?.PrivateDnsName ?? null) }));
-    const vulns: Record<string, any>[] = Array.isArray(f.Vulnerabilities) ? f.Vulnerabilities : [];
+    const vulns: Record<string, unknown>[] = Array.isArray(f.Vulnerabilities) ? f.Vulnerabilities : [];
     const cves = [...new Set(vulns.map((v) => String(v.Id ?? "")).filter((x) => /^CVE-\d{4}-\d{4,}$/.test(x)))];
-    const cvss = vulns.flatMap((v) => (Array.isArray(v.Cvss) ? v.Cvss : [])).map((c: any) => ({ score: Number(c.BaseScore), version: s(c.Version) })).filter((c) => Number.isFinite(c.score)).sort((a, z) => z.score - a.score)[0] ?? null;
-    const label0 = s(f.Severity?.Label)?.toUpperCase() ?? null;
+    const cvss = vulns.flatMap((v) => (Array.isArray(v.Cvss) ? v.Cvss : [])).map((c: unknown) => ({ score: Number(dig(c, "BaseScore")), version: s(dig(c, "Version")) })).filter((c) => Number.isFinite(c.score)).sort((a, z) => z.score - a.score)[0] ?? null;
+    const label0 = s(dig(f.Severity, "Label"))?.toUpperCase() ?? null;
     const sev = (label0 ? ASFF_SEV[label0] : undefined) ?? (cvss ? sevFromCvss(cvss.score) : null);
-    const comp = s(f.Compliance?.Status)?.toUpperCase() ?? null, state = s(f.RecordState)?.toUpperCase() ?? null;
+    const comp = s(dig(f.Compliance, "Status"))?.toUpperCase() ?? null, state = s(f.RecordState)?.toUpperCase() ?? null;
     const open = state === "ARCHIVED" ? false : comp === "PASSED" ? false : state === "ACTIVE" ? true : null;
-    const rec = f.Remediation?.Recommendation;
+    const rec = dig(f.Remediation, "Recommendation");
     b.obs.push(emptyObs({
       type: asffType(f), assetRef: rid, sourceId: String(f.Id), sourceRef: s(f.Id), title: cap(String(f.Title), 300), description: cap(String(f.Description ?? ""), 4000),
-      severityOrig: label0 ? `ASFF ${label0}${f.Severity?.Original ? ` (${f.Severity.Original})` : ""}` : null, severity: sev,
-      cvss: cvss?.score ?? null, cvssVersion: cvss?.version ?? null, cves, controls: asffControls(f.Compliance?.RelatedRequirements),
+      severityOrig: label0 ? `ASFF ${label0}${dig(f.Severity, "Original") ? ` (${dig(f.Severity, "Original")})` : ""}` : null, severity: sev,
+      cvss: cvss?.score ?? null, cvssVersion: cvss?.version ?? null, cves, controls: asffControls(dig(f.Compliance, "RelatedRequirements")),
       firstSeen: iso(f.FirstObservedAt) ?? iso(f.CreatedAt), lastSeen: iso(f.LastObservedAt) ?? iso(f.UpdatedAt), detectedAt: iso(f.CreatedAt), observedAt: iso(f.UpdatedAt),
-      statusOrig: [state, comp && `compliance ${comp}`, f.Workflow?.Status && `workflow ${f.Workflow.Status}`].filter(Boolean).join(", ") || null, open,
-      remediation: rec ? cap([rec.Text, rec.Url].filter(Boolean).join(" "), 2000) : null, confidence: rid ? "high" : "low", reviewNeeded: !rid,
+      statusOrig: [state, comp && `compliance ${comp}`, dig(f.Workflow, "Status") && `workflow ${dig(f.Workflow, "Status")}`].filter(Boolean).join(", ") || null, open,
+      remediation: rec ? cap([dig(rec, "Text"), dig(rec, "Url")].filter(Boolean).join(" "), 2000) : null, confidence: rid ? "high" : "low", reviewNeeded: !rid,
       raw: { productArn: f.ProductArn ?? null, generatorId: f.GeneratorId ?? null, account: f.AwsAccountId ?? null, region: res?.Region ?? f.Region ?? null, resourceType: res?.Type ?? null, types: f.Types ?? [],
-        securityControlId: f.Compliance?.SecurityControlId ?? null, workflow: f.Workflow?.Status ?? null },
+        securityControlId: dig(f.Compliance, "SecurityControlId") ?? null, workflow: dig(f.Workflow, "Status") ?? null },
     }));
   }
   if (!by.size) throw new Error(`No finding could be read${skipped ? ` (${skipped} without an Id or Title)` : ""}.`);
@@ -148,28 +149,29 @@ const ZAP_CONF = ["false positive", "low", "medium", "high", "confirmed"];
 
 /** ZAP alerts, one per alert and site, with the affected URLs. Risk 0 to 3 is informational to high. */
 export function fromZapJson(json: string, label: string): Batch {
-  let doc: any;
+  let doc: unknown;
   try { doc = JSON.parse(json); } catch { throw new Error("That file is not valid JSON."); }
-  const sites: any[] = Array.isArray(doc?.site) ? doc.site : doc?.site ? [doc.site] : [];
+  const site0 = dig(doc, "site"), sites: unknown[] = Array.isArray(site0) ? site0 : site0 ? [site0] : [];
   if (!sites.length) throw new Error("No \"site\" list: expecting ZAP's traditional JSON report.");
   const assets: AssetObs[] = [], obs: Obs[] = [], warn: string[] = [];
-  const gen = iso(doc["@generated"]) ?? (typeof doc["@generated"] === "string" && !Number.isNaN(Date.parse(doc["@generated"].replace(/^\w{3}, /, ""))) ? new Date(Date.parse(doc["@generated"].replace(/^\w{3}, /, ""))).toISOString() : null);
+  const genRaw = dig(doc, "@generated");
+  const gen = iso(genRaw) ?? (typeof genRaw === "string" && !Number.isNaN(Date.parse(genRaw.replace(/^\w{3}, /, ""))) ? new Date(Date.parse(genRaw.replace(/^\w{3}, /, ""))).toISOString() : null);
   let fp = 0;
   sites.forEach((site, i) => {
-    const name = s(site?.["@name"]) ?? `site ${i + 1}`, ref = `site${i}`;
-    assets.push(emptyAsset({ ref, kind: "application", appId: name.toLowerCase(), hostname: normHost(site?.["@host"] ?? null) }));
-    for (const a of (Array.isArray(site?.alerts) ? site.alerts : []) as Record<string, any>[]) {
+    const name = s(dig(site, "@name")) ?? `site ${i + 1}`, ref = `site${i}`;
+    assets.push(emptyAsset({ ref, kind: "application", appId: name.toLowerCase(), hostname: normHost(s(dig(site, "@host"))) }));
+    for (const a of asArray(dig(site, "alerts")) as Record<string, unknown>[]) {
       const conf = Number(a.confidence);
       if (conf === 0) { fp++; continue; } // marked a false positive in ZAP
-      const risk = Number(a.riskcode), inst: any[] = Array.isArray(a.instances) ? a.instances : [];
+      const risk = Number(a.riskcode), inst = asArray(a.instances);
       const cwe = Number(a.cweid);
       obs.push(emptyObs({
         type: "vulnerability", assetRef: ref, sourceId: `${a.alertRef ?? a.pluginid}|${name}`, pluginId: s(a.pluginid), title: cap(String(a.alert ?? a.name ?? `ZAP alert ${a.pluginid}`), 300),
-        description: cap([stripHtml(a.desc), inst.length ? `Affected: ${inst.slice(0, 5).map((x) => `${x.method ?? ""} ${x.uri ?? ""}${x.param ? ` (${x.param})` : ""}`.trim()).join("; ")}${inst.length > 5 ? ` and ${inst.length - 5} more` : ""}` : ""].filter(Boolean).join(" "), 4000),
+        description: cap([stripHtml(a.desc), inst.length ? `Affected: ${inst.slice(0, 5).map((x) => `${dig(x, "method") ?? ""} ${dig(x, "uri") ?? ""}${dig(x, "param") ? ` (${dig(x, "param")})` : ""}`.trim()).join("; ")}${inst.length > 5 ? ` and ${inst.length - 5} more` : ""}` : ""].filter(Boolean).join(" "), 4000),
         severityOrig: s(a.riskdesc) ?? (Number.isInteger(risk) ? `ZAP risk ${risk}` : null), severity: Number.isInteger(risk) && risk >= 0 && risk <= 3 ? ZAP_RISK[risk] : null,
         cwes: cwe > 0 ? [`CWE-${cwe}`] : [], remediation: stripHtml(a.solution) || null, firstSeen: gen, lastSeen: gen, detectedAt: gen, open: true,
         confidence: conf >= 3 ? "high" : conf === 2 ? "medium" : "low",
-        raw: { site: name, wasc: s(a.wascid), zapConfidence: ZAP_CONF[conf] ?? null, count: Number(a.count) || inst.length, references: stripHtml(a.reference).slice(0, 1000), instances: inst.slice(0, 20).map((x) => ({ uri: x.uri, method: x.method, param: x.param })) },
+        raw: { site: name, wasc: s(a.wascid), zapConfidence: ZAP_CONF[conf] ?? null, count: Number(a.count) || inst.length, references: stripHtml(a.reference).slice(0, 1000), instances: inst.slice(0, 20).map((x) => ({ uri: dig(x, "uri"), method: dig(x, "method"), param: dig(x, "param") })) },
       }));
     }
   });
@@ -183,7 +185,7 @@ export function fromZapJson(json: string, label: string): Batch {
 /** JSON objects one after another (JSON lines, or objects not separated by new lines), or a JSON array of them. */
 export function jsonObjects(text: string): { objects: Record<string, unknown>[]; bad: number } {
   const t = text.replace(/^﻿/, "").trim();
-  if (t.startsWith("[")) { try { const j = JSON.parse(t); if (Array.isArray(j)) return { objects: j.filter((o) => o && typeof o === "object" && !Array.isArray(o)), bad: 0 }; } catch { /* scanned below */ } }
+  if (t.startsWith("[")) { try { const j = JSON.parse(t); if (Array.isArray(j)) return { objects: j.filter((o) => isObjectLike(o) && !Array.isArray(o)), bad: 0 }; } catch { /* scanned below */ } }
   const objects: Record<string, unknown>[] = []; let bad = 0, depth = 0, start = -1, inStr = false, esc = false;
   for (let i = 0; i < t.length; i++) {
     const c = t[i];
@@ -259,17 +261,17 @@ const SCUBA_OPEN: Record<string, boolean | null> = { fail: true, warning: true, 
  * severity: Shall reads as high and Should as medium.
  */
 export function fromScubaResults(text: string, label: string): Batch {
-  let j: Record<string, any>;
+  let j: Record<string, unknown>;
   try { j = JSON.parse(text.replace(/^﻿/, "")); } catch { throw new Error("The file is not valid JSON."); }
   if (!j || typeof j !== "object" || !j.Results || typeof j.Results !== "object") throw new Error("No Results section, so this is not a ScubaGear or ScubaGoggles ScubaResults file.");
-  const md = j.MetaData ?? {}, goggles = md.Tool === "ScubaGoggles" || /google workspace/i.test(String(md.ProductSuite ?? ""));
+  const md = asRecord(j.MetaData), goggles = md.Tool === "ScubaGoggles" || /google workspace/i.test(String(md.ProductSuite ?? ""));
   const tenant = s(md.DomainName) ?? s(md.TenantId) ?? s(md.DisplayName) ?? (goggles ? "Google Workspace" : "Microsoft 365 tenant");
   const t = iso(md.TimestampZulu);
-  const asset = emptyAsset({ ref: `${goggles ? "gws" : "m365"}:${tenant}`, kind: "cloud", cloudId: s(md.TenantId), fqdn: s(md.DomainName) ? normHost(md.DomainName) : null, hostname: s(md.DisplayName) });
+  const asset = emptyAsset({ ref: `${goggles ? "gws" : "m365"}:${tenant}`, kind: "cloud", cloudId: s(md.TenantId), fqdn: s(md.DomainName) ? normHost(s(md.DomainName)) : null, hostname: s(md.DisplayName) });
   const obs: Obs[] = []; let na = 0, odd = 0;
   for (const [product, groups] of Object.entries(j.Results as Record<string, unknown>)) {
-    for (const g of Array.isArray(groups) ? groups as Record<string, any>[] : []) {
-      for (const c of Array.isArray(g?.Controls) ? g.Controls as Record<string, any>[] : []) {
+    for (const g of Array.isArray(groups) ? groups as Record<string, unknown>[] : []) {
+      for (const c of Array.isArray(g?.Controls) ? g.Controls as Record<string, unknown>[] : []) {
         const id = s(c["Control ID"]); if (!id) continue;
         const result = s(c.Result) ?? "", r = result.toLowerCase();
         if (r === "n/a") { na++; continue; }

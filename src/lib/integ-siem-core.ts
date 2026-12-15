@@ -12,6 +12,7 @@
 // (alertsCount, alertProductNames, tactics, providerIncidentUrl). A Sentinel incident is a case grouping alerts, not a
 // confirmed incident, so it is recorded as an alert with its classification kept.
 
+import { asRecord, dig, asArray, isObjectLike } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, isIp, type Batch, type Obs, type AssetObs, type IdentityObs, type Severity } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -21,26 +22,26 @@ const cap = (v: string, n: number) => (v.length > n ? `${v.slice(0, n - 1)}…` 
 /* ---------- Elastic Security ---------- */
 
 /** A field from an alert hit: the `fields` option (arrays of values), dotted `_source` keys, or nested `_source` objects. */
-export function elasticField(hit: Record<string, any>, name: string): unknown {
-  const f = hit.fields?.[name];
+export function elasticField(hit: Record<string, unknown>, name: string): unknown {
+  const f = dig(hit.fields, name);
   if (f !== undefined) return Array.isArray(f) ? (f.length === 1 ? f[0] : f) : f;
-  const src = hit._source ?? {};
+  const src = asRecord(hit._source);
   if (name in src) return src[name];
-  let cur: any = src;
-  for (const part of name.split(".")) { if (cur == null || typeof cur !== "object") return undefined; cur = cur[part]; }
+  let cur: unknown = src;
+  for (const part of name.split(".")) { if (!isObjectLike(cur)) return undefined; cur = cur[part]; }
   return cur;
 }
 
 const ELASTIC_SEV: Record<string, Severity> = { low: "low", medium: "medium", high: "high", critical: "critical" };
 
 /** The alert hits from a search response, a saved response, or a plain list of hits. */
-export function elasticHits(doc: any): Record<string, any>[] {
+export function elasticHits(doc: unknown): Record<string, unknown>[] {
   if (Array.isArray(doc)) return doc;
-  if (Array.isArray(doc?.hits?.hits)) return doc.hits.hits;
+  { const v = dig(doc, "hits", "hits"); if (Array.isArray(v)) return v; }
   throw new Error("No alert hits: expecting the detection alerts search response ({\"hits\": {\"hits\": [...]}}) or a list of hits.");
 }
 
-export function fromElasticAlerts(hits: Record<string, any>[], label: string): Batch {
+export function fromElasticAlerts(hits: Record<string, unknown>[], label: string): Batch {
   const assets = new Map<string, AssetObs>(), ids = new Map<string, IdentityObs>(), obs: Obs[] = [], warn: string[] = [];
   let skipped = 0;
   for (const h of hits) {
@@ -60,7 +61,7 @@ export function fromElasticAlerts(hits: Record<string, any>[], label: string): B
     const wf = s(elasticField(h, "kibana.alert.workflow_status"))?.toLowerCase() ?? null;
     const t = iso(elasticField(h, "kibana.alert.original_time")) ?? iso(elasticField(h, "@timestamp"));
     const threat = elasticField(h, "kibana.alert.rule.threat");
-    const tactics = (Array.isArray(threat) ? threat : threat ? [threat] : []).map((x: any) => s(x?.tactic?.name)).filter(Boolean);
+    const tactics = (Array.isArray(threat) ? threat : threat ? [threat] : []).map((x: unknown) => s(dig(x, "tactic", "name"))).filter(Boolean);
     obs.push(emptyObs({
       type: "alert", assetRef: ref, identityRef: idRef, sourceId: id, title: cap(rule, 300), description: cap(s(elasticField(h, "kibana.alert.reason")) ?? "", 4000),
       severityOrig: sev ? `Elastic ${sev}${Number.isFinite(risk) ? ` (risk ${risk})` : ""}` : null, severity: sev ? ELASTIC_SEV[sev] ?? null : null,
@@ -76,7 +77,7 @@ export function fromElasticAlerts(hits: Record<string, any>[], label: string): B
 }
 
 /** The latest alert time in a page, for the next window (Elastic doesn't document a paging cursor for this API). */
-export const latestElasticTime = (hits: Record<string, any>[]) => hits.map((h) => iso(elasticField(h, "@timestamp"))).filter((x): x is string => !!x).sort().pop() ?? null;
+export const latestElasticTime = (hits: Record<string, unknown>[]) => hits.map((h) => iso(elasticField(h, "@timestamp"))).filter((x): x is string => !!x).sort().pop() ?? null;
 
 /** The search body for one window: alerts at or after `since`, oldest first. */
 export function elasticQuery(since: string, size: number, includeClosed: boolean) {
@@ -90,21 +91,21 @@ export function elasticQuery(since: string, size: number, includeClosed: boolean
 
 const SENTINEL_SEV: Record<string, Severity> = { high: "high", medium: "medium", low: "low", informational: "info" };
 
-export function sentinelIncidents(doc: any): Record<string, any>[] {
+export function sentinelIncidents(doc: unknown): Record<string, unknown>[] {
   if (Array.isArray(doc)) return doc;
-  if (Array.isArray(doc?.value)) return doc.value;
+  { const v = dig(doc, "value"); if (Array.isArray(v)) return v; }
   throw new Error("No incidents: expecting the Incidents - List response ({\"value\": [...]}) or a list of incidents.");
 }
 
-export function fromSentinelIncidents(list: Record<string, any>[], label: string): Batch {
+export function fromSentinelIncidents(list: Record<string, unknown>[], label: string): Batch {
   const obs: Obs[] = [], warn: string[] = [];
   let skipped = 0;
   for (const i of list) {
-    const p = i?.properties ?? {};
+    const p = asRecord(i?.properties);
     const id = s(i?.name) ?? s(i?.id);
     if (!id || !p.title) { skipped++; continue; }
     const sev = s(p.severity)?.toLowerCase() ?? null, status = s(p.status);
-    const add = p.additionalData ?? {};
+    const add = asRecord(p.additionalData);
     obs.push(emptyObs({
       type: "alert", sourceId: id, sourceRef: s(p.incidentUrl), title: cap(`#${p.incidentNumber ?? "?"} ${p.title}`, 300), description: cap(s(p.description) ?? "", 4000),
       severityOrig: sev ? `Sentinel ${p.severity}` : null, severity: sev ? SENTINEL_SEV[sev] ?? null : null,
@@ -112,8 +113,8 @@ export function fromSentinelIncidents(list: Record<string, any>[], label: string
       statusOrig: [status, p.classification && `classified ${p.classification}${p.classificationReason ? ` (${p.classificationReason})` : ""}`].filter(Boolean).join(", ") || null,
       open: status === "Closed" ? false : status === "New" || status === "Active" ? true : null,
       confidence: "medium",
-      raw: { incident_number: p.incidentNumber ?? null, classification: s(p.classification), owner: s(p.owner?.assignedTo) ?? s(p.owner?.userPrincipalName), alerts: add.alertsCount ?? null,
-        products: add.alertProductNames ?? [], tactics: add.tactics ?? [], labels: (p.labels ?? []).map((l: any) => s(l?.labelName)).filter(Boolean), provider: s(p.providerName), provider_incident_url: s(add.providerIncidentUrl) },
+      raw: { incident_number: p.incidentNumber ?? null, classification: s(p.classification), owner: s(dig(p.owner, "assignedTo")) ?? s(dig(p.owner, "userPrincipalName")), alerts: add.alertsCount ?? null,
+        products: add.alertProductNames ?? [], tactics: add.tactics ?? [], labels: asArray(p.labels).map((l) => s(dig(l, "labelName"))).filter(Boolean), provider: s(p.providerName), provider_incident_url: s(add.providerIncidentUrl) },
     }));
   }
   if (skipped) warn.push(`${skipped} incident(s) without an id or title were skipped.`);

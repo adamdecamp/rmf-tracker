@@ -1,6 +1,6 @@
 // Mapped CSV/JSON import: any tool's export, read through column mappings the administrator sets on the connector.
 // No vendor format is assumed; the mapping comes from the person who knows the export. Pure, so it is unit-tested.
-import { isOneOf } from "./guards-core.ts";
+import { isOneOf, isObjectLike } from "./guards-core.ts";
 import { parseCsv } from "./table-core.ts";
 import { emptyAsset, emptyObs, sevFromCvss, stigBase, isoTime, normHost, isIp, SEVERITIES, type Batch, type AssetObs, type Obs, type Severity } from "./integ-core.ts";
 
@@ -40,7 +40,7 @@ export function readRecords(name: string, text: string): { rows: Record<string, 
       const k = Object.keys(data).find((key) => { const v = (data as Record<string, unknown>)[key]; return Array.isArray(v) && v.length > 0 && v.every((x) => x && typeof x === "object" && !Array.isArray(x)); });
       if (k) { note = `records read from the "${k}" array`; data = (data as Record<string, unknown>)[k]; } else data = [data];
     }
-    return { rows: (data as unknown[]).filter((r) => r && typeof r === "object").map((r) => flatten(r)), note };
+    return { rows: (data as unknown[]).filter(isObjectLike).map((r) => flatten(r)), note };
   }
   const table = parseCsv(t).filter((r) => r.some((c) => (c ?? "").trim()));
   if (table.length < 2) throw new Error(`${name} needs a header row and at least one record.`);
