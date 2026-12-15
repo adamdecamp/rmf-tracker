@@ -152,6 +152,8 @@ import { takeBaseline, recordBaselineNow } from "@/lib/ato-baseline";
 import { saveTemplate, applyTemplate, updateTemplate, deleteTemplate } from "@/lib/system-templates";
 import { saveModel, saveStages, setModelStatus, deleteModel, saveEntry, deleteEntry, entryToRisk } from "@/lib/threat-models";
 import { DREAD } from "@/lib/threat-model-core";
+import { beginSecondStep, beginAccountSetup, currentChallenge, endChallenge, verifyChallengeCode, disableOwn, regenerateCodes, showCodesOnce, clearMfa } from "@/lib/mfa";
+import { MFA_POLICIES, MFA_POLICY_LABEL, type MfaPolicy } from "@/lib/totp-core";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -301,9 +303,103 @@ export async function loginAction(fd: FormData) {
     audit(null, "Login failed", { details: { username: s(fd, "username").slice(0, 64) } });
     redirect("/login?err=" + encodeURIComponent(r.error!));
   }
-  await createSession(r.user.id, r.via === "ldap" ? "directory" : "password");
+  const via = r.via === "ldap" ? "directory" : "password";
+  // With two-factor on (or required), the password only opens the second step; the session comes after the code.
+  if (await beginSecondStep(r.user, via)) {
+    audit(r.user, "Password accepted; two-factor code needed", { details: { via } });
+    redirect("/login/verify");
+  }
+  await createSession(r.user.id, via);
   audit(r.user, r.via === "ldap" ? "Login (directory)" : "Login", { details: { banner: loginBanner().id } });
   redirect("/");
+}
+
+/* ---------- two-factor sign-in (IA-2(1), IA-2(2), IA-2(8)) ---------- */
+
+const ENDED = "That sign-in step has ended. Sign in again.";
+
+async function finishSignIn(user: User, via: "password" | "directory", second: string) {
+  await createSession(user.id, via === "directory" ? "directory + authenticator code" : "password + authenticator code");
+  audit(user, via === "directory" ? "Login (directory)" : "Login", { details: { banner: loginBanner().id, second_factor: second } });
+  redirect("/");
+}
+
+/** The code typed on the sign-in step: completes the sign-in, or (setting up) turns two-factor on and shows recovery codes. */
+export async function mfaVerifyAction(fd: FormData) {
+  const ch = await currentChallenge();
+  if (!ch || (ch.kind !== "sign-in" && ch.kind !== "setup")) redirect("/login?err=" + encodeURIComponent(ENDED));
+  const r = await verifyChallengeCode(ch, s(fd, "code"));
+  if (!r.ok) redirect((await currentChallenge()) ? "/login/verify?err=" + encodeURIComponent(r.error) : "/login?err=" + encodeURIComponent(r.error));
+  if (r.done) { await endChallenge(); await finishSignIn(ch.user, ch.via === "directory" ? "directory" : "password", r.method === "recovery" ? "recovery code" : "authenticator code"); }
+  redirect("/login/verify");
+}
+
+/** "I saved my recovery codes": the sign-in that set two-factor up now completes. */
+export async function mfaSetupDoneAction() {
+  const ch = await currentChallenge();
+  if (!ch || ch.kind !== "codes" || !/-signin$/.test(ch.via)) redirect("/login?err=" + encodeURIComponent(ENDED));
+  await endChallenge();
+  await finishSignIn(ch.user, ch.via.startsWith("directory") ? "directory" : "password", "authenticator code (just set up)");
+}
+
+export async function mfaCancelAction() {
+  const ch = await currentChallenge();
+  if (ch && ch.kind !== "codes") audit(ch.user, "Cancelled the two-factor sign-in step");
+  await endChallenge();
+  redirect("/login");
+}
+
+/** Account page: set two-factor up (after the current password). */
+export async function startMfaSetup(fd: FormData) {
+  await handle(fd, async (u) => {
+    const wrong = confirmCurrentPassword(u.id, String(fd.get("current") ?? ""));
+    if (wrong) throw new Error(wrong);
+    await beginAccountSetup(u);
+    return "/account/two-factor";
+  }, { who: "any" });
+}
+
+export async function accountMfaVerify(fd: FormData) {
+  await handle(fd, async (u) => {
+    const ch = await currentChallenge();
+    if (!ch || ch.kind !== "account" || ch.user.id !== u.id) throw new Error("That set-up has ended. Start it again from your Account page.");
+    const r = await verifyChallengeCode(ch, s(fd, "code"));
+    if (!r.ok) throw new Error(r.error);
+    return "/account/two-factor";
+  }, { who: "any" });
+}
+
+export async function accountMfaDone(fd: FormData) {
+  await handle(fd, async () => {
+    await endChallenge();
+    return "Two-factor sign-in is on. Your next sign-in will ask for a code from your app.";
+  }, { who: "any" });
+}
+
+export async function disableMyMfa(fd: FormData) {
+  await handle(fd, async (u) => {
+    await disableOwn(u, s(fd, "code"));
+    return "Two-factor sign-in is off. Remove the RAMP entry from your authenticator app.";
+  }, { who: "any" });
+}
+
+export async function regenMyMfaCodes(fd: FormData) {
+  await handle(fd, async (u) => {
+    await showCodesOnce(u, await regenerateCodes(u, s(fd, "code")));
+    return "/account/two-factor";
+  }, { who: "any" });
+}
+
+/** Who must use two-factor sign-in for password and directory sign-ins (administrators). */
+export async function saveMfaSettings(fd: FormData) {
+  await handle(fd, async () => {
+    const a = await requireAdmin();
+    const p = s(fd, "mfa_policy") as MfaPolicy;
+    if (!MFA_POLICIES.includes(p)) throw new Error("Choose who must use two-factor sign-in.");
+    setSetting("mfa_policy", p);
+    audit(a, "Updated two-factor sign-in policy", { details: { policy: p } });
+    return `Saved: ${MFA_POLICY_LABEL[p]}.`;
+  });
 }
 
 export async function logoutAction() {
@@ -359,6 +455,9 @@ export async function updateUser(fd: FormData) {
     else if (op === "unlink_sso") run("UPDATE users SET oidc_iss = NULL, oidc_sub = NULL WHERE id = ?", id);
     // The next directory sign-in links it again, to whatever entry then holds its login name and email.
     else if (op === "unlink_ldap") await q.run("UPDATE users SET ldap_dn = NULL WHERE id = ?", id);
+    // A lost or replaced phone: the authenticator and recovery codes go, and so do the account's sessions. With
+    // two-factor required, the next sign-in sets it up again.
+    else if (op === "reset_mfa") { await clearMfa(id); await q.run("DELETE FROM sessions WHERE user_id = ?", id); }
     else if (op === "reset") {
       const pw = String(fd.get("password") ?? ""); const p = passwordProblem(pw); if (p) throw new Error(p);
       run("UPDATE users SET password_hash = ?, locked_until = NULL, failed_logins = 0 WHERE id = ?", hashPassword(pw), id);

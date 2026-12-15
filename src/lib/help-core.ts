@@ -318,6 +318,7 @@ export const PAGE_HELP: [string, string][] = [
   ["/admin/personnel", "personnel-security-ps-3-ps-6"],
   ["/admin/audit", "tamper-evident-audit-log-au-9"],
   ["/admin/settings", "deploying-air-gapped-or-connected"],
+  ["/account/two-factor", "two-factor-sign-in-ia-21-ia-22-ia-28"],
   ["/account", "api-for-scripts-and-integrations"],
 ];
 

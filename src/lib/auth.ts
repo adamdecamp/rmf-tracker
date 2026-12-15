@@ -9,8 +9,8 @@ import type { RoleId } from "./rmf";
 import { bannerText, bannerId, loginNotice, type Notice } from "./login-notice-core";
 
 const COOKIE = "rmf_session";
-const LOCK_AFTER = 5;
-const LOCK_MINUTES = 15;
+export const LOCK_AFTER = 5;
+export const LOCK_MINUTES = 15;
 
 /** external_org is set on an external C3PAO or DIBCAC assessor's account (the organization's name); null for staff. */
 export type User = { id: number; username: string; display_name: string; email: string | null; is_admin: number; active: number; external_org?: string | null };
@@ -49,7 +49,7 @@ export function loginBanner() {
   return { text, id: bannerId(text), mode: g("login_banner_mode") ?? "generic" };
 }
 
-export type LoginMethod = "password" | "CAC/PIV" | "single sign-on" | "directory";
+export type LoginMethod = "password" | "CAC/PIV" | "single sign-on" | "directory" | "password + authenticator code" | "directory + authenticator code";
 
 /**
  * Start a session after a successful sign-in. Records the sign-in (time, address, method) and builds the previous logon

@@ -2296,6 +2296,27 @@ function migrate(db: DatabaseSync) {
   CREATE INDEX IF NOT EXISTS threat_entries_model ON threat_entries(model_id);
   CREATE INDEX IF NOT EXISTS threat_entries_system ON threat_entries(system_id);`);
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("145", 145);
+  // v146: two-factor sign-in with an authenticator app (totp-core.ts, mfa.ts): the account's shared secret once turned on,
+  // the last time step used (a code can't be replayed), single-use recovery codes, and the half-done sign-ins waiting
+  // for a code (a password alone never makes a session for an account with two-factor on).
+  add("users", { totp_secret: "TEXT", totp_enabled_at: "TEXT", totp_last_step: "INTEGER" });
+  db.exec(`CREATE TABLE IF NOT EXISTS mfa_recovery_codes (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL,
+    used_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS mfa_recovery_codes_user ON mfa_recovery_codes(user_id);
+  CREATE TABLE IF NOT EXISTS mfa_challenges (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    via TEXT NOT NULL,
+    setup_secret TEXT,
+    codes TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT NOT NULL
+  );`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("146", 146);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

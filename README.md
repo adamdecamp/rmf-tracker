@@ -1512,6 +1512,16 @@ Off by default. An administrator turns it on under **Settings & reference data �
 - **Account sync (AC-2).** Once a day while it is on, and on **Check linked accounts now**, RAMP looks up every active linked account. It disables any whose entry is gone or disabled in the directory, with the reason recorded, and ends their sessions. It never re-enables an account and never disables the only active administrator.
 - Every sign-in, link, account creation, group change, settings change, test and sync is in the audit log. SAML is not supported.
 
+## Two-factor sign-in (IA-2(1), IA-2(2), IA-2(8))
+
+A password sign-in, or a directory (LDAP) password sign-in, can also ask for a six-digit code from an authenticator app (Microsoft Authenticator, Google Authenticator, or any app that makes standard time-based codes, RFC 6238). It covers the accounts CAC/PIV and single sign-on don't: administrators' break-glass passwords, external assessors, emergency accounts, and organizations without a card reader or identity provider. CAC/PIV and single sign-on are already multi-factor and never ask. API tokens are not affected.
+
+- **Turning it on for yourself.** **Account → Two-factor sign-in → Set up two-factor sign-in** asks for your current password, then shows a QR code and the same key as text for apps without a camera. Type the first code to finish. You get ten single-use recovery codes, shown once: keep them away from your phone. From then on a right password opens a second step that asks for the code; nothing is signed in until it is given.
+- **Requiring it.** Under **Settings & data → Two-factor sign-in**, administrators choose *Optional*, *Required for administrators and external assessors*, or *Required for every password or directory sign-in*. Someone who must have it and doesn't yet is walked through setting it up at their next password sign-in, before the session starts. The settings card shows how many active accounts have it on. A person can't turn it off while it is required for them.
+- **Lost phone.** A recovery code goes in the same box as the six-digit code and works once; the Account page shows how many are left and makes a new set (the old set stops working). With no phone and no codes left, an administrator chooses **Reset two-factor** on the Users page: the authenticator and recovery codes are removed and the person is signed out everywhere.
+- **Safety checks.** A code is accepted for 30 seconds either side of now (for a phone clock that is a little off) and only once: a code already used to sign in is refused, even within its time. Wrong codes count toward the same lockout as wrong passwords (5 tries, 15 minutes), and at the lockout the half-done sign-in ends. The half-done sign-in lasts 10 minutes. Recovery codes are stored only as hashes. The authenticator key is stored in the database, as every time-based code server must keep it, so protect backups as the security notes describe.
+- Setting it up, turning it off, each refused code, each recovery code used (with how many are left), new recovery codes, resets and policy changes are in the audit log; the sign-in entry records which second factor was used. The QR code is drawn by RAMP itself, so nothing is sent to an outside service.
+
 ## CAC / PIV sign-in
 
 Users sign in with a DoD CAC or federal PIV card. The app matches the card to an account by DoD ID (EDIPI, from the certificate CN `LAST.FIRST.MI.1234567890`) or by PIV UPN (`1234567890@mil`, `name@agency.gov`).
@@ -1531,7 +1541,7 @@ Certificates must chain to an imported root, be within their validity period, an
 ## Security notes
 
 - CAC/PIV certificate sign-in with chain, CRL and key-usage validation (see above).
-- Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; hashed session tokens in HTTP-only cookies.
+- Passwords: scrypt, 15-character minimum, lockout after 5 failures for 15 minutes; hashed session tokens in HTTP-only cookies. A code from an authenticator app can be required as well ([two-factor sign-in](#two-factor-sign-in-ia-21-ia-22-ia-28)).
 - Sign-in banner (AC-8), set under **Settings & data → Sign-in banner**:
   - **Choices:** the standard DoD Notice and Consent Banner, a generic notice (the default), or your organization's own text.
   - **Consent:** every sign-in button reads "I agree".

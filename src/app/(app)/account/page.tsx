@@ -2,10 +2,12 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { roleName } from "@/lib/rmf";
-import { changePassword, bindMyCert, saveMyNotifications } from "@/app/actions";
+import { changePassword, bindMyCert, saveMyNotifications, startMfaSetup, disableMyMfa, regenMyMfaCodes } from "@/app/actions";
+import { mfaState } from "@/lib/mfa";
+import { CodeField } from "@/components/TwoFactor";
 import { get } from "@/lib/db";
 import { pkiConfig, presentedCert, transport } from "@/lib/pki";
-import { Back, Flash } from "@/components/ui";
+import { Back, Chip, Flash } from "@/components/ui";
 import { robStatus } from "@/lib/access";
 import { ApiTokens } from "@/components/ApiTokens";
 
@@ -28,6 +30,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const roles = all<{ system_id: number; name: string; role: string; signed_on: string | null; expires_on: string | null }>("SELECT r.system_id, s.name, r.role, a.signed_on, a.expires_on FROM (SELECT DISTINCT system_id, user_id, role FROM effective_roles) r JOIN systems s ON s.id = r.system_id LEFT JOIN role_appointments a ON a.system_id = r.system_id AND a.user_id = r.user_id AND a.role = r.role WHERE r.user_id = ? ORDER BY s.name", u.id);
   const today = new Date().toISOString().slice(0, 10);
   const appointRoles = requiredAppointmentRoles();
+  const mfa = await mfaState(u);
   return (
     <>
       <div className="head"><div><h1>Account</h1><div className="sub">{u.display_name} ({u.username})</div></div></div>
@@ -58,6 +61,31 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           <table className="small"><thead><tr><th scope="col">When (UTC)</th><th scope="col">Event</th></tr></thead>
             <tbody>{signIns.map((e, i) => <tr key={i}><td className="nowrap">{e.at.slice(0, 16)}</td><td>{e.action === "Login failed" ? <b style={{ color: "var(--bad)" }}>Failed sign-in attempt</b> : e.action}</td></tr>)}</tbody></table>
           {!signIns.length && <p className="small mut">No sign-in events recorded yet.</p>}
+        </div>
+        <div className="card" id="two-factor">
+          <h2>Two-factor sign-in</h2>
+          {mfa.enabled ? (
+            <>
+              <p className="small"><Chip v="On" tone="ok" /> since {mfa.enabledAt?.slice(0, 10)}. Password sign-ins ask for a code from your authenticator app. {mfa.recoveryLeft} of 10 recovery codes left{mfa.recoveryLeft <= 3 && <b style={{ color: "var(--warn)" }}>: make new ones soon</b>}.</p>
+              <form action={regenMyMfaCodes}>
+                <Back to="/account" />
+                <details><summary className="small">Make new recovery codes</summary><p className="small mut">The old codes stop working.</p><CodeField /><button className="sm">Make new codes</button></details>
+              </form>
+              {mfa.required ? <p className="small mut" style={{ marginTop: 8 }}>Your administrator requires it for your account. To move it to a new phone, ask an administrator to reset it.</p> : (
+                <form action={disableMyMfa} style={{ marginTop: 8 }}>
+                  <Back to="/account" />
+                  <details><summary className="small">Turn off two-factor sign-in</summary><CodeField recovery /><button className="sm danger">Turn off</button></details>
+                </form>
+              )}
+            </>
+          ) : (
+            <form action={startMfaSetup}>
+              <Back to="/account" />
+              <p className="small">{mfa.required ? <b style={{ color: "var(--warn)" }}>Your administrator requires it: your next password sign-in will set it up if you don&apos;t now. </b> : null}Ask for a code from an authenticator app on your phone as well as your password (IA-2(1)). CAC/PIV and single sign-on don&apos;t need it.</p>
+              <label className="f">Current password<input type="password" name="current" required autoComplete="current-password" /></label>
+              <button className="pri">Set up two-factor sign-in</button>
+            </form>
+          )}
         </div>
         <form action={changePassword} className="card">
           <Back to="/account" />
