@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { allEvidence, stateOf, EVIDENCE_KINDS } from "@/lib/lib-evidence";
@@ -11,7 +12,7 @@ export default async function EvidenceLibrary({ searchParams }: { searchParams: 
   const u = await requireUser();
   const sp = await searchParams;
   const all = allEvidence(u).map((e) => ({ e, st: stateOf(e) }));
-  const kind = (EVIDENCE_KINDS as readonly string[]).includes(sp.kind) ? sp.kind : "", state = (STATES as readonly string[]).includes(sp.state) ? sp.state : "";
+  const kind = isOneOf(EVIDENCE_KINDS, sp.kind) ? sp.kind : "", state = isOneOf(STATES, sp.state) ? sp.state : "";
   const shown = all.filter((x) => (!kind || x.e.kind === kind) && (!state || x.st === state));
   const count = (s: string) => all.filter((x) => x.st === s).length;
   return (

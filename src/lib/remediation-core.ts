@@ -3,6 +3,8 @@
 // defaults are the ones RAMP used before they could be set (FedRAMP's and DHS's 30, 90 and 180 days for high, moderate and
 // low). Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const POAM_SEVERITIES = ["Very High", "High", "Moderate", "Low", "Very Low"] as const;
 export const FINDING_SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
 export type PoamSeverity = (typeof POAM_SEVERITIES)[number];
@@ -53,7 +55,7 @@ export const remediationLines = (text: string | undefined) => (text ?? "").split
 
 /** Days for a POA&M item of a severity; an unknown or missing severity is treated as Moderate, as generated items are. */
 export const poamDays = (t: Timelines, severity: string | null | undefined) =>
-  t.poam[(POAM_SEVERITIES as readonly string[]).includes(severity ?? "") ? severity as PoamSeverity : "Moderate"];
+  t.poam[isOneOf(POAM_SEVERITIES, severity ?? "") ? severity as PoamSeverity : "Moderate"];
 
 /** Days by scan or STIG category: CAT I as High, CAT II as Moderate, CAT III as Low (how their POA&M items are rated). */
 export const catDays = (t: Timelines): { high: number; medium: number; low: number } => ({ high: t.poam.High, medium: t.poam.Moderate, low: t.poam.Low });

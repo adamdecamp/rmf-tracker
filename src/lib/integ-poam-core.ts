@@ -1,4 +1,5 @@
 // Pure mapping from an integration finding to a POA&M item (no server imports, so it is unit-tested directly).
+import { isOneOf } from "./guards-core.ts";
 import type { Severity } from "./integ-core.ts";
 
 export const INTEG_POAM_SOURCE = "Security tool integration";
@@ -32,7 +33,7 @@ export type PoamFinding = {
 
 /** Whether a finding may be raised as a POA&M item, and if not, why. */
 export function poamBlocker(f: Pick<PoamFinding, "type" | "status">, systemId: number | null): string | null {
-  if (!(POAM_TYPES as readonly string[]).includes(f.type)) return `${f.type[0].toUpperCase()}${f.type.slice(1)}s are handled under incident response, not the POA&M.`;
+  if (!isOneOf(POAM_TYPES, f.type)) return `${f.type[0].toUpperCase()}${f.type.slice(1)}s are handled under incident response, not the POA&M.`;
   if (!systemId) return "The finding's asset is not assigned to a system.";
   if (f.status === "False positive") return "It is marked a false positive.";
   if (f.status === "Closed - verified") return "It is verified closed.";

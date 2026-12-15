@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import { requireUser } from "@/lib/auth";
 import { tiObjects, tiCounts, tiFeeds, READ_TYPES, TAXII_AUTHS } from "@/lib/ti";
 import { networkMode } from "@/lib/network";
@@ -10,7 +11,7 @@ export const metadata = { title: "Threat intelligence" };
 export default async function ThreatIntel({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireUser();
   const sp = await searchParams;
-  const type = (READ_TYPES as readonly string[]).includes(sp.type) ? sp.type : "";
+  const type = isOneOf(READ_TYPES, sp.type) ? sp.type : "";
   const rows = tiObjects(type), counts = tiCounts(), feeds = tiFeeds(), mode = networkMode();
   const back = "/integrations/threat-intel";
   const F = ({ id, op, label, pri, danger }: { id: number; op: string; label: string; pri?: boolean; danger?: boolean }) => <form action={threatIntelAction}><Back to={back} /><Hidden name="op" value={op} /><Hidden name="feed_id" value={id} /><button className={`sm${pri ? " pri" : ""}${danger ? " danger" : ""}`}>{label}</button></form>;

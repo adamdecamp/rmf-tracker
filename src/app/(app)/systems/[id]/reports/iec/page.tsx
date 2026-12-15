@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { iecReportFor, incidentsFor } from "@/lib/incidents";
@@ -16,7 +17,7 @@ export default async function IecReportPage({ params, searchParams }: { params: 
   const { sys } = await loadSystem(params);
   const sp = await searchParams;
   const reportable = incidentsFor(sys.id).filter((i) => parseIec(i.fr).reportable === "yes");
-  const type = ((IEC_REPORTS as readonly string[]).includes(sp.type) ? sp.type : "Initial") as IecReport;
+  const type = (isOneOf(IEC_REPORTS, sp.type) ? sp.type : "Initial") as IecReport;
   const r = iecReportFor(sys.id, Number(sp.incident) || reportable[0]?.id || 0, type);
   if (!r) return <div className="card empty">No FedRAMP Reportable Incident recorded. Evaluate one on its incident page (FedRAMP incident communication).</div>;
   if (!r.report) return <div className="card empty">{r.error} <Link href={`/systems/${sys.id}/incidents/${r.i.id}#fedramp`}>Open the incident</Link></div>;

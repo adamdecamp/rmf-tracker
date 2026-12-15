@@ -16,7 +16,7 @@ function keyText(c: CertRow) {
   return [a, c.key_size ? `${c.key_size} bits` : "", c.curve].filter(Boolean).join(" ");
 }
 
-function CertForm({ sysId, back, c, comps, people }: { sysId: number; back: string; c?: CertRow; comps: { id: number; name: string }[]; people: { id: number; name: string }[] }) {
+function CertForm({ sysId, back, c, comps, people }: { sysId: number; back: string; c?: CertRow | undefined; comps: { id: number; name: string }[]; people: { id: number; name: string }[] }) {
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   const read = c?.source === "Uploaded";
   return (

@@ -2,6 +2,7 @@
 // Pure functions. Like the STIG parser, the XML handling is minimal: DTDs are rejected and only the
 // predefined and numeric entities are expanded. Parsing walks the text with indexOf so large
 // enclave scans do not go through one giant regular expression.
+import { errorMessage } from "./guards-core.ts";
 import { xmlDecode, unzipEntries } from "./stig-core.ts";
 
 export const SCAN_MAX = 300 * 1024 * 1024;
@@ -123,7 +124,7 @@ export function readScanUploads(files: { name: string; data: Buffer }[]) {
     if (!entries.length) throw new Error(`${f.name} contains no .nessus files.`);
     for (const e of entries) {
       try { out.push({ ...e, scan: parseNessus(e.data.toString("utf8").replace(/^﻿/, "")) }); }
-      catch (err) { throw new Error(`${e.name}: ${(err as Error).message}`); }
+      catch (err) { throw new Error(`${e.name}: ${errorMessage(err)}`); }
     }
   }
   return out;

@@ -1,5 +1,6 @@
 // Unified cybersecurity integration layer: the common data model, normalization, asset resolution, finding
 // correlation, risk scoring and status lifecycle. Pure; the server module stores what these functions decide.
+import { isOneOf } from "./guards-core.ts";
 import { isDate } from "./accred-core.ts";
 
 /* ---------- common data model ---------- */
@@ -244,8 +245,8 @@ export function nextStatus(cur: FindingStatus | null, states: ObsState[], except
 
 /* ---------- list filters ---------- */
 
-export type FindingFilter = { type?: string; severity?: string; status?: string; source?: string; system?: number; asset?: number; owner?: number; q?: string; since?: string; until?: string;
-  env?: string; unit?: number; profile?: number; control?: number; identity?: number; limit?: number };
+export type FindingFilter = { type?: string | undefined; severity?: string | undefined; status?: string | undefined; source?: string | undefined; system?: number | undefined; asset?: number | undefined; owner?: number | undefined; q?: string | undefined; since?: string | undefined; until?: string | undefined;
+  env?: string | undefined; unit?: number | undefined; profile?: number | undefined; control?: number | undefined; identity?: number | undefined; limit?: number | undefined };
 
 /**
  * The findings filters from a query string, checked, for the page and its CSV alike (so an export holds exactly what
@@ -256,8 +257,8 @@ export function parseFindingFilter(q: (k: string) => string | null | undefined, 
   const status = v("status") || "active";
   return {
     type: ["vulnerability", "configuration", "alert", "incident"].includes(v("type")) ? v("type") : undefined,
-    severity: (SEVERITIES as readonly string[]).includes(v("severity")) ? v("severity") : undefined,
-    status: status === "all" ? undefined : status === "active" || (FINDING_STATUSES as readonly string[]).includes(status) ? status : "active",
+    severity: isOneOf(SEVERITIES, v("severity")) ? v("severity") : undefined,
+    status: status === "all" ? undefined : status === "active" || isOneOf(FINDING_STATUSES, status) ? status : "active",
     source: v("source").slice(0, 60) || undefined, system: num("system"), asset: num("asset"),
     owner: v("owner") === "me" ? userId : num("owner"), q: v("q").slice(0, 100) || undefined,
     since: isDate(v("since")) ? v("since") : undefined, until: isDate(v("until")) ? v("until") : undefined,

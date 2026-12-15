@@ -18,7 +18,7 @@ export type PostureCell = {
  * or decided, the applicability decision in force and the latest assessment (completed first, else the newest open
  * one) with its readiness. Readiness is from recorded results, not an audit opinion.
  */
-export function postureMatrix(u: User, opts: { family?: string } = {}) {
+export function postureMatrix(u: User, opts: { family?: string | undefined } = {}) {
   const fams = families().filter((f) => f.loaded || all<{ x: number }>("SELECT 1 x FROM profile_applicability WHERE family = ? LIMIT 1", f.family).length)
     .filter((f) => !opts.family || f.family === opts.family);
   const scopes: { id: number | null; name: string }[] = [{ id: null, name: "Organization" },

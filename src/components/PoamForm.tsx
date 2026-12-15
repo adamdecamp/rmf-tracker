@@ -10,7 +10,7 @@ const SOURCES = ["Security Control Assessment", "Continuous Monitoring", "Vulner
 /** The standard sources plus the item's own (e.g. "eMASS export"), so saving never silently changes where an item came from. */
 const sourceOptions = (cur?: string | null) => (cur && !SOURCES.includes(cur) ? [cur, ...SOURCES] : SOURCES);
 
-export function PoamForm({ sysId, p, back, control, canAccept, validation }: { sysId: number; p?: Partial<PoamRow>; back: string; control?: string; canAccept: boolean; validation?: string }) {
+export function PoamForm({ sysId, p, back, control, canAccept, validation }: { sysId: number; p?: Partial<PoamRow>; back: string; control?: string | undefined; canAccept: boolean; validation?: string | undefined }) {
   return (
     <form action={savePoam}>
       <Back to={back} /><Hidden name="system_id" value={sysId} />{p?.id && <Hidden name="poam_id" value={p.id} />}{p?.id && <Hidden name="seen_at" value={(p as { updated_at?: string | null }).updated_at ?? ""} />}

@@ -10,16 +10,17 @@
 // RAMP sends and reads them as UTC and re-reads an hour of overlap. Not run against a live server.
 
 import { emptyObs, type Batch, type Obs, type Severity } from "./integ-core.ts";
+import { isObjectLike, isRecord } from "./guards-core.ts";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** "dd/MM/yyyy HH:mm:ss" in UTC. */
 export const fpDate = (ms: number) => { const d = new Date(ms); return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
 export const fpParse = (v: unknown) => { const m = typeof v === "string" ? v.match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/) : null; return m ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6])).toISOString() : null; };
 
-export function fpIncidents(d: unknown): { incidents: Record<string, any>[]; total: number; returned: number } {
-  const o = d as any;
+export function fpIncidents(d: unknown): { incidents: Record<string, unknown>[]; total: number; returned: number } {
+  const o = isRecord(d) ? d : null;
   if (!o || typeof o !== "object" || !Array.isArray(o.incidents)) throw new Error("Expecting a Forcepoint DLP Get Incidents response ({ \"incidents\": [...], \"total_count\", \"total_returned\" }).");
-  const inc = o.incidents.filter((x: unknown) => !!x && typeof x === "object");
+  const inc = o.incidents.filter(isObjectLike);
   const n = (v: unknown, dflt: number) => (typeof v === "number" && Number.isFinite(v) ? v : dflt);
   return { incidents: inc, total: n(o.total_count, inc.length), returned: n(o.total_returned, inc.length) };
 }
@@ -38,7 +39,7 @@ const s = (v: unknown) => (v == null || v === "" ? null : typeof v === "object" 
  * Each incident is an alert. NEW, IN_PROCESS and ESCALATED are open; CLOSE (or Closed) is closed in Forcepoint; a false
  * positive and any custom status are kept for review. Incidents Forcepoint marks ignored are kept for review too.
  */
-export function fromForcepoint(incidents: Record<string, any>[], kind: "INCIDENTS" | "DISCOVERY", label: string): Batch {
+export function fromForcepoint(incidents: Record<string, unknown>[], kind: "INCIDENTS" | "DISCOVERY", label: string): Batch {
   const obs: Obs[] = [], warn: string[] = [], custom = new Set<string>();
   let fp = 0, ignored = 0;
   for (const i of incidents) {

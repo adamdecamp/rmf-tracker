@@ -277,7 +277,7 @@ export function visibleSystemIds(u: User): number[] | "all" {
   return all<{ system_id: number }>("SELECT DISTINCT system_id FROM effective_roles WHERE user_id = ?", u.id).map((r) => r.system_id);
 }
 
-export function audit(u: User | null, action: string, opts: { system?: number | null; entity?: string; id?: string | number; details?: unknown } = {}) {
+export function audit(u: User | null, action: string, opts: { system?: number | null | undefined; entity?: string | undefined; id?: string | number | undefined; details?: unknown } = {}) {
   // Hash-chained (AU-9): the entry's hash covers its fields and the previous entry's hash. One transaction, so the link is exact.
   tx(() => {
     const prev = get<{ hash: string | null }>("SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1")?.hash ?? GENESIS;

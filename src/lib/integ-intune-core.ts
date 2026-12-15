@@ -14,7 +14,7 @@ export function macOf(v: unknown): string | null {
 }
 
 /** The device list: a Graph response ({ value: [...] }) or a plain array. */
-export function intuneDevices(d: unknown): Record<string, any>[] {
+export function intuneDevices(d: unknown): Record<string, unknown>[] {
   const list = Array.isArray(d) ? d : Array.isArray((d as any)?.value) ? (d as any).value : null;
   if (!list) throw new Error("Expecting a Microsoft Graph managedDevices response ({ \"value\": [...] }) or a JSON array of devices.");
   return list.filter((o: unknown) => !!o && typeof o === "object");
@@ -25,7 +25,7 @@ export function intuneDevices(d: unknown): Record<string, any>[] {
  * inGracePeriod open (low: noncompliant, still within its grace period), compliant closed; conflict and error are kept
  * for review; unknown and configManager (compliance managed by Configuration Manager) record no finding.
  */
-export function fromIntuneDevices(list: Record<string, any>[], label: string, now = new Date()): Batch {
+export function fromIntuneDevices(list: Record<string, unknown>[], label: string, now = new Date()): Batch {
   const assets: AssetObs[] = [], obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, stale = 0, none = 0;
   const staleCut = now.getTime() - 30 * 86400000;

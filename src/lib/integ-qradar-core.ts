@@ -21,7 +21,7 @@ export function qradarSeverity(n: unknown): Severity | null {
 }
 
 /** The offenses list: a JSON array, or an object wrapping one (as some saved exports do). */
-export function qradarOffenses(d: unknown): Record<string, any>[] {
+export function qradarOffenses(d: unknown): Record<string, unknown>[] {
   const list = Array.isArray(d) ? d : Array.isArray((d as any)?.offenses) ? (d as any).offenses : null;
   if (!list) throw new Error("Expecting a JSON array of offenses, as GET /api/siem/offenses returns.");
   return list.filter((o: unknown) => !!o && typeof o === "object");
@@ -35,7 +35,7 @@ export const noLookups = (): QRadarLookups => ({ sources: new Map(), destination
  * when the addresses were looked up (a saved list carries only their IDs). OPEN is open, CLOSED is closed, HIDDEN is
  * left unknown; the status and closing reason are kept as reported.
  */
-export function fromQRadarOffenses(list: Record<string, any>[], label: string, lk: QRadarLookups = noLookups()): Batch {
+export function fromQRadarOffenses(list: Record<string, unknown>[], label: string, lk: QRadarLookups = noLookups()): Batch {
   const obs: Obs[] = [], assets = new Map<string, AssetObs>(), warn: string[] = [];
   let skipped = 0, unresolved = 0;
   for (const o of list) {

@@ -27,7 +27,7 @@ const one = (id: number) => get<PostureSource>("SELECT * FROM posture_sources WH
 function requireAdmin(u: User) { if (!u.is_admin) throw new Error("Only administrators manage reporting sources."); }
 
 /** Add a source, or change one (administrators). */
-export function savePostureSource(u: User, x: PostureSourceInput & { id?: number }) {
+export function savePostureSource(u: User, x: PostureSourceInput & { id?: number | undefined }) {
   requireAdmin(u);
   const v = { ...x, name: x.name.trim(), url: x.url.trim().replace(/\/+$/, ""), token_env: x.token_env.trim(), unit: x.unit.trim() };
   const prob = sourceProblem(v);

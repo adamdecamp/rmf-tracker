@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { systemControls } from "@/lib/systems";
@@ -63,7 +64,7 @@ export default async function FedRAMP2026({ params, searchParams }: { params: Pr
   const d = fr26();
   const reg = registration(sys.id);
   const prof = frProfile(reg.fr_type, reg.fr_path, reg.fr_class);
-  const who = (AFFECTS as readonly string[]).includes(sp.affects) ? sp.affects : sp.affects === "all" ? "all" : "Providers";
+  const who = isOneOf(AFFECTS, sp.affects) ? sp.affects : sp.affects === "all" ? "all" : "Providers";
   const force = ["MUST", "SHOULD", "MAY"].includes(sp.force) ? sp.force : "";
   const all = prof ? frRules(d, prof) : [];
   const resp = frResponseMap(frResponses(sys.id));

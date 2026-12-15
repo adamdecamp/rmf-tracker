@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ aid: stri
 
 type Res = { control_id: string; objective_id: string; result: string; methods: string; evidence: string; finding: string; severity: string | null };
 
-function ResultForm({ aid, sysId, cid, objective, cur, back, disabled }: { aid: number; sysId: number; cid: string; objective: string; cur?: Res; back: string; disabled: boolean }) {
+function ResultForm({ aid, sysId, cid, objective, cur, back, disabled }: { aid: number; sysId: number; cid: string; objective: string; cur?: Res | undefined; back: string; disabled: boolean }) {
   return (
     <form action={recordResult}>
       <Back to={back} /><Hidden name="assessment_id" value={aid} /><Hidden name="control_id" value={cid} /><Hidden name="objective_id" value={objective} /><Hidden name="system_id" value={sysId} />

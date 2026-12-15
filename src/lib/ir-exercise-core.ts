@@ -1,5 +1,6 @@
 // Incident response tests and exercises (IR-3): what was exercised, how, who took part, whether the capability proved
 // effective, and the gaps found. Pure.
+import { isOneOf } from "./guards-core.ts";
 import { isDate } from "./accred-core.ts";
 
 /** IR-3 discussion: checklists, walk-throughs, tabletop exercises, simulations and comprehensive exercises. */
@@ -16,9 +17,9 @@ export type ExerciseInput = {
 export function exerciseProblem(x: ExerciseInput, today: string): string | null {
   if (!isDate(x.exercise_date)) return "Enter the exercise date.";
   if (x.exercise_date > today) return "The exercise date cannot be in the future.";
-  if (!(EXERCISE_KINDS as readonly string[]).includes(x.kind)) return "Choose the kind of test or exercise.";
+  if (!isOneOf(EXERCISE_KINDS, x.kind)) return "Choose the kind of test or exercise.";
   if (!x.scenario.trim()) return "Describe the scenario that was exercised.";
-  if (!(RESULTS as readonly string[]).includes(x.result)) return "Choose the result.";
+  if (!isOneOf(RESULTS, x.result)) return "Choose the result.";
   if (x.result !== "Effective" && !x.findings.trim()) return "Describe the gaps found: the result was not fully effective.";
   if (x.makePoam && x.result === "Effective") return "An effective result has no gaps to put on the POA&M.";
   return null;

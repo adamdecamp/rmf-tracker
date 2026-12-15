@@ -1,8 +1,10 @@
 // Comment threads on controls, POA&M items and evidence requests, with @mentions. Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const ENTITIES = ["control", "poam", "evidence", "assessment"] as const;
 export type Entity = (typeof ENTITIES)[number];
-export const isEntity = (s: string): s is Entity => (ENTITIES as readonly string[]).includes(s);
+export const isEntity = (s: string): s is Entity => isOneOf(ENTITIES, s);
 export const MAX_BODY = 8000;
 
 // "@name" at the start or after a non-name character, so e-mail addresses are not mentions.

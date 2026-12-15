@@ -7,7 +7,7 @@ const TONE: Record<string, string> = { Done: "ok", Overdue: "bad", Planned: "", 
  * The CMMC Assessment Process of a third-party assessment: its four phases, each milestone's planned date, date done and
  * owner. Editable in one form when `action` is given (staff on the assessment's page, or its assessor on theirs).
  */
-export function CapTimeline({ phases, aid, back, action }: { phases: PhaseView[]; aid: number; back: string; action?: (fd: FormData) => Promise<void> }) {
+export function CapTimeline({ phases, aid, back, action }: { phases: PhaseView[]; aid: number; back: string; action?: ((fd: FormData) => Promise<void>) | undefined }) {
   const current = phases.find((p) => p.state !== "Done" && p.state !== "Not needed");
   const overdue = phases.filter((p) => p.state !== "Not needed").flatMap((p) => p.milestones).filter((m) => m.state === "Overdue").length;
   const body = (

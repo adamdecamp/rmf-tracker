@@ -41,7 +41,7 @@ export type Posture = {
   notCleared?: number; disabledRoles?: number; // role holders not cleared for a classified system (PS-3, PS-6), and roles held by disabled accounts (PS-4)
   // Security tools (integration layer); absent for systems without tool data and in older snapshots
   toolCat1Open?: number; toolOverdue?: number; toolKevOverdue?: number; alertsUntriaged?: number; connectorsFailing?: number;
-  unmanagedHosts?: number; hwNoVulnScan?: number; hwNoAgent?: number;
+  unmanagedHosts?: number; hwNoVulnScan?: number; hwNoAgent?: number | undefined;
 };
 export type Activity = {
   scans: number; scannedHosts: number;

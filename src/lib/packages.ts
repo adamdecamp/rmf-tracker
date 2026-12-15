@@ -18,7 +18,7 @@ export type PkgHit = {
 export const STALE_DAYS = 180;
 
 export type PkgSearch = {
-  query: PkgQuery | null; queryText: string; range: Range; rangeText: string; error?: string;
+  query: PkgQuery | null; queryText: string; range: Range; rangeText: string; error?: string | undefined;
   hits: PkgHit[];
   systems: number; affectedSystems: number; unknownVersions: number;
   /** Results from SBOMs more than STALE_DAYS old, which may not reflect what is installed now. */

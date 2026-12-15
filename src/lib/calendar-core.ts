@@ -4,6 +4,7 @@
 // An event names the record (the system, "POA&M #57", an activity's title), never what is wrong: a weakness or an ATO
 // condition's wording stays in RAMP, because calendars are shared, delegated and copied to phones. Each event links back
 // to the record instead.
+import { isOneOf } from "./guards-core.ts";
 import { nextDue, type ReviewRow } from "./reviews-core.ts";
 import { DONE as DIRECTIVE_DONE, NOT_MET as DIRECTIVE_NOT_MET } from "./directives-core.ts";
 import { lifecycle, target, addYears, type AssessmentDates, type Affirmed } from "./frameworks-core.ts";
@@ -37,7 +38,7 @@ export type CalEvent = { uid: string; date: string; kind: CalKind | "notice"; ti
 export function parseKinds(values: string[]): { kinds: Set<CalKind> | null; problem?: string } {
   const asked = values.flatMap((v) => v.split(",")).map((v) => v.trim().toLowerCase()).filter(Boolean);
   if (!asked.length) return values.length ? { kinds: null, problem: "Choose at least one kind of date." } : { kinds: null };
-  const unknown = asked.filter((k) => !(CAL_KIND_IDS as readonly string[]).includes(k));
+  const unknown = asked.filter((k) => !isOneOf(CAL_KIND_IDS, k));
   if (unknown.length) return { kinds: null, problem: `Unknown kind: ${[...new Set(unknown)].slice(0, 5).join(", ").slice(0, 100)}. The kinds are ${CAL_KIND_IDS.join(", ")}.` };
   const kinds = new Set(asked as CalKind[]);
   return { kinds: kinds.size === CAL_KIND_IDS.length ? null : kinds };

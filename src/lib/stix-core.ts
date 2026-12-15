@@ -4,6 +4,8 @@
 // finding's status, severity or risk score. CVE references link intelligence to findings as context, with the
 // object's source and dates. TAXII collection (a live feed) is not implemented: import exported bundles instead.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const SPEC_VERSION = "2.1";
 /** The STIX domain object types this app reads; others are counted and skipped. */
 export const READ_TYPES = ["indicator", "vulnerability", "malware", "threat-actor", "intrusion-set", "campaign", "attack-pattern", "tool", "report"] as const;
@@ -38,7 +40,7 @@ export function parseStixBundle(doc: any): { objects: TiObject[]; skipped: Recor
   const objects: TiObject[] = [];
   for (const o of doc.objects) {
     if (!o || typeof o !== "object" || typeof o.type !== "string") { errors.push("An object without a type was skipped."); continue; }
-    if (!(READ_TYPES as readonly string[]).includes(o.type)) { skipped[o.type] = (skipped[o.type] ?? 0) + 1; continue; }
+    if (!isOneOf(READ_TYPES, o.type)) { skipped[o.type] = (skipped[o.type] ?? 0) + 1; continue; }
     if (typeof o.id !== "string" || !o.id.startsWith(`${o.type}--`)) { errors.push(`A ${o.type} has no valid id; skipped.`); continue; }
     const sv = str(o.spec_version, 10);
     if (sv && sv !== SPEC_VERSION) { errors.push(`${o.id}: spec_version ${sv} is not 2.1; skipped.`); continue; }

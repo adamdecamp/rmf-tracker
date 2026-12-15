@@ -9,7 +9,7 @@ export type SysFacts = {
   /** Who operates the system ("" when not recorded). */
   operatedBy?: string;
   /** DoD systems: aligned to a CSSP under a current agreement; on NIPRNet or SIPRNet, with a current ATC or IATC. */
-  dod?: { csspCurrent: boolean; disn: boolean; disnCurrent: boolean };
+  dod?: { csspCurrent: boolean; disn: boolean; disnCurrent: boolean } | undefined;
   /** Maintenance log: records, those needing attention, and nonlocal sessions in the last 90 days without multifactor authentication. */
   maint?: { records: number; attention: number; noMfa90: number };
   assessedWithinYear: boolean; conmonStrategy: boolean; reviewsCurrent: boolean; scanned: boolean; scansCurrent: boolean;
@@ -48,11 +48,11 @@ export type SysFacts = {
    * A.U.D.I.T. account evidence, from the newest snapshot of each A.U.D.I.T. organization linked to the system: active users
    * and those compliant (all, and privileged), required items overdue or missing for active users, and the oldest snapshot's age.
    */
-  acct?: { active: number; compliant: number; privActive: number; privCompliant: number; overdue: number; missing: number; oldestDays: number };
+  acct?: { active: number; compliant: number; privActive: number; privCompliant: number; overdue: number; missing: number; oldestDays: number } | undefined;
   /** PKI certificates in use, expired, and expiring within 60 days. */
   certs?: { inUse: number; expired: number; expiring: number };
   /** Classified systems only: facilities in use and whether any has a problem; role holders and those not cleared. */
-  classified?: { facilities: number; facilityProblems: number; holders: number; notCleared: number };
+  classified?: { facilities: number; facilityProblems: number; holders: number; notCleared: number } | undefined;
 };
 
 /**

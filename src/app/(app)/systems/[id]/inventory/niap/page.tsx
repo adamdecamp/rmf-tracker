@@ -12,7 +12,7 @@ const TONE: Record<string, string> = {
   "Not evaluated": "bad", "Crypto not validated": "bad", "Waiver expired": "bad",
 };
 
-function IaForm({ sysId, back, p, comps, pick }: { sysId: number; back: string; p?: IaRow; comps: { id: number; name: string; kind: string }[]; pick?: number }) {
+function IaForm({ sysId, back, p, comps, pick }: { sysId: number; back: string; p?: IaRow; comps: { id: number; name: string; kind: string }[]; pick?: number | undefined }) {
   return (
     <form action={iaProductAction} className="card" id="ia-form">
       <Back to={p ? `${back}?edit=${p.component_id}#ia-form` : `${back}#ia-form`} /><Hidden name="system_id" value={sysId} /><Hidden name="op" value="save" />

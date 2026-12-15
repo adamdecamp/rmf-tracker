@@ -13,7 +13,7 @@ const Q_TONE: Record<string, string> = { "Quantum-vulnerable": "warn", Hybrid: "
 const V_TONE: Record<string, string> = { "FIPS 140-3": "ok", "FIPS 140-2": "ok", "NSA-approved": "ok", "Not validated": "bad", Unknown: "warn" };
 const STATUS_TONE: Record<string, string> = { "In use": "ok", Planned: "warn", Retired: "" };
 
-function CryptoForm({ sysId, back, c, comps }: { sysId: number; back: string; c?: CryptoRow; comps: { id: number; name: string; kind: string }[] }) {
+function CryptoForm({ sysId, back, c, comps }: { sysId: number; back: string; c?: CryptoRow | undefined; comps: { id: number; name: string; kind: string }[] }) {
   const opts = (list: readonly string[], blank?: string) => list.map((x) => <option key={x} value={x}>{x || blank}</option>);
   return (
     <form action={saveCryptoItem} className="card">

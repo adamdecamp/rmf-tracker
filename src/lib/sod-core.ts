@@ -1,11 +1,13 @@
 // Separation of duties (AC-5): who may act on a review stage, and which POA&M closures need a second person. Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const CLOSURE_SCOPES = ["off", "high", "all"] as const;
 export type ClosureScope = (typeof CLOSURE_SCOPES)[number];
 export const CLOSED_STATUSES = ["Completed", "Closed"] as const;
 export const VALIDATOR_ROLES = ["ISSM", "SCA"] as const;
 
-export const isClosed = (status: string | null | undefined) => (CLOSED_STATUSES as readonly string[]).includes(status ?? "");
+export const isClosed = (status: string | null | undefined) => isOneOf(CLOSED_STATUSES, status ?? "");
 
 /** Whether closing a POA&M item of this severity needs validation by a second person. */
 export function closureNeedsValidation(severity: string | null | undefined, scope: ClosureScope) {
@@ -39,7 +41,7 @@ export function downgradeNeedsIssm(beforeSeverity: string | null | undefined, se
 }
 
 /** Normalize a stored scope; validation of High and Very High closures is the default. */
-export const closureScope = (v: string | undefined): ClosureScope => ((CLOSURE_SCOPES as readonly string[]).includes(v ?? "") ? (v as ClosureScope) : "high");
+export const closureScope = (v: string | undefined): ClosureScope => (isOneOf(CLOSURE_SCOPES, v ?? "") ? (v as ClosureScope) : "high");
 
 /**
  * Whether this user may act on the current stage of a review. With separation of duties on, the person who submitted a

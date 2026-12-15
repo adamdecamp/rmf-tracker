@@ -30,7 +30,7 @@ export type FreqPlan = {
 };
 
 /** The plan for a system on a CMS ARS or DHS 4300A baseline; null for any other baseline. Tailored-out controls are left alone. */
-export function agencyFrequencyPlan(baseline: string | null, rows: FreqRow[], data: { cms?: CmsData; dhs?: DhsData }): FreqPlan | null {
+export function agencyFrequencyPlan(baseline: string | null, rows: FreqRow[], data: { cms?: CmsData | undefined; dhs?: DhsData | undefined }): FreqPlan | null {
   const plan = (source: string, target: (id: string) => { days: number; basis: string } | null, lengthenToo: boolean): FreqPlan => {
     const p: FreqPlan = { source, tighten: [], lengthen: [], unset: 0 };
     for (const r of rows) {

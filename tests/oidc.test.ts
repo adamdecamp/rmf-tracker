@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { stateMatches, verifyIdToken, checkDiscovery, authorizationUrl, pkcePair, selectKey, usernameFrom, claimText, allowedUrl, UnknownKeyError, type Jwk } from "../src/lib/oidc-core.ts";
+import { stateMatches, verifyIdToken, checkDiscovery, authorizationUrl, pkcePair, selectKey, usernameFrom, claimText, allowedUrl, UnknownKeyError, parseJwks, tokenResponse, type Jwk } from "../src/lib/oidc-core.ts";
 
 const issuer = "https://idp.example.mil/realms/dod";
 const now = 1_800_000_000;
@@ -89,4 +89,18 @@ test("the callback's state must be the one this browser was given (login CSRF)",
   assert.equal(stateMatches("abc123", "abc124"), false);
   assert.equal(stateMatches("abc", "abc123"), false);
   assert.equal(stateMatches("", ""), false);
+});
+
+test("JWKS from the IdP: a keys array is required; entries that aren't keys are dropped", () => {
+  assert.deepEqual(parseJwks({ keys }), keys);
+  assert.deepEqual(parseJwks({ keys: [null, "x", 3, [], { use: "sig" }, keys[0]] }), [keys[0]]);
+  assert.deepEqual(parseJwks({ keys: [] }), []);
+  for (const bad of [null, "x", [], {}, { keys: "x" }, { keys: {} }]) assert.equal(parseJwks(bad), null);
+});
+
+test("token endpoint answer: only text fields are read", () => {
+  assert.deepEqual(tokenResponse({ id_token: "a.b.c", token_type: "Bearer" }), { idToken: "a.b.c", error: undefined, errorDescription: undefined });
+  assert.deepEqual(tokenResponse({ error: "invalid_grant", error_description: "expired" }), { idToken: undefined, error: "invalid_grant", errorDescription: "expired" });
+  assert.deepEqual(tokenResponse({ id_token: 7, error: { x: 1 }, error_description: ["x"] }), { idToken: undefined, error: undefined, errorDescription: undefined });
+  assert.deepEqual(tokenResponse(null), { idToken: undefined, error: undefined, errorDescription: undefined });
 });

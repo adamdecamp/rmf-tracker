@@ -12,7 +12,7 @@ const MODE_TONE: Record<string, string> = { "On site": "info", "Nonlocal (remote
 
 type Opt = { id: number; name: string };
 
-function MaintForm({ sysId, back, r, comps, arts, sans, today, roster }: { sysId: number; back: string; r?: MaintRow; comps: Opt[]; arts: { id: number; title: string }[]; sans: Opt[]; today: string; roster: RosterEntry[] }) {
+function MaintForm({ sysId, back, r, comps, arts, sans, today, roster }: { sysId: number; back: string; r?: MaintRow | undefined; comps: Opt[]; arts: { id: number; title: string }[]; sans: Opt[]; today: string; roster: RosterEntry[] }) {
   const names = [...new Set(roster.map((e) => e.name.trim()).filter(Boolean))], orgs = [...new Set(roster.map((e) => e.organization.trim()).filter(Boolean))];
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   return (

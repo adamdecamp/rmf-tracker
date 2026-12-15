@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { profiles, profileReqs, libControls, RELATIONS } from "@/lib/profiles";
@@ -15,8 +16,8 @@ export default async function Suggestions({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const eds = profiles().filter((p) => p.status === "Active" && p.reqs > 0);
   const p = eds.find((x) => x.id === Number(sp.profile)) ?? eds[0] ?? null;
-  const source = (SOURCES as readonly string[]).includes(sp.source) ? sp.source : "all";
-  const min = (MINS as readonly string[]).includes(sp.min) ? sp.min : MINS[0];
+  const source = isOneOf(SOURCES, sp.source) ? sp.source : "all";
+  const min = isOneOf(MINS, sp.min) ? sp.min : MINS[0];
   const cf = Number(sp.control) || 0, q = (sp.q ?? "").trim().toLowerCase();
   const controls = libControls().filter((c) => c.status === "Active"), cById = new Map(controls.map((c) => [c.id, c]));
   const all = p ? suggestionsFor(p.id, { min: Number(min) }) : [];

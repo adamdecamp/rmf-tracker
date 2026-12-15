@@ -17,7 +17,7 @@ export function PeopleList({ id, people }: { id: string; people: readonly Person
  * PeopleList on the page) for a long one, which the server action reads back through `n(fd, name)`.
  * `empty` labels the no-one choice; without it, choosing someone is required.
  */
-export function PersonPicker({ name, people, list, value, empty, label }: { name: string; people: readonly Person[]; list: string; value?: number | null; empty?: string; label?: string }) {
+export function PersonPicker({ name, people, list, value, empty, label }: { name: string; people: readonly Person[]; list: string; value?: number | null | undefined; empty?: string; label?: string }) {
   if (!manyPeople(people)) return (
     <KeyedSelect name={name} required={!empty} defaultValue={value ?? ""} aria-label={label}>
       {empty ? <option value="">{empty}</option> : <option value="" disabled>Choose…</option>}

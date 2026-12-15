@@ -6,7 +6,7 @@ import { hasRole, type User } from "@/lib/auth";
 import { reviewProblem } from "@/lib/sod";
 import { Back, Chip, Hidden } from "./ui";
 
-export async function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: User; systemId: number; kind: string; back: string; refId?: number; note?: string }) {
+export async function WorkflowPanel({ u, systemId, kind, back, refId, note }: { u: User; systemId: number; kind: string; back: string; refId?: number; note?: string | undefined }) {
   const def = WORKFLOWS[kind];
   const w = lastWorkflow(systemId, kind);
   const open = w?.status === "In Review" ? w : undefined;

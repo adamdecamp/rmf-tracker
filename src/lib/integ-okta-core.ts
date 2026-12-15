@@ -72,7 +72,7 @@ export const OKTA_ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:
 const b64u = (b: Buffer | string) => Buffer.from(b).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
 /** A signed client assertion: RS256 for an RSA key, ES256 / ES384 / ES512 for a P-256 / P-384 / P-521 key. */
-export function oktaClientAssertion(clientId: string, tokenUrl: string, pem: string, opts: { kid?: string; now?: number } = {}): string {
+export function oktaClientAssertion(clientId: string, tokenUrl: string, pem: string, opts: { kid?: string | undefined; now?: number } = {}): string {
   const key = createPrivateKey(pem.replace(/\\n/g, "\n"));
   const t = key.asymmetricKeyType, curve = key.asymmetricKeyDetails?.namedCurve;
   const alg = t === "rsa" ? "RS256" : t === "ec" && curve === "prime256v1" ? "ES256" : t === "ec" && curve === "secp384r1" ? "ES384" : t === "ec" && curve === "secp521r1" ? "ES512" : null;

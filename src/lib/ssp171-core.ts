@@ -76,7 +76,7 @@ export function sspDue(latest: { published_on: string } | null, today: string): 
 
 /* ---------------- comparing two published versions ---------------- */
 
-type SnapReq = { id: string; status: string; statement: string; responsible: string; provided_by: string; provider: string; planned_date: string; odps?: { id: string; value: string }[] };
+type SnapReq = { id: string; status: string; statement: string; responsible: string; provided_by: string; provider: string; planned_date: string; odps?: { id: string; value: string }[] | undefined };
 type SnapCrypto = { name: string; algorithms: string; module: string; validation: string; cmvp_cert: string; cert_status: string };
 type Snap = { system: Record<string, string>; scope: { summary: string }; requirements: SnapReq[]; crypto?: SnapCrypto[] };
 export type SnapChange = { where: string; field: string; before: string; after: string };

@@ -1,6 +1,8 @@
 // Bulk account provisioning (AC-2): read a roster of accounts and their roles, and plan what to create or add.
 // Imports only ever add; they never remove a role, disable an account or grant administrator rights. Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const ROLE_IDS = ["AO", "AODR", "SO", "ISSM", "ISSO", "SCA", "CCP", "PO", "VIEW"] as const;
 export const HEAD = ["Username", "Name", "Email", "DoD ID (EDIPI)", "UPN", "System roles", "Unit roles"] as const;
 
@@ -18,7 +20,7 @@ export function parseRoles(v: string) {
   for (const part of v.split(/[;\n]+/).map((x) => x.trim()).filter(Boolean)) {
     const i = part.lastIndexOf(":");
     const target = i > 0 ? part.slice(0, i).trim() : "", role = i > 0 ? part.slice(i + 1).trim().toUpperCase() : "";
-    if (!target || !(ROLE_IDS as readonly string[]).includes(role)) bad.push(part);
+    if (!target || !isOneOf(ROLE_IDS, role)) bad.push(part);
     else out.push({ target, role });
   }
   return { out, bad };

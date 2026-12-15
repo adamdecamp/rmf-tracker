@@ -1,6 +1,8 @@
 // Ports, Protocols, and Services Management (DoDI 8551.01). Pure functions: the registry vocabulary,
 // port parsing, CSV import mapping, and the comparison of registered entries with ports seen open in scans.
 
+import { isOneOf, errorMessage } from "./guards-core.ts";
+
 export const PROTOCOLS = ["TCP", "UDP", "ICMP", "SCTP", "ESP", "AH", "GRE", "Other"] as const;
 export const DIRECTIONS = ["Inbound", "Outbound", "Bidirectional"] as const;
 export const STATUSES = ["Registered", "Pending review", "Removed"] as const;
@@ -40,7 +42,7 @@ export function registrationProblems(e: Pick<PpsEntry, "boundary" | "classificat
 export function normProtocol(p: string) {
   const u = p.trim().toUpperCase();
   if (u === "IPSEC" || u === "ESP") return "ESP";
-  return (PROTOCOLS as readonly string[]).includes(u) ? u : u ? "Other" : "";
+  return isOneOf(PROTOCOLS, u) ? u : u ? "Other" : "";
 }
 
 export function normDirection(d: string) {
@@ -166,7 +168,7 @@ export function ppsFromRows(rows: string[][]): { entries: PpsDraft[]; errors: st
     for (const protocol of [...new Set(protocols)]) {
       let ranges: [number, number][] = [[0, 0]];
       if (hasPorts(protocol)) {
-        try { ranges = parsePorts(g("port_low")); } catch (e) { errors.push(`Row ${i + 2}: ${(e as Error).message}`); continue; }
+        try { ranges = parsePorts(g("port_low")); } catch (e) { errors.push(`Row ${i + 2}: ${errorMessage(e)}`); continue; }
       }
       for (const [lo, hi] of ranges) entries.push({
         port_low: lo, port_high: hi, protocol, service: g("service").slice(0, 200), direction: normDirection(g("direction")) || "Inbound",

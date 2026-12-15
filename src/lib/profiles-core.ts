@@ -6,6 +6,8 @@
 // mapping to an internal control. It is not an assessment result, an audit opinion or a certification.
 
 /** What kind of thing a profile is, so a law is never shown as if it were a control catalog. */
+import { isOneOf } from "./guards-core.ts";
+
 export const PROFILE_KINDS = [
   "Control framework", "Management system standard", "Attestation criteria", "Configuration benchmark",
   "Verification standard", "Industry security standard", "Agency policy", "Guidance", "Law or regulation", "Other",
@@ -278,7 +280,7 @@ export function coverage(reqs: { ref: string; kind: string }[], maps: MappingLit
 
 /** A mapping review must be by someone other than the person who proposed it (two-person review). */
 export function reviewProblem(x: { review: string; createdBy: number | null; reviewer: number }): string | null {
-  if (!(REVIEW as readonly string[]).includes(x.review)) return "Choose a review decision.";
+  if (!isOneOf(REVIEW, x.review)) return "Choose a review decision.";
   if (x.review === "Accepted" && x.createdBy === x.reviewer) return "Someone other than the person who proposed this mapping reviews it.";
   return null;
 }

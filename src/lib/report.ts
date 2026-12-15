@@ -30,7 +30,7 @@ export async function viewFor(u: User, id: number): Promise<SavedView | null> {
   return (await savedViews(u)).find((v) => v.id === id) ?? null;
 }
 
-export async function saveView(u: User, f: { id?: number; name: string; spec: unknown; shared: boolean }): Promise<number> {
+export async function saveView(u: User, f: { id?: number | undefined; name: string; spec: unknown; shared: boolean }): Promise<number> {
   const problem = viewNameProblem(f.name);
   if (problem) throw new Error(problem);
   const spec = cleanSpec(f.spec), name = f.name.trim();

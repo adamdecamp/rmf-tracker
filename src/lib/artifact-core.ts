@@ -1,5 +1,7 @@
 // Artifact lifecycle: review dates, default review cycles by category, and versions. Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const CATEGORIES = ["Evidence", "Policy", "Procedure", "System Security Plan", "Privacy Plan", "Contingency Plan", "Incident Response Plan", "Configuration Management Plan", "Assessment", "Scan Results", "STIG Checklist", "Network Diagram", "Data Flow Diagram", "Interconnection Agreement", "Authorization Letter", "POA&M Evidence", "Other"] as const;
 
 /** Plans, procedures and diagrams are reviewed at least yearly (PL-2, CP-2, IR-8, CM-9, ...); other artifacts have no default. */
@@ -52,7 +54,7 @@ export const nextAfterReview = (category: string, reviewedOn: string, months?: n
 
 export function editProblem(x: { title: string; category: string; expires_at: string | null }, today: string) {
   if (!x.title.trim()) return "Give the artifact a title.";
-  if (!(CATEGORIES as readonly string[]).includes(x.category)) return "Choose a category.";
+  if (!isOneOf(CATEGORIES, x.category)) return "Choose a category.";
   if (x.expires_at && x.expires_at < today) return "The review date is in the past; record a review instead.";
   return null;
 }

@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { all, get, run, tx } from "./db";
 import { audit, type User } from "./auth";
@@ -25,7 +26,7 @@ export function scopePicture(systemId: number, level: Level = scopeLevel(systemI
   return { level, assets, summary: summary(level, assets), gaps: gaps(level, assets), services, espProblems };
 }
 
-const pick = <T extends readonly string[]>(list: T, v: string) => ((list as readonly string[]).includes(v) ? v : "");
+const pick = <T extends readonly string[]>(list: T, v: string) => (isOneOf(list, v) ? v : "");
 
 /** Save the category, kind of Specialized Asset, SSP treatment and diagram mark for some of a system's components. */
 export function saveScope(u: User, systemId: number, rows: { id: number; category: string; specialized: string; note: string; diagram: boolean }[]) {

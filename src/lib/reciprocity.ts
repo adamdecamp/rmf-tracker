@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import { isDate } from "./accred-core";
 import { get, run } from "./db";
@@ -16,7 +17,7 @@ export type ReciprocityInput = { organization: string; poc: string; status: stri
 /** Record or update an organization's reliance on this system's authorization. A decision needs its date. */
 export function saveReciprocity(u: User, systemId: number, id: number | null, x: ReciprocityInput) {
   const v = {
-    organization: clip(x.organization, 200), poc: clip(x.poc, 300), status: (RECIPROCITY_STATUSES as readonly string[]).includes(x.status) ? x.status : "Requested",
+    organization: clip(x.organization, 200), poc: clip(x.poc, 300), status: isOneOf(RECIPROCITY_STATUSES, x.status) ? x.status : "Requested",
     requested_on: date(x.requested_on), decided_on: date(x.decided_on), expires_on: date(x.expires_on), basis: clip(x.basis, 4000), conditions: clip(x.conditions, 4000), notes: clip(x.notes, 4000),
   };
   if (!v.organization) throw new Error("Name the organization.");

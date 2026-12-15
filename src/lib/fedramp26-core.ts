@@ -2,6 +2,7 @@
 // Reads the dataset as its AGENTS.md describes it: FRR rules apply by certification type (20x or Rev5), path (Program or
 // Agency) and class (A to D), from the shared "all" bucket plus the type's own; class variants are used only when the dataset
 // gives one for the class, never copied from another class. Nothing here claims a rule is met.
+import { isOneOf } from "./guards-core.ts";
 import { isDate } from "./accred-core.ts";
 
 export type FrType = "Rev5" | "20x";
@@ -17,7 +18,7 @@ export type FrData = { info: { title: string; version: string; last_updated: str
 
 /** A complete profile from stored values, or null when any part is missing or not in the dataset's vocabulary. */
 export function frProfile(type: string, path: string, cls: string): FrProfile | null {
-  return (FR_TYPES as readonly string[]).includes(type) && (FR_PATHS as readonly string[]).includes(path) && (FR_CLASSES as readonly string[]).includes(cls)
+  return isOneOf(FR_TYPES, type) && isOneOf(FR_PATHS, path) && isOneOf(FR_CLASSES, cls)
     ? { type: type as FrType, path: path as FrPath, cls: cls as FrClass } : null;
 }
 

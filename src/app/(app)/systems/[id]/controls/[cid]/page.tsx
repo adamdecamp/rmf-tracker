@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadSystem } from "@/lib/page";
@@ -82,15 +83,15 @@ export default async function ControlPage({ params, searchParams }: { params: Pr
   const ppsRes = bareId(cid) === "cm-7" ? ppsmResults(sys.id)[0] : undefined;
   const ppsSum = bareId(cid) === "cm-7" ? ppsmPicture(sys.id).summary : undefined;
   const invRes = ["cm-8", "sa-22"].includes(bareId(cid)) ? inventoryResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
-  const privRes = sys.control_rev === "rev5" && (PRIVACY_CONTROLS as readonly string[]).includes(bareId(cid)) ? privacyResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
+  const privRes = sys.control_rev === "rev5" && isOneOf(PRIVACY_CONTROLS, bareId(cid)) ? privacyResults(sys.id).find((r) => r.control === bareId(cid)) ?? null : undefined;
   const icPic = bareId(cid) === "ca-3" ? interconnectPicture(sys.id) : undefined;
   const CRYPTO_USES: Record<string, string[]> = { "sc-13": [], "sc-12": ["Key establishment and management"], "sc-8": ["Data in transit", "Remote access"], "sc-8.1": ["Data in transit", "Remote access"], "sc-28": ["Data at rest"], "sc-28.1": ["Data at rest"] };
   const cryptoUses = CRYPTO_USES[bareId(cid)];
   const san = ["mp-6", "mp-6.1"].includes(bareId(cid)) ? sanitizationPicture(sys.id).summary : null;
-  const maint = (MAINT_CONTROLS as readonly string[]).includes(bareId(cid)) ? maintenancePicture(sys.id).summary : null;
-  const psCounts = (PERSONNEL_CONTROLS as readonly string[]).includes(bareId(cid)) ? personnelCounts(sys.id) : null;
-  const certSum = (CERT_CONTROLS as readonly string[]).includes(bareId(cid)) ? certPicture(sys.id).summary : null;
-  const facPic = (FACILITY_CONTROLS as readonly string[]).includes(bareId(cid)) ? facilityPicture(sys.id) : null;
+  const maint = isOneOf(MAINT_CONTROLS, bareId(cid)) ? maintenancePicture(sys.id).summary : null;
+  const psCounts = isOneOf(PERSONNEL_CONTROLS, bareId(cid)) ? personnelCounts(sys.id) : null;
+  const certSum = isOneOf(CERT_CONTROLS, bareId(cid)) ? certPicture(sys.id).summary : null;
+  const facPic = isOneOf(FACILITY_CONTROLS, bareId(cid)) ? facilityPicture(sys.id) : null;
   const dirs = bareId(cid) === "si-5" ? systemDirectives(sys.id) : null;
   const ia = ["sa-4", "sa-4.7"].includes(bareId(cid)) ? iaPicture(sys.id) : null;
   const cryptoPic = cryptoUses ? cryptoPicture(sys.id) : undefined;

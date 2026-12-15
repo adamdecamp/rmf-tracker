@@ -1,6 +1,8 @@
 // Access requests (DD Form 2875 / SAAR style, AC-2): a user asks for a role on a system, acknowledges the rules of
 // behavior (PL-4), their supervisor approves, then an official on the system approves and the role is granted. Pure.
 
+import { isOneOf } from "./guards-core.ts";
+
 export const ROLES = ["AO", "AODR", "SO", "ISSM", "ISSO", "SCA", "CCP", "PO", "VIEW"] as const;
 /** Roles that decide or attest (authorization, ownership, security management, independent assessment) need the AO. */
 export const PRIVILEGED = ["AO", "AODR", "SO", "ISSM", "SCA"] as const;
@@ -8,13 +10,13 @@ export const STATUSES = ["Pending supervisor", "Pending approval", "Approved", "
 export type Status = (typeof STATUSES)[number];
 export const isPending = (s: string) => s === "Pending supervisor" || s === "Pending approval";
 
-export const approverRoles = (role: string): string[] => ((PRIVILEGED as readonly string[]).includes(role) ? ["AO"] : ["ISSM", "SO"]);
+export const approverRoles = (role: string): string[] => (isOneOf(PRIVILEGED, role) ? ["AO"] : ["ISSM", "SO"]);
 
 export type Req = { requester_id: number; supervisor_id: number | null; supervisor_decided_by: number | null; role: string; status: string };
 
 export function createProblem(x: { requesterId: number; supervisorId: number | null; supervisorActive: boolean; role: string; justification: string; alreadyHasRole: boolean; duplicatePending: boolean; robAcknowledged: boolean; systemOpen: boolean }) {
   if (!x.systemOpen) return "That system is not accepting requests.";
-  if (!(ROLES as readonly string[]).includes(x.role)) return "Choose a role.";
+  if (!isOneOf(ROLES, x.role)) return "Choose a role.";
   if (x.alreadyHasRole) return "You already hold that role on this system.";
   if (x.duplicatePending) return "You already have a pending request for that role on this system.";
   if (x.justification.trim().length < 20) return "Explain why you need this access (at least 20 characters).";

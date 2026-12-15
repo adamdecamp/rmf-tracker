@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import { moduleGate } from "@/lib/modules";
 import { currentUser, audit } from "@/lib/auth";
 import { getSetting } from "@/lib/db";
@@ -10,7 +11,7 @@ export async function GET(req: Request) {
   if (off) return off;
   const u = await currentUser();
   if (!u) return new Response("Sign in required", { status: 401 });
-  const q = new URL(req.url).searchParams, kind = (EVIDENCE_KINDS as readonly string[]).includes(q.get("kind") ?? "") ? q.get("kind")! : "", state = q.get("state") ?? "";
+  const q = new URL(req.url).searchParams, kind = isOneOf(EVIDENCE_KINDS, q.get("kind") ?? "") ? q.get("kind")! : "", state = q.get("state") ?? "";
   const rows = allEvidence(u).map((e) => ({ e, st: stateOf(e) })).filter((x) => (!kind || x.e.kind === kind) && (!state || x.st === state))
     .map(({ e, st }) => [e.control_ref, e.control_title, e.kind, e.title, e.reference, e.source_product, e.system ?? "Organization", e.artifact ?? "", e.collected_on ?? "", e.valid_until ?? "", st, e.review, e.reviewer ?? "", e.reviewed_at ?? "", e.review_note, e.adder ?? "", e.added_at]);
   audit(u, "Exported evidence library", { details: { rows: rows.length, kind: kind || undefined, state: state || undefined } });

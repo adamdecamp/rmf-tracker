@@ -6,7 +6,9 @@
 // tables and sample lines for the URL Protect (blocked clicks), Attachment Protect (malicious files) and
 // Impersonation Protect event types. Not run against a live account.
 
+import { isOneOf } from "./guards-core.ts";
 import { emptyObs, type Batch, type Obs, type IdentityObs, type Severity } from "./integ-core.ts";
+import { isObjectLike, isRecord } from "./guards-core.ts";
 
 export const MIMECAST_TYPES = ["url protect", "attachment protect", "impersonation protect"] as const;
 export const MIMECAST_GATEWAYS: Record<string, string> = { global: "https://api.services.mimecast.com", us: "https://us-api.services.mimecast.com", uk: "https://uk-api.services.mimecast.com", de: "https://de-api.services.mimecast.com" };
@@ -14,10 +16,10 @@ export const MIMECAST_GATEWAYS: Record<string, string> = { global: "https://api.
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const when = (v: unknown) => { const n = typeof v === "number" ? v : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : NaN; if (Number.isFinite(n) && n > 0) return new Date(n).toISOString(); if (typeof v === "string") { const t = Date.parse(v); return Number.isNaN(t) ? null : new Date(t).toISOString(); } return null; };
 
-export function mimecastPage(d: unknown): { value: Record<string, any>[]; nextPage: string | null; caughtUp: boolean } {
-  const o = d as any;
+export function mimecastPage(d: unknown): { value: Record<string, unknown>[]; nextPage: string | null; caughtUp: boolean } {
+  const o = isRecord(d) ? d : null;
   if (!o || typeof o !== "object" || !Array.isArray(o.value)) throw new Error("Expecting a Mimecast SIEM events response ({ \"value\": [...], \"@nextPage\": ... }).");
-  return { value: o.value.filter((x: unknown) => !!x && typeof x === "object"), nextPage: s(o["@nextPage"]), caughtUp: o.isCaughtUp === true };
+  return { value: o.value.filter(isObjectLike), nextPage: s(o["@nextPage"]), caughtUp: o.isCaughtUp === true };
 }
 
 /**
@@ -25,12 +27,12 @@ export function mimecastPage(d: unknown): { value: Record<string, any>[]; nextPa
  * or a malicious attachment caught is informational and closed (nothing reached the user); an impersonation detection
  * whose action was None (the message went on, possibly tagged) is medium and open; a held one informational and closed.
  */
-export function fromMimecastEvents(list: Record<string, any>[], label: string): Batch {
+export function fromMimecastEvents(list: Record<string, unknown>[], label: string): Batch {
   const ids = new Map<string, IdentityObs>(), obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, other = 0;
   for (const e of list) {
     const type = (s(e.eventType) ?? "").toLowerCase();
-    if (!(MIMECAST_TYPES as readonly string[]).includes(type)) { other++; continue; }
+    if (!isOneOf(MIMECAST_TYPES, type)) { other++; continue; }
     const agg = s(e.aggregateId) ?? s(e.processingId) ?? s(e.messageId), ts = when(e.timestamp);
     if (!agg || !ts) { skipped++; continue; }
     const rcpt = (s(e.recipients) ?? "").split(/[;,]/)[0].trim().toLowerCase() || null;

@@ -3,6 +3,7 @@
 // statements as reviewed. Pure: it turns the
 // selected controls and the requested change into the columns to set for each control, and lists the controls it leaves
 // alone with the reason. Each control is held to the same rules as on its own page.
+import { isOneOf } from "./guards-core.ts";
 import { IMPL_STATUSES } from "./rmf.ts";
 
 export type BulkRow = { control_id: string; label: string; control_type: string; inherited_from: number | null; provider_id: number | null; /** Where its statement was copied from, while not reviewed. */ copied_from?: string | null };
@@ -27,7 +28,7 @@ export const BULK_MAX_FREQUENCY = 3650;
 export function bulkProblem(c: BulkChange): string | null {
   if (c.impl_status === undefined && c.responsible_role === undefined && c.planned_date === undefined && c.assess_frequency_days === undefined && c.inherit === undefined && !c.reviewed)
     return "Choose at least one thing to change.";
-  if (c.impl_status !== undefined && !(IMPL_STATUSES as readonly string[]).includes(c.impl_status)) return "Implementation status: choose one of the listed values.";
+  if (c.impl_status !== undefined && !isOneOf(IMPL_STATUSES, c.impl_status)) return "Implementation status: choose one of the listed values.";
   if (c.planned_date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(c.planned_date)) return "Planned completion: enter a date.";
   if (c.assess_frequency_days !== undefined && !(Number.isInteger(c.assess_frequency_days) && c.assess_frequency_days >= 1 && c.assess_frequency_days <= BULK_MAX_FREQUENCY))
     return `Assessment frequency: enter a number of days from 1 to ${BULK_MAX_FREQUENCY}.`;

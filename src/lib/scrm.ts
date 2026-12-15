@@ -1,3 +1,4 @@
+import { isOneOf } from "./guards-core";
 import "server-only";
 import crypto from "node:crypto";
 import { all, get, getSetting, run, tx } from "./db";
@@ -94,8 +95,8 @@ export function vulnPoam(u: User, systemId: number, rev: string, vulnRowId: numb
 export function saveSupplier(u: User, systemId: number, id: number, s: Omit<Supplier, "id" | "attestation">) {
   assertCan(u, systemId);
   if (!s.name.trim()) throw new Error("Name the supplier.");
-  if (!(CRITICALITY as readonly string[]).includes(s.criticality)) throw new Error("Choose a criticality.");
-  if (!(ASSESSMENT_RESULTS as readonly string[]).includes(s.result)) throw new Error("Choose an assessment result.");
+  if (!isOneOf(CRITICALITY, s.criticality)) throw new Error("Choose a criticality.");
+  if (!isOneOf(ASSESSMENT_RESULTS, s.result)) throw new Error("Choose an assessment result.");
   if (s.result !== "Not assessed" && !s.last_assessed) throw new Error("Enter the assessment date.");
   if (s.attestation_artifact_id && !get("SELECT 1 AS x FROM artifacts WHERE id = ? AND system_id = ?", s.attestation_artifact_id, systemId)) s.attestation_artifact_id = null;
   const vals = [s.name.trim(), s.products, s.country, s.criticality, s.last_assessed, s.result, s.attestation_artifact_id, s.notes] as const;

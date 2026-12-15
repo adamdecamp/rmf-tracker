@@ -17,7 +17,7 @@ const SELECT = `SELECT e.*, a.name AS assessment, pa.name AS profile_assessment,
   LEFT JOIN users au ON au.id = e.assignee_id LEFT JOIN users ru ON ru.id = e.requested_by LEFT JOIN users pu ON pu.id = e.responded_by LEFT JOIN users vu ON vu.id = e.reviewed_by`;
 const ORDER = "ORDER BY CASE e.status WHEN 'Returned' THEN 0 WHEN 'Open' THEN 1 WHEN 'Submitted' THEN 2 ELSE 3 END, e.due_date IS NULL, e.due_date, e.id DESC";
 
-export const requestsFor = (systemId: number, f: { assessment?: number; control?: string } = {}) =>
+export const requestsFor = (systemId: number, f: { assessment?: number | undefined; control?: string } = {}) =>
   all<EvidenceRequest>(`${SELECT} WHERE e.system_id = ?${f.assessment ? " AND e.assessment_id = ?" : ""}${f.control ? " AND e.control_id = ?" : ""} ${ORDER}`, systemId, ...(f.assessment ? [f.assessment] : []), ...(f.control ? [f.control] : []));
 export const requestById = (systemId: number, id: number) => get<EvidenceRequest>(`${SELECT} WHERE e.system_id = ? AND e.id = ?`, systemId, id) ?? null;
 export const requestFiles = (id: number) => all<{ id: number; title: string; filename: string; sha256: string; uploaded_at: string }>("SELECT id, title, filename, sha256, uploaded_at FROM artifacts WHERE evidence_request_id = ? ORDER BY id", id);

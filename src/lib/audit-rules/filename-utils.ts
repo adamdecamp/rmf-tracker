@@ -225,7 +225,7 @@ function recognizeArtifactKind(filename:string,types:readonly CustomEvidenceType
 export function filenameMatchesKind(filename:string,kind:string,systemId?:string){return artifactKindFromFilename(filename,systemId)===canonicalArtifactKind(kind)}
 export function disabledSaarFilename(filename:string){return filenameMatchesKind(filename,'SAAR')&&fileTokens(filename).has('DISABLED')}
 /** The General or Privileged label an existing SAAR filename carries, so a rename keeps it. Undefined when it shows neither or both. */
-export function saarLabelFromFilename(filename:string):{role:'GEN'|'PRIV';privilegedType?:string}|undefined{const markers=saarMarkers(filename);if(markers.general===!!markers.privilegedType)return;return markers.general?{role:'GEN'}:{role:'PRIV',privilegedType:markers.privilegedType}}
+export function saarLabelFromFilename(filename:string):{role:'GEN'|'PRIV';privilegedType?:string | undefined}|undefined{const markers=saarMarkers(filename);if(markers.general===!!markers.privilegedType)return;return markers.general?{role:'GEN'}:{role:'PRIV',privilegedType:markers.privilegedType}}
 
 const canonicalFilePart=(value:string,maxLength=80)=>clean(value,maxLength).replace(/[<>:"/\\|?*()]/g,' ').replace(/[^A-Za-z0-9'+.-]+/g,'_').replace(/^_+|_+$/g,'');
 export function organizationArtifactStorageFolder(kind:string,organization:string){const folder=artifactStorageFolder(kind),prefix=canonicalFilePart(organization);return folder&&prefix?`${prefix} ${folder}`:undefined}
@@ -317,7 +317,7 @@ export type NewUserSaarFilenameValidation=
  |{valid:true;identity:{last:string;first:string};organization:string;role:'General'|'Privileged';privilegedTypes:string[]}
  |{valid:false;reason:string};
 const verifiedAccountDate=(date?:Date)=>date&&!Number.isNaN(date.getTime())&&date.getUTCFullYear()>=1900&&date.getUTCFullYear()<=2099?date:undefined;
-export function validateNewUserSaarFilename(filename:string,fallback?:{identity?:{last:string;first:string};organization?:string;accountActionDate?:Date;requestDate?:Date;allowDisabled?:boolean}):NewUserSaarFilenameValidation{
+export function validateNewUserSaarFilename(filename:string,fallback?:{identity?:{last:string;first:string};organization?:string | undefined;accountActionDate?:Date;requestDate?:Date;allowDisabled?:boolean}):NewUserSaarFilenameValidation{
  if(!filenameMatchesKind(filename,'SAAR'))return{valid:false,reason:'The filename is not recognized as a SAAR.'};
  if(disabledSaarFilename(filename)&&!fallback?.allowDisabled)return{valid:false,reason:'A SAAR marked DISABLED is an archive record and cannot create or update an active user profile.'};
  const filenameIdentity=identityFromFilename(filename),reservedIdentityTokens=new Set(['LAST','FIRST','ORG','ORGANIZATION','GEN','PRIV','SAAR','DOD','CYBER','CERT','USER','AGREEMENT','TRAINING','MEMO','TYPE']),filenameIdentityUsable=filenameIdentity&&!reservedIdentityTokens.has(filenameIdentity.last.toUpperCase())&&!reservedIdentityTokens.has(filenameIdentity.first.toUpperCase()),identity=filenameIdentityUsable?filenameIdentity:fallback?.identity;

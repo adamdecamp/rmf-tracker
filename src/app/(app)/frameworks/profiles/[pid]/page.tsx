@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/guards-core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -22,7 +23,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const reqs = profileReqs(p.id), maps = profileMappings(p.id), cov = profileCoverage(p.id), xref = profileReferences(p);
   const xw = new Map<string, string[]>();
   for (const x of pairsFor(p.id)) { const o = profile(x.other); for (const q of x.pairs) xw.set(q.mine, [...(xw.get(q.mine) ?? []), `${o?.title ?? "?"} ${o?.edition ?? ""} ${q.theirs}${q.relation !== "Related" ? ` (${q.relation.toLowerCase()})` : ""}`]); }
-  const show = (SHOW as readonly string[]).includes(sp.show) ? sp.show : "all";
+  const show = isOneOf(SHOW, sp.show) ? sp.show : "all";
   const back = `/frameworks/profiles/${p.id}`;
   const shown = reqs.filter((r) => show === "all" || cov.state.get(r.ref) === show);
   const assessments = assessmentsFor(u, p.id);

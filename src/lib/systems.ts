@@ -1,3 +1,4 @@
+import { isOneOf, errorMessage } from "./guards-core";
 import "server-only";
 import { forecastTally, dueDayMs } from "./assess-schedule-core";
 import { all, get, run, tx, getSetting, setSetting, q } from "./db";
@@ -94,7 +95,7 @@ const sysRev = (systemId: number): Rev => (get<{ control_rev: Rev }>("SELECT con
 export function baselineIds(id: string, rev: Rev, cia?: { c: string | null; i: string | null; a: string | null }): string[] {
   const b = BASELINES.find((x) => x.id === id);
   if (!b) throw new Error("Unknown baseline.");
-  if (!(b.revs as readonly string[]).includes(rev)) throw new Error(`${b.name} is not available for ${revName(rev)} systems.`);
+  if (!isOneOf(b.revs, rev)) throw new Error(`${b.name} is not available for ${revName(rev)} systems.`);
   if (id.startsWith("fedramp-")) return fedrampBaseline(id.slice(8) as FedrampLevel);
   if (id.startsWith("dhs-")) return dhsBaseline(id.slice(4) as DhsLevel);
   if (id.startsWith("cms-")) return cmsBaseline(id.slice(4) as CmsLevel);
@@ -113,7 +114,7 @@ export function baselineIds(id: string, rev: Rev, cia?: { c: string | null; i: s
 function overlayIds(id: string, rev: Rev): string[] {
   const o = OVERLAYS.find((x) => x.id === id);
   if (!o) throw new Error("Unknown overlay.");
-  if (!(o.revs as readonly string[]).includes(rev)) throw new Error(`${o.name} is published for SP 800-53 Rev. 5 and cannot be applied to a ${revName(rev)} system.`);
+  if (!isOneOf(o.revs, rev)) throw new Error(`${o.name} is published for SP 800-53 Rev. 5 and cannot be applied to a ${revName(rev)} system.`);
   if (id === "privacy") return all<{ id: string }>("SELECT id FROM controls WHERE rev = 'rev5' AND base_privacy = 1 AND withdrawn = 0").map((r) => r.id);
   if (id === "cms-hva") return cmsHva();
   return overlayControls(id as "zt-target" | "zt-advanced" | "classified");
@@ -155,7 +156,7 @@ export function baselineCheck(systemId: number): { baseline: string; missing: { 
   if (!s?.baseline) return null;
   const rev = sysRev(systemId);
   let ids: string[];
-  try { ids = baselineIds(s.baseline, rev, { c: s.conf, i: s.integ, a: s.avail }); } catch (e) { return { baseline: s.baseline, missing: [], extra: [], error: (e as Error).message }; }
+  try { ids = baselineIds(s.baseline, rev, { c: s.conf, i: s.integ, a: s.avail }); } catch (e) { return { baseline: s.baseline, missing: [], extra: [], error: errorMessage(e) }; }
   const cat = all<{ id: string; label: string }>("SELECT id, label FROM controls WHERE rev = ? AND withdrawn = 0", rev);
   const label = new Map(cat.map((c) => [c.id, c.label]));
   const d = baselineDrift(ids, all<{ control_id: string; origin: string; included: number }>("SELECT control_id, origin, included FROM system_controls WHERE system_id = ?", systemId), new Set(label.keys()));
@@ -311,7 +312,7 @@ export function taskStatuses(systemId: number) {
 }
 export function setTask(systemId: number, taskId: string, status: string, userId: number, notes?: string) {
   if (!TASKS.some((t) => t.id === taskId)) throw new Error("Unknown task");
-  if (!(TASK_STATUSES as readonly string[]).includes(status)) throw new Error("Choose a task status.");
+  if (!isOneOf(TASK_STATUSES, status)) throw new Error("Choose a task status.");
   run(
     `INSERT INTO task_status(system_id, task_id, status, notes, updated_by, updated_at) VALUES (?,?,?,?,?,datetime('now'))
      ON CONFLICT(system_id, task_id) DO UPDATE SET status = excluded.status, notes = COALESCE(?, notes), updated_by = excluded.updated_by, updated_at = excluded.updated_at`,

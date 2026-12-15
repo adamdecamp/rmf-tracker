@@ -1,5 +1,7 @@
 // Hardware and software inventory (CM-8) with end-of-life tracking (SA-22). Pure functions.
 
+import { errorMessage } from "./guards-core.ts";
+
 export const KINDS = ["Hardware", "Software", "Service", "Interconnection", "Data store"] as const;
 /** Suggestions from eMASS baseline examples; free text so Component vocabularies fit. */
 export const APPROVAL = ["Approved - DISA UC APL", "Approved - FIPS 140-2", "Approved - FIPS 140-3", "Approved - NIAP CCEVS", "Approved - NSA CSfC", "Approved - Component list", "In Progress", "Unapproved"];
@@ -203,7 +205,7 @@ export function inventoryFromRows(rows: string[][]): { comps: ComponentDraft[]; 
         approval_date: isoDate(g(c.approvalDate)), eol_date: isoDate(g(c.eol)), extended_eol_date: isoDate(g(c.ext)), eol_source: g(c.eol) ? "Imported" : "",
         support_note: g(c.exception, 2000), license: g(c.license, 300), public_facing: truthy(g(c.pub)), virtual_asset: truthy(g(c.virt)), critical_asset: truthy(g(c.crit)), notes: g(c.notes, 4000),
       });
-    } catch (e) { errors.push(`Row ${i + 2}: ${(e as Error).message}`); }
+    } catch (e) { errors.push(`Row ${i + 2}: ${errorMessage(e)}`); }
   });
   return { comps, errors };
 }

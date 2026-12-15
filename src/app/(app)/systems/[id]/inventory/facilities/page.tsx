@@ -10,7 +10,7 @@ import { ownerChoices } from "@/lib/assign";
 import { artifactChoices } from "@/lib/artifacts";
 export const metadata = { title: "Facilities" };
 
-function FacilityForm({ sysId, back, f, today, people, arts }: { sysId: number; back: string; f?: FacilityRow; today: string; people: { id: number; name: string }[]; arts: { id: number; title: string }[] }) {
+function FacilityForm({ sysId, back, f, today, people, arts }: { sysId: number; back: string; f?: FacilityRow | undefined; today: string; people: { id: number; name: string }[]; arts: { id: number; title: string }[] }) {
   const opts = (list: readonly string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   return (
     <form action={saveFacility} className="card" id="facility-form" key={`facility-${f?.id ?? "new"}`}>

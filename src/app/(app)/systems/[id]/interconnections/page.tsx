@@ -12,7 +12,7 @@ export const metadata = { title: "Interconnections" };
 const STATE_TONE: Record<string, string> = { Current: "ok", "Review due": "warn", Expiring: "warn", Expired: "bad", Unsigned: "bad", "No agreement": "bad", Disconnected: "" };
 const STATUS_TONE: Record<string, string> = { Active: "ok", Planned: "warn", Disconnected: "" };
 
-function IcForm({ sysId, back, c, partners, artifacts }: { sysId: number; back: string; c?: Interconnection; partners: { id: number; name: string }[]; artifacts: { id: number; title: string }[] }) {
+function IcForm({ sysId, back, c, partners, artifacts }: { sysId: number; back: string; c?: Interconnection | undefined; partners: { id: number; name: string }[]; artifacts: { id: number; title: string }[] }) {
   const opts = (list: readonly string[], blank?: string) => list.map((x) => <option key={x} value={x}>{x || blank}</option>);
   return (
     <form action={saveInterconnection} className="card">

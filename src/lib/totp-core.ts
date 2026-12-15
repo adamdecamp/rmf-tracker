@@ -1,6 +1,7 @@
 // Two-factor sign-in with an authenticator app (IA-2(1), IA-2(2), IA-2(8)): time-based one-time passwords per RFC 6238
 // (HMAC-SHA1, 6 digits, 30-second steps, the settings every authenticator app accepts), the otpauth:// address the apps
 // read from a QR code, and single-use recovery codes. Pure: no database, no request.
+import { isOneOf } from "./guards-core.ts";
 import crypto from "node:crypto";
 
 export const DIGITS = 6;
@@ -104,7 +105,7 @@ export const isRecoveryShape = (code: string) => /^[a-z0-9]{10}$/i.test(code.rep
 /** Who must use two-factor sign-in for password sign-ins, set by administrators. */
 export const MFA_POLICIES = ["optional", "admins", "all"] as const;
 export type MfaPolicy = (typeof MFA_POLICIES)[number];
-export const mfaPolicyOf = (v: string | null | undefined): MfaPolicy => ((MFA_POLICIES as readonly string[]).includes(v ?? "") ? (v as MfaPolicy) : "optional");
+export const mfaPolicyOf = (v: string | null | undefined): MfaPolicy => (isOneOf(MFA_POLICIES, v ?? "") ? (v as MfaPolicy) : "optional");
 export const MFA_POLICY_LABEL: Record<MfaPolicy, string> = {
   optional: "Optional: anyone may turn it on for their own account",
   admins: "Required for administrators and external assessors",

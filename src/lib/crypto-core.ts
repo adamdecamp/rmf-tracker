@@ -5,6 +5,7 @@
 // protect CUI); FIPS 140-2 and 140-3 and the NIST Cryptographic Module Validation Program (CMVP), whose Historical list is
 // not for new procurements; SP 800-131A (algorithm and key-length transitions); SP 800-52 (TLS 1.2 or later); FIPS 203, 204
 // and 205 (ML-KEM, ML-DSA, SLH-DSA); NSM-10 and OMB M-23-02 (inventories of quantum-vulnerable cryptography).
+import { isOneOf } from "./guards-core.ts";
 import { componentByName, unlinkedNote } from "./component-match-core.ts";
 import type { Reminder } from "./reminder-core.ts";
 
@@ -88,7 +89,7 @@ export function classify(algorithms: string): { quantum: Quantum; legacy: string
 }
 
 /** The exposure recorded for the item, or the one read from its algorithms. */
-export const quantumOf = (c: Pick<CryptoItem, "quantum" | "algorithms">): Quantum => ((QUANTUM as readonly string[]).includes(c.quantum) ? (c.quantum as Quantum) : classify(c.algorithms).quantum);
+export const quantumOf = (c: Pick<CryptoItem, "quantum" | "algorithms">): Quantum => (isOneOf(QUANTUM, c.quantum) ? (c.quantum as Quantum) : classify(c.algorithms).quantum);
 
 /* ---------------- checks ---------------- */
 

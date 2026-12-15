@@ -7,15 +7,16 @@
 // carries no secret values. Not run against a live server.
 
 import { emptyObs, type Batch, type Obs } from "./integ-core.ts";
+import { isObjectLike, isRecord } from "./guards-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const iso = (v: unknown) => { if (typeof v !== "string") return null; const t = Date.parse(v); return Number.isNaN(t) || t <= 0 ? null : new Date(t).toISOString(); };
 
-export function delineaSecretsPage(d: unknown): { records: Record<string, any>[]; hasNext: boolean; nextSkip: number | null; total: number | null } {
-  const o = d as any;
+export function delineaSecretsPage(d: unknown): { records: Record<string, unknown>[]; hasNext: boolean; nextSkip: number | null; total: number | null } {
+  const o = isRecord(d) ? d : null;
   if (!o || typeof o !== "object" || !Array.isArray(o.records)) throw new Error("Expecting a Secret Server Search Secrets response ({ \"records\": [...] }).");
   const n = (v: unknown) => { const x = Number(v); return v == null || !Number.isFinite(x) ? null : x; };
-  return { records: o.records.filter((r: unknown) => !!r && typeof r === "object"), hasNext: o.hasNext === true, nextSkip: n(o.nextSkip), total: n(o.total) };
+  return { records: o.records.filter(isObjectLike), hasNext: o.hasNext === true, nextSkip: n(o.nextSkip), total: n(o.total) };
 }
 
 /** Heartbeat statuses (Delinea's enum) that mean the stored credential couldn't be confirmed against its target. */
@@ -26,7 +27,7 @@ const HB_BAD = new Set(["Failed", "UnableToConnect", "UnknownError", "Incompatib
  * automatic password change failed), its last heartbeat reported a failure, its password has expired, or, when asked,
  * automatic password changing is off. Inactive secrets are left out.
  */
-export function fromDelineaSecrets(list: Record<string, any>[], label: string, opts: { now?: Date; flagManual?: boolean; reportedTotal?: number | null } = {}): Batch {
+export function fromDelineaSecrets(list: Record<string, unknown>[], label: string, opts: { now?: Date; flagManual?: boolean; reportedTotal?: number | null } = {}): Batch {
   const now = (opts.now ?? new Date()).toISOString();
   const obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, inactive = 0, outOfSync = 0, expired = 0, manual = 0;

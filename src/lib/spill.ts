@@ -7,7 +7,7 @@ import { listBackups } from "./backup";
 import { PLACES, rowHits, redactStatement, type Match } from "./spill-core";
 export * from "./spill-core";
 
-export type PlaceResult = { key: string; label: string; note?: string; redactable: boolean; total: number; matches: Match[]; error?: string };
+export type PlaceResult = { key: string; label: string; note?: string | undefined; redactable: boolean; total: number; matches: Match[]; error?: string };
 export type Sweep = { id: string; userId: number; mode: "configured" | "custom"; terms: number; at: string; total: number; places: PlaceResult[] };
 
 /** Search every place for the terms. Results hold record links and term positions, never content. */

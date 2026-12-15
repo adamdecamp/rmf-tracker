@@ -88,7 +88,7 @@ export function controlImportPlan(local: LocalControlRow[], remote: RemoteContro
 
 /* ---------- POA&Ms ---------- */
 
-export type RemotePoamFull = { poamId: number; displayPoamId?: number; externalUid?: string | null; status?: string; vulnerabilityDescription?: string; sourceIdentifyingVulnerability?: string; pocOrganization?: string; pocFirstName?: string; pocLastName?: string;
+export type RemotePoamFull = { poamId: number; displayPoamId?: number | undefined; externalUid?: string | null; status?: string; vulnerabilityDescription?: string; sourceIdentifyingVulnerability?: string; pocOrganization?: string; pocFirstName?: string; pocLastName?: string;
   resources?: string; controlAcronym?: string; severity?: string; likelihood?: string; impact?: string; scheduledCompletionDate?: number | null; completionDate?: number | null; comments?: string; recommendations?: string; mitigations?: string };
 export type PoamDraftIn = { weakness: string; description: string; control: string | null; source: string; severity: string; likelihood: string | null; impact: string | null; status: string; poc: string; resources: string; scheduled_completion: string | null; remediation_plan: string; risk_acceptance: string; completed_at: string | null };
 export type PoamImport = { remote: RemotePoamFull; action: "Import" | "Link" | "Linked"; localId?: number; draft?: PoamDraftIn };

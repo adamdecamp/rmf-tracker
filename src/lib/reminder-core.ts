@@ -5,7 +5,7 @@ import { reviewState, type ReviewRow } from "./reviews-core.ts";
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
 export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Training" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan" | "STIG" | "PPSM" | "Incident";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
-export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
+export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] | undefined };
 
 export const FREQUENCIES = ["Daily", "Weekly", "Off"] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
@@ -265,7 +265,7 @@ export const KIND_ORDER = [
 const kindsInOrder: [Exclude<ReminderKind, (typeof KIND_ORDER)[number]>] extends [never] ? true : never = true;
 void kindsInOrder;
 
-export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today: string; banner?: string }) {
+export function renderDigest(d: Digest, o: { org: string; baseUrl: string; today: string; banner?: string | undefined }) {
   const overdue = d.items.filter((i) => i.urgency === "Overdue").length;
   const subject = `${o.banner ? `${o.banner} // ` : ""}RAMP: ${d.items.length} item(s) need attention${overdue ? `, ${overdue} overdue` : ""}`;
   const url = (p: string) => (o.baseUrl ? o.baseUrl.replace(/\/+$/, "") + p : p);

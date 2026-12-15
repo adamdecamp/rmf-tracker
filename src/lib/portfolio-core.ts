@@ -23,23 +23,23 @@ export type PortfolioRow = {
   forecastDecision?: string | null; milestonesLate?: number; scheduleFlags?: Flag[];
   kevOpen?: number; kevOverdue?: number;
   /** The control baseline (its ID and name), controls it selects that aren't on the system, and controls assessed less often than an agency baseline (CMS ARS, DHS 4300A) requires. */
-  baseline?: string | null; baselineName?: string; baselineMissing?: number; agencyFreqShort?: number; agencyFreqSource?: string;
+  baseline?: string | null | undefined; baselineName?: string; baselineMissing?: number; agencyFreqShort?: number; agencyFreqSource?: string;
   /** Frameworks the system must meet besides its RMF baseline, and where each stands. */
   frameworks?: { label: string; state: string; tone: "ok" | "warn" | "bad" }[];
   /** Conditions of the authorization past due. */
   conditionsOverdue?: number;
   /** Cryptographic uses in service: protecting CUI without FIPS validation, revoked or historical modules, missed post-quantum migrations. */
-  crypto?: { cui: number; revoked: number; lapsed: number; pqOverdue: number };
+  crypto?: { cui: number; revoked: number; lapsed: number; pqOverdue: number } | undefined;
   /** Responses to open security directives: overdue or not acknowledged, and reported not met (SI-5). */
-  directives?: { late: number; notMet: number };
+  directives?: { late: number; notMet: number } | undefined;
   /** IA products not meeting SA-4(7), and whether NIAP evaluation is required on the system (NSS or DoD). */
-  ia?: { notMet: number; required: boolean };
+  ia?: { notMet: number; required: boolean } | undefined;
   /** PKI certificates in use: expired, and expiring within the warning window (SC-17). */
-  certs?: { expired: number; expiring: number };
+  certs?: { expired: number; expiring: number } | undefined;
   /** Problems with the facilities a classified system runs in (PE-3). */
   facilityProblems?: number;
   /** Role holders not cleared for a classified system (PS-3, PS-6) and roles held by disabled accounts (PS-4). Counts only. */
-  personnel?: { notCleared: number; disabledRoles: number };
+  personnel?: { notCleared: number; disabledRoles: number } | undefined;
   /** The control and POA&M checks each system's overview and ConMon posture make, as counts. */
   rmf?: RmfChecks;
 };
