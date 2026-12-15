@@ -3,7 +3,7 @@
 import { reviewState, type ReviewRow } from "./reviews-core.ts";
 
 export type Urgency = "Overdue" | "Due soon" | "Waiting";
-export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan" | "STIG" | "PPSM" | "Incident";
+export type ReminderKind = "Authorization" | "POA&M" | "Privacy" | "Agreement" | "Approval" | "Review" | "Policy" | "Schedule" | "Artifact" | "Security tools" | "CMMC" | "Cryptography" | "Appointment" | "Directive" | "IA product" | "Facility" | "Personnel" | "Training" | "Evidence" | "Assessment" | "CAC/PIV" | "FedRAMP" | "Accreditation" | "Posture" | "Penetration test" | "Contingency plan" | "Supplier" | "Vulnerability scan" | "STIG" | "PPSM" | "Incident";
 /** `roles` reach everyone holding one of them on the system; `users`, when set, reach those people instead (named owners). */
 export type Reminder = { system_id: number; system: string; kind: ReminderKind; urgency: Urgency; title: string; due: string | null; path: string; roles: string[]; users?: number[] };
 
@@ -258,7 +258,7 @@ const PER_SECTION = 25;
 /** The order of sections in a digest email. */
 export const KIND_ORDER = [
   "Authorization", "Incident", "Accreditation", "FedRAMP", "Approval", "CMMC", "Security tools", "Vulnerability scan", "STIG", "PPSM", "Directive", "Cryptography", "CAC/PIV",
-  "IA product", "Supplier", "Facility", "Personnel", "Appointment", "Review", "Penetration test", "Contingency plan", "Privacy", "Schedule", "Agreement", "Artifact", "Evidence",
+  "IA product", "Supplier", "Facility", "Personnel", "Training", "Appointment", "Review", "Penetration test", "Contingency plan", "Privacy", "Schedule", "Agreement", "Artifact", "Evidence",
   "Assessment", "POA&M", "Policy", "Posture",
 ] as const satisfies readonly ReminderKind[];
 // Every kind has its place in the order: a kind added to ReminderKind but not here fails to compile.

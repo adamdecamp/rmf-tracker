@@ -61,6 +61,7 @@ import { reportHours } from "./incidents";
 import { reportStatus } from "./incident-core";
 import { expectedPicture, postureViewerIds, dutyPicture, latestPostureReports, reportedDirectives, ourOpenDirectives, pullsFromHere } from "./posture-report";
 import { allPersonnel, disabledPersonnel, investigationDue, personnelReminders, verificationStale } from "./personnel";
+import { personTraining, trainingReminders, type Completion, type Course } from "./training-core";
 import { libEvidenceReminders } from "./lib-evidence-core";
 import { applicabilityRemindersNow, reassessRows } from "./applicability";
 import { assignmentReminderRows, reviewReminderRows, pastPeriodRows } from "./profile-assess";
@@ -278,6 +279,16 @@ function gatherAll(day: string): Reminder[] {
       leavers: disabledPersonnel().length,
       staleVerifications: ps.filter((p) => p.highest && verificationStale(p.rec, day)).length,
     })); }
+  { // Required training (AT-2, AT-3): each person's own due courses, and the counts for administrators.
+    const courses = all<Course>("SELECT id, name, kind, months_valid, audience, description, active FROM training_courses WHERE active = 1");
+    if (courses.length) {
+      const done = new Map<number, Completion[]>();
+      for (const c of all<Completion>("SELECT id, user_id, course_id, completed_on, expires_on, reference FROM training_records")) done.set(c.user_id, [...(done.get(c.user_id) ?? []), c]);
+      const ps = all<{ id: number; is_admin: number; roles: string | null }>(
+        "SELECT u.id, u.is_admin, (SELECT string_agg(role, ',') FROM (SELECT DISTINCT e.role FROM effective_roles e WHERE e.user_id = u.id AND e.role <> 'VIEW')) AS roles FROM users u WHERE u.active = 1 AND u.external_org IS NULL");
+      out.push(...trainingReminders(ps.map((p) => ({ id: p.id, items: personTraining({ id: p.id, is_admin: p.is_admin, roles: p.roles ? p.roles.split(",") : [] }, courses, done.get(p.id) ?? [], day) })), ps.filter((p) => p.is_admin).map((p) => p.id)));
+    }
+  }
   out.push(...acceptanceReminders(all<AcceptRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.severity, p.status, p.acceptance_expires FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status = 'Risk Accepted' AND p.acceptance_expires IS NOT NULL AND p.acceptance_expires <= date(?, '+30 days') ORDER BY p.acceptance_expires", day), day));
   out.push(...poamReminders(all<PoamRow>("SELECT p.id, p.system_id, s.name AS system, p.weakness, p.control_id, p.severity, p.status, p.scheduled_completion FROM poam_items p JOIN systems s ON s.id = p.system_id WHERE s.disposed_at IS NULL AND p.status IN ('Open','Ongoing') ORDER BY p.scheduled_completion"), day, policy));
   for (const w of all<{ system_id: number; system: string; kind: string; stage: number; submitted_at: string }>("SELECT w.system_id, s.name AS system, w.kind, w.stage, w.submitted_at FROM workflows w JOIN systems s ON s.id = w.system_id WHERE w.status = 'In Review'")) {

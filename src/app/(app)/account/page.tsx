@@ -4,6 +4,8 @@ import { all } from "@/lib/db";
 import { roleName } from "@/lib/rmf";
 import { changePassword, bindMyCert, saveMyNotifications, startMfaSetup, disableMyMfa, regenMyMfaCodes } from "@/app/actions";
 import { mfaState } from "@/lib/mfa";
+import { moduleOn } from "@/lib/modules";
+import { myTraining, STATUS_TONE } from "@/lib/training";
 import { CodeField } from "@/components/TwoFactor";
 import { get, q } from "@/lib/db";
 import { pkiConfig, presentedCert, transport } from "@/lib/pki";
@@ -31,6 +33,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const today = new Date().toISOString().slice(0, 10);
   const appointRoles = requiredAppointmentRoles();
   const mfa = await mfaState(u);
+  const training = moduleOn("training") ? await myTraining(u) : [];
   return (
     <>
       <div className="head"><div><h1>Account</h1><div className="sub">{u.display_name} ({u.username})</div></div></div>
@@ -62,6 +65,15 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <tbody>{signIns.map((e, i) => <tr key={i}><td className="nowrap">{e.at.slice(0, 16)}</td><td>{e.action === "Login failed" ? <b style={{ color: "var(--bad)" }}>Failed sign-in attempt</b> : e.action}</td></tr>)}</tbody></table>
           {!signIns.length && <p className="small mut">No sign-in events recorded yet.</p>}
         </div>
+        {training.length > 0 && (
+          <div className="card" id="training">
+            <h2>Your required training</h2>
+            <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{training.map((t) => (
+              <li key={t.course.id}><Chip v={t.status} tone={STATUS_TONE[t.status]} /> {t.course.name}{t.completed_on ? <span className="mut"> · completed {t.completed_on}{t.expires ? `, ${t.status === "Expired" ? "expired" : "expires"} ${t.expires}` : ""}</span> : <span className="mut"> · no completion recorded</span>}{t.course.description && <div className="mut">{t.course.description}</div>}</li>
+            ))}</ul>
+            <p className="small mut" style={{ margin: "8px 0 0" }}>Your administrator records completions. If one you finished is missing, send them the certificate.</p>
+          </div>
+        )}
         <div className="card" id="two-factor">
           <h2>Two-factor sign-in</h2>
           {mfa.enabled ? (
