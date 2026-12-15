@@ -27,7 +27,7 @@ const DOCS = "Built from the vendor's API documentation; not yet run against a l
 const GRAPH_ALERTS: Path = { method: "Microsoft Graph security alerts", status: "awaiting", impl: "graph_alerts_api", note: "Built from Microsoft Learn: GET /security/alerts_v2 (v1.0) with SecurityAlert.Read.All, available in commercial, GCC High and DoD. One connector for Defender XDR; each alert is filed under the product its serviceSource names. The changed-since filter uses lastUpdateDateTime ge, standard OData (Microsoft lists the property as filterable; its examples show only eq). Not yet run against a live tenant." };
 const GRAPH_ALERTS_FILE: Path = { method: "Saved alerts_v2 response (JSON)", status: "file", impl: "graph_alerts_json", note: "The same response saved to a file." };
 
-const SIEM_PATHS: Record<string, Path[]> = {
+const SIEM_PATHS = {
   xsoar: [{ method: "Incidents (REST API, API key)", status: "awaiting", impl: "xsoar_api", note: "Built from the server API specification Palo Alto publishes in its demisto-py client: the API key in the Authorization header (with x-xdr-auth-id where needed), POST /incidents/search with query, page, size and sort. Severity and status values are the ones Palo Alto's content repository defines. Each incident is an alert filed as an incident record; pending and active open, done and archived closed. Each sync re-reads the most recently changed incidents (5,000 by default). Not yet run against a live server." },
     { method: "Saved incidents search response (JSON)", status: "file", impl: "xsoar_json", note: "A saved POST /incidents/search response." }],
   splunk_soar: [{ method: "Events and cases (REST API, Automation user token)", status: "awaiting", impl: "soar_api", note: "Built from Splunk's SOAR REST API reference: the ph-auth-token header, GET /rest/container with page, page_size, sort, order and _filter_ parameters, and the container fields (label, severity, status, container_type, times). Each container is an alert, filed as an incident record; New and Open are open, Closed closed, custom statuses kept for review. Each sync re-reads the newest containers (5,000 by default) so status changes come through. Not yet run against a live instance." },
@@ -51,7 +51,9 @@ const SIEM_PATHS: Record<string, Path[]> = {
   qradar: [{ method: "Offenses API", status: "awaiting", impl: "qradar_api", note: "Built from IBM's QRadar REST API 29.0 reference (GET /siem/offenses, source and local destination addresses, offense types, closing reasons) and IBM's REST API overview (SEC token header, Range paging, filter syntax). Offenses changed since the last sync, with addresses and type names looked up; OPEN is open, CLOSED closed, HIDDEN unknown. No Version header is sent, so QRadar answers with its latest API version. Not yet run against a live QRadar." },
     { method: "Saved offenses response (JSON)", status: "file", impl: "qradar_json", note: "The GET /api/siem/offenses response saved to a file. It carries addresses only as QRadar IDs, so these alerts aren't tied to an asset." },
     { method: "Offenses export (CSV, mapped columns)", status: "file", impl: "mapped_file", note: "A console export read through the mapped CSV/JSON connector: you map the columns." }],
-};
+} satisfies Record<string, Path[]>;
+// The same table looked up by a product key from a list (a key without its own entry falls back to the generic API path).
+const SIEM_BY_KEY: Record<string, Path[]> = SIEM_PATHS;
 
 export const CATALOG: Product[] = [
   // DoD vulnerability and compliance
@@ -87,12 +89,12 @@ export const CATALOG: Product[] = [
     { method: "Saved API responses (JSON)", status: "verified", impl: "defender_json" },
   ] },
   ...([["crowdstrike", "CrowdStrike Falcon"], ["sentinelone", "SentinelOne"], ["tanium", "Tanium"], ["bigfix", "HCL BigFix"], ["forescout", "Forescout"], ["mecm", "Microsoft Configuration Manager"], ["intune", "Microsoft Intune"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Endpoint protection and visibility", paths: SIEM_PATHS[key] ?? [API("")] })),
+    .map(([key, name]) => ({ key, name, category: "Endpoint protection and visibility", paths: SIEM_BY_KEY[key] ?? [API("")] })),
   // Security monitoring and automation
   { key: "splunk_es", name: "Splunk Enterprise Security", category: "Security monitoring and automation", paths: SIEM_PATHS.splunk_es },
   { key: "defender_xdr", name: "Microsoft Defender XDR (Defender for Identity, Cloud Apps and other services)", category: "Security monitoring and automation", paths: [GRAPH_ALERTS, GRAPH_ALERTS_FILE] },
   ...([["sentinel", "Microsoft Sentinel"], ["elastic", "Elastic Security"], ["qradar", "IBM QRadar"], ["splunk_soar", "Splunk SOAR"], ["xsoar", "Cortex XSOAR"]] as [string, string][])
-    .map(([key, name]) => ({ key, name, category: "Security monitoring and automation", paths: SIEM_PATHS[key] ?? [API("read-only; response actions stay disabled")] })),
+    .map(([key, name]) => ({ key, name, category: "Security monitoring and automation", paths: SIEM_BY_KEY[key] ?? [API("read-only; response actions stay disabled")] })),
   // Network security
   ...([["palo_alto", "Palo Alto Networks"], ["cisco_firepower", "Cisco Secure Firewall / Firepower"], ["fortinet", "Fortinet"], ["checkpoint", "Check Point"], ["cisco_ise", "Cisco ISE"], ["clearpass", "Aruba ClearPass"], ["zscaler", "Zscaler"], ["netskope", "Netskope"], ["prisma_access", "Prisma Access"]] as [string, string][])
     .map(([key, name]) => ({ key, name, category: "Network security", paths: [

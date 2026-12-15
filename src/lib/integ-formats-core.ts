@@ -86,7 +86,7 @@ export function asffProduct(f: Record<string, unknown>) {
 export function asffControls(reqs: unknown): string[] {
   if (!Array.isArray(reqs)) return [];
   const out = new Set<string>();
-  for (const r of reqs) { const m = /^NIST\.800-53\.r5\s+([A-Z]{2})-(\d{1,2})(\((\d{1,2})\))?$/.exec(String(r).trim()); if (m) out.add(`${m[1].toLowerCase()}-${Number(m[2])}${m[4] ? `.${Number(m[4])}` : ""}`); }
+  for (const r of reqs) { const m = /^NIST\.800-53\.r5\s+([A-Z]{2})-(\d{1,2})(\((\d{1,2})\))?$/.exec(String(r).trim()); if (m) out.add(`${(m[1] ?? "").toLowerCase()}-${Number(m[2])}${m[4] ? `.${Number(m[4])}` : ""}`); }
   return [...out];
 }
 
@@ -168,7 +168,7 @@ export function fromZapJson(json: string, label: string): Batch {
       obs.push(emptyObs({
         type: "vulnerability", assetRef: ref, sourceId: `${a.alertRef ?? a.pluginid}|${name}`, pluginId: s(a.pluginid), title: cap(String(a.alert ?? a.name ?? `ZAP alert ${a.pluginid}`), 300),
         description: cap([stripHtml(a.desc), inst.length ? `Affected: ${inst.slice(0, 5).map((x) => `${dig(x, "method") ?? ""} ${dig(x, "uri") ?? ""}${dig(x, "param") ? ` (${dig(x, "param")})` : ""}`.trim()).join("; ")}${inst.length > 5 ? ` and ${inst.length - 5} more` : ""}` : ""].filter(Boolean).join(" "), 4000),
-        severityOrig: s(a.riskdesc) ?? (Number.isInteger(risk) ? `ZAP risk ${risk}` : null), severity: Number.isInteger(risk) && risk >= 0 && risk <= 3 ? ZAP_RISK[risk] : null,
+        severityOrig: s(a.riskdesc) ?? (Number.isInteger(risk) ? `ZAP risk ${risk}` : null), severity: Number.isInteger(risk) && risk >= 0 && risk <= 3 ? (ZAP_RISK[risk] ?? null) : null,
         cwes: cwe > 0 ? [`CWE-${cwe}`] : [], remediation: stripHtml(a.solution) || null, firstSeen: gen, lastSeen: gen, detectedAt: gen, open: true,
         confidence: conf >= 3 ? "high" : conf === 2 ? "medium" : "low",
         raw: { site: name, wasc: s(a.wascid), zapConfidence: ZAP_CONF[conf] ?? null, count: Number(a.count) || inst.length, references: stripHtml(a.reference).slice(0, 1000), instances: inst.slice(0, 20).map((x) => ({ uri: dig(x, "uri"), method: dig(x, "method"), param: dig(x, "param") })) },
@@ -208,7 +208,7 @@ export function snortTime(v: unknown, now: Date): string | null {
   return new Date(t).toISOString();
 }
 
-const hostPort = (ap: unknown) => { const v = s(ap); if (!v) return { ip: null, port: null }; const m = /^(.*):(\d+)$/.exec(v); return m ? { ip: m[1].replace(/^\[|\]$/g, ""), port: Number(m[2]) } : { ip: v, port: null }; };
+const hostPort = (ap: unknown) => { const v = s(ap); if (!v) return { ip: null, port: null }; const m = /^(.*):(\d+)$/.exec(v); return m ? { ip: (m[1] ?? "").replace(/^\[|\]$/g, ""), port: Number(m[2]) } : { ip: v, port: null }; };
 /** Snort classification priority: 1 is the highest. Mapped as 1 high, 2 medium, 3 low, 4 and above informational. */
 const SNORT_PRI: Severity[] = ["high", "medium", "low", "info"];
 
@@ -231,7 +231,7 @@ export function fromSnortJson(text: string, label: string, now = new Date()): Ba
     const ip = dip && (privateIp(dip) || !privateIp(sip)) ? dip : sip;
     if (ip && !assets.has(ip)) assets.set(ip, emptyAsset({ ref: ip, ip: isIp(ip) ? ip : null }));
     const t = snortTime(e.timestamp, now); if (e.timestamp && t) noYear++;
-    const pri = Number(e.priority); const sev = Number.isInteger(pri) && pri >= 1 ? SNORT_PRI[Math.min(pri, 4) - 1] : null; if (!sev) noPri++;
+    const pri = Number(e.priority); const sev = Number.isInteger(pri) && pri >= 1 ? (SNORT_PRI[Math.min(pri, 4) - 1] ?? null) : null; if (!sev) noPri++;
     const key = `${rule ?? s(e.msg)}|${sip ?? ""}|${dip ?? ""}`;
     group(groups, key, t, () => emptyObs({
       type: "alert", assetRef: ip, sourceId: key, title: cap(s(e.msg) ?? `Snort rule ${rule ?? "?"}`, 300),
@@ -275,7 +275,7 @@ export function fromScubaResults(text: string, label: string): Batch {
         const id = s(c["Control ID"]); if (!id) continue;
         const result = s(c.Result) ?? "", r = result.toLowerCase();
         if (r === "n/a") { na++; continue; }
-        const open = r in SCUBA_OPEN ? SCUBA_OPEN[r] : null; if (open === null) odd++;
+        const open = r in SCUBA_OPEN ? (SCUBA_OPEN[r] ?? null) : null; if (open === null) odd++;
         const crit = s(c.Criticality) ?? "";
         const sev: Severity | null = open === false ? "info" : /^shall/i.test(crit) ? "high" : /^should/i.test(crit) ? "medium" : null;
         obs.push(emptyObs({

@@ -15,7 +15,7 @@ export function int(n: number, tag = 0x02): Buffer {
   const out: number[] = [];
   let v = n;
   do { out.unshift(v & 0xff); v = Math.floor(v / 256); } while (v > 0);
-  if (out[0] & 0x80) out.unshift(0);
+  if ((out[0] ?? 0) & 0x80) out.unshift(0); // out always has a byte (do-while)
   return tlv(tag, Buffer.from(out));
 }
 export const octets = (s: string | Buffer, tag = 0x04) => tlv(tag, typeof s === "string" ? Buffer.from(s, "utf8") : s);
@@ -49,15 +49,15 @@ export type Tlv = { tag: number; value: Buffer; end: number };
 /** One element at `at`, or null when the buffer doesn't hold all of it yet. Throws on what isn't BER. */
 export function readTlv(buf: Buffer, at = 0): Tlv | null {
   if (buf.length < at + 2) return null;
-  const tag = buf[at];
+  const tag = buf.readUInt8(at);
   if ((tag & 0x1f) === 0x1f) throw new Error("LDAP: multi-byte tags are not used by LDAP.");
-  let len = buf[at + 1], p = at + 2;
+  let len = buf.readUInt8(at + 1), p = at + 2;
   if (len & 0x80) {
     const n = len & 0x7f;
     if (n === 0 || n > 4) throw new Error("LDAP: unsupported length encoding.");
     if (buf.length < p + n) return null;
     len = 0;
-    for (let i = 0; i < n; i++) len = len * 256 + buf[p + i];
+    for (let i = 0; i < n; i++) len = len * 256 + buf.readUInt8(p + i);
     p += n;
   }
   if (buf.length < p + len) return null;
@@ -72,7 +72,7 @@ function children(b: Buffer): Tlv[] {
   }
   return out;
 }
-const toInt = (b: Buffer) => { let n = 0; for (const x of b) n = n * 256 + x; return b.length && b[0] & 0x80 ? n - 2 ** (8 * b.length) : n; };
+const toInt = (b: Buffer) => { let n = 0; for (const x of b) n = n * 256 + x; return b.length && b.readUInt8(0) & 0x80 ? n - 2 ** (8 * b.length) : n; };
 
 export type LdapResult = { code: number; matchedDN: string; message: string };
 export type Entry = { dn: string; attrs: Record<string, string[]> };
@@ -99,9 +99,11 @@ export function parseMessage(t: Tlv): Msg {
     }
     case 0x64: {
       const [dn, attrs] = children(op.value);
+      if (!dn) throw new Error("LDAP: a search entry without a DN.");
       const out: Record<string, string[]> = {};
       for (const a of attrs ? children(attrs.value) : []) {
         const [type, vals] = children(a.value);
+        if (!type) throw new Error("LDAP: an attribute without a type.");
         out[type.value.toString("utf8").toLowerCase()] = vals ? children(vals.value).map((v) => v.value.toString("utf8")) : [];
       }
       return { id, kind: "entry", entry: { dn: dn.value.toString("utf8"), attrs: out } };

@@ -46,10 +46,10 @@ export function cefExtension(s: string): Record<string, string> {
   while ((m = re.exec(s))) {
     // An escaped "\=" is part of a value, not a new key.
     if (m.index + m[0].length - 2 >= 0 && s[m.index + m[0].length - 2] === "\\") continue;
-    marks.push({ key: m[1], start: m.index + (m[0].startsWith(" ") || m[0].startsWith("\t") ? 1 : 0), end: m.index + m[0].length });
+    marks.push({ key: m[1] ?? "", start: m.index + (m[0].startsWith(" ") || m[0].startsWith("\t") ? 1 : 0), end: m.index + m[0].length });
   }
   marks.forEach((k, i) => {
-    const raw = s.slice(k.end, i + 1 < marks.length ? marks[i + 1].start : s.length).replace(/\s+$/, "");
+    const raw = s.slice(k.end, marks[i + 1]?.start ?? s.length).replace(/\s+$/, "");
     // One pass: an escaped backslash before "n" (C:\\\\notepad.exe) is a backslash and the letter n, not a line break.
     out[k.key] = raw.replace(/\\([\\=nr])/g, (_, c: string) => (c === "n" ? "\n" : c === "r" ? "\r" : c));
   });
@@ -61,21 +61,23 @@ export function parseLine(line: string): CefEvent | null {
   if (ci >= 0 && (li < 0 || ci < li)) {
     const f = splitEscaped(line.slice(ci + 4), "|", 8);
     if (f.length < 8) return null;
-    return { format: "CEF", version: f[0].trim(), vendor: f[1].trim(), product: f[2].trim(), deviceVersion: f[3].trim(), signature: f[4].trim(), name: f[5].trim(), severity: f[6].trim(), ext: cefExtension(f[7]) };
+    const [version = "", vendor = "", product = "", deviceVersion = "", signature = "", name = "", severity = "", ext = ""] = f;
+    return { format: "CEF", version: version.trim(), vendor: vendor.trim(), product: product.trim(), deviceVersion: deviceVersion.trim(), signature: signature.trim(), name: name.trim(), severity: severity.trim(), ext: cefExtension(ext) };
   }
   if (li >= 0) {
-    const body = line.slice(li + 5), version = body.split("|", 1)[0].trim();
+    const body = line.slice(li + 5), version = (body.split("|", 1)[0] ?? "").trim();
     const head = splitEscaped(body, "|", version.startsWith("2") ? 7 : 6);
     if (head.length < (version.startsWith("2") ? 7 : 6)) return null;
-    let delim = "\t", attrs = head[5];
+    const [, vendor = "", product = "", deviceVersion = "", signature = "", h5 = "", h6 = ""] = head;
+    let delim = "\t", attrs = h5;
     if (version.startsWith("2")) {
-      const d = head[5].trim();
+      const d = h5.trim();
       delim = /^x[0-9a-f]{2}$/i.test(d) ? String.fromCharCode(parseInt(d.slice(1), 16)) : d || "\t";
-      attrs = head[6];
+      attrs = h6;
     }
     const ext: Record<string, string> = {};
     for (const pair of attrs.split(delim)) { const eq = pair.indexOf("="); if (eq > 0) ext[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim(); }
-    return { format: "LEEF", version, vendor: head[1].trim(), product: head[2].trim(), deviceVersion: head[3].trim(), signature: head[4].trim(), name: ext.name ?? ext.cat ?? head[4].trim(), severity: ext.sev ?? "", ext };
+    return { format: "LEEF", version, vendor: vendor.trim(), product: product.trim(), deviceVersion: deviceVersion.trim(), signature: signature.trim(), name: ext.name ?? ext.cat ?? signature.trim(), severity: ext.sev ?? "", ext };
   }
   return null;
 }

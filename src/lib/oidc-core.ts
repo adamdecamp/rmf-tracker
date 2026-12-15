@@ -67,9 +67,10 @@ function parseJson(part: string, what: string) {
 /** Pick the signing key: by kid, or the only signing key of the right type when the token names none. */
 export function selectKey(keys: Jwk[], alg: string, kid?: string): Jwk | null {
   const spec = ALGS[alg];
+  if (!spec) throw new Error(`ID token algorithm ${alg} is not accepted.`);
   const usable = keys.filter((k) => k.kty === spec.kty && (!k.use || k.use === "sig") && (!k.alg || k.alg === alg));
   if (kid) return usable.find((k) => k.kid === kid) ?? null;
-  return usable.length === 1 ? usable[0] : null;
+  return usable.length === 1 ? (usable[0] ?? null) : null;
 }
 
 /**
@@ -91,21 +92,22 @@ export class UnknownKeyError extends Error {}
 /** Verify signature and claims. Throws a readable error; returns the claims when valid. */
 export function verifyIdToken(token: string, keys: Jwk[], o: { issuer: string; clientId: string; nonce: string; now?: number; skew?: number }): Claims {
   const parts = token.split(".");
+  const [head = "", body = "", signature = ""] = parts;
   if (parts.length !== 3) throw new Error("The ID token is not a signed JWT.");
-  const header = parseJson(parts[0], "header") as { alg?: string; kid?: string; typ?: string; crit?: unknown };
-  if (!header.alg || !ALGS[header.alg]) throw new Error(`ID token algorithm ${String(header.alg)} is not accepted.`);
+  const header = parseJson(head, "header") as { alg?: string; kid?: string; typ?: string; crit?: unknown };
+  const spec = header.alg ? ALGS[header.alg] : undefined;
+  if (!header.alg || !spec) throw new Error(`ID token algorithm ${String(header.alg)} is not accepted.`);
   if (header.crit) throw new Error("The ID token uses critical header extensions this app does not support.");
   const jwk = selectKey(keys, header.alg, header.kid);
   if (!jwk) throw new UnknownKeyError(`No IdP signing key matches the ID token${header.kid ? ` (kid ${header.kid})` : ""}.`);
-  const spec = ALGS[header.alg];
   const key = crypto.createPublicKey({ key: jwk as crypto.JsonWebKey, format: "jwk" });
-  const data = Buffer.from(`${parts[0]}.${parts[1]}`);
-  const sig = Buffer.from(parts[2], "base64url");
+  const data = Buffer.from(`${head}.${body}`);
+  const sig = Buffer.from(signature, "base64url");
   const ok = spec.kty === "EC"
     ? crypto.verify(spec.hash, data, { key, dsaEncoding: "ieee-p1363" }, sig)
     : crypto.verify(spec.hash, data, spec.pss ? { key, padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: spec.size } : key, sig);
   if (!ok) throw new Error("The ID token signature is not valid.");
-  const c = parseJson(parts[1], "payload") as Claims;
+  const c = parseJson(body, "payload") as Claims;
   const now = o.now ?? Math.floor(Date.now() / 1000), skew = o.skew ?? 120;
   if (typeof c.iss !== "string" || noSlash(c.iss) !== noSlash(o.issuer)) throw new Error("The ID token was issued by a different IdP.");
   const aud = Array.isArray(c.aud) ? c.aud : [c.aud];
@@ -133,6 +135,6 @@ export function claimText(c: Record<string, unknown>, name: string) {
 
 /** A username for a new account from the matching claim: the local part of an address, limited to allowed characters. */
 export function usernameFrom(value: string) {
-  const base = (value.includes("@") ? value.split("@")[0] : value).replace(/[^A-Za-z0-9._-]/g, "").slice(0, 64);
+  const base = (value.includes("@") ? (value.split("@")[0] ?? "") : value).replace(/[^A-Za-z0-9._-]/g, "").slice(0, 64);
   return base.length >= 3 ? base : "";
 }

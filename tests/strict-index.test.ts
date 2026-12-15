@@ -5,16 +5,9 @@ import path from "node:path";
 import ts from "typescript";
 
 // noUncheckedIndexedAccess types arr[i] and record[key] as possibly undefined. Turning it on for the whole project is
-// about 3,000 errors, so it is checked here for the pure src/lib/*-core.ts files only, one file at a time: every core
-// file must pass with the flag except the ones in PENDING. A new core file starts strict. When a pending file is fixed,
-// take it off the list (the second test fails until you do). Fix with a real check or a fallback that keeps behavior,
-// not with `!`. Core files import only other core files, so this program is small and takes a second or two.
-const PENDING = new Set([
-  "cvss-core.ts", "frameworks-build-core.ts", "grc-mapped-core.ts", "help-core.ts", "integ-catalog-core.ts",
-  "integ-cef-core.ts", "integ-core.ts", "integ-formats-core.ts", "integ-parsers-core.ts", "ldap-ber-core.ts",
-  "oidc-core.ts", "pki-core.ts", "qr-core.ts", "report-core.ts", "scrm-core.ts", "ssp-docx-core.ts", "stig-core.ts",
-  "versions-core.ts", "xml-core.ts",
-]);
+// about 3,000 errors, so it is checked here for the pure src/lib/*-core.ts files, which all pass. Fix a new error with
+// a real check or a fallback that keeps behavior, not with `!`. Core files import only other core files, so this
+// program is small and takes a second or two.
 
 const LIB = path.join(import.meta.dirname, "../src/lib");
 
@@ -37,10 +30,6 @@ function errorsByFile(): Map<string, string[]> {
 
 const found = errorsByFile();
 
-test("core files type-check with noUncheckedIndexedAccess (except the pending list)", () => {
-  assert.deepEqual([...found].filter(([f]) => !PENDING.has(f)).flatMap(([, e]) => e), []);
-});
-
-test("every file on the pending list still needs work (take fixed files off)", () => {
-  assert.deepEqual([...PENDING].filter((f) => !found.has(f)), []);
+test("core files type-check with noUncheckedIndexedAccess", () => {
+  assert.deepEqual([...found.values()].flat(), []);
 });

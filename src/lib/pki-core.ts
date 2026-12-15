@@ -6,36 +6,46 @@ import crypto, { X509Certificate } from "node:crypto";
 
 type Tlv = { tag: number; start: number; hdr: number; len: number; end: number };
 
+// A byte past the end reads as NaN, which behaves in the arithmetic below as the undefined a plain index gave.
+const at8 = (b: Uint8Array, i: number) => b[i] ?? NaN;
+
 function tlv(b: Uint8Array, off: number): Tlv {
   if (off + 2 > b.length) throw new Error("Truncated DER");
-  const tag = b[off];
-  let len = b[off + 1], hdr = 2;
+  const tag = at8(b, off);
+  let len = at8(b, off + 1), hdr = 2;
   if (len & 0x80) {
     const n = len & 0x7f;
     if (n === 0 || n > 4) throw new Error("Unsupported DER length");
     len = 0;
-    for (let i = 0; i < n; i++) len = len * 256 + b[off + 2 + i];
+    for (let i = 0; i < n; i++) len = len * 256 + at8(b, off + 2 + i);
     hdr += n;
   }
   const end = off + hdr + len;
   if (end > b.length) throw new Error("Truncated DER");
   return { tag, start: off, hdr, len, end };
 }
-function kids(b: Uint8Array, t: Tlv): Tlv[] {
+// A DER element the structure needs but the input lacks (kids(...)[n] past the end) is malformed input.
+function need(t: Tlv | undefined): Tlv {
+  if (!t) throw new Error("Malformed DER: an expected element is missing.");
+  return t;
+}
+function kids(b: Uint8Array, el: Tlv | undefined): Tlv[] {
+  const t = need(el);
   const out: Tlv[] = [];
   for (let o = t.start + t.hdr; o < t.end; ) { const c = tlv(b, o); out.push(c); o = c.end; }
   return out;
 }
-const bytes = (b: Uint8Array, t: Tlv) => Buffer.from(b.subarray(t.start, t.end));
-const body = (b: Uint8Array, t: Tlv) => Buffer.from(b.subarray(t.start + t.hdr, t.end));
+const bytes = (b: Uint8Array, el: Tlv | undefined) => { const t = need(el); return Buffer.from(b.subarray(t.start, t.end)); };
+const body = (b: Uint8Array, el: Tlv | undefined) => { const t = need(el); return Buffer.from(b.subarray(t.start + t.hdr, t.end)); };
 
 function oid(v: Buffer): string {
-  const parts = [Math.floor(v[0] / 40), v[0] % 40];
+  const parts = [Math.floor(at8(v, 0) / 40), at8(v, 0) % 40];
   let n = 0;
-  for (let i = 1; i < v.length; i++) { n = n * 128 + (v[i] & 0x7f); if (!(v[i] & 0x80)) { parts.push(n); n = 0; } }
+  for (let i = 1; i < v.length; i++) { n = n * 128 + (at8(v, i) & 0x7f); if (!(at8(v, i) & 0x80)) { parts.push(n); n = 0; } }
   return parts.join(".");
 }
-function time(b: Uint8Array, t: Tlv): Date {
+function time(b: Uint8Array, el: Tlv | undefined): Date {
+  const t = need(el);
   const s = body(b, t).toString("ascii");
   const m = t.tag === 0x17 ? s.match(/^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/) : s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})Z$/);
   if (!m) throw new Error("Bad time");
@@ -51,7 +61,7 @@ export function certParts(c: X509Certificate) {
   const b = new Uint8Array(c.raw);
   const tbs = kids(b, tlv(b, 0))[0];
   const f = kids(b, tbs);
-  const i = f[0].tag === 0xa0 ? 1 : 0; // optional [0] version
+  const i = need(f[0]).tag === 0xa0 ? 1 : 0; // optional [0] version
   const exts = new Map<string, Buffer>();
   const extWrap = f.find((x) => x.tag === 0xa3);
   if (extWrap) for (const e of kids(b, kids(b, extWrap)[0])) { const p = kids(b, e); exts.set(oid(body(b, p[0])), body(b, p[p.length - 1])); }
@@ -79,7 +89,7 @@ export function parseCertBundle(data: Buffer | string): X509Certificate[] {
   if (text.includes("-----BEGIN")) {
     const out: X509Certificate[] = [];
     for (const m of text.matchAll(/-----BEGIN (CERTIFICATE|PKCS7|CMS)-----([\s\S]*?)-----END \1-----/g)) {
-      const der = Buffer.from(m[2].replace(/[^A-Za-z0-9+/=]/g, ""), "base64");
+      const der = Buffer.from((m[2] ?? "").replace(/[^A-Za-z0-9+/=]/g, ""), "base64");
       out.push(...(m[1] === "CERTIFICATE" ? [new X509Certificate(der)] : pkcs7Certs(der)));
     }
     if (!out.length) throw new Error("No certificates found in the PEM file.");
@@ -106,18 +116,20 @@ export type Crl = { issuer: Buffer; thisUpdate: Date; nextUpdate: Date | null; r
 export function parseCrl(data: Buffer): Crl {
   let der = data;
   const text = data.toString("latin1");
-  if (text.includes("-----BEGIN X509 CRL-----")) der = Buffer.from(text.split("-----BEGIN X509 CRL-----")[1].split("-----END")[0].replace(/[^A-Za-z0-9+/=]/g, ""), "base64");
+  if (text.includes("-----BEGIN X509 CRL-----")) der = Buffer.from(((text.split("-----BEGIN X509 CRL-----")[1] ?? "").split("-----END")[0] ?? "").replace(/[^A-Za-z0-9+/=]/g, ""), "base64");
   const b = new Uint8Array(der);
   const [tbsT, algT, sigT] = kids(b, tlv(b, 0));
   const f = kids(b, tbsT);
-  let i = f[0].tag === 0x02 ? 1 : 0; // optional version
+  let i = need(f[0]).tag === 0x02 ? 1 : 0; // optional version
   i++; // signature algorithm
   const issuer = bytes(b, f[i++]);
   const thisUpdate = time(b, f[i++]);
   let nextUpdate: Date | null = null;
-  if (f[i] && (f[i].tag === 0x17 || f[i].tag === 0x18)) nextUpdate = time(b, f[i++]);
+  const next = f[i];
+  if (next && (next.tag === 0x17 || next.tag === 0x18)) nextUpdate = time(b, f[i++]);
   const revoked = new Set<string>();
-  if (f[i] && f[i].tag === 0x30) for (const r of kids(b, f[i])) revoked.add(normSerial(body(b, kids(b, r)[0]).toString("hex")));
+  const list = f[i];
+  if (list && list.tag === 0x30) for (const r of kids(b, list)) revoked.add(normSerial(body(b, kids(b, r)[0]).toString("hex")));
   const sig = body(b, sigT);
   return { issuer, thisUpdate, nextUpdate, revoked, tbs: bytes(b, tbsT), sigOid: oid(body(b, kids(b, algT)[0])), signature: sig.subarray(1), der };
 }
@@ -155,11 +167,12 @@ export function validateClientCert(leaf: X509Certificate, pool: X509Certificate[
     if (parent.checkIssued(parent) && parent.verify(parent.publicKey)) break;
     cur = parent;
   }
-  const root = chain[chain.length - 1];
+  const root = chain.at(-1) ?? leaf; // chain starts with leaf
   if (!(root.checkIssued(root) && root.verify(root.publicKey))) return { ok: false, error: "The certificate chain does not end at an imported root CA." };
   if (revocation === "require") {
     for (let k = leafGood ? 1 : 0; k < chain.length - 1; k++) {
       const cert = chain[k], issuer = chain[k + 1];
+      if (!cert || !issuer) continue; // k + 1 < chain.length, so both exist
       const crl = crls.filter((x) => crlSignedBy(x, issuer)).sort((a, b) => b.thisUpdate.getTime() - a.thisUpdate.getTime())[0];
       const who = issuer.subject.split("\n").find((l) => l.startsWith("CN="))?.slice(3) ?? "issuer";
       // The user certificate's CRL is mandatory (fail closed). CA certificates are checked when an
@@ -205,7 +218,7 @@ export function certFromProxyHeader(v: string): X509Certificate | null {
   try {
     let s = v.trim();
     if (s.startsWith("%2D") || s.startsWith("-----")) s = decodeURIComponent(s);
-    if (s.startsWith("-----BEGIN")) return parseCertBundle(s)[0];
+    if (s.startsWith("-----BEGIN")) return parseCertBundle(s)[0] ?? null;
     return new X509Certificate(Buffer.from(s.replace(/\s+/g, ""), "base64"));
   } catch { return null; }
 }
@@ -238,12 +251,12 @@ export function inventoryChain(leaf: X509Certificate, pool: X509Certificate[], c
     if (parent.checkIssued(parent)) break;
     cur = parent;
   }
-  const root = chain[chain.length - 1];
+  const root = chain.at(-1) ?? leaf; // chain starts with leaf
   if (!root.checkIssued(root)) return { status: "Incomplete", detail: "The chain is longer than eight certificates." };
   const path = chain.slice(1).map((c) => cnOf(c.subject)).join(" → ");
   const expiredCa = chain.slice(1).find((c) => c.validToDate < now);
   // Revocation of the certificate itself, from a CRL its issuer signed, when one is loaded.
-  const issuer = chain[1];
+  const issuer = chain[1] ?? root; // the loop above only stops once it has added an issuer
   const crl = crls.filter((x) => crlSignedBy(x, issuer)).sort((a, b) => b.thisUpdate.getTime() - a.thisUpdate.getTime())[0];
   const day = (d: Date) => d.toISOString().slice(0, 10);
   if (crl && crl.revoked.has(normSerial(leaf.serialNumber))) return { status: "Revoked", detail: `Listed as revoked on the CRL from "${cnOf(issuer.subject)}" issued ${day(crl.thisUpdate)}.`, issuer };
@@ -270,7 +283,7 @@ function certIdHashes(issuer: X509Certificate) {
   const bits = body(spki, kids(spki, tlv(spki, 0))[1]).subarray(1); // subjectPublicKey BIT STRING without the unused-bits byte
   return { nameHash, keyHash: crypto.createHash("sha1").update(bits).digest() };
 }
-const serialDer = (hex: string) => { let v = Buffer.from(hex.replace(/[^0-9a-f]/gi, "").padStart(2, "0").replace(/^(.(..)*)$/, "0$1"), "hex"); if (v[0] & 0x80) v = Buffer.concat([Buffer.from([0]), v]); return v; };
+const serialDer = (hex: string) => { let v = Buffer.from(hex.replace(/[^0-9a-f]/gi, "").padStart(2, "0").replace(/^(.(..)*)$/, "0$1"), "hex"); if ((v[0] ?? 0) & 0x80) v = Buffer.concat([Buffer.from([0]), v]); return v; };
 
 /** An OCSP request (DER) for one certificate, without a nonce (DoD responders commonly serve pre-produced responses). */
 export function ocspRequest(leaf: X509Certificate, issuer: X509Certificate): Buffer {
@@ -281,13 +294,13 @@ export function ocspRequest(leaf: X509Certificate, issuer: X509Certificate): Buf
 
 /** OCSP responder URLs from the certificate's Authority Information Access extension. */
 export function ocspUrls(c: X509Certificate): string[] {
-  return [...new Set([...(c.infoAccess ?? "").matchAll(/OCSP - URI:(https?:\/\/\S+)/gi)].map((m) => m[1]))];
+  return [...new Set([...(c.infoAccess ?? "").matchAll(/OCSP - URI:(https?:\/\/\S+)/gi)].map((m) => m[1] ?? ""))];
 }
 
-function genTime(b: Uint8Array, t: Tlv): Date {
+function genTime(b: Uint8Array, t: Tlv | undefined): Date {
   const m = body(b, t).toString("ascii").match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\.\d+)?Z$/);
   if (!m) throw new Error("Bad time");
-  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])));
 }
 
 export type OcspSingle = { nameHash: Buffer; keyHash: Buffer; serial: string; status: "good" | "revoked" | "unknown"; revokedAt: Date | null; thisUpdate: Date; nextUpdate: Date | null };
@@ -299,7 +312,7 @@ export function parseOcspResponse(data: Buffer): OcspResponse {
   const b = new Uint8Array(data);
   const top = kids(b, tlv(b, 0));
   const status = body(b, top[0])[0];
-  if (status !== 0) throw new Error(`The OCSP responder answered ${OCSP_STATUS[status] || `status ${status}`}.`);
+  if (status !== 0) throw new Error(`The OCSP responder answered ${(status !== undefined && OCSP_STATUS[status]) || `status ${status}`}.`);
   const rb = kids(b, kids(b, top[1])[0]); // [0] EXPLICIT ResponseBytes
   if (oid(body(b, rb[0])) !== "1.3.6.1.5.5.7.48.1.1") throw new Error("Not a basic OCSP response.");
   const inner = body(b, rb[1]);
@@ -307,15 +320,15 @@ export function parseOcspResponse(data: Buffer): OcspResponse {
   const basic = kids(ib, tlv(ib, 0));
   const [tbsT, algT, sigT] = basic;
   const f = kids(ib, tbsT);
-  let i = f[0].tag === 0xa0 ? 1 : 0; // [0] version
-  const rid = f[i++];
+  let i = need(f[0]).tag === 0xa0 ? 1 : 0; // [0] version
+  const rid = need(f[i++]);
   const byName = rid.tag === 0xa1 ? bytes(ib, kids(ib, rid)[0]) : null;
   const byKeyHash = rid.tag === 0xa2 ? body(ib, kids(ib, rid)[0]) : null;
   const producedAt = genTime(ib, f[i++]);
   const responses: OcspSingle[] = kids(ib, f[i]).map((sr) => {
     const p = kids(ib, sr);
     const cid = kids(ib, p[0]);
-    const cs = p[1];
+    const cs = need(p[1]);
     const status = cs.tag === 0x80 ? "good" : cs.tag === 0xa1 ? "revoked" : "unknown";
     const revokedAt = status === "revoked" ? genTime(ib, kids(ib, cs)[0]) : null;
     const nu = p.find((x, k) => k > 2 && x.tag === 0xa0);

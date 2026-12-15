@@ -56,24 +56,24 @@ const inner = (s: string, name: string) => { const m = [...s.matchAll(tag(name))
 export function fromXccdf(xml: string, label: string): Batch {
   if (!/<(?:[\w-]+:)?TestResult\b/.test(xml)) throw new Error("No XCCDF TestResult found; export the results as XCCDF (SCC: XCCDF results file).");
   const titles = new Map<string, { title: string; fix: string | null }>();
-  for (const m of xml.matchAll(tag("Rule"))) { const id = attr(m[1], "id"); if (id) titles.set(id, { title: inner(m[2] ?? "", "title") ?? id, fix: inner(m[2] ?? "", "fixtext") }); }
+  for (const m of xml.matchAll(tag("Rule"))) { const id = attr(m[1] ?? "", "id"); if (id) titles.set(id, { title: inner(m[2] ?? "", "title") ?? id, fix: inner(m[2] ?? "", "fixtext") }); }
   const bench = attr(xml.match(/<(?:[\w-]+:)?Benchmark\b[^>]*>/)?.[0] ?? "", "id") ?? attr(xml.match(/<(?:[\w-]+:)?benchmark\b[^>]*>/)?.[0] ?? "", "href") ?? "benchmark";
   const assets: AssetObs[] = [], obs: Obs[] = [];
   [...xml.matchAll(tag("TestResult"))].forEach((t, i) => {
     const body = t[2] ?? "", ref = `h${i}`;
-    const fact = (n: string) => { const m = body.match(new RegExp(`<(?:[\\w-]+:)?fact\\b[^>]*name="urn:xccdf:fact:asset:identifier:${n}"[^>]*>([^<]*)<`)); return m ? xmlDecode(m[1].trim()) : null; };
+    const fact = (n: string) => { const m = body.match(new RegExp(`<(?:[\\w-]+:)?fact\\b[^>]*name="urn:xccdf:fact:asset:identifier:${n}"[^>]*>([^<]*)<`)); return m ? xmlDecode((m[1] ?? "").trim()) : null; };
     const ip = fact("ipv4") ?? [...body.matchAll(tag("target-address"))].map((m) => xmlDecode((m[2] ?? "").trim())).find((x) => /^\d+\.\d+\.\d+\.\d+$/.test(x) && x !== "127.0.0.1") ?? null;
     assets.push(emptyAsset({ ref, hostname: normHost(fact("host_name") ?? inner(body, "target")), fqdn: normHost(fact("fqdn")), ip, mac: fact("mac") }));
-    const when = isoTime(attr(t[1], "end-time") ?? attr(t[1], "start-time"));
+    const when = isoTime(attr(t[1] ?? "", "end-time") ?? attr(t[1] ?? "", "start-time"));
     for (const r of body.matchAll(tag("rule-result"))) {
-      const idref = attr(r[1], "idref") ?? "", res = (inner(r[2] ?? "", "result") ?? "").toLowerCase();
-      const ccis = [...(r[2] ?? "").matchAll(/<(?:[\w-]+:)?ident\b[^>]*>(CCI-\d+)</g)].map((m) => m[1]);
-      const sev = attr(r[1], "severity");
+      const idref = attr(r[1] ?? "", "idref") ?? "", res = (inner(r[2] ?? "", "result") ?? "").toLowerCase();
+      const ccis = [...(r[2] ?? "").matchAll(/<(?:[\w-]+:)?ident\b[^>]*>(CCI-\d+)</g)].map((m) => m[1] ?? "");
+      const sev = attr(r[1] ?? "", "severity");
       obs.push(emptyObs({
         type: "configuration", assetRef: ref, sourceId: `${bench}|${idref}`, title: titles.get(idref)?.title ?? idref, severityOrig: sev, severity: sev === "unknown" ? null : sevFromStig(sev) ?? (sev === "info" ? "info" : null),
         stigRule: stigBase(idref), ccis, statusOrig: res, open: res === "fail" ? true : res === "pass" || res === "notapplicable" || res === "fixed" ? false : null,
-        observedAt: isoTime(attr(r[1], "time")) ?? when, lastSeen: isoTime(attr(r[1], "time")) ?? when, remediation: titles.get(idref)?.fix ?? null,
-        raw: { benchmark: bench, idref, result: res, weight: attr(r[1], "weight") },
+        observedAt: isoTime(attr(r[1] ?? "", "time")) ?? when, lastSeen: isoTime(attr(r[1] ?? "", "time")) ?? when, remediation: titles.get(idref)?.fix ?? null,
+        raw: { benchmark: bench, idref, result: res, weight: attr(r[1] ?? "", "weight") },
       }));
     }
   });
@@ -140,13 +140,13 @@ export function fromNmap(xml: string, label: string): Batch {
   if (!/<nmaprun\b/.test(xml)) throw new Error("Not Nmap XML output (expecting <nmaprun>, from nmap -oX).");
   const assets: AssetObs[] = [];
   [...xml.matchAll(/<host\b[^>]*>([\s\S]*?)<\/host>/g)].forEach((m, i) => {
-    const h = m[1];
+    const h = m[1] ?? "";
     if (/<status\b[^>]*state="down"/.test(h)) return;
     const addr = (t: string) => h.match(new RegExp(`<address\\b[^>]*addr="([^"]+)"[^>]*addrtype="${t}"`))?.[1] ?? h.match(new RegExp(`<address\\b[^>]*addrtype="${t}"[^>]*addr="([^"]+)"`))?.[1] ?? null;
     const name = h.match(/<hostname\b[^>]*name="([^"]+)"/)?.[1] ?? null;
     const os = h.match(/<osmatch\b[^>]*name="([^"]+)"/)?.[1] ?? null;
-    const ports = [...h.matchAll(/<port\b[^>]*protocol="(\w+)"[^>]*portid="(\d+)"[^>]*>([\s\S]*?)<\/port>/g)].filter((p) => /<state\b[^>]*state="open"/.test(p[3]))
-      .map((p) => ({ port: Number(p[2]), protocol: p[1], service: p[3].match(/<service\b[^>]*name="([^"]+)"/)?.[1] ?? null, product: p[3].match(/<service\b[^>]*product="([^"]+)"/)?.[1] ?? null }));
+    const ports = [...h.matchAll(/<port\b[^>]*protocol="(\w+)"[^>]*portid="(\d+)"[^>]*>([\s\S]*?)<\/port>/g)].filter((p) => /<state\b[^>]*state="open"/.test(p[3] ?? ""))
+      .map((p) => ({ port: Number(p[2]), protocol: p[1] ?? "", service: (p[3] ?? "").match(/<service\b[^>]*name="([^"]+)"/)?.[1] ?? null, product: (p[3] ?? "").match(/<service\b[^>]*product="([^"]+)"/)?.[1] ?? null }));
     assets.push({ ...emptyAsset({ ref: `h${i}`, hostname: name && !name.includes(".") ? normHost(name) : name ? normHost(name.split(".")[0]) : null, fqdn: name?.includes(".") ? normHost(name) : null, ip: addr("ipv4") ?? addr("ipv6"), mac: addr("mac"), os: os ? xmlDecode(os) : null }), ports } as AssetObs);
   });
   return { assets, identities: [], obs: [], coverage: [], warnings: assets.length ? [] : ["No hosts that were up."], sourceLabel: label };

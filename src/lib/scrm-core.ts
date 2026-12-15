@@ -117,7 +117,7 @@ function parseSpdxTagValue(text: string): Sbom {
   for (const raw of text.split(/\r?\n/)) {
     const m = /^([A-Za-z]+):\s?(.*)$/.exec(raw.trim());
     if (!m) continue;
-    const [, k, v] = m;
+    const [, k = "", v = ""] = m;
     if (k === "PackageName") { cur = { ref: "", name: v.trim(), version: "", supplier: "", purl: "", cpe: "", licenses: "", hash: "" }; packages.push(cur); continue; }
     if (!cur) { if (k === "Creator") creators.push(spdxActor(v)); else doc[k] ??= v.trim(); continue; }
     if (k === "SPDXID") cur.ref = v.trim();
@@ -126,7 +126,7 @@ function parseSpdxTagValue(text: string): Sbom {
     else if (k === "PackageOriginator" && !cur.supplier) cur.supplier = spdxActor(v);
     else if (k === "PackageLicenseConcluded" || (k === "PackageLicenseDeclared" && !cur.licenses)) cur.licenses = noAssert(v.trim()) || cur.licenses;
     else if (k === "PackageChecksum" && /^SHA(256|384|512):/i.test(v.trim()) && !cur.hash) cur.hash = v.trim().replace(/:\s*/, ":");
-    else if (k === "ExternalRef") { const [, type, loc] = v.trim().split(/\s+/); if (/^purl$/i.test(type)) cur.purl ||= loc ?? ""; else if (/^cpe/i.test(type ?? "")) cur.cpe ||= loc ?? ""; }
+    else if (k === "ExternalRef") { const [, type, loc] = v.trim().split(/\s+/); if (/^purl$/i.test(type ?? "")) cur.purl ||= loc ?? ""; else if (/^cpe/i.test(type ?? "")) cur.cpe ||= loc ?? ""; }
   }
   for (const p of packages) p.ref ||= `${p.name}@${p.version}`;
   return { format: "SPDX", specVersion: doc.SPDXVersion ?? "", serial: doc.DocumentNamespace ?? "", created: doc.Created ?? "", authors: creators.filter(Boolean).join("; "), subject: doc.DocumentName ?? "", packages, vulns: [] };

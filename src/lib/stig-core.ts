@@ -14,8 +14,8 @@ export function xmlDecode(s: string) {
     return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m;
   });
 }
-const tag = (s: string, t: string) => { const m = s.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`)); return m ? xmlDecode(m[1]).trim() : ""; };
-const tags = (s: string, t: string) => [...s.matchAll(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`, "g"))].map((m) => m[1]);
+const tag = (s: string, t: string) => { const m = s.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`)); return m ? xmlDecode(m[1] ?? "").trim() : ""; };
+const tags = (s: string, t: string) => [...s.matchAll(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`, "g"))].map((m) => m[1] ?? "");
 
 /* ---------- CCI list ---------- */
 
@@ -24,7 +24,7 @@ export type CciMap = { version: string; items: Record<string, { d: string; r4: s
 /** "AC-2 (1)", "AC-17 (2) (a)", "CM-6 b" -> "ac-2.1", "ac-17.2", "cm-6" */
 export function cciIndexToControl(index: string): string | null {
   const m = index.trim().match(/^([A-Z]{2})-(\d+)(?:\s*\((\d+)\))?/);
-  return m ? `${m[1].toLowerCase()}-${Number(m[2])}${m[3] ? "." + Number(m[3]) : ""}` : null;
+  return m ? `${(m[1] ?? "").toLowerCase()}-${Number(m[2])}${m[3] ? "." + Number(m[3]) : ""}` : null;
 }
 
 export function parseCciList(xml: string): CciMap {
@@ -34,15 +34,15 @@ export function parseCciList(xml: string): CciMap {
   const version = tag(xml, "version") || tag(xml, "publishdate");
   const items: CciMap["items"] = {};
   for (const m of xml.matchAll(/<cci_item id="(CCI-\d+)">([\s\S]*?)<\/cci_item>/g)) {
-    const body = m[2];
+    const [, id = "", body = ""] = m;
     const r4 = new Set<string>(), r5 = new Set<string>();
     for (const r of body.matchAll(/<reference [^>]*title="([^"]+)"[^>]*index="([^"]+)"/g)) {
-      const c = cciIndexToControl(xmlDecode(r[2]));
+      const c = cciIndexToControl(xmlDecode(r[2] ?? ""));
       if (!c) continue;
       if (r[1] === "NIST SP 800-53 Revision 4") r4.add(c);
       else if (r[1] === "NIST SP 800-53 Revision 5") r5.add(c);
     }
-    items[m[1]] = { d: tag(body, "definition"), r4: [...r4], r5: [...r5] };
+    items[id] = { d: tag(body, "definition"), r4: [...r4], r5: [...r5] };
   }
   if (!Object.keys(items).length) throw new Error("No CCI items found.");
   return { version, items };
