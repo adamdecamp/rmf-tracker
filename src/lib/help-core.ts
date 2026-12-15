@@ -265,6 +265,7 @@ export const PAGE_HELP: [string, string][] = [
   ["/systems/:id/categorize", "what-it-covers"],
   ["/systems/:id/select/template", "system-templates-s-1-s-2-s-3"],
   ["/systems/:id/select", "sp-800-53-rev-4-or-rev-5"],
+  ["/systems/:id/controls/copy", "reusing-implementation-statements-s-4-i-1"],
   ["/systems/:id/controls", "changing-several-controls-at-once-s-3-i-1"],
   ["/systems/:id/implement/quality", "statement-quality-checks-s-4-i-1"],
   ["/systems/:id/implement", "reusing-implementation-statements-s-4-i-1"],

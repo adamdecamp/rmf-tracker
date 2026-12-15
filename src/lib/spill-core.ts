@@ -236,6 +236,8 @@ export const PLACES: Place[] = [
   { key: "system_templates", label: "System templates (saved control selections and statements)", table: "system_templates", select: "SELECT id, name, description, data FROM system_templates",
     search: ["name", "description", "data"], redact: { name: "removed-template-{id}", description: "", data: "{\"removed\":\"spillage cleanup\"}" },
     note: "A redacted template can no longer be applied; delete it from the templates page.", link: (r) => `/organization/templates#t-${r.id}` },
+  { key: "ssp_imports", label: "Statements read from uploaded Word SSPs", table: "ssp_imports", select: "SELECT id, system_id, file_name, statements, report FROM ssp_imports",
+    search: ["file_name", "statements", "report"], redact: { file_name: "removed-{id}.docx", statements: "[]", report: "{}" }, link: (r) => sys(r, "/controls/copy") },
   { key: "org_statements", label: "Organization's standard statements for SP 800-53 controls", table: "org_statements", idCol: "rowid", select: "SELECT rowid AS id, control_id, statement, note FROM org_statements",
     search: ["statement", "note"], redact: { statement: REMOVED, note: "" },
     note: "Copies already made into systems are separate records, listed under control implementations. Write the standard statement again, or remove it, on the control's catalog page.", link: (r) => `/catalog/${r.control_id}` },

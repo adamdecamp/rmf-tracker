@@ -154,6 +154,7 @@ import { saveModel, saveStages, setModelStatus, deleteModel, saveEntry, deleteEn
 import { DREAD } from "@/lib/threat-model-core";
 import { beginSecondStep, beginAccountSetup, currentChallenge, endChallenge, verifyChallengeCode, disableOwn, regenerateCodes, showCodesOnce, clearMfa } from "@/lib/mfa";
 import { MFA_POLICIES, MFA_POLICY_LABEL, type MfaPolicy } from "@/lib/totp-core";
+import { importSspDocx, removeSspImport } from "@/lib/ssp-import";
 /* ---------- helpers ---------- */
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -1131,6 +1132,26 @@ export async function copyStatementsAction(fd: FormData) {
     if (!source) throw new Error("Choose where to copy from.");
     const { plan, name } = copyStatements(u, id, source, fd.getAll("ids").map(String), fd.getAll("replace").map(String), { role: !!fd.get("with_role"), params: !!fd.get("with_params") });
     return copyMessage(plan, name);
+  });
+}
+
+/** Read the statements in a Word SSP uploaded to this system, then show what copying them would do. */
+export async function importSspAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd);
+    const f = fd.get("file");
+    if (!(f instanceof File) || !f.size) throw new Error("Choose a Word document (.docx).");
+    const r = await importSspDocx(u, id, f.name, Buffer.from(await f.arrayBuffer()));
+    return withParam(`/systems/${id}/controls/copy?source=file:${r.id}`, "ok",
+      `Found statements for ${r.report.found} control${r.report.found === 1 ? "" : "s"}; ${r.report.matched} ${r.report.matched === 1 ? "is" : "are"} selected for this system. Tick the ones to bring in below.`);
+  });
+}
+
+export async function removeSspImportAction(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd);
+    await removeSspImport(u, id, n(fd, "import_id"));
+    return withParam(`/systems/${id}/controls/copy`, "ok", "Removed the statements read from that Word file. Statements already copied stay.");
   });
 }
 

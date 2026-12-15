@@ -59,7 +59,7 @@ export default async function Implement({ params, searchParams }: { params: Prom
       {edit && (
         <div className="card row" style={{ alignItems: "center" }}>
           <div style={{ flex: 1 }}><h2>Copy statements from another system</h2><p className="small mut" style={{ margin: 0 }}>Start from a similar system&apos;s implementation statements, or from the organization&apos;s standard statements. You see each one before it is copied, and a copy is marked until someone reviews it for this system.</p></div>
-          <Link className="btn auto" href={`/systems/${sys.id}/controls/copy`}>Copy statements</Link>
+          <Link className="btn auto" href={`/systems/${sys.id}/controls/copy`}>Copy or import statements</Link>
         </div>
       )}
       {edit && (

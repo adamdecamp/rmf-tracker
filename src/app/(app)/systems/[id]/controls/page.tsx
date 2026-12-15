@@ -110,7 +110,7 @@ export default async function Controls({ params, searchParams }: { params: Promi
         <div className="card row" style={{ alignItems: "center" }}>
           <p className="small" style={{ margin: 0, flex: 1 }}>Statements can be copied from another system, or from the organization&apos;s standard statements. You see each one before it is copied.
             {waiting > 0 && <> <Link href={`/systems/${sys.id}/controls?copied=1`}>{waiting} copied statement{waiting === 1 ? " is" : "s are"} waiting for review</Link>.</>}</p>
-          <Link className="btn auto" href={`/systems/${sys.id}/controls/copy`}>Copy statements</Link>
+          <Link className="btn auto" href={`/systems/${sys.id}/controls/copy`}>Copy or import statements</Link>
         </div>
       )}
       {canEdit && rows.length > 0 && (
