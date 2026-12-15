@@ -6,7 +6,6 @@ import { ztFromControl, ztRollup, levelReadiness, type ZtStatus, type ZtMode } f
 export * from "./zt-core";
 import { bareId } from "./rev";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export type ZtActivity = {
   id: string; name: string; level: "Target" | "Advanced"; phase: string; pillar: string; capId: string; capName: string;
   zig: string; zigAct: string; zigCite: string; controls: string[]; classified: string[]; cite: string; src: string; conf: string;

@@ -7,7 +7,7 @@ import { mfaState } from "@/lib/mfa";
 import { moduleOn } from "@/lib/modules";
 import { myTraining, STATUS_TONE } from "@/lib/training";
 import { CodeField } from "@/components/TwoFactor";
-import { get, q } from "@/lib/db";
+import { q } from "@/lib/db";
 import { pkiConfig, presentedCert, transport } from "@/lib/pki";
 import { Back, Chip, Flash } from "@/components/ui";
 import { robStatus } from "@/lib/access";

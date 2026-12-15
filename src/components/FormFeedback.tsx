@@ -65,6 +65,7 @@ function Feedback() {
     if (seen(document.querySelector("main .flash"))) return;
     setMsg({ text: (err ?? ok)!, err: !!err });
     if (!err) { const t = window.setTimeout(() => setMsg(null), 6000); return () => window.clearTimeout(t); }
+    return undefined;
   }, [path, sp]);
 
   return (

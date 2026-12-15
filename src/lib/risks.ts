@@ -89,7 +89,7 @@ export async function deleteRiskRow(u: User, id: number) {
 }
 
 /** Mitigate through a POA&M item (system risks only), linked both ways. */
-export async function riskPoam(u: User, rev: string, id: number) {
+export async function riskPoam(u: User, _rev: string, id: number) {
   const r = riskById(id);
   if (!r || r.system_id === 0) throw new Error("Risk not found.");
   await assertEdit(u, r.system_id);

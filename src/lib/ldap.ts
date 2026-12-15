@@ -276,7 +276,7 @@ type G = typeof globalThis & { __rmfLdapSyncTimer?: NodeJS.Timeout };
 export function ensureLdapSync() {
   const g = globalThis as G;
   if (g.__rmfLdapSyncTimer || process.env.RMF_DISABLE_SCHEDULER === "1" || process.env.NEXT_PHASE === "phase-production-build") return;
-  g.__rmfLdapSyncTimer = setInterval(syncTick, 60 * 60_000);
+  g.__rmfLdapSyncTimer = setInterval(() => void syncTick(), 60 * 60_000);
   g.__rmfLdapSyncTimer.unref?.();
-  setTimeout(syncTick, 5 * 60_000).unref?.();
+  setTimeout(() => void syncTick(), 5 * 60_000).unref?.();
 }

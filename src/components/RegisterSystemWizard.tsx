@@ -17,7 +17,7 @@ const STEPS = ["The system", "Where it runs", "People", "Controls and FedRAMP", 
  * Registering a system, one step at a time. Every step is in one form (so going back keeps what was entered); Next checks only
  * the current step's fields, and the last step shows what will be created before anything is saved.
  */
-export function RegisterSystemWizard({ action, o }: { action: (fd: FormData) => void; o: WizardOptions }) {
+export function RegisterSystemWizard({ action, o }: { action: (fd: FormData) => void | Promise<void>; o: WizardOptions }) {
   const [step, setStep] = useState(0);
   const [seen, setSeen] = useState(0);
   const [summary, setSummary] = useState<[string, string][]>([]);

@@ -6,7 +6,7 @@ import { kevMap, kevMatches, type KevEntry } from "./kev";
 import crypto from "node:crypto";
 import { all, get, run, tx } from "./db";
 import { systemRows } from "./org-batch";
-import { hostKey, dueDate, scanControlResults, scanOrder, type Scan, type Cat } from "./scan-core";
+import { hostKey, scanControlResults, scanOrder, type Scan, type Cat } from "./scan-core";
 import { visibleSystemIds, type User } from "./auth";
 import { eolLookup } from "./inventory-core";
 import { findHostComponent } from "./host-component";

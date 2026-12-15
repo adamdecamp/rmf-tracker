@@ -5,13 +5,12 @@ import { systemStats, systemControls } from "@/lib/systems";
 import { daysUntil } from "@/lib/rmf";
 import { auditEvidence } from "@/lib/audit-status";
 import { changeAction, disposeSystem } from "@/app/actions";
-import { requireUser } from "@/lib/auth";
 import { changesFor, changeById, nextStep, emergencyOverdue, EMERGENCY_DAYS } from "@/lib/changes";
 import { sodSettings } from "@/lib/sod";
 import { ChangePanel } from "@/components/ChangePanel";
 import { TaskList } from "@/components/TaskList";
 import { disposalPicture } from "@/lib/disposal";
-import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate } from "@/components/ui";
+import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
 
 export const metadata = { title: "Monitor" };
 

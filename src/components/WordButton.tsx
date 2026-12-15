@@ -111,7 +111,7 @@ export function WordButton({ page }: { page: string }) {
   }
   return (
     <>
-      <button type="button" className="noprint" onClick={go} disabled={state.busy}>{state.busy ? "Making the Word copy…" : "Download as Word"}</button>
+      <button type="button" className="noprint" onClick={() => void go()} disabled={state.busy}>{state.busy ? "Making the Word copy…" : "Download as Word"}</button>
       <span className="small noprint" role="status">{state.msg}</span>
     </>
   );

@@ -14,6 +14,7 @@
     "build": "node scripts/next.mjs build",
     "start": "node scripts/tls-front.mjs",
     "typecheck": "tsc --noEmit",
+    "check:type-rules": "node --experimental-strip-types --no-warnings tests/type-rules.ts",
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts",
     "package": "node scripts/package.mjs",
     "seed:dev": "node --no-warnings scripts/seed-dev.mjs",

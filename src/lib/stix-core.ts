@@ -26,7 +26,6 @@ const str = (v: unknown, max = 4000) => (typeof v === "string" ? v.slice(0, max)
 const ts = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) ? v.slice(0, 24) : null);
 const CVE = /^CVE-\d{4}-\d{4,}$/i;
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export function parseStixBundle(doc: any): { objects: TiObject[]; skipped: Record<string, number>; errors: string[]; bundleId: string } {
   const errors: string[] = [], skipped: Record<string, number> = {};
   if (!doc || doc.type !== "bundle" || !Array.isArray(doc.objects)) return { objects: [], skipped, errors: ["Not a STIX bundle: expected {\"type\": \"bundle\", \"objects\": [...]}."], bundleId: "" };
@@ -66,7 +65,6 @@ export function parseStixBundle(doc: any): { objects: TiObject[]; skipped: Recor
   if (!objects.length && !errors.length) errors.push("The bundle has no objects this app reads (indicators, vulnerabilities, malware, threat actors, intrusion sets, campaigns, attack patterns, tools or reports).");
   return { objects, skipped, errors, bundleId: str(doc.id, 120) };
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /** A newer version of a STIX object (same id) replaces an older one; an older or equal one is ignored. */
 export const isNewer = (incoming: string | null, stored: string | null) => !stored || (!!incoming && incoming > stored);
