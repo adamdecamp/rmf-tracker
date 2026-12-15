@@ -7,6 +7,7 @@
 // (description, solution, cvssBaseScore, cvssV3BaseScore as strings, refs { name value } with CVE entries). Not run
 // against a live appliance.
 
+import { isObjectLike, asRecord, dig, asArray } from "./guards-core.ts";
 import { emptyObs, emptyAsset, isIp, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
 
 export const TOT_ASSETS = `query assets($filter: AssetExpressionsParams, $sort: [AssetSortParams!]!, $limit: Int, $startAt: String) {
@@ -30,12 +31,12 @@ const iso = (v: unknown) => { if (typeof v !== "string") return null; const t = 
 const num = (v: unknown) => { const n = Number(v); return v == null || v === "" || !Number.isFinite(n) ? null : n; };
 
 /** One page of a GraphQL connection (assets or plugins); GraphQL errors are raised. */
-export function totPage(d: unknown, model: "assets" | "plugins"): { nodes: Record<string, any>[]; endCursor: string | null; count: number | null } {
-  const o = d as any;
-  if (Array.isArray(o?.errors) && o.errors.length) throw new Error(`Tenable OT: ${String(o.errors[0]?.message ?? "GraphQL error").slice(0, 300)}`);
-  const c = o?.data?.[model];
-  if (!c || !Array.isArray(c.nodes)) throw new Error(`Expecting a Tenable OT GraphQL ${model} response (data.${model}.nodes).`);
-  return { nodes: c.nodes.filter((n: unknown) => !!n && typeof n === "object"), endCursor: s(c.pageInfo?.endCursor), count: num(c.count ?? c.totalCount) };
+export function totPage(d: unknown, model: "assets" | "plugins"): { nodes: Record<string, unknown>[]; endCursor: string | null; count: number | null } {
+  const o: unknown = d;
+  if (Array.isArray(dig(o, "errors")) && dig(o, "errors", "length")) throw new Error(`Tenable OT: ${String(dig(o, "errors", 0, "message") ?? "GraphQL error").slice(0, 300)}`);
+  const c = dig(o, "data", model);
+  if (!c || !Array.isArray(dig(c, "nodes"))) throw new Error(`Expecting a Tenable OT GraphQL ${model} response (data.${model}.nodes).`);
+  return { nodes: asArray(dig(c, "nodes")).filter(isObjectLike), endCursor: s(dig(c, "pageInfo", "endCursor")), count: num(dig(c, "count") ?? dig(c, "totalCount")) };
 }
 
 const SEV: Record<string, Severity> = { Critical: "critical", High: "high", Medium: "medium", Low: "low", Info: "info" };
@@ -45,21 +46,22 @@ const SEV: Record<string, Severity> = { Critical: "critical", High: "high", Medi
  * reports on it as vulnerabilities, with CVEs, CVSS and solution from the plugin details when read. Info plugins are
  * facts about the asset and are left out. When the asset list was read in full, those assets are re-checked.
  */
-export function fromTenableOt(assets: Record<string, any>[], plugins: Record<string, any>[], label: string, opts: { complete: boolean }): Batch {
+export function fromTenableOt(assets: Record<string, unknown>[], plugins: Record<string, unknown>[], label: string, opts: { complete: boolean }): Batch {
   const out: AssetObs[] = [], obs: Obs[] = [], warn: string[] = [];
   const det = new Map(plugins.map((p) => [String(p.id), p]));
   let skipped = 0, info = 0;
   for (const a of assets) {
     const id = s(a.id); if (!id) { skipped++; continue; }
-    const ref = `tot:${id}`, ips = (Array.isArray(a.ips?.nodes) ? a.ips.nodes : []).map(String).filter(isIp), macs = (Array.isArray(a.macs?.nodes) ? a.macs.nodes : []).map(String);
+    const ref = `tot:${id}`, ips = (asArray(dig(a.ips, "nodes"))).map(String).filter(isIp), macs = (asArray(dig(a.macs, "nodes"))).map(String);
     out.push(emptyAsset({ ref, ip: ips[0] ?? null, mac: macs[0]?.toLowerCase() ?? null, agentId: id, os: s(a.os) }));
     const where = [s(a.name), [s(a.vendor), s(a.model)].filter(Boolean).join(" "), s(a.firmwareVersion) ? `firmware ${a.firmwareVersion}` : "", s(a.purdueLevel) ? `Purdue ${a.purdueLevel}` : ""].filter(Boolean).join(", ");
-    for (const p of Array.isArray(a.plugins?.nodes) ? a.plugins.nodes : []) {
-      const pid = s(p?.id), sev = s(p?.severity);
+    for (const pRaw of asArray(dig(a.plugins, "nodes"))) {
+      const p = asRecord(pRaw);
+      const pid = s(dig(p, "id")), sev = s(dig(p, "severity"));
       if (!pid) continue;
       if (sev === "Info") { info++; continue; }
-      const d = det.get(pid)?.details ?? {};
-      const cves = [...new Set((Array.isArray(d.refs) ? d.refs : []).filter((r: any) => /^cve$/i.test(String(r?.name))).map((r: any) => String(r.value).toUpperCase()).filter((c: string) => /^CVE-\d{4}-\d{4,}$/.test(c)))] as string[];
+      const d = asRecord(det.get(pid)?.details);
+      const cves = [...new Set((Array.isArray(d.refs) ? d.refs : []).filter((r: unknown) => /^cve$/i.test(String(dig(r, "name")))).map((r: unknown) => String(dig(r, "value")).toUpperCase()).filter((c: string) => /^CVE-\d{4}-\d{4,}$/.test(c)))] as string[];
       const v3 = num(d.cvssV3BaseScore), v2 = num(d.cvssBaseScore);
       obs.push(emptyObs({
         type: "vulnerability", assetRef: ref, sourceId: `${id}|${pid}`, title: String(p.name ?? `Plugin ${pid}`).slice(0, 300),
@@ -91,36 +93,36 @@ export const TOT_EVENTS = `query events($sort: [EventsSortParams!]!, $limit: Int
 }`;
 export const TOT_EVENT_SORT = [{ field: "eventId", direction: "DescNullLast" }];
 
-export function totEventsPage(d: unknown): { nodes: Record<string, any>[]; endCursor: string | null } {
-  const o = d as any;
-  if (Array.isArray(o?.errors) && o.errors.length) throw new Error(`Tenable OT: ${String(o.errors[0]?.message ?? "GraphQL error").slice(0, 300)}`);
-  const c = o?.data?.events;
-  if (!c || !Array.isArray(c.nodes)) throw new Error("Expecting a Tenable OT GraphQL events response (data.events.nodes).");
-  return { nodes: c.nodes.filter((n: unknown) => !!n && typeof n === "object"), endCursor: s(c.pageInfo?.endCursor) };
+export function totEventsPage(d: unknown): { nodes: Record<string, unknown>[]; endCursor: string | null } {
+  const o: unknown = d;
+  if (Array.isArray(dig(o, "errors")) && dig(o, "errors", "length")) throw new Error(`Tenable OT: ${String(dig(o, "errors", 0, "message") ?? "GraphQL error").slice(0, 300)}`);
+  const c = dig(o, "data", "events");
+  if (!c || !Array.isArray(dig(c, "nodes"))) throw new Error("Expecting a Tenable OT GraphQL events response (data.events.nodes).");
+  return { nodes: asArray(dig(c, "nodes")).filter(isObjectLike), endCursor: s(dig(c, "pageInfo", "endCursor")) };
 }
 
 /**
  * Each event (a policy hit) is an alert on its destination asset, or its source when there's no destination asset; the
  * asset refs match the assets this connector reads. Open until Tenable OT marks it resolved. Severity is Tenable OT's.
  */
-export function fromTenableOtEvents(events: Record<string, any>[], label: string): Batch {
+export function fromTenableOtEvents(events: Record<string, unknown>[], label: string): Batch {
   const obs: Obs[] = [], warn: string[] = [], odd = new Set<string>();
   let resolved = 0;
   for (const e of events) {
     const id = s(e.id); if (!id) continue;
-    const dst = Array.isArray(e.dstAssets?.nodes) ? e.dstAssets.nodes[0] : null, src = Array.isArray(e.srcAssets?.nodes) ? e.srcAssets.nodes[0] : null;
-    const at = s(dst?.id) ?? s(src?.id);
+    const dst = Array.isArray(dig(e.dstAssets, "nodes")) ? dig(e.dstAssets, "nodes", 0) : null, src = Array.isArray(dig(e.srcAssets, "nodes")) ? dig(e.srcAssets, "nodes", 0) : null;
+    const at = s(dig(dst, "id")) ?? s(dig(src, "id"));
     const sev = s(e.severity); if (sev && !SEV[sev] && sev !== "None") odd.add(sev);
     if (e.resolved === true) resolved++;
-    const what = s(e.policy?.title) ?? s(e.eventType?.description) ?? s(e.type) ?? "Policy event";
+    const what = s(dig(e.policy, "title")) ?? s(dig(e.eventType, "description")) ?? s(e.type) ?? "Policy event";
     obs.push(emptyObs({
       type: "alert", assetRef: at ? `tot:${at}` : null, sourceId: `event:${id}`, sourceRef: s(e.logId),
       title: `Tenable OT event: ${what}`.slice(0, 300),
-      description: [s(e.eventType?.description) && e.eventType.description !== what ? `${e.eventType.description}.` : "", `From ${s(src?.name) ?? s(e.srcIP) ?? "?"} to ${s(dst?.name) ?? s(e.dstIP) ?? "?"}${s(e.protocolNiceName) ? ` over ${e.protocolNiceName}` : ""}.`,
+      description: [s(dig(e.eventType, "description")) && dig(e.eventType, "description") !== what ? `${dig(e.eventType, "description")}.` : "", `From ${s(dig(src, "name")) ?? s(e.srcIP) ?? "?"} to ${s(dig(dst, "name")) ?? s(e.dstIP) ?? "?"}${s(e.protocolNiceName) ? ` over ${e.protocolNiceName}` : ""}.`,
         s(e.category) ? `Category ${e.category}.` : "", e.resolved === true ? `Resolved${s(e.resolvedUser) ? ` by ${e.resolvedUser}` : ""}.` : "", s(e.comment) ? `Comment: ${e.comment}` : ""].filter(Boolean).join(" ").slice(0, 4000),
       severityOrig: sev, severity: sev === "None" ? "info" : SEV[sev ?? ""] ?? null, statusOrig: e.resolved === true ? "resolved" : "unresolved", open: e.resolved !== true,
       detectedAt: iso(e.time), firstSeen: iso(e.time), observedAt: iso(e.resolvedTs) ?? iso(e.time), provenance: "api",
-      raw: { event_id: id, log_id: e.logId ?? null, event_type: s(e.eventType?.type), group: s(e.eventType?.group), policy_id: s(e.policy?.id), policy_level: s(e.policy?.level), src_ip: s(e.srcIP), dst_ip: s(e.dstIP) },
+      raw: { event_id: id, log_id: e.logId ?? null, event_type: s(dig(e.eventType, "type")), group: s(dig(e.eventType, "group")), policy_id: s(dig(e.policy, "id")), policy_level: s(dig(e.policy, "level")), src_ip: s(e.srcIP), dst_ip: s(e.dstIP) },
     }));
   }
   if (resolved) warn.push(`${resolved} event(s) already resolved in Tenable OT.`);

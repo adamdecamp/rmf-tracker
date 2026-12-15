@@ -29,3 +29,37 @@ export function strField(v: unknown, key: string): string | undefined {
 export function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
+
+/**
+ * Reads a path through unchecked data the way an optional chain does: `dig(x, "a", 0, "b")` is `x?.a?.[0]?.b`, with
+ * undefined as soon as a step is null or undefined.
+ */
+export function dig(v: unknown, ...path: (string | number)[]): unknown {
+  let cur = v;
+  for (const k of path) {
+    if (cur == null) return undefined;
+    // Object() boxes a primitive the way property access does, so "abc".length still reads 3 as in the chain.
+    cur = (Object(cur) as Record<string | number, unknown>)[k];
+  }
+  return cur;
+}
+
+/** An unchecked value as an object whose fields can be read, or an empty object when it isn't one (`v ?? {}`). */
+export function asRecord(v: unknown): Record<string, unknown> {
+  return isObjectLike(v) ? v : {};
+}
+
+/** An unchecked value as an array, or an empty one when it isn't an array (`Array.isArray(v) ? v : []`). */
+export function asArray(v: unknown): unknown[] {
+  return Array.isArray(v) ? v : [];
+}
+
+/** An unchecked value as text, or null when it is null or undefined (`v ?? null` for a text field). */
+export function textOrNull(v: unknown): string | null {
+  return v == null ? null : String(v);
+}
+
+/** An unchecked value when it is an array, else null (`Array.isArray(v) ? v : null`). */
+export function arrayOrNull(v: unknown): unknown[] | null {
+  return Array.isArray(v) ? v : null;
+}

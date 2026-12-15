@@ -6,6 +6,7 @@
 // concatenation with & and concatenation <string> of <string>; and "as string" casts. The documentation doesn't show the
 // JSON layout of tuple results, so each query returns one delimited string per row. Not run against a live server.
 
+import { isObjectLike } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, isIp, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
 
 export const BF_SEP = "||";
@@ -23,8 +24,8 @@ export function bigfixQueries(scope: "cve" | "all") {
 
 /** The result strings of a JSON query response. */
 export function bigfixResult(d: unknown): string[] {
-  const o = d as any;
-  if (!o || typeof o !== "object" || !Array.isArray(o.result)) throw new Error("Expecting a BigFix REST API query response in JSON ({\"result\": [...]}, from /api/query with output=json).");
+  const o: unknown = d;
+  if (!isObjectLike(o) || !Array.isArray(o.result)) throw new Error("Expecting a BigFix REST API query response in JSON ({\"result\": [...]}, from /api/query with output=json).");
   return o.result.map((x: unknown) => String(x ?? ""));
 }
 

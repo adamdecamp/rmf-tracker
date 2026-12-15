@@ -3,15 +3,16 @@
 // created, activated, lastLogin, profile.login ...), DEPROVISIONED users left out of the list by default, pagination
 // through the Link header (rel="next" until there is none), and the SSWS API token header. Not run against a live org.
 
+import { isObjectLike, dig } from "./guards-core.ts";
 import { createPrivateKey, sign, randomUUID } from "node:crypto";
 import { emptyObs, type Batch, type Obs, type IdentityObs } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const iso = (v: unknown) => { if (typeof v !== "string") return null; const t = Date.parse(v); return Number.isNaN(t) || t <= 0 ? null : new Date(t).toISOString(); };
 
-export function oktaUsers(d: unknown): Record<string, any>[] {
+export function oktaUsers(d: unknown): Record<string, unknown>[] {
   if (!Array.isArray(d)) throw new Error("Expecting a JSON array of Okta users, as GET /api/v1/users returns.");
-  return d.filter((o: unknown) => !!o && typeof o === "object");
+  return d.filter(isObjectLike);
 }
 
 /** The rel="next" URL of an HTTP Link header, if any. */
@@ -31,12 +32,12 @@ const IN_USE = new Set(["ACTIVE", "PASSWORD_EXPIRED", "LOCKED_OUT", "RECOVERY"])
  * activation or creation) is older than \`days\`. STAGED, PROVISIONED (not yet activated) and SUSPENDED accounts are
  * inventoried without the check; DEPROVISIONED ones aren't listed by Okta by default.
  */
-export function fromOktaUsers(list: Record<string, any>[], label: string, opts: { days: number; now?: Date }): Batch {
+export function fromOktaUsers(list: Record<string, unknown>[], label: string, opts: { days: number; now?: Date }): Batch {
   const now = opts.now ?? new Date(), cut = new Date(now.getTime() - opts.days * 86400000).toISOString();
   const ids: IdentityObs[] = [], obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, other = 0, never = 0;
   for (const u of list) {
-    const id = s(u.id), login = s(u.profile?.login);
+    const id = s(u.id), login = s(dig(u.profile, "login"));
     if (!id || !login) { skipped++; continue; }
     const ref = login.toLowerCase(), [acct, dom] = ref.includes("@") ? [ref.split("@")[0], ref.split("@")[1]] : [ref, null];
     ids.push({ ref, account: acct, domain: dom, upn: login.includes("@") ? login : null });
@@ -51,7 +52,7 @@ export function fromOktaUsers(list: Record<string, any>[], label: string, opts: 
       description: [last ? `Last login ${last.slice(0, 10)}.` : `No login recorded (activated ${iso(u.activated)?.slice(0, 10) ?? "?"}, created ${iso(u.created)?.slice(0, 10) ?? "?"}).`, `Okta status ${status}.`, `RAMP's check: no login in ${opts.days} days.`].join(" "),
       severityOrig: null, severity: inactive ? "low" : "info", statusOrig: inactive ? `inactive over ${opts.days} days` : "active", open: inactive,
       detectedAt: now.toISOString(), observedAt: now.toISOString(), firstSeen: iso(u.created), lastSeen: last, confidence: last ? "high" : "medium",
-      raw: { user_id: id, status, created: iso(u.created), activated: iso(u.activated), last_login: last, password_changed: iso(u.passwordChanged), status_changed: iso(u.statusChanged), email: s(u.profile?.email) },
+      raw: { user_id: id, status, created: iso(u.created), activated: iso(u.activated), last_login: last, password_changed: iso(u.passwordChanged), status_changed: iso(u.statusChanged), email: s(dig(u.profile, "email")) },
     }));
   }
   if (skipped) warn.push(`${skipped} user(s) without an id or login were skipped.`);

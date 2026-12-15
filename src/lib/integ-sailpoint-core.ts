@@ -6,14 +6,15 @@
 // authoritative, hasEntitlements), limit up to 250 with offset, and count=true giving X-Total-Count. Not run against a
 // live tenant.
 
+import { isObjectLike, dig } from "./guards-core.ts";
 import { emptyObs, type Batch, type Obs, type IdentityObs } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const iso = (v: unknown) => { if (typeof v !== "string") return null; const t = Date.parse(v); return Number.isNaN(t) || t <= 0 ? null : new Date(t).toISOString(); };
 
-export function sailpointAccounts(d: unknown): Record<string, any>[] {
+export function sailpointAccounts(d: unknown): Record<string, unknown>[] {
   if (!Array.isArray(d)) throw new Error("Expecting a JSON array of SailPoint accounts, as GET /v3/accounts returns.");
-  return d.filter((o: unknown) => !!o && typeof o === "object");
+  return d.filter(isObjectLike);
 }
 
 /**
@@ -21,7 +22,7 @@ export function sailpointAccounts(d: unknown): Record<string, any>[] {
  * (SailPoint's own system accounts are left out): open when an enabled account is uncorrelated (no owning identity), or
  * is correlated to an identity SailPoint marks inactive (a leaver whose access remains). Disabled accounts are closed.
  */
-export function fromSailpointAccounts(list: Record<string, any>[], label: string, opts: { now?: Date; reportedCount?: number | null } = {}): Batch {
+export function fromSailpointAccounts(list: Record<string, unknown>[], label: string, opts: { now?: Date; reportedCount?: number | null } = {}): Batch {
   const now = (opts.now ?? new Date()).toISOString();
   const ids: IdentityObs[] = [], obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, system = 0, orphans = 0, leavers = 0, machines = 0;
@@ -31,10 +32,10 @@ export function fromSailpointAccounts(list: Record<string, any>[], label: string
     if (a.systemAccount === true) { system++; continue; }
     const ref = `${source}\\${name}`.toLowerCase();
     ids.push({ ref, account: name.toLowerCase(), domain: source.toLowerCase(), upn: null });
-    const enabled = a.disabled !== true, state = s(a.identityState) ?? s(a.identity?.identityState);
+    const enabled = a.disabled !== true, state = s(a.identityState) ?? s(dig(a.identity, "identityState"));
     const orphan = enabled && a.uncorrelated === true, leaver = enabled && a.uncorrelated !== true && !!state && /^INACTIVE/.test(state);
     if (orphan) orphans++; if (leaver) leavers++; if (orphan && a.isMachine === true) machines++;
-    const owner = s(a.identity?.name) ?? s(a.identityId);
+    const owner = s(dig(a.identity, "name")) ?? s(a.identityId);
     obs.push(emptyObs({
       type: "configuration", identityRef: ref, sourceId: `${id}|account-review`, title: `Account review: ${source} \\ ${name}`,
       description: [
@@ -64,9 +65,9 @@ export function fromSailpointAccounts(list: Record<string, any>[], label: string
 // STAGED, CANCELING, ACTIVATING, ACTIVE, COMPLETING, COMPLETED, ERROR, ARCHIVED), created, totalCertifications,
 // completedCertifications.
 
-export function sailpointCampaigns(d: unknown): Record<string, any>[] {
+export function sailpointCampaigns(d: unknown): Record<string, unknown>[] {
   if (!Array.isArray(d)) throw new Error("Expecting a SailPoint GET /v3/campaigns response (a JSON array of campaigns).");
-  return d.filter((x) => !!x && typeof x === "object");
+  return d.filter(isObjectLike);
 }
 
 /**
@@ -74,7 +75,7 @@ export function sailpointCampaigns(d: unknown): Record<string, any>[] {
  * deadline with certifications left is open, medium; one still within its deadline is noted as in progress; a completed
  * campaign is not open. Staged, pending and canceled campaigns aren't recorded; an ERROR campaign is kept for review.
  */
-export function fromSailpointCampaigns(campaigns: Record<string, any>[], label: string, opts: { now?: Date } = {}): Batch {
+export function fromSailpointCampaigns(campaigns: Record<string, unknown>[], label: string, opts: { now?: Date } = {}): Batch {
   const now = opts.now ?? new Date(), nowIso = now.toISOString(), obs: Obs[] = [], warn: string[] = [];
   let overdue = 0, skipped = 0;
   for (const c of campaigns) {

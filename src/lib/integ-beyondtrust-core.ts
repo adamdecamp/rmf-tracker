@@ -7,21 +7,22 @@
 // NextChangeDate, ChangeFrequencyType, ChangeFrequencyDays). The account model carries no credential. Not run against a
 // live instance.
 
+import { isObjectLike, dig, arrayOrNull } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, isIp, type Batch, type Obs, type AssetObs, type IdentityObs } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const iso = (v: unknown) => { if (typeof v !== "string" || !v) return null; const t = Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(v) ? v : `${v}Z`); return Number.isNaN(t) || t <= 0 ? null : new Date(t).toISOString(); };
 
-export function btSystemsPage(d: unknown): { data: Record<string, any>[]; total: number | null } {
-  const o = d as any;
-  const list = Array.isArray(o) ? o : Array.isArray(o?.Data) ? o.Data : null;
+export function btSystemsPage(d: unknown): { data: Record<string, unknown>[]; total: number | null } {
+  const o: unknown = d;
+  const list = Array.isArray(o) ? o : arrayOrNull(dig(o, "Data"));
   if (!list) throw new Error("Expecting a Password Safe Get Managed Systems response ({ \"TotalCount\", \"Data\": [...] }).");
-  const t = Number(o?.TotalCount);
-  return { data: list.filter((x: unknown) => !!x && typeof x === "object"), total: Number.isFinite(t) ? t : null };
+  const t = Number(dig(o, "TotalCount"));
+  return { data: list.filter(isObjectLike), total: Number.isFinite(t) ? t : null };
 }
-export function btAccounts(d: unknown): Record<string, any>[] {
-  if (Array.isArray(d)) return d.filter((x: unknown) => !!x && typeof x === "object");
-  if (d && typeof d === "object" && "ManagedAccountID" in (d as object)) return [d as Record<string, any>];
+export function btAccounts(d: unknown): Record<string, unknown>[] {
+  if (Array.isArray(d)) return d.filter(isObjectLike);
+  if (d && typeof d === "object" && "ManagedAccountID" in (d as object)) return [d as Record<string, unknown>];
   throw new Error("Expecting a Password Safe managed accounts list.");
 }
 
@@ -31,7 +32,7 @@ export function btAccounts(d: unknown): Record<string, any>[] {
  * scheduled change is more than a day overdue and nothing is changing or queued, when the password is older than
  * `maxAgeDays`, or (when asked) when auto-management is off.
  */
-export function fromBeyondTrust(systems: Record<string, any>[], accounts: Map<string, Record<string, any>[]>, label: string, opts: { maxAgeDays: number; flagManual?: boolean; now?: Date }): Batch {
+export function fromBeyondTrust(systems: Record<string, unknown>[], accounts: Map<string, Record<string, unknown>[]>, label: string, opts: { maxAgeDays: number; flagManual?: boolean; now?: Date }): Batch {
   const now = opts.now ?? new Date(), nowIso = now.toISOString(), dayAgo = new Date(now.getTime() - 86400000).toISOString(), ageCut = new Date(now.getTime() - opts.maxAgeDays * 86400000).toISOString();
   const assets: AssetObs[] = [], ids = new Map<string, IdentityObs>(), obs: Obs[] = [], warn: string[] = [];
   let overdue = 0, old = 0, manual = 0;

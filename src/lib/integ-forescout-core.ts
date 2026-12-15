@@ -7,6 +7,7 @@
 // rule IDs are 64-bit integers, which JavaScript numbers can't hold exactly, so they are read as strings. Not run
 // against a live instance.
 
+import { isObjectLike, dig, asArray } from "./guards-core.ts";
 import { emptyObs, emptyAsset, isIp, type Batch, type Obs, type AssetObs } from "./integ-core.ts";
 
 /** JSON.parse with the 64-bit ID fields kept as exact strings. */
@@ -17,17 +18,17 @@ export function fsJson(text: string): unknown {
 const addr = (v: unknown) => { const t = v == null ? "" : String(v).trim(); return !t || t === "undefined" || t === "null" ? null : t; };
 const macOf = (v: unknown) => { const t = addr(v)?.toLowerCase().replace(/[^0-9a-f]/g, ""); return t && t.length === 12 ? t.match(/../g)!.join(":") : null; };
 
-export function fsHosts(d: unknown): Record<string, any>[] {
-  const h = (d as any)?.hosts;
+export function fsHosts(d: unknown): Record<string, unknown>[] {
+  const h = dig(d, "hosts");
   if (!Array.isArray(h)) throw new Error("Expecting a Forescout Web API hosts response ({ \"hosts\": [...] }).");
-  return h.filter((x: unknown) => !!x && typeof x === "object");
+  return h.filter(isObjectLike);
 }
 
 export type FsRule = { ruleId: string; name: string; policy: string; description: string | null };
 export function fsRules(d: unknown): FsRule[] {
-  const p = (d as any)?.policies;
+  const p = dig(d, "policies");
   if (!Array.isArray(p)) throw new Error("Expecting a Forescout Web API policies response ({ \"policies\": [...] }).");
-  return p.flatMap((pol: any) => (Array.isArray(pol?.rules) ? pol.rules : []).filter((r: any) => r?.ruleId != null).map((r: any) => ({ ruleId: String(r.ruleId), name: String(r.name ?? ""), policy: String(pol.name ?? ""), description: r.description ? String(r.description) : null })));
+  return p.flatMap((pol: unknown) => asArray(dig(pol, "rules")).filter((r: unknown) => dig(r, "ruleId") != null).map((r: unknown) => ({ ruleId: String(dig(r, "ruleId")), name: String(dig(r, "name") ?? ""), policy: String(dig(pol, "name") ?? ""), description: dig(r, "description") ? String(dig(r, "description")) : null })));
 }
 
 /** Picks the rules named in the setting: rule IDs, or rule names (case-insensitive), separated by semicolons. */
@@ -45,9 +46,9 @@ export function fsPickRules(all: FsRule[], wanted: string): { rules: FsRule[]; m
  * reading of that rule as non-compliance, medium). Every active endpoint was evaluated against the chosen rules, so the
  * batch covers them for those rules: an endpoint that no longer matches becomes "not detected", never closed.
  */
-export function fromForescout(hosts: Record<string, any>[], matches: Map<string, Record<string, any>[]>, rules: FsRule[], label: string, now = new Date()): Batch {
+export function fromForescout(hosts: Record<string, unknown>[], matches: Map<string, Record<string, unknown>[]>, rules: FsRule[], label: string, now = new Date()): Batch {
   const nowIso = now.toISOString(), assets = new Map<string, AssetObs>(), obs: Obs[] = [], warn: string[] = [];
-  const add = (h: Record<string, any>) => {
+  const add = (h: Record<string, unknown>) => {
     const id = h.hostId != null ? String(h.hostId) : null; if (!id) return null;
     const ref = `fs:${id}`;
     if (!assets.has(ref)) { const ip = addr(h.ip); assets.set(ref, emptyAsset({ ref, ip: ip && isIp(ip) ? ip : null, mac: macOf(h.mac), agentId: id })); }

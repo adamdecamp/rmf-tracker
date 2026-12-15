@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isOneOf, isRecord, strField, errorMessage } from "../src/lib/guards-core.ts";
+import { isOneOf, isRecord, isObjectLike, strField, errorMessage, dig, asRecord, asArray, arrayOrNull, textOrNull } from "../src/lib/guards-core.ts";
 
 test("isOneOf: members of the list, and nothing else", () => {
   const KINDS = ["Policy", "Procedure"] as const;
@@ -29,4 +29,32 @@ test("errorMessage: an Error's message, or the thrown value as text", () => {
   assert.equal(errorMessage(new TypeError("x")), "x");
   assert.equal(errorMessage("plain"), "plain");
   assert.equal(errorMessage(undefined), "undefined");
+});
+
+test("dig reads a path like an optional chain", () => {
+  const x = { a: { b: [{ c: "deep" }], n: null }, s: "abc" };
+  assert.equal(dig(x, "a", "b", 0, "c"), "deep");
+  assert.equal(dig(x, "a", "n", "c"), undefined);
+  assert.equal(dig(x, "a", "missing", "c"), undefined);
+  assert.equal(dig(x, "s", "length"), 3);
+  assert.equal(dig(null, "a"), undefined);
+  assert.equal(dig(undefined), undefined);
+  assert.equal(dig(x), x);
+});
+
+test("asRecord, asArray, arrayOrNull, isObjectLike and textOrNull mirror the expressions they replace", () => {
+  const o = { a: 1 }, arr = [1];
+  assert.equal(asRecord(o), o);
+  assert.equal(asRecord(arr), arr);
+  for (const v of [null, undefined, "x", 3]) assert.deepEqual(asRecord(v), {});
+  assert.equal(asArray(arr), arr);
+  for (const v of [null, undefined, "x", {}]) assert.deepEqual(asArray(v), []);
+  assert.equal(arrayOrNull(arr), arr);
+  assert.equal(arrayOrNull({ length: 1 }), null);
+  assert.equal(isObjectLike([]), true);
+  assert.equal(isObjectLike(null), false);
+  assert.equal(textOrNull(""), "");
+  assert.equal(textOrNull(5), "5");
+  assert.equal(textOrNull(null), null);
+  assert.equal(textOrNull(undefined), null);
 });

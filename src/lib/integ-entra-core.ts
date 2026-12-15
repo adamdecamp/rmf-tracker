@@ -4,6 +4,7 @@
 // Entra ID P1 or P2 and AuditLog.Read.All; not returned for a user who never signed in or last signed in before
 // April 2020), page sizes (999, or 500 with signInActivity). Not run against a live tenant.
 
+import { isObjectLike, asRecord, dig, arrayOrNull } from "./guards-core.ts";
 import { emptyObs, type Batch, type Obs, type IdentityObs } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -11,15 +12,16 @@ const iso = (v: unknown) => { if (typeof v !== "string") return null; const t = 
 
 export const ENTRA_SELECT = ["id", "userPrincipalName", "displayName", "accountEnabled", "userType", "createdDateTime", "onPremisesSyncEnabled", "onPremisesSamAccountName", "onPremisesDomainName", "externalUserState"];
 
-export function entraUsers(d: unknown): Record<string, any>[] {
-  const list = Array.isArray(d) ? d : Array.isArray((d as any)?.value) ? (d as any).value : null;
+export function entraUsers(d: unknown): Record<string, unknown>[] {
+  const list = Array.isArray(d) ? d : arrayOrNull(dig(d, "value"));
   if (!list) throw new Error("Expecting a Microsoft Graph users response ({ \"value\": [...] }) or a JSON array of users.");
-  return list.filter((o: unknown) => !!o && typeof o === "object");
+  return list.filter(isObjectLike);
 }
 
 /** The latest sign-in Microsoft recorded: successful when known, else the latest attempt (interactive or not). */
-export function lastSignIn(a: Record<string, any> | null | undefined): string | null {
-  if (!a) return null;
+export function lastSignIn(v: unknown): string | null {
+  if (!v) return null;
+  const a = asRecord(v);
   const t = [iso(a.lastSuccessfulSignInDateTime), iso(a.lastSignInDateTime), iso(a.lastNonInteractiveSignInDateTime)].filter((x): x is string => !!x).sort();
   return iso(a.lastSuccessfulSignInDateTime) ?? t.pop() ?? null;
 }
@@ -30,7 +32,7 @@ export function lastSignIn(a: Record<string, any> | null | undefined): string | 
  * The check and its threshold are RAMP's, for account reviews (for example AC-2(3)); Microsoft only reports the dates.
  * Disabled accounts are inventoried without the check.
  */
-export function fromEntraUsers(list: Record<string, any>[], label: string, opts: { days: number; signIns: boolean; now?: Date }): Batch {
+export function fromEntraUsers(list: Record<string, unknown>[], label: string, opts: { days: number; signIns: boolean; now?: Date }): Batch {
   const now = opts.now ?? new Date(), cut = new Date(now.getTime() - opts.days * 86400000).toISOString();
   const ids: IdentityObs[] = [], obs: Obs[] = [], warn: string[] = [];
   let skipped = 0, disabled = 0, guests = 0, noActivity = 0;

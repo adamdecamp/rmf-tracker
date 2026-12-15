@@ -1,5 +1,6 @@
 // Parsers that turn each supported source format into a normalized Batch. Pure. Each parser keeps the source's
 // original values in `raw` and leaves unknown values null.
+import { dig, textOrNull, asArray } from "./guards-core.ts";
 import { xmlDecode, type Checklist } from "./stig-core.ts";
 import type { Scan } from "./scan-core.ts";
 import { emptyAsset, emptyObs, sevFromTenable, sevFromDefender, sevFromStig, sevFromCvss, stigBase, isoTime, normHost, type Batch, type Obs, type AssetObs, type Severity } from "./integ-core.ts";
@@ -99,32 +100,32 @@ export function fromSarif(json: string, label: string): { product: string; batch
   let doc: { runs?: unknown[]; version?: string };
   try { doc = JSON.parse(json); } catch { throw new Error("That file is not valid JSON."); }
   if (!Array.isArray(doc.runs)) throw new Error("No SARIF runs found (expecting SARIF 2.1.0).");
-  return (doc.runs as Record<string, any>[]).map((run, ri) => {
-    const tool = String(run.tool?.driver?.name ?? "Unknown tool"), product = sarifProduct(tool);
-    const rules: SarifRule[] = run.tool?.driver?.rules ?? [];
-    const repo = str(run.versionControlProvenance?.[0]?.repositoryUri) ?? str(run.originalUriBaseIds?.SRCROOT?.uri) ?? `${label} (${tool})`;
+  return (doc.runs as Record<string, unknown>[]).map((run, ri) => {
+    const tool = String(dig(run.tool, "driver", "name") ?? "Unknown tool"), product = sarifProduct(tool);
+    const rules = (dig(run.tool, "driver", "rules") ?? []) as SarifRule[]; // as before the change: the SARIF file's rules are read as given
+    const repo = str(dig(run.versionControlProvenance, 0, "repositoryUri")) ?? str(dig(run.originalUriBaseIds, "SRCROOT", "uri")) ?? `${label} (${tool})`;
     const app = emptyAsset({ ref: `app${ri}`, kind: "application", appId: repo.toLowerCase() });
     const warnings: string[] = [];
     // A result's kind says whether it is a finding at all: "pass" and "notApplicable" record checks that found nothing
     // (ZAP, Checkov and similar tools list them), so they are not vulnerabilities.
-    const all: Record<string, any>[] = Array.isArray(run.results) ? run.results : [];
+    const all: Record<string, unknown>[] = Array.isArray(run.results) ? run.results : [];
     const results = all.filter((r) => r.kind !== "pass" && r.kind !== "notApplicable");
     if (results.length < all.length) warnings.push(`${tool}: ${all.length - results.length} passing or not-applicable result(s) skipped.`);
-    const obs: Obs[] = results.map((r: Record<string, any>) => {
+    const obs: Obs[] = results.map((r: Record<string, unknown>) => {
       const rule: SarifRule = (typeof r.ruleIndex === "number" ? rules[r.ruleIndex] : undefined) ?? rules.find((x) => x.id === r.ruleId) ?? {};
       const ruleId = String(r.ruleId ?? rule.id ?? "rule");
-      const loc = r.locations?.[0]?.physicalLocation, uri = str(loc?.artifactLocation?.uri), line = num(loc?.region?.startLine);
-      const secSev = num(rule.properties?.["security-severity"] ?? r.properties?.["security-severity"]);
-      const level = String(r.level ?? (rule as Record<string, any>).defaultConfiguration?.level ?? "warning");
+      const loc = dig(r.locations, 0, "physicalLocation"), uri = str(dig(dig(loc, "artifactLocation"), "uri")), line = num(dig(dig(loc, "region"), "startLine"));
+      const secSev = num(rule.properties?.["security-severity"] ?? dig(r.properties, "security-severity"));
+      const level = String(r.level ?? dig((rule as Record<string, unknown>).defaultConfiguration, "level") ?? "warning");
       const levelSev: Severity = ({ error: "high", warning: "medium", note: "low", none: "info" } as Record<string, Severity>)[level] ?? "medium";
       const tags = ((rule.properties?.tags ?? []) as string[]).map(String);
       const cwes = [...new Set(tags.flatMap((t) => t.match(/cwe[-/](\d+)/i)?.[1] ? [`CWE-${t.match(/cwe[-/](\d+)/i)![1]}`] : []))];
       const fp = r.partialFingerprints ? Object.values(r.partialFingerprints as Record<string, string>)[0] : null;
       return emptyObs({
         type: "vulnerability", assetRef: app.ref, sourceId: `${ruleId}|${fp ?? `${uri ?? ""}:${line ?? ""}`}`, sourceRef: uri ? `${uri}${line ? `#L${line}` : ""}` : null,
-        title: cap(rule.shortDescription?.text ?? rule.name ?? ruleId, 300), description: cap(r.message?.text ?? rule.fullDescription?.text ?? ""),
+        title: cap(rule.shortDescription?.text ?? rule.name ?? ruleId, 300), description: cap(dig(r.message, "text") ?? rule.fullDescription?.text ?? ""),
         severityOrig: secSev != null ? `security-severity ${secSev}` : `level ${level}`, severity: secSev != null ? sevFromCvss(secSev) : levelSev, confidence: secSev != null ? "high" : "medium",
-        cves: cves(`${ruleId} ${rule.shortDescription?.text ?? ""}`), cwes, open: r.baselineState === "absent" ? false : true, statusOrig: r.baselineState ?? null,
+        cves: cves(`${ruleId} ${rule.shortDescription?.text ?? ""}`), cwes, open: r.baselineState === "absent" ? false : true, statusOrig: textOrNull(r.baselineState),
         remediation: cap(rule.help?.text ?? "", 2000) || null, raw: { tool, ruleId, level, file: uri, line, kind: r.kind ?? null },
       });
     });
@@ -165,11 +166,11 @@ export function fromSuricata(text: string, label: string): Batch {
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
     lines++;
-    let e: Record<string, any>;
+    let e: Record<string, unknown>;
     try { e = JSON.parse(line); } catch { bad++; continue; }
     if (e && typeof e === "object" && typeof e.event_type === "string") events++;
     if (e?.event_type !== "alert" || !e.alert) continue;
-    const src = str(e.src_ip), dst = str(e.dest_ip), sid = `${e.alert.gid ?? 1}:${e.alert.signature_id}`;
+    const src = str(e.src_ip), dst = str(e.dest_ip), sid = `${dig(e.alert, "gid") ?? 1}:${dig(e.alert, "signature_id")}`;
     // The affected asset: the internal end of the flow when only one end is internal; otherwise the destination.
     const assetIp = privateIp(dst) || !privateIp(src) ? dst : src;
     if (assetIp && !assets.has(assetIp)) assets.set(assetIp, emptyAsset({ ref: assetIp, ip: assetIp }));
@@ -177,10 +178,10 @@ export function fromSuricata(text: string, label: string): Batch {
     const g = groups.get(key);
     if (g) { g.n++; if (t && (!g.o.lastSeen || t > g.o.lastSeen)) g.o.lastSeen = t; if (t && (!g.o.firstSeen || t < g.o.firstSeen)) g.o.firstSeen = t; continue; }
     groups.set(key, { n: 1, o: emptyObs({
-      type: "alert", assetRef: assetIp, sourceId: key, title: cap(e.alert.signature ?? `SID ${sid}`, 300), description: `${e.alert.category ?? ""} ${src}:${e.src_port ?? ""} → ${dst}:${e.dest_port ?? ""} (${e.proto ?? ""})`.trim(),
-      severityOrig: e.alert.severity != null ? `Suricata ${e.alert.severity}` : null, severity: sevFromSuricata(num(e.alert.severity)), detectedAt: t, firstSeen: t, lastSeen: t,
-      confidence: assetIp === dst && privateIp(src) && privateIp(dst) ? "medium" : "high", open: null, statusOrig: e.alert.action ?? null,
-      raw: { sid, rev: e.alert.rev, category: e.alert.category, action: e.alert.action, src_ip: src, dest_ip: dst, src_port: e.src_port, dest_port: e.dest_port, proto: e.proto, app_proto: e.app_proto ?? null, flow_id: e.flow_id ?? null },
+      type: "alert", assetRef: assetIp, sourceId: key, title: cap(dig(e.alert, "signature") ?? `SID ${sid}`, 300), description: `${dig(e.alert, "category") ?? ""} ${src}:${e.src_port ?? ""} → ${dst}:${e.dest_port ?? ""} (${e.proto ?? ""})`.trim(),
+      severityOrig: dig(e.alert, "severity") != null ? `Suricata ${dig(e.alert, "severity")}` : null, severity: sevFromSuricata(num(dig(e.alert, "severity"))), detectedAt: t, firstSeen: t, lastSeen: t,
+      confidence: assetIp === dst && privateIp(src) && privateIp(dst) ? "medium" : "high", open: null, statusOrig: textOrNull(dig(e.alert, "action")),
+      raw: { sid, rev: dig(e.alert, "rev"), category: dig(e.alert, "category"), action: dig(e.alert, "action"), src_ip: src, dest_ip: dst, src_port: e.src_port, dest_port: e.dest_port, proto: e.proto, app_proto: e.app_proto ?? null, flow_id: e.flow_id ?? null },
     }) });
   }
   if (!lines) throw new Error("The file is empty.");
@@ -192,18 +193,18 @@ export function fromSuricata(text: string, label: string): Batch {
 /* ---------- Tenable Security Center analysis API (vulndetails) ---------- */
 
 /** One page of POST /rest/analysis vulndetails results. Field names per the Tenable.sc API documentation. */
-export function fromTenableSc(results: Record<string, any>[], label: string, fullPull: boolean): Batch {
+export function fromTenableSc(results: Record<string, unknown>[], label: string, fullPull: boolean): Batch {
   const assets = new Map<string, AssetObs>(), obs: Obs[] = [];
   for (const r of results) {
-    const ref = String(r.hostUUID || `${r.repository?.id ?? ""}|${r.ip ?? ""}|${r.dnsName ?? ""}`);
-    if (!assets.has(ref)) assets.set(ref, emptyAsset({ ref, agentId: str(r.hostUUID), fqdn: normHost(r.dnsName), netbios: normHost(String(r.netbiosName ?? "").split("\\").pop()), ip: str(r.ip), mac: str(r.macAddress), os: str(r.operatingSystem) }));
-    const sevId = num(r.severity?.id ?? r.severity);
+    const ref = String(r.hostUUID || `${dig(r.repository, "id") ?? ""}|${r.ip ?? ""}|${r.dnsName ?? ""}`);
+    if (!assets.has(ref)) assets.set(ref, emptyAsset({ ref, agentId: str(r.hostUUID), fqdn: normHost(str(r.dnsName)), netbios: normHost(String(r.netbiosName ?? "").split("\\").pop()), ip: str(r.ip), mac: str(r.macAddress), os: str(r.operatingSystem) }));
+    const sevId = num(dig(r.severity, "id") ?? r.severity);
     obs.push(emptyObs({
       type: "vulnerability", assetRef: ref, provenance: "api", sourceId: `${r.pluginID}|${r.port}|${r.protocol}`, pluginId: str(r.pluginID), port: num(r.port), protocol: str(r.protocol)?.toLowerCase() ?? null,
-      title: String(r.pluginName ?? r.name ?? `Plugin ${r.pluginID}`), description: cap(r.synopsis ?? r.description), severityOrig: r.severity?.name ?? str(r.severity), severity: sevFromTenable(sevId),
+      title: String(r.pluginName ?? r.name ?? `Plugin ${r.pluginID}`), description: cap(r.synopsis ?? r.description), severityOrig: textOrNull(dig(r.severity, "name")) ?? str(r.severity), severity: sevFromTenable(sevId),
       cvss: num(r.cvssV3BaseScore), cvssVersion: num(r.cvssV3BaseScore) != null ? "3.x" : null, cves: cves(r.cve), exploit: r.exploitAvailable == null || r.exploitAvailable === "" ? null : String(r.exploitAvailable).toLowerCase() === "yes",
       firstSeen: isoTime(r.firstSeen), lastSeen: isoTime(r.lastSeen), observedAt: isoTime(r.lastSeen), open: true, remediation: str(r.solution),
-      raw: { repository: r.repository?.name ?? null, vprScore: r.vprScore ?? null, stigSeverity: r.stigSeverity ?? null, family: r.family?.name ?? null, acceptRisk: r.acceptRisk ?? null, recastRisk: r.recastRisk ?? null, uuid: r.uuid ?? null },
+      raw: { repository: dig(r.repository, "name") ?? null, vprScore: r.vprScore ?? null, stigSeverity: r.stigSeverity ?? null, family: dig(r.family, "name") ?? null, acceptRisk: r.acceptRisk ?? null, recastRisk: r.recastRisk ?? null, uuid: r.uuid ?? null },
     }));
   }
   const refs = [...assets.keys()];
@@ -213,24 +214,24 @@ export function fromTenableSc(results: Record<string, any>[], label: string, ful
 /* ---------- Microsoft Defender for Endpoint API (alerts, machines, machine vulnerabilities) ---------- */
 
 /** GET /api/machines records as assets. Field names per the Defender for Endpoint API documentation. */
-export const defenderMachineAsset = (m: Record<string, any>): AssetObs => emptyAsset({
-  ref: `mde:${m.id}`, agentId: str(m.id), fqdn: normHost(m.computerDnsName), hostname: normHost(String(m.computerDnsName ?? "").split(".")[0]), ip: str(m.lastIpAddress),
-  mac: str(m.ipAddresses?.find((x: Record<string, string>) => x.macAddress)?.macAddress), os: [m.osPlatform, m.version].filter(Boolean).join(" ") || null,
+export const defenderMachineAsset = (m: Record<string, unknown>): AssetObs => emptyAsset({
+  ref: `mde:${m.id}`, agentId: str(m.id), fqdn: normHost(str(m.computerDnsName)), hostname: normHost(String(m.computerDnsName ?? "").split(".")[0]), ip: str(m.lastIpAddress),
+  mac: str(dig(asArray(m.ipAddresses).find((x) => dig(x, "macAddress")), "macAddress")), os: [m.osPlatform, m.version].filter(Boolean).join(" ") || null,
 });
 
-export function fromDefenderAlerts(alerts: Record<string, any>[], machines: Record<string, any>[], label: string): Batch {
+export function fromDefenderAlerts(alerts: Record<string, unknown>[], machines: Record<string, unknown>[], label: string): Batch {
   const assets = new Map(machines.map((m) => [`mde:${m.id}`, defenderMachineAsset(m)]));
   const ids = new Map<string, { ref: string; account: string; domain: string | null; upn: string | null }>();
   const obs = alerts.map((a) => {
     let assetRef: string | null = null;
-    if (a.machineId) { assetRef = `mde:${a.machineId}`; if (!assets.has(assetRef)) assets.set(assetRef, emptyAsset({ ref: assetRef, agentId: str(a.machineId), fqdn: normHost(a.computerDnsName), hostname: normHost(String(a.computerDnsName ?? "").split(".")[0]) })); }
+    if (a.machineId) { assetRef = `mde:${a.machineId}`; if (!assets.has(assetRef)) assets.set(assetRef, emptyAsset({ ref: assetRef, agentId: str(a.machineId), fqdn: normHost(str(a.computerDnsName)), hostname: normHost(String(a.computerDnsName ?? "").split(".")[0]) })); }
     const u = a.relatedUser && typeof a.relatedUser === "object" ? a.relatedUser as Record<string, string> : null;
     let identityRef: string | null = null;
     if (u?.userName) { identityRef = `${u.domainName ?? ""}\\${u.userName}`.toLowerCase(); ids.set(identityRef, { ref: identityRef, account: u.userName, domain: u.domainName ?? null, upn: null }); }
     const st = String(a.status ?? "");
     return emptyObs({
       type: "alert", assetRef, identityRef, provenance: "api", sourceId: String(a.id), title: cap(a.title ?? "Defender alert", 300), description: cap(a.description),
-      severityOrig: str(a.severity), severity: sevFromDefender(a.severity), detectedAt: isoTime(a.alertCreationTime), firstSeen: isoTime(a.firstEventTime), lastSeen: isoTime(a.lastEventTime ?? a.lastUpdateTime),
+      severityOrig: str(a.severity), severity: sevFromDefender(str(a.severity)), detectedAt: isoTime(a.alertCreationTime), firstSeen: isoTime(a.firstEventTime), lastSeen: isoTime(a.lastEventTime ?? a.lastUpdateTime),
       observedAt: isoTime(a.lastUpdateTime), statusOrig: str(a.status), open: st === "New" || st === "InProgress" ? true : st === "Resolved" ? false : null,
       raw: { incidentId: a.incidentId ?? null, category: a.category ?? null, detectionSource: a.detectionSource ?? null, classification: a.classification ?? null, determination: a.determination ?? null, assignedTo: a.assignedTo ?? null, mitreTechniques: a.mitreTechniques ?? null, threatName: a.threatName ?? null },
     });
@@ -239,7 +240,7 @@ export function fromDefenderAlerts(alerts: Record<string, any>[], machines: Reco
 }
 
 /** GET /api/vulnerabilities/machinesVulnerabilities records: one CVE on one machine. */
-export function fromDefenderVulns(rows: Record<string, any>[], machines: Record<string, any>[], label: string, fullPull: boolean): Batch {
+export function fromDefenderVulns(rows: Record<string, unknown>[], machines: Record<string, unknown>[], label: string, fullPull: boolean): Batch {
   const assets = new Map(machines.map((m) => [`mde:${m.id}`, defenderMachineAsset(m)]));
   const obs = rows.map((v) => {
     const ref = `mde:${v.machineId}`;

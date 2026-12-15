@@ -3,6 +3,7 @@
 // conflict, error, inGracePeriod, configManager), Graph paging (@odata.nextLink until absent) and the national cloud
 // endpoints. Not run against a live tenant.
 
+import { isObjectLike, dig, arrayOrNull } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, type Batch, type Obs, type AssetObs } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -15,9 +16,9 @@ export function macOf(v: unknown): string | null {
 
 /** The device list: a Graph response ({ value: [...] }) or a plain array. */
 export function intuneDevices(d: unknown): Record<string, unknown>[] {
-  const list = Array.isArray(d) ? d : Array.isArray((d as any)?.value) ? (d as any).value : null;
+  const list = Array.isArray(d) ? d : arrayOrNull(dig(d, "value"));
   if (!list) throw new Error("Expecting a Microsoft Graph managedDevices response ({ \"value\": [...] }) or a JSON array of devices.");
-  return list.filter((o: unknown) => !!o && typeof o === "object");
+  return list.filter(isObjectLike);
 }
 
 /**

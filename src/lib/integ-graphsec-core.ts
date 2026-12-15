@@ -4,7 +4,7 @@
 // serviceSource, and @odata.nextLink paging. One connector covers the Defender products that report through it; each
 // alert is filed under the product its serviceSource names. Not run against a live tenant.
 
-import { isOneOf } from "./guards-core.ts";
+import { isOneOf, isObjectLike, asRecord, dig, arrayOrNull } from "./guards-core.ts";
 import { emptyObs, emptyAsset, normHost, isIp, type Batch, type Obs, type AssetObs, type IdentityObs, type Severity } from "./integ-core.ts";
 
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
@@ -20,10 +20,10 @@ export const SERVICE_SOURCES = ["microsoftDefenderForEndpoint", "microsoftDefend
   "azureAdIdentityProtection", "microsoftAppGovernance", "dataLossPrevention", "microsoftDefenderForCloud", "microsoftSentinel", "microsoftThreatIntelligence", "microsoftSecurityForAI"] as const;
 const SEV: Record<string, Severity | null> = { informational: "info", low: "low", medium: "medium", high: "high", unknown: null, unknownFutureValue: null };
 
-export function graphAlerts(d: unknown): Record<string, any>[] {
-  const list = Array.isArray(d) ? d : Array.isArray((d as any)?.value) ? (d as any).value : null;
+export function graphAlerts(d: unknown): Record<string, unknown>[] {
+  const list = Array.isArray(d) ? d : arrayOrNull(dig(d, "value"));
   if (!list) throw new Error("Expecting a Microsoft Graph alerts_v2 response ({ \"value\": [...] }) or a JSON array of alerts.");
-  return list.filter((o: unknown) => !!o && typeof o === "object");
+  return list.filter(isObjectLike);
 }
 
 /** The filter for alerts updated since a time, optionally for some services (OData; Microsoft lists these properties as filterable). */
@@ -39,7 +39,7 @@ const goodIp = (ip: string) => isIp(ip) && !/^(127\.|169\.254\.|::1$|fe80:)/i.te
  * usable IP); else an IP in the evidence. A user in the evidence is the identity. new and inProgress are open,
  * resolved closed (with Microsoft's classification and determination kept); severity unknown stays unknown.
  */
-export function fromGraphAlerts(list: Record<string, any>[], label: string): { product: string; batch: Batch }[] {
+export function fromGraphAlerts(list: Record<string, unknown>[], label: string): { product: string; batch: Batch }[] {
   const by = new Map<string, { assets: Map<string, AssetObs>; ids: Map<string, IdentityObs>; obs: Obs[] }>();
   let skipped = 0;
   for (const a of list) {
@@ -47,10 +47,10 @@ export function fromGraphAlerts(list: Record<string, any>[], label: string): { p
     if (!id || !title) { skipped++; continue; }
     const product = GRAPH_SOURCES[String(a.serviceSource)] ?? "defender_xdr";
     const b = by.get(product) ?? { assets: new Map<string, AssetObs>(), ids: new Map<string, IdentityObs>(), obs: [] as Obs[] }; by.set(product, b);
-    const ev: Record<string, any>[] = Array.isArray(a.evidence) ? a.evidence : [];
-    const type = (e: Record<string, any>) => String(e?.["@odata.type"] ?? "");
+    const ev: Record<string, unknown>[] = Array.isArray(a.evidence) ? a.evidence : [];
+    const type = (e: Record<string, unknown>) => String(e?.["@odata.type"] ?? "");
     const dev = ev.find((e) => /deviceEvidence$/.test(type(e)));
-    const user = ev.find((e) => /userEvidence$/.test(type(e)))?.userAccount;
+    const user = asRecord(ev.find((e) => /userEvidence$/.test(type(e)))?.userAccount);
     const ipEv = ev.find((e) => /ipEvidence$/.test(type(e)));
     let assetRef: string | null = null;
     if (dev) {

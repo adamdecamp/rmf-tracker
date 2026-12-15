@@ -1,3 +1,4 @@
+import { asRecord, dig, asArray } from "./guards-core.ts";
 import { isOneOf } from "./guards-core";
 import "server-only";
 import { all, get, run, getSetting } from "./db";
@@ -320,7 +321,7 @@ export const IMPLS: Impl[] = [
     parse: (files) => files.map((f) => { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } return { product: "symantec_dlp", batch: fromSymantecDlp(symdlpIncidents(d), f.name) }; }) },
   { key: "mecm_json", label: "Configuration Manager devices and update compliance (saved AdminService or PowerShell output, JSON)", kind: "file", accept: ".json",
     parse: (files) => {
-      const sys: Record<string, any>[] = [], comp: Record<string, any>[] = [], upd: Record<string, any>[] = [];
+      const sys: Record<string, unknown>[] = [], comp: Record<string, unknown>[] = [], upd: Record<string, unknown>[] = [];
       for (const f of files) { let d: unknown; try { d = JSON.parse(text(f).replace(/^\uFEFF/, "")); } catch { throw new Error(`${f.name} is not valid JSON.`); } const r = mecmRows(d); pushAll(r.kind === "systems" ? sys : r.kind === "compliance" ? comp : upd, r.rows); }
       return [{ product: "mecm", batch: fromMecm(sys, comp, upd, files.map((f) => f.name).join(", ")) }];
     } },
@@ -346,7 +347,7 @@ export const IMPLS: Impl[] = [
     calls: [`GET /api/open/query/do?query=${NOZOMI_NODES}`, `GET /api/open/query/do?query=${NOZOMI_CVES}`, `GET /api/open/query/do?query=${nozomiAlertsQuery(0).replace(/> 0/g, "> <last sync>")}`] } },
   { key: "nozomi_json", label: "Nozomi Networks query results (saved OpenAPI nodes, node_cves and alerts responses, JSON)", kind: "file", accept: ".json",
     parse: (files) => {
-      const nodes: Record<string, any>[] = [], cves: Record<string, any>[] = [], alerts: Record<string, any>[] = [];
+      const nodes: Record<string, unknown>[] = [], cves: Record<string, unknown>[] = [], alerts: Record<string, unknown>[] = [];
       for (const f of files) { let d: unknown; try { d = JSON.parse(text(f)); } catch { throw new Error(`${f.name} is not valid JSON.`); } const rows = nozomiRows(d); pushAll(rows.some((r) => "node_id" in r && "cve" in r) ? cves : rows.some((r) => "type_id" in r && ("closed_time" in r || "risk" in r)) ? alerts : nodes, rows); }
       const label = files.map((f) => f.name).join(", ");
       return [{ product: "nozomi", batch: fromNozomi(nodes, cves, label, { complete: false }) }, ...(alerts.length ? [{ product: "nozomi", batch: fromNozomiAlerts(alerts, label, { securityOnly: false, knownNodes: nodes.length ? new Set(nodes.map((n) => String(n.id))) : undefined }) }] : [])];
@@ -627,7 +628,7 @@ export function syncInternal(u: User | null, c: Connector) {
     if (c.impl === "acas_app") {
       const hosts = all<{ id: number; host_key: string; name: string; ip: string; fqdn: string; netbios: string; os: string; scan_end: string | null }>("SELECT * FROM scan_hosts WHERE system_id = ? AND superseded = 0", c.system_id);
       const assets: AssetObs[] = hosts.map((h) => emptyAsset({ ref: `h${h.id}`, hostname: normHost(h.name && !/^[\d.:]+$/.test(h.name) ? h.name : null), fqdn: normHost(h.fqdn), netbios: normHost(h.netbios), ip: h.ip || null, os: h.os || null }));
-      const obs: Obs[] = all<Record<string, any>>("SELECT f.* FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.system_id = ? AND h.superseded = 0", c.system_id).map((v) => emptyObs({
+      const obs: Obs[] = all<{ host_id: number; plugin_id: number; plugin_name: string; family: string; severity: number; port: number; protocol: string; cves: string; iavm: string; cvss3: number | null; exploit: number; synopsis: string; solution: string; first_seen: string }>("SELECT f.* FROM scan_findings f JOIN scan_hosts h ON h.id = f.host_id WHERE h.system_id = ? AND h.superseded = 0", c.system_id).map((v) => emptyObs({
         type: "vulnerability", assetRef: `h${v.host_id}`, sourceId: `${v.plugin_id}|${v.port}|${v.protocol}`, pluginId: String(v.plugin_id), port: v.port, protocol: v.protocol, title: v.plugin_name, description: v.synopsis ?? "",
         severityOrig: `Nessus ${v.severity}`, severity: sevFromTenable(v.severity), cvss: v.cvss3 ?? null, cvssVersion: v.cvss3 != null ? "3.x" : null, cves: JSON.parse(v.cves || "[]"), exploit: v.exploit == null ? null : !!v.exploit,
         firstSeen: isoTime(v.first_seen), lastSeen: isoTime(hosts.find((h) => h.id === v.host_id)?.scan_end), open: true, remediation: v.solution || null, raw: { family: v.family, iavm: JSON.parse(v.iavm || "[]"), from: "Scans tab" },
@@ -636,7 +637,7 @@ export function syncInternal(u: User | null, c: Connector) {
     } else {
       const cls = all<{ id: number; host_name: string; host_ip: string; host_fqdn: string; stig_id: string; stig_title: string }>("SELECT * FROM stig_checklists WHERE system_id = ? AND superseded = 0", c.system_id);
       parsed = cls.map((k) => {
-        const fs = all<Record<string, any>>("SELECT * FROM stig_findings WHERE checklist_id = ?", k.id);
+        const fs = all<{ vuln_id: string; rule_id: string; rule_title: string; severity: string; severity_override: string; status: string; fix_text: string; ccis: string }>("SELECT * FROM stig_findings WHERE checklist_id = ?", k.id);
         return { product: "stig_viewer", batch: {
           assets: [emptyAsset({ ref: "h0", hostname: normHost(k.host_name), fqdn: normHost(k.host_fqdn), ip: k.host_ip || null })], identities: [],
           obs: fs.map((f) => emptyObs({ type: "configuration", assetRef: "h0", sourceId: `${k.stig_id}|${f.rule_id || f.vuln_id}`, title: f.rule_title, severityOrig: f.severity, severity: sevFromStig(f.severity_override || f.severity),
@@ -776,9 +777,9 @@ const tscHeaders = (c: Connector) => ({ "x-apikey": `accesskey=${secret(c, "acce
 
 async function tscJson(f: Fetcher, c: Connector, path: string, body?: unknown) {
   const r = await request(f, `${tscBase(c)}${path}`, { method: body ? "POST" : "GET", headers: tscHeaders(c), ...(body ? { body: JSON.stringify(body) } : {}) }, `Tenable.sc ${path}`);
-  const j = await r.json() as { error_code?: number; error_msg?: string; response?: Record<string, any> };
+  const j = await r.json() as { error_code?: number; error_msg?: string; response?: Record<string, unknown> };
   if (j.error_code) throw new Error(`Tenable.sc ${path}: error ${j.error_code}: ${j.error_msg ?? ""}`.trim());
-  return j.response ?? {};
+  return asRecord(j.response);
 }
 
 /** One page of POST /rest/analysis, type vuln, tool vulndetails (per the Tenable.sc API documentation). */
@@ -812,7 +813,7 @@ async function mdeToken(f: Fetcher, c: Connector) {
 }
 /** GET a Defender list with $top/$skip paging (the documented method), spacing calls to stay under 100 per minute. */
 async function mdeList(f: Fetcher, t: { token: string; api: string }, path: string, query: string, max = 100_000) {
-  const out: Record<string, any>[] = [];
+  const out: Record<string, unknown>[] = [];
   const top = 10_000;
   for (let skip = 0; skip < max; skip += top) {
     const r = await request(f, `${t.api}${path}?${query ? `${query}&` : ""}$top=${top}&$skip=${skip}`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, `Defender ${path}`).catch((e) => {
@@ -820,7 +821,7 @@ async function mdeList(f: Fetcher, t: { token: string; api: string }, path: stri
       throw e;
     });
     if (!r) break;
-    const v = ((await r.json()) as { value?: Record<string, any>[] }).value ?? [];
+    const v = ((await r.json()) as { value?: Record<string, unknown>[] }).value ?? [];
     out.push(...v);
     if (v.length < top) break;
     await sleep(700);
@@ -840,7 +841,7 @@ function elasticUrl(c: Connector) {
 async function elasticSearch(f: Fetcher, c: Connector, body: unknown) {
   // kbn-xsrf: Kibana's general rule for non-GET API calls; the operation page doesn't list it, and Kibana accepts it either way.
   const r = await request(f, elasticUrl(c), { method: "POST", headers: { Authorization: `ApiKey ${secret(c, "apiKeyEnv")}`, "Content-Type": "application/json", "kbn-xsrf": "true", Accept: "application/json" }, body: JSON.stringify(body) }, "Elastic alerts search");
-  return await r.json() as Record<string, any>;
+  return await r.json() as Record<string, unknown>;
 }
 
 /* ---------- Microsoft Sentinel ---------- */
@@ -941,7 +942,7 @@ function rapid7Headers(c: Connector) {
   return { Authorization: `Basic ${Buffer.from(`${cfg.username}:${secret(c, "passwordEnv")}`).toString("base64")}`, Accept: "application/json", ...(cfg.tokenEnv ? { Token: secret(c, "tokenEnv") } : {}) };
 }
 async function rapid7All(f: Fetcher, c: Connector, path: string, what: string, maxPages: number) {
-  const out: Record<string, any>[] = [];
+  const out: Record<string, unknown>[] = [];
   let page = 0, total = 1;
   for (; page < total && page < maxPages; page++) {
     const r = await request(f, `${rapid7Base(c)}${path}${path.includes("?") ? "&" : "?"}page=${page}&size=500`, { headers: rapid7Headers(c) }, what);
@@ -977,7 +978,7 @@ async function armToken(f: Fetcher, c: Connector) {
   return { token: j.access_token, sub: `${base.arm}/subscriptions/${cfg.subscriptionId}/providers/Microsoft.Security` };
 }
 async function armList(f: Fetcher, token: string, first: string, what: string, maxPages: number) {
-  const out: Record<string, any>[] = [];
+  const out: Record<string, unknown>[] = [];
   let url: string | null = first, pages = 0;
   for (; url && pages < maxPages; pages++) {
     const r = await request(f, url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }, what);
@@ -1007,11 +1008,11 @@ async function tenableCollect(f: Fetcher, c: Connector, uuid: string, waitMs: nu
     const st = await (await request(f, `${base}/vulns/export/${encodeURIComponent(uuid)}/status`, { headers: tenableHeaders(c) }, "Tenable export status")).json() as { status?: string; chunks_available?: number[] };
     if (st.status === "CANCELLED" || st.status === "ERROR") throw new Error(`Tenable export ${uuid} ended ${st.status}${st.status === "ERROR" ? " (Tenable advises retrying)" : " (cancelled by an administrator)"}.`);
     if (st.status === "FINISHED") {
-      const out: Record<string, any>[] = [];
+      const out: Record<string, unknown>[] = [];
       for (const id of (st.chunks_available ?? []).filter((x) => Number.isInteger(x))) pushAll(out, tenableChunk(await (await request(f, `${base}/vulns/export/${encodeURIComponent(uuid)}/chunks/${id}`, { headers: tenableHeaders(c) }, "Tenable export chunk")).json()));
       return { done: true, vulns: out };
     }
-    if (Date.now() >= until) return { done: false, vulns: [] as Record<string, any>[] };
+    if (Date.now() >= until) return { done: false, vulns: [] as Record<string, unknown>[] };
     await sleep(5000);
   }
 }
@@ -1326,7 +1327,7 @@ async function qradarGet(f: Fetcher, c: Connector, path: string, params: Record<
   return { body: await r.json() as unknown, contentRange: r.headers.get("content-range") };
 }
 /** IPs, offense type names and closing reasons for the IDs the offenses carry. */
-async function qradarLookups(f: Fetcher, c: Connector, offenses: Record<string, any>[]): Promise<QRadarLookups> {
+async function qradarLookups(f: Fetcher, c: Connector, offenses: Record<string, unknown>[]): Promise<QRadarLookups> {
   const lk = noLookups();
   const ids = (k: string) => [...new Set(offenses.flatMap((o) => (Array.isArray(o[k]) ? o[k] : [])).map(Number).filter(Number.isFinite))];
   for (const part of chunks(ids("source_address_ids"), 100)) {
@@ -1385,7 +1386,7 @@ export async function testApi(c: Connector, f: Fetcher = guardedFetch) {
     const r = await request(f, `${t.api}/api/machines?$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Defender /api/machines").catch((e) => { if (/HTTP 404/.test(String(e))) return null; throw e; });
     return `Connected: signed in and read the machine list${r ? "" : " (no recent machines)"}.`;
   }
-  if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${j.hits?.total?.value != null ? ` (${j.hits.total.value} alert(s) in the space)` : ""}.`; }
+  if (c.impl === "elastic_api") { const j = await elasticSearch(f, c, { query: { match_all: {} }, size: 0 }); return `Connected: Kibana accepted the API key${dig(j.hits, "total", "value") != null ? ` (${dig(j.hits, "total", "value")} alert(s) in the space)` : ""}.`; }
   if (c.impl === "sentinel_api") { const t = await sentinelToken(f, c); await request(f, `${t.url}&$top=1`, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents"); return "Connected: signed in and read the incident list."; }
   if (c.impl === "qualys_api") { const r = await request(f, `${qualysBase(c)}/api/2.0/fo/asset/host/vm/detection/?${new URLSearchParams({ action: "list", truncation_limit: "1" })}`, { headers: qualysHeaders(c) }, "Qualys host detections"); qualysDetections(await r.text()); return "Connected: Qualys accepted the credentials and listed host detections."; }
   if (c.impl === "prisma_api") { const sx = await prismaSession(f, c); const r = await request(f, `${sx.base}/v2/alert?${new URLSearchParams({ timeType: "relative", timeAmount: "1", timeUnit: "day", detailed: "false", limit: "1" })}`, { headers: await sx.headers() }, "Prisma Cloud alerts"); prismaPage(await r.json()); return "Connected: Prisma Cloud accepted the access key and listed alerts."; }
@@ -1434,15 +1435,15 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   assertMarking(c.marking, `Connector "${c.name}"`);
   if (c.impl === "tenable_sc_api") {
     const size = Math.min(10_000, Math.max(50, Number(configOf(c).pageSize) || 1000)), full = !(Number(configOf(c).lookbackDays) > 0);
-    if (opts.preview) { const resp = await tscJson(f, c, "/analysis", tscQuery(c, 0, Math.min(size, 50))); screenRecords(u, c, `${label}: preview`, resp.results ?? []); return { message: null, preview: summarizePreview([{ product: "tenable_sc", batch: fromTenableSc(resp.results ?? [], label, false) }]) }; }
+    if (opts.preview) { const resp = await tscJson(f, c, "/analysis", tscQuery(c, 0, Math.min(size, 50))); screenRecords(u, c, `${label}: preview`, (resp.results ?? []) as Record<string, unknown>[]); return { message: null, preview: summarizePreview([{ product: "tenable_sc", batch: fromTenableSc((resp.results ?? []) as Record<string, unknown>[], label, false) }]) }; }
     const runId = startRun(c, "sync", u, undefined, "Tenable.sc REST API (analysis, vulndetails)");
     const totals: Record<string, number> = {}, errors: string[] = [];
-    const seen: Record<string, any>[] = [];
+    const seen: Record<string, unknown>[] = [];
     let start = 0, total = Infinity;
     try {
       while (start < total) {
         const resp = await tscJson(f, c, "/analysis", tscQuery(c, start, start + size));
-        const rows = (resp.results ?? []) as Record<string, any>[];
+        const rows = (resp.results ?? []) as Record<string, unknown>[];
         total = Number(resp.totalRecords ?? rows.length);
         screenRecords(u, c, `${label}: records ${start + 1} to ${start + rows.length}`, rows);
         const counts = ingest(c, runId, "tenable_sc", fromTenableSc(rows, label, false));
@@ -1507,13 +1508,13 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const cfg = configOf(c), t = await sentinelToken(f, c);
     const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: string }; } catch { return {}; } })();
     const since = cur.since ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString();
-    const got: Record<string, any>[] = [];
+    const got: Record<string, unknown>[] = [];
     // Newest first ($orderby is documented); stop at the first incident not modified since the last sync.
     let url: string | null = `${t.url}&$orderby=properties/lastModifiedTimeUtc desc&$top=${opts.preview ? 20 : 200}`, older = false;
     for (let page = 0; url && page < 50 && !older; page++) {
       const r = await request(f, url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Sentinel incidents");
-      const j = await r.json() as { value?: Record<string, any>[]; nextLink?: string };
-      for (const i of j.value ?? []) { if ((i?.properties?.lastModifiedTimeUtc ?? "") < since) { older = true; break; } got.push(i); }
+      const j = await r.json() as { value?: Record<string, unknown>[]; nextLink?: string };
+      for (const i of j.value ?? []) { if ((dig(i?.properties, "lastModifiedTimeUtc") ?? "") < since) { older = true; break; } got.push(i); }
       url = opts.preview ? null : sameHostLink(j.nextLink, t.url);
     }
     screenRecords(u, c, `${label}: incidents`, got);
@@ -1521,9 +1522,9 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     if (opts.preview) return { message: null, preview: summarizePreview(parsed) };
     const runId = startRun(c, "sync", u, undefined, "Microsoft Sentinel REST API (Incidents - List, 2025-09-01)");
     // Read newest first, so stopping at the page limit leaves a gap between the last sync and the oldest page read.
-    const gap = !older && url ? [capGap("incidents", got.length, since, got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")))] : [];
+    const gap = !older && url ? [capGap("incidents", got.length, since, got.map((i) => String(dig(i?.properties, "lastModifiedTimeUtc") ?? "")))] : [];
     const msg = finish(c, runId, parsed, gap, "Synced");
-    const latest = got.map((i) => String(i?.properties?.lastModifiedTimeUtc ?? "")).filter(Boolean).sort().pop();
+    const latest = got.map((i) => String(dig(i?.properties, "lastModifiedTimeUtc") ?? "")).filter(Boolean).sort().pop();
     if (latest) run("UPDATE integ_connectors SET cursor = ? WHERE id = ?", JSON.stringify({ since: latest }), c.id);
     return { message: msg, preview: null };
   }
@@ -1553,7 +1554,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   }
   if (c.impl === "prisma_api") {
     const cfg = configOf(c), sx = await prismaSession(f, c), days = Math.min(365, Math.max(1, Math.floor(Number(cfg.lookbackDays) || 30)));
-    const got: Record<string, any>[] = [];
+    const got: Record<string, unknown>[] = [];
     let token: string | null = null, pages = 0;
     do {
       if (pages) await sleep(600); // Prisma Cloud's rate limit for this call: 2 requests a second.
@@ -1576,14 +1577,14 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     for (const a of list) {
       // Never assessed: inventoried only, not re-checked. Assessed with no vulnerabilities: re-checked, nothing to read.
       if (a.assessedForVulnerabilities === false) { items.push({ asset: a, findings: [], complete: false }); continue; }
-      if (a.vulnerabilities && Number(a.vulnerabilities.total) === 0) { items.push({ asset: a, findings: [], complete: true }); continue; }
+      if (a.vulnerabilities && Number(dig(a.vulnerabilities, "total")) === 0) { items.push({ asset: a, findings: [], complete: true }); continue; }
       const fs2 = await rapid7All(f, c, `/api/3/assets/${encodeURIComponent(String(a.id))}/vulnerabilities`, "Rapid7 asset vulnerabilities", 40);
       items.push({ asset: a, findings: fs2.items, complete: fs2.complete });
     }
-    const defs = new Map<string, Record<string, any>>();
+    const defs = new Map<string, Record<string, unknown>>();
     for (const vid of [...new Set(items.flatMap((x) => x.findings.map((v) => String(v.id))))].slice(0, opts.preview ? 50 : 5000)) {
       const r = await request(f, `${rapid7Base(c)}/api/3/vulnerabilities/${encodeURIComponent(vid)}`, { headers: rapid7Headers(c) }, "Rapid7 vulnerability");
-      defs.set(vid, await r.json() as Record<string, any>);
+      defs.set(vid, await r.json() as Record<string, unknown>);
     }
     screenRecords(u, c, `${label}: assets and findings`, items.map((x) => ({ asset: x.asset.hostName ?? x.asset.ip, findings: x.findings.length })));
     const parsed: Parsed = [{ product: "rapid7", batch: fromRapid7(items, defs, label) }];
@@ -1599,7 +1600,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const parsed: Parsed = [], gaps: string[] = [], next: Record<string, string> = { ...cur };
     for (const kind of kinds) {
       const since = cur[kind] ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 30) * 86400000).toISOString();
-      const got: Record<string, any>[] = []; let capped = false;
+      const got: Record<string, unknown>[] = []; let capped = false;
       // GitHub doesn't say which states each list returns by default, so every state is asked for: code scanning takes one
       // state a call (open, then closed), Dependabot a comma-separated list, secret scanning one a call (open, then resolved).
       for (const state of GH_STATES[kind]) {
@@ -1650,7 +1651,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
       if (!j.export_uuid) throw new Error("Tenable returned no export ID.");
       pending.push({ uuid: j.export_uuid, kind: x.kind, startedAt });
     }
-    const got: Record<string, any>[] = [], still: typeof pending = [];
+    const got: Record<string, unknown>[] = [], still: typeof pending = [];
     for (const p of pending) { const r = await tenableCollect(f, c, p.uuid, opts.preview ? 60_000 : 240_000); if (r.done) pushAll(got, r.vulns); else still.push(p); }
     if (still.length) {
       run("UPDATE integ_connectors SET cursor = ?, last_attempt_at = datetime('now') WHERE id = ?", JSON.stringify({ since, pending: still }), c.id);
@@ -1670,7 +1671,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: string; ids?: string[] }; } catch { return {}; } })();
     let since = typeof cur.since === "string" ? cur.since : symdlpDate(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000);
     let atSince = new Set(Array.isArray(cur.ids) ? cur.ids : []);
-    const got: Record<string, any>[] = [];
+    const got: Record<string, unknown>[] = [];
     for (let pages = 0; pages < (opts.preview ? 1 : 100); pages++) {
       const rows = await api.list(symdlpQuery(since, size));
       const fresh = rows.filter((r) => !(String(r.creationDate) === since && atSince.has(String(r.incidentId))));
@@ -1702,7 +1703,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const queue = fpWindows(since, now, opts.preview ? 3_600_000 : 86400000).slice(opts.preview ? -1 : 0);
     let stop = false;
     for (const kind of kinds) {
-      const got: Record<string, any>[] = [], todo = [...queue];
+      const got: Record<string, unknown>[] = [], todo = [...queue];
       while (todo.length) {
         if (budget-- <= 0) { notes.push("Stopped at RAMP's request limit for one sync; the next sync continues."); stop = true; break; }
         const [a, b] = todo.shift()!;
@@ -1753,7 +1754,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const pick = wanted.trim() ? fsPickRules(fsRules(await api.get("/api/policies", "Forescout policies")), wanted) : { rules: [], missing: [], ambiguous: [] };
     if (pick.missing.length) notes.push(`Rules not found in Forescout: ${pick.missing.join("; ")}.`);
     if (pick.ambiguous.length) notes.push(`Names matching more than one rule (all used): ${pick.ambiguous.join("; ")}.`);
-    const matches = new Map<string, Record<string, any>[]>();
+    const matches = new Map<string, Record<string, unknown>[]>();
     for (const r of opts.preview ? pick.rules.slice(0, 3) : pick.rules) { matches.set(r.ruleId, fsHosts(await api.get(`/api/hosts?matchRuleId=${encodeURIComponent(r.ruleId)}`, "Forescout rule matches"))); await sleep(100); }
     screenRecords(u, c, `${label}: endpoints`, hosts);
     const parsed: Parsed = [{ product: "forescout", batch: fromForescout(opts.preview ? hosts.slice(0, 50) : hosts, matches, opts.preview ? pick.rules.slice(0, 3) : pick.rules, label) }];
@@ -1763,7 +1764,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   }
   if (c.impl === "tanium_api") {
     const cfg = configOf(c), q = taniumQuery({ compliance: cfg.compliance !== "no", cves: cfg.cves !== "no", patches: cfg.patches === "yes" }), size = opts.preview ? 5 : 50;
-    const nodes: Record<string, any>[] = [];
+    const nodes: Record<string, unknown>[] = [];
     let after: string | null = null, more = true;
     for (let pages = 0; more && pages < (opts.preview ? 1 : 400); pages++) {
       const p = taniumPage(await taniumGql(f, c, q, { first: size, after }));
@@ -1778,7 +1779,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   if (c.impl === "beyondtrust_api") {
     const cfg = configOf(c);
     const { systems, accounts, more } = await beyondTrustSession(f, c, async (api, h) => {
-      const systems: Record<string, any>[] = [], accounts = new Map<string, Record<string, any>[]>();
+      const systems: Record<string, unknown>[] = [], accounts = new Map<string, Record<string, unknown>[]>();
       let more = true;
       for (let pages = 0; more && pages < (opts.preview ? 1 : 20); pages++) {
         const size = opts.preview ? 5 : 1000;
@@ -1802,7 +1803,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   if (c.impl === "mimecast_api") {
     const sx = await mimecastSession(f, c);
     const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as Record<string, string>; } catch { return {}; } })();
-    const next: Record<string, string> = { ...cur }, got: Record<string, any>[] = [], notes: string[] = [];
+    const next: Record<string, string> = { ...cur }, got: Record<string, unknown>[] = [], notes: string[] = [];
     for (const type of MIMECAST_TYPES) {
       let token: string | null = opts.preview ? null : cur[type] ?? null, caught = false;
       for (let pages = 0; pages < (opts.preview ? 1 : 20) && !caught; pages++) {
@@ -1823,7 +1824,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     return { message: msg, preview: null };
   }
   if (c.impl === "xsoar_api") {
-    const max = opts.preview ? 20 : Math.min(50000, Number(configOf(c).maxIncidents) || 5000), size = Math.min(500, max), got: Record<string, any>[] = [];
+    const max = opts.preview ? 20 : Math.min(50000, Number(configOf(c).maxIncidents) || 5000), size = Math.min(500, max), got: Record<string, unknown>[] = [];
     let total: number | null = null;
     for (let page = 0; got.length < max; page++) {
       const p = xsoarPage(await (await xsoarPost(f, c, page, size)).json());
@@ -1837,7 +1838,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     return { message: finish(c, runId, parsed, total != null && total > max ? [`Read the ${max} most recently changed of ${total} incidents; the others keep their last recorded state.`] : [], "Synced"), preview: null };
   }
   if (c.impl === "soar_api") {
-    const max = opts.preview ? 20 : Math.min(50000, Number(configOf(c).maxContainers) || 5000), size = Math.min(200, max), got: Record<string, any>[] = [];
+    const max = opts.preview ? 20 : Math.min(50000, Number(configOf(c).maxContainers) || 5000), size = Math.min(200, max), got: Record<string, unknown>[] = [];
     let count: number | null = null;
     for (let page = 0; got.length < max; page++) {
       const p = soarPage(await (await request(f, soarUrl(c, page, size), { headers: soarHeaders(c) }, "Splunk SOAR containers")).json());
@@ -1851,14 +1852,14 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     return { message: finish(c, runId, parsed, count != null && count > max ? [`Read the newest ${max} of ${count} containers; older ones keep their last recorded state.`] : [], "Synced"), preview: null };
   }
   if (c.impl === "tenable_ot_api") {
-    const assets: Record<string, any>[] = [], plugins: Record<string, any>[] = [];
+    const assets: Record<string, unknown>[] = [], plugins: Record<string, unknown>[] = [];
     let cursor: string | null = null, complete = false, count: number | null = null;
     for (let pages = 0; pages < (opts.preview ? 1 : 500); pages++) {
       const p = await totQuery(f, c, TOT_ASSETS, { ...TOT_ASSET_VARS, limit: opts.preview ? 20 : 200, startAt: cursor }, "assets");
       assets.push(...p.nodes); count ??= p.count; cursor = p.endCursor;
       if (p.nodes.length < (opts.preview ? 20 : 200) || !cursor || (count != null && assets.length >= count)) { complete = !opts.preview; break; }
     }
-    const wanted = new Set(assets.flatMap((a) => (Array.isArray(a.plugins?.nodes) ? a.plugins.nodes : []).filter((p: any) => p?.severity !== "Info").map((p: any) => String(p.id))));
+    const wanted = new Set(assets.flatMap((a) => (asArray(dig(a.plugins, "nodes"))).filter((p: unknown) => dig(p, "severity") !== "Info").map((p: unknown) => String(dig(p, "id")))));
     let pc: string | null = null;
     for (let pages = 0; wanted.size && pages < (opts.preview ? 1 : 200); pages++) {
       const p = await totQuery(f, c, TOT_PLUGINS, { sort: [], limit: 200, startAt: pc }, "plugins");
@@ -1871,7 +1872,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     if (configOf(c).events === "yes") {
       const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { eventsSince?: number }; } catch { return {}; } })();
       const since = typeof cur.eventsSince === "number" ? cur.eventsSince : Date.now() - (Number(configOf(c).lookbackDays) || 7) * 86400000;
-      const events: Record<string, any>[] = [];
+      const events: Record<string, unknown>[] = [];
       let ec: string | null = null, newest = since, reachedEnd = false;
       for (let pages = 0; pages < (opts.preview ? 1 : 100); pages++) {
         const r = await request(f, `${(configOf(c).baseUrl ?? "").replace(/\/+$/, "")}/graphql`, { method: "POST", headers: { "X-APIKeys": `key=${secret(c, "apiKeyEnv")}`, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query: TOT_EVENTS, variables: { sort: TOT_EVENT_SORT, limit: opts.preview ? 20 : 200, startAt: ec } }) }, "Tenable OT GraphQL events");
@@ -1896,7 +1897,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     return { message, preview: null };
   }
   if (c.impl === "delinea_secrets_api") {
-    const cfg = configOf(c), sx = await delineaSession(f, c), got: Record<string, any>[] = [];
+    const cfg = configOf(c), sx = await delineaSession(f, c), got: Record<string, unknown>[] = [];
     let skip = 0, more = true, total: number | null = null;
     for (let pages = 0; more && pages < (opts.preview ? 1 : 400); pages++) {
       const take = opts.preview ? 20 : 500;
@@ -1913,7 +1914,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   }
   if (c.impl === "cyberark_accounts_api") {
     const { got, count, more } = await cyberarkSession(f, c, async (base, h) => {
-      const got: Record<string, any>[] = []; let count: number | null = null, more = true;
+      const got: Record<string, unknown>[] = []; let count: number | null = null, more = true;
       for (let pages = 0; more && pages < (opts.preview ? 1 : 200); pages++) {
         const size = opts.preview ? 20 : 1000;
         const p = cyberarkAccountsPage(await (await request(f, `${base}/PasswordVault/API/Accounts?offset=${got.length}&limit=${size}`, { headers: h }, "CyberArk accounts")).json());
@@ -1939,7 +1940,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
       }
     }
     if (opts.preview) projects = projects.slice(0, 1);
-    const issues: Record<string, any>[] = [], components: Record<string, any>[] = [], complete: string[] = [];
+    const issues: Record<string, unknown>[] = [], components: Record<string, unknown>[] = [], complete: string[] = [];
     for (const proj of projects) {
       let read = 0, done = false;
       for (let p = 1; p <= (opts.preview ? 1 : 20); p++) {
@@ -1976,7 +1977,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     return { message: finish(c, runId, parsed, [], "Synced"), preview: null };
   }
   if (c.impl === "sailpoint_accounts_api") {
-    const sx = await sailpointSession(f, c), got: Record<string, any>[] = [];
+    const sx = await sailpointSession(f, c), got: Record<string, unknown>[] = [];
     let total: number | null = null, offset = 0, more = true, pages = 0;
     for (; more && pages < (opts.preview ? 1 : 2000); pages++) {
       const size = opts.preview ? 20 : 250;
@@ -1990,7 +1991,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     screenRecords(u, c, `${label}: accounts`, got);
     const parsed: Parsed = [{ product: "sailpoint", batch: fromSailpointAccounts(got, label, { reportedCount: opts.preview ? null : total }) }];
     if (configOf(c).campaigns === "yes") {
-      const camps: Record<string, any>[] = [];
+      const camps: Record<string, unknown>[] = [];
       for (let off = 0, cp = 0; cp < (opts.preview ? 1 : 40); cp++) {
         const page = sailpointCampaigns(await (await request(f, `${sx.base}/v3/campaigns?${new URLSearchParams({ limit: "250", offset: String(off) })}`, { headers: sx.headers }, "SailPoint campaigns")).json());
         camps.push(...page); off += page.length;
@@ -2012,7 +2013,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const notes: string[] = [];
     if (since < oldest) { notes.push(`The last sync ended ${new Date(since).toISOString().slice(0, 16)}Z, beyond Proofpoint's 7 days: events before ${new Date(oldest).toISOString().slice(0, 16)}Z could not be read.`); since = oldest; }
     const parts = tapIntervals(since, until, opts.preview ? 1 : 24);
-    const all = { queryEndTime: null as string | null, messagesDelivered: [] as Record<string, any>[], messagesBlocked: [] as Record<string, any>[], clicksPermitted: [] as Record<string, any>[], clicksBlocked: [] as Record<string, any>[] };
+    const all = { queryEndTime: null as string | null, messagesDelivered: [] as Record<string, unknown>[], messagesBlocked: [] as Record<string, unknown>[], clicksPermitted: [] as Record<string, unknown>[], clicksBlocked: [] as Record<string, unknown>[] };
     let reached = since;
     for (const p of parts) {
       const r = tapResponse(await (await tapGet(f, c, p.interval)).json());
@@ -2030,7 +2031,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   }
   if (c.impl === "ping_users_api") {
     const cfg = configOf(c), sx = await pingSession(f, c), first = `${sx.users}?limit=${opts.preview ? 20 : 200}`;
-    const got: Record<string, any>[] = [];
+    const got: Record<string, unknown>[] = [];
     let url: string | null = first, pages = 0, count: number | null = null;
     for (; url && pages < (opts.preview ? 1 : 500); pages++) {
       const p = pingUsersPage(await (await request(f, url, { headers: sx.headers }, "PingOne users")).json());
@@ -2048,17 +2049,17 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const cfg = configOf(c), sx = await pingSession(f, c), api = sx.users.replace(/\/users$/, "/activities");
     const types = cfg.actionTypes?.trim() ? cfg.actionTypes.split(",").map((x) => x.trim()).filter(Boolean) : Object.keys(PING_LOG_EVENTS);
     const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number }; } catch { return {}; } })();
-    const end = Date.now() - 60_000, notes: string[] = [], got: Record<string, any>[] = [];
+    const end = Date.now() - 60_000, notes: string[] = [], got: Record<string, unknown>[] = [];
     let since = typeof cur.since === "number" ? cur.since : end - (Number(cfg.lookbackDays) || 7) * 86400000;
     if (opts.preview) since = Math.max(since, end - 86400000);
     let budget = opts.preview ? types.length : 400, done = since, step = 86400000;
     outer: while (done < end) {
-      const to = Math.min(end, done + step), part: Record<string, any>[] = [];
+      const to = Math.min(end, done + step), part: Record<string, unknown>[] = [];
       for (const t of types) {
         let url: string | null = `${api}?${new URLSearchParams({ filter: pingLogFilter(new Date(done).toISOString(), new Date(to).toISOString(), t), limit: "100" })}`;
         for (let pages = 0; url && pages < 50; pages++) {
           if (budget-- <= 0) { notes.push(`Stopped at RAMP's request limit for one sync; the next sync continues from ${new Date(done).toISOString()}.`); break outer; }
-          let p: { activities: Record<string, any>[]; next: string | null };
+          let p: { activities: Record<string, unknown>[]; next: string | null };
           try { p = pingActivities(await (await request(f, url, { headers: sx.headers }, "PingOne audit activities")).json()); }
           catch (e) { if (e instanceof Error && /HTTP 400/.test(e.message) && /narrow the time range/i.test(e.message) && step > 3_600_000) { step = Math.max(3_600_000, Math.floor(step / 2)); continue outer; } throw e; }
           part.push(...p.activities); url = sameHostLink(p.next, api);
@@ -2083,7 +2084,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const start = `${base}/api/v1/logs?${new URLSearchParams({ since: new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString(), sortOrder: "ASCENDING", limit: String(size), filter })}`;
     let url: string | null = !opts.preview && cur.next && cur.filter === filter ? sameHostLink(cur.next, base) : null;
     if (!url) url = start;
-    const got: Record<string, any>[] = [], oh = await oktaHeaders(f, c, "okta.logs.read");
+    const got: Record<string, unknown>[] = [], oh = await oktaHeaders(f, c, "okta.logs.read");
     let next: string | null = url, pages = 0, caughtUp = false;
     for (; next && pages < (opts.preview ? 1 : 50); pages++) {
       const r = await request(f, next, { headers: oh }, "Okta System Log");
@@ -2103,7 +2104,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   }
   if (c.impl === "okta_users_api") {
     const cfg = configOf(c), first = `${oktaBase(c)}/api/v1/users?limit=200`, oh = await oktaHeaders(f, c, "okta.users.read");
-    const got: Record<string, any>[] = [];
+    const got: Record<string, unknown>[] = [];
     let url: string | null = first, pages = 0;
     for (; url && pages < (opts.preview ? 1 : 500); pages++) {
       const r = await request(f, url, { headers: oh }, "Okta users");
@@ -2121,7 +2122,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const cfg = configOf(c), t = await graphToken(f, c), signIns = cfg.signIns !== "skip";
     // Microsoft: page size up to 999, or 500 when signInActivity is selected.
     const first = `${t.graph}/v1.0/users?${new URLSearchParams({ $select: [...ENTRA_SELECT, ...(signIns ? ["signInActivity"] : [])].join(","), $top: signIns ? "500" : "999" })}`;
-    const got: Record<string, any>[] = [];
+    const got: Record<string, unknown>[] = [];
     let url: string | null = first, pages = 0;
     for (; url && pages < (opts.preview ? 1 : 400); pages++) {
       const r = await request(f, url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph users");
@@ -2141,7 +2142,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: string }; } catch { return {}; } })();
     const since = cur.since ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString();
     const first = `${t.graph}/v1.0/security/alerts_v2?${new URLSearchParams({ $filter: graphAlertFilter(since, (cfg.sources ?? "").split(/[\s,]+/).filter(Boolean)) })}`;
-    const got: Record<string, any>[] = [];
+    const got: Record<string, unknown>[] = [];
     let url: string | null = first, pages = 0;
     for (; url && pages < (opts.preview ? 1 : 100); pages++) {
       const r = await request(f, url, { headers: { Authorization: `Bearer ${t.token}`, Accept: "application/json" } }, "Graph security alerts");
@@ -2161,7 +2162,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
   }
   if (c.impl === "intune_api") {
     const t = await graphToken(f, c);
-    const got: Record<string, any>[] = [];
+    const got: Record<string, unknown>[] = [];
     // The whole inventory each sync (Graph paging: the nextLink as given, until there is none; only on the same host).
     let url: string | null = t.url, pages = 0;
     for (; url && pages < (opts.preview ? 1 : 200); pages++) {
@@ -2181,7 +2182,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const cfg = configOf(c), size = Math.min(500, Math.max(10, Number(cfg.pageSize) || 100)), closed = cfg.includeClosed === "include";
     const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: number }; } catch { return {}; } })();
     const since = cur.since ?? Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000;
-    const got: Record<string, any>[] = [];
+    const got: Record<string, unknown>[] = [];
     let total = Infinity, capped = false;
     for (let page = 0; got.length < total; page++) {
       if (page >= (opts.preview ? 1 : 50)) { capped = !opts.preview; break; }
@@ -2207,7 +2208,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const cfg = configOf(c), t = await falconToken(f, c);
     const cur = (() => { try { return JSON.parse(c.cursor ?? "{}") as { since?: string }; } catch { return {}; } })();
     const since = cur.since ?? new Date(Date.now() - (Number(cfg.lookbackDays) || 7) * 86400000).toISOString();
-    const got: Record<string, any>[] = [], auth = { Authorization: `Bearer ${t.token}`, Accept: "application/json" };
+    const got: Record<string, unknown>[] = [], auth = { Authorization: `Bearer ${t.token}`, Accept: "application/json" };
     // Newest first by the documented sort; details for each page of IDs; stop at the first alert not updated since the last sync.
     let offset = 0, older = false, capped = false;
     for (let page = 0; page < 100 && !older; page++) {
@@ -2224,7 +2225,7 @@ export async function syncApi(u: User | null, c: Connector, opts: { preview?: bo
     const parsed: Parsed = [{ product: "crowdstrike", batch: fromFalconAlerts(got, label) }];
     const hostNotes: string[] = [];
     if (cfg.hosts === "yes") {
-      const hosts: Record<string, any>[] = [];
+      const hosts: Record<string, unknown>[] = [];
       let next: string | null = null, total: number | null = null;
       for (let page = 0; page < (opts.preview ? 1 : 200); page++) {
         const qs = new URLSearchParams({ limit: opts.preview ? "50" : "1000", fields: FALCON_HOST_FIELDS }); if (next) qs.set("offset", next);
