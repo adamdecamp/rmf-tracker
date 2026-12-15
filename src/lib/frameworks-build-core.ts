@@ -3,8 +3,6 @@
 // Every requirement, objective, point value and POA&M rule comes from the source text; the build fails if a count
 // the regulation states does not match what was parsed.
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 export type R2Req = { id: string; family: string; type: "basic" | "derived"; text: string; discussion: string; objectives: { id: string; text: string }[]; examine: string; interview: string; test: string };
 export type StmtItem = { label: string; prose: string; items: StmtItem[] };
 export type R3Req = {

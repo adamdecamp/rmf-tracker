@@ -20,10 +20,11 @@ pnpm seed:dev      # then add demo systems and local test accounts
 
 The first `pnpm seed:dev` writes the test accounts with random passwords to `tests/fixtures/dev-accounts.json`. That file is git-ignored; never commit it. Runtime data lives in `data/runtime/`, also ignored.
 
-Before you open a pull request, run all three:
+Before you open a pull request, run all four:
 
 ```sh
 pnpm typecheck
+pnpm check:type-rules   # unhandled promises, async callbacks where void is expected, non-exhaustive switches
 pnpm test
 pnpm build
 ```

@@ -28,7 +28,7 @@ export function AiDraftButton({ systemId, controlId, model }: { systemId: number
   }
   return (
     <span ref={ref} className="noprint" style={{ display: "block", margin: "-4px 0 10px" }}>
-      <button type="button" className="sm" onClick={draft} disabled={busy} aria-describedby={`ai-note-${controlId}`}>{busy ? "Drafting…" : "Draft with AI"}</button>
+      <button type="button" className="sm" onClick={() => void draft()} disabled={busy} aria-describedby={`ai-note-${controlId}`}>{busy ? "Drafting…" : "Draft with AI"}</button>
       <span id={`ai-note-${controlId}`} className="small mut" style={{ marginLeft: 8 }}>
         Sends this control, any text in the box, and the system&apos;s name, type, description, boundary and environment to {model}. The draft replaces the text in the box.
       </span>

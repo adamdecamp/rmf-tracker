@@ -225,7 +225,6 @@ export function parseProfileRows(rows: string[][]): { reqs: ParsedReq[]; errors:
   return { reqs, errors };
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /** An OSCAL catalog (JSON): groups become domains, controls and their sub-controls become controls. */
 export function parseOscalCatalog(doc: any): { reqs: ParsedReq[]; errors: string[]; title: string; version: string } {
   const cat = doc?.catalog;
@@ -245,7 +244,6 @@ export function parseOscalCatalog(doc: any): { reqs: ParsedReq[]; errors: string
   if (!reqs.length && !errors.length) errors.push("The catalog has no groups or controls.");
   return { reqs, errors, title: String(cat.metadata?.title ?? ""), version: String(cat.metadata?.version ?? "") };
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export type MappingLite = { req_ref: string; relation: Relation; review: Review };
 

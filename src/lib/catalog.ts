@@ -4,7 +4,6 @@ import path from "node:path";
 import { all, get, run, tx, OSCAL_DIR } from "./db";
 import { withRev, type Rev } from "./rev";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 type Part = { id?: string; name: string; prose?: string; props?: any[]; parts?: Part[]; links?: any[] };
 
 export type StatementItem = { id: string; label: string; prose: string; items: StatementItem[] };

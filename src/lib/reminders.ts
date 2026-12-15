@@ -387,8 +387,8 @@ type G = typeof globalThis & { __rmfReminderTimer?: NodeJS.Timeout };
 export function ensureReminderScheduler() {
   const g = globalThis as G;
   if (g.__rmfReminderTimer || process.env.RMF_DISABLE_SCHEDULER === "1" || process.env.NEXT_PHASE === "phase-production-build") return;
-  g.__rmfReminderTimer = setInterval(tick, 10 * 60_000);
+  g.__rmfReminderTimer = setInterval(() => void tick(), 10 * 60_000);
   g.__rmfReminderTimer.unref?.();
-  setTimeout(tick, 30_000).unref?.();
+  setTimeout(() => void tick(), 30_000).unref?.();
 }
 

@@ -2464,7 +2464,7 @@ export function db(): DatabaseSync {
 }
 
 type Param = string | number | null | bigint | Uint8Array;
-export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type Row = Record<string, any>;
 
 /**
  * Prepared statements, kept per connection and reused: the organization-wide pages run the same few hundred queries

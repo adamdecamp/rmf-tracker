@@ -51,7 +51,7 @@ function systemSettings(system: Record<string, unknown>): Pick<AuditSystem, "req
 
 export async function parseAuditSnapshot(text: string, passphrase = ""): Promise<AuditPackage> {
   if (enc.encode(text).byteLength > MAX_BYTES) throw new Error("The snapshot exceeds the 35 MB safety limit.");
-  let input: any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  let input: any;
   try { input = JSON.parse(text); } catch { throw new Error("The selected file is not valid JSON."); }
   if (!input || typeof input !== "object") throw new Error("Not an A.U.D.I.T. organization status snapshot.");
   if (input.format === ENCRYPTED_FORMAT) {
@@ -75,16 +75,16 @@ export async function parseAuditSnapshot(text: string, passphrase = ""): Promise
   if (raw.format !== PLAIN_FORMAT || raw.version !== 1 || !sys || !Array.isArray(raw.users) || raw.users.length > 100000) throw new Error("The snapshot format or record count is invalid. RAMP reads A.U.D.I.T. organization status snapshots.");
   const organization = clean(raw.organization, 200), generated = Date.parse(clean(raw.generatedAtUtc, 50));
   if (!organization || !Number.isFinite(generated)) throw new Error("The organization or generation time is invalid.");
-  const users: AuditUser[] = raw.users.map((u: any, i: number) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const users: AuditUser[] = raw.users.map((u: any, i: number) => {
     if (!u || typeof u !== "object") throw new Error(`User record ${i + 1} is invalid.`);
     const last = clean(u.last, 100), first = clean(u.first, 100);
     if (!last || !first) throw new Error(`User record ${i + 1} is missing a name.`);
-    const artifacts = Array.isArray(u.artifacts) ? u.artifacts.slice(0, 100).map((a: any, j: number) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const artifacts = Array.isArray(u.artifacts) ? u.artifacts.slice(0, 100).map((a: any, j: number) => {
       const kind = clean(a?.kind, 100), filename = clean(a?.filename, 500);
       if (!kind || !filename) throw new Error(`Artifact ${j + 1} for user ${i + 1} is incomplete.`);
       return { kind, filename };
     }) : [];
-    const exceptions = Array.isArray(u.exceptions) ? u.exceptions.slice(0, 100).map((x: any) => ({ artifact: clean(x?.artifact, 100), reason: clean(x?.reason, 500), expiresOn: clean(x?.expiresOn, 20) })).filter((x: AuditException) => x.artifact && x.reason && x.expiresOn) : []; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const exceptions = Array.isArray(u.exceptions) ? u.exceptions.slice(0, 100).map((x: any) => ({ artifact: clean(x?.artifact, 100), reason: clean(x?.reason, 500), expiresOn: clean(x?.expiresOn, 20) })).filter((x: AuditException) => x.artifact && x.reason && x.expiresOn) : [];
     return { id: clean(u.id, 100) || `imported-${i + 1}`, last, first, middle: clean(u.middle, 20), email: clean(u.email, 254), disabled: u.disabled === true, roles: textArray(u.roles, 10, 100), privilegedTypes: textArray(u.privilegedTypes, 50, 100), artifacts, exceptions };
   });
   const payload: AuditPayload = { format: PLAIN_FORMAT, version: 1, generatedAtUtc: new Date(generated).toISOString(), applicationVersion: clean(raw.applicationVersion, 50), ruleSetVersion: clean(raw.ruleSetVersion, 100), system: { id: clean(sys.id, 100), name: clean(sys.name, 200), type: clean(sys.type, 200), ...systemSettings(sys) }, organization, users };

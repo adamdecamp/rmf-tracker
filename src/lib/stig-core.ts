@@ -107,7 +107,6 @@ export function parseCkl(xml: string): Checklist {
   };
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export function parseCklb(json: string): Checklist {
   if (json.length > MAX) throw new Error("Checklist is too large.");
   let d: any;
@@ -129,7 +128,6 @@ export function parseCklb(json: string): Checklist {
   if (!stigs.length) throw new Error("The checklist contains no STIGs.");
   return { format: "cklb", host: { name: str(t.host_name), ip: str(t.ip_address), fqdn: str(t.fqdn), mac: str(t.mac_address), role: str(t.role), techArea: str(t.technology_area), webOrDb: !!t.is_web_database, webDbSite: str(t.web_db_site), webDbInstance: str(t.web_db_instance) }, stigs };
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export function parseChecklist(name: string, data: Buffer): Checklist {
   const text = data.toString("utf8").replace(/^﻿/, "");
