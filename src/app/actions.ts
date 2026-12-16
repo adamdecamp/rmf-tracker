@@ -72,7 +72,8 @@ import { runBackup as runBackupNow } from "@/lib/backup";
 import { dailyMaintenance as integDailyMaintenance, pruneHistory as integPruneHistory, assertCanImport as integAssertCanImport, recomputeSystem as integRecomputeSystem, separateAsset as integSeparate, connector as integConnector, startRun as integStartRun, finishRun as integFinishRun, ingest as integIngest, decide as integDecide, mergeAssets as integMerge, setAsset as integSetAsset, analystConnector as integAnalystConnector, type Connector as IntegConnector } from "@/lib/integ";
 import { impl as integImpl, importFiles as integImportFiles, syncApi as integSyncApi, syncInternal as integSyncInternal, syncSpool as integSyncSpool, syncWatched as integSyncWatched, checkWatchDir as integCheckWatchDir, testApi as integTestApi } from "@/lib/integ-connectors";
 import { fromAnalyst as integFromAnalyst } from "@/lib/integ-parsers-core";
-import { assertMarking, assertEntryMarking, screenRecords, screenFormFiles, saveHandling } from "@/lib/handling";
+import { assertMarking, assertEntryMarking, screenRecords, screenFormFiles, screenFiles, saveHandling } from "@/lib/handling";
+import { teamsNotice, saveTarget, deleteTarget, testTarget, pushPoam, pushChange, refreshLinks, unlink, spDownload, linkImported, spUpload } from "@/lib/collab";
 import { startSweep, redactSweep } from "@/lib/spill";
 import { integControlResults, rollupSeverity as integRollupSeverity } from "@/lib/integ-controls";
 import { escalateNew as integEscalateNew, escalateAttach as integEscalateAttach, draftFor as integDraftFor } from "@/lib/integ-incident";
@@ -927,6 +928,7 @@ export async function submitWorkflow(fd: FormData) {
       return wid;
     });
     audit(u, `Submitted ${def.name} for review`, { system: id, entity: "workflow", id: wid });
+    teamsNotice("review_submitted", id, `${def.name} is waiting on the ${roleName(def.stages[0])}`, [["Submitted by", u.display_name], ["Stage", roleName(def.stages[0])]], "/approvals");
     if (!(await roleHeldByOthers(id, def.stages[0], u.id))) return `${def.name} submitted, but no one else holds the ${roleName(def.stages[0])} role on this system, so it waits until someone does. Assign one on the Prepare step.`;
     return `${def.name} submitted to ${def.stages[0]} for review.`;
   });
@@ -958,6 +960,9 @@ export async function decideWorkflow(fd: FormData) {
       run("INSERT INTO workflow_events(workflow_id, stage, role, action, user_id, comment) VALUES (?,?,?,?,?,?)", w.id, w.stage, role, action === "approve" ? "Approved" : "Returned", u.id, s(fd, "comment"));
     });
     audit(u, `${action === "approve" ? "Approved" : "Returned"} ${def.name} (${role})`, { system: w.system_id, entity: "workflow", id: w.id, details: { comment: s(fd, "comment") } });
+    const next = action === "approve" && w.stage < def.stages.length - 1 ? def.stages[w.stage + 1] : null;
+    if (next) teamsNotice("review_submitted", w.system_id, `${def.name} is waiting on the ${roleName(next)}`, [["Approved by", `${u.display_name} (${role})`], ["Stage", roleName(next)]], "/approvals");
+    else teamsNotice("review_decided", w.system_id, `${def.name} ${action === "approve" ? "approved" : "returned to the submitter"}`, [["Decided by", `${u.display_name} (${role})`]], `/systems/${w.system_id}`);
     return action === "approve" ? "Approved." : "Returned to submitter.";
   });
 }
@@ -1332,6 +1337,7 @@ export async function savePoam(fd: FormData) {
     audit(u, pid ? "Updated POA&M item" : "Created POA&M item", { system: id, entity: "poam", id: poam, details: { status: savedStatus, severity, ...(renewAcceptance ? { acceptance_expires: acceptExpires } : {}) } });
     if (closureRequested) {
       requestClosure(u, { id: poam, system_id: id, severity }, status, s(fd, "closure_justification"));
+      teamsNotice("poam_closure", id, `POA&M item #${poam} closure is waiting for validation`, [["Requested by", u.display_name], ["Severity", severity]], `/systems/${id}/poam/${poam}`);
       return pid ? `Saved. Closing this ${severity} item now waits for validation by the ISSM or SCA (separation of duties, AC-5).` : `/systems/${id}/poam/${poam}`;
     }
     return pid ? "POA&M item saved." : `/systems/${id}/poam/${poam}`;
@@ -1386,7 +1392,7 @@ export async function uploadArtifact(fd: FormData) {
     const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "upload artifacts");
     const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
     if (!files.length) throw new Error("Choose a file to upload.");
-    if (n(fd, "poam_id") && !get("SELECT 1 AS x FROM poam_items WHERE id = ? AND system_id = ?", n(fd, "poam_id"), id)) throw new Error("POA&M item not found on this system.");
+    if (n(fd, "poam_id") && !(await q.get("SELECT 1 AS x FROM poam_items WHERE id = ? AND system_id = ?", n(fd, "poam_id"), id))) throw new Error("POA&M item not found on this system.");
     if (n(fd, "assessment_id") && !get("SELECT 1 AS x FROM assessments WHERE id = ? AND system_id = ?", n(fd, "assessment_id"), id)) throw new Error("Assessment not found on this system.");
     await storeArtifacts(u, id, files, {
       control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, poam_id: n(fd, "poam_id") || null, assessment_id: n(fd, "assessment_id") || null,
@@ -1455,6 +1461,7 @@ export async function recordDecision(fd: FormData) {
     let kept: { sha256: string } | null = null;
     try { kept = await takeBaseline(id, aid, u.id); } catch (e) { console.error("Authorization baseline not taken:", e instanceof Error ? e.message : e); }
     audit(u, "Authorization decision", { system: id, details: { decision, termination: s(fd, "termination_date"), risk: s(fd, "risk_level"), baseline: kept?.sha256 ?? null } });
+    teamsNotice("ato_decision", id, `Authorization decision: ${decision}`, [["Decided by", u.display_name], ...(ends ? [["Terminates", ends] as [string, string]] : [])], `/systems/${id}/authorize`);
     return `Decision recorded: ${decision}.${kept ? "" : " The baseline of what was authorized could not be kept; record it under Changes since authorization."}${listed ? ` ${listed} condition(s) listed to track; set their due dates and owners under Conditions of authorization.` : ""}`;
   });
 }
@@ -1475,7 +1482,7 @@ export async function changeAction(fd: FormData) {
   await handle(fd, (u) => {
     const id = sysId(fd), cid = n(fd, "change_id"), op = s(fd, "op");
     const back = (msg: string, which = cid) => withParam(`/systems/${id}/monitor?change=${which}#change`, "ok", msg);
-    if (op === "create") { const nid = createChange(u, id, { title: s(fd, "title"), description: s(fd, "description"), emergency: fd.get("emergency") === "on" }); return back("Change requested. Next: the security impact analysis.", nid); }
+    if (op === "create") { const nid = createChange(u, id, { title: s(fd, "title"), description: s(fd, "description"), emergency: fd.get("emergency") === "on" }); teamsNotice("change_requested", id, `Change request #${nid} opened${fd.get("emergency") === "on" ? " (emergency)" : ""}`, [["Requested by", u.display_name]], `/systems/${id}/monitor?change=${nid}#change`, s(fd, "title")); return back("Change requested. Next: the security impact analysis.", nid); }
     if (op === "analyze") { analyzeChange(u, id, cid, { security_impact: s(fd, "security_impact"), analysis: s(fd, "analysis"), affected_controls: s(fd, "affected_controls"), reauth_required: fd.get("reauth_required") === "on" }); return back("Impact analysis recorded."); }
     if (op === "approve" || op === "reject") { const r = decideChange(u, id, cid, op === "approve", s(fd, "note")); return back(op === "approve" ? "Change approved." : r.backOut ? "Change rejected. It was already implemented as an emergency change, so back it out." : "Change rejected."); }
     if (op === "implement") { const q = implementChange(u, id, revFor(id), cid); return back(`Change implemented.${q ? ` ${q} control(s) queued for reassessment.` : ""}`); }
@@ -5910,5 +5917,64 @@ export async function deleteViewAction(fd: FormData) {
     const u = await requireUser();
     const name = await deleteView(u, Number(fd.get("view_id")));
     return withParam("/reports", "ok", `Deleted the view ${name}.`);
+  });
+}
+
+/* ---------- Collaboration tools (Jira, ServiceNow, Teams, SharePoint) ---------- */
+
+export async function saveCollabTarget(fd: FormData) {
+  await handle(fd, async (u) => {
+    const config: Record<string, string> = {};
+    for (const [k, x] of fd.entries()) if (k.startsWith("cfg_") && typeof x === "string") config[k.slice(4)] = config[k.slice(4)] ? `${config[k.slice(4)]},${x}` : x;
+    const id = await saveTarget(u, { id: n(fd, "target_id") || null, kind: s(fd, "kind"), name: s(fd, "name"), config, enabled: fd.get("enabled") === "on" });
+    return withParam(`/admin/collaboration#t-${id}`, "ok", fd.get("enabled") === "on" ? "Saved and turned on. Test the connection." : "Saved. It stays off until you turn it on.");
+  });
+}
+
+export async function deleteCollabTarget(fd: FormData) {
+  await handle(fd, async (u) => { await deleteTarget(u, n(fd, "target_id")); return "Connection removed. Tickets and files already in the other tool are left as they are."; });
+}
+
+export async function testCollabTarget(fd: FormData) {
+  await handle(fd, async (u) => testTarget(u, n(fd, "target_id")));
+}
+
+export async function sendToCollab(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd), type = s(fd, "record_type");
+    const made = type === "change" ? await pushChange(u, id, n(fd, "record_id"), n(fd, "target_id")) : await pushPoam(u, id, n(fd, "record_id"), n(fd, "target_id"));
+    return `Created ${made.key}.`;
+  });
+}
+
+export async function refreshCollab(fd: FormData) {
+  await handle(fd, async (u) => refreshLinks(u, sysId(fd), s(fd, "record_type") === "change" ? "change" : "poam", n(fd, "record_id")));
+}
+
+export async function unlinkCollab(fd: FormData) {
+  await handle(fd, async (u) => { await unlink(u, sysId(fd), n(fd, "link_id")); return "Link removed. The ticket itself is unchanged."; });
+}
+
+/** Import a file from a SharePoint or OneDrive folder as an artifact: screened like an upload, then stored. */
+export async function importFromSharePoint(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd); assertRole(u, id, [...EDITOR_ROLES, "SCA"], "import artifacts");
+    const got = await spDownload(u, id, n(fd, "target_id"), s(fd, "item_id"));
+    screenFiles(u, { name: `SharePoint: ${got.target.name}`, system_id: id }, [{ name: got.name, data: got.data }]);
+    const category = pickOne(fd, "category", ARTIFACT_CATEGORIES, "Category", "Evidence");
+    const [aid] = await storeArtifacts(u, id, [new File([new Uint8Array(got.data)], got.name)], {
+      control_id: s(fd, "control_id") ? cidFor(id, s(fd, "control_id")) : null, poam_id: null, assessment_id: null, evidence_request_id: null, title: s(fd, "title"), category,
+      expires_at: artifactReviewDate(null, category, new Date().toISOString().slice(0, 10)),
+    });
+    if (aid) await linkImported(u, id, got.target, aid, got);
+    return `Imported ${got.name} as an artifact.`;
+  });
+}
+
+export async function copyArtifactToSharePoint(fd: FormData) {
+  await handle(fd, async (u) => {
+    const id = sysId(fd);
+    const where = await spUpload(u, id, n(fd, "target_id"), n(fd, "artifact_id"), (stored) => fs.readFileSync(path.join(UPLOAD_DIR, path.basename(stored))));
+    return `Stored in SharePoint as ${where}.`;
   });
 }

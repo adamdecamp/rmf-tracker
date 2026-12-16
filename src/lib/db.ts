@@ -2396,6 +2396,41 @@ function migrate(db: DatabaseSync) {
     db.prepare("INSERT INTO settings(key, value) VALUES ('readiness_gate', ?)").run(fresh ? "1" : "0");
   }
   db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("151", 151);
+  // v152: collaboration tools (collab.ts): Jira, ServiceNow, Teams and SharePoint connections an administrator sets up
+  // (off until turned on; settings name RMF_INTEG_ variables, never secrets), and the tickets or files linked to RAMP
+  // records (a POA&M item, a change request or an artifact), one per record and connection.
+  db.exec(`CREATE TABLE IF NOT EXISTS collab_targets (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL UNIQUE,
+    config TEXT NOT NULL DEFAULT '{}',
+    enabled INTEGER NOT NULL DEFAULT 0,
+    last_test_at TEXT,
+    last_result TEXT,
+    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS collab_links (
+    id INTEGER PRIMARY KEY,
+    target_id INTEGER NOT NULL REFERENCES collab_targets(id) ON DELETE CASCADE,
+    system_id INTEGER NOT NULL REFERENCES systems(id) ON DELETE CASCADE,
+    record_type TEXT NOT NULL,
+    record_id INTEGER NOT NULL,
+    ext_id TEXT NOT NULL,
+    ext_key TEXT NOT NULL,
+    ext_url TEXT,
+    ext_status TEXT,
+    ext_state TEXT,
+    ext_approval TEXT,
+    synced_at TEXT,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(target_id, record_type, record_id)
+  );
+  CREATE INDEX IF NOT EXISTS collab_links_record ON collab_links(record_type, record_id);
+  CREATE INDEX IF NOT EXISTS collab_links_system ON collab_links(system_id, record_type);`);
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'schema_version' AND CAST(value AS INTEGER) < ?").run("152", 152);
 }
 
 /** Tables indexed on (system_id, control_id) in v131. */

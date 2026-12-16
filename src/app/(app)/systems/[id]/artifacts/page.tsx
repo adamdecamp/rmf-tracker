@@ -7,6 +7,8 @@ import { artifactHolds } from "@/lib/frameworks";
 import { Back, Chip, Flash, Hidden, Kpi, Select, fmtDate, KeyedSelect } from "@/components/ui";
 
 import { controlLinker } from "@/lib/page";
+import { requireUser } from "@/lib/auth";
+import { SharePointImport, SharePointCopy } from "@/components/SharePointPanel";
 export const metadata = { title: "Artifacts" };
 
 const TONE: Record<State, string> = { Current: "ok", "Review due soon": "warn", "Review overdue": "bad", "No review date": "", Superseded: "" };
@@ -76,6 +78,7 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
               </form>
             </div>
           )}
+          {canEdit && !cur.superseded_at && <SharePointCopy systemId={sys.id} artifactId={cur.id} back={here} />}
           {cur.superseded_at && <p className="small">This version was replaced on {fmtDate(cur.superseded_at)}.</p>}
           {vers.length > 1 && (
             <>
@@ -103,6 +106,7 @@ export default async function Artifacts({ params, searchParams }: { params: Prom
           <p className="small mut">Stored on this server under the data directory with a SHA-256 hash. 50 MB per file; Office, PDF, images, text, CSV/JSON/XML, ZIP, .nessus and STIG .ckl/.cklb. Without a review date, these categories get one a year out: {defaults}.</p>
         </form>
       )}
+      {canEdit && <SharePointImport u={await requireUser()} systemId={sys.id} back={back} target={Number(sp.spt) || 0} sub={String(sp.spp ?? "")} />}
       <div className="card tight">
         <div className="actions" style={{ padding: "12px 12px 0" }}>
           <h2 style={{ margin: 0, flex: 1 }}>{rows.length} artifact(s)</h2>

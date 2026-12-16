@@ -7,6 +7,8 @@ import { KEV_URL } from "./kev-core";
 import { MKT_URL } from "./fedramp-mkt-core";
 import { fixedConnectorUrls } from "./integ-connectors";
 import { upstreamSource } from "./posture-pull";
+import { targetUrls, COLLAB_KINDS } from "./collab-core";
+import { isOneOf } from "./guards-core";
 
 const allowList = () => (getSetting("allowed_hosts") ?? "").split(/[\s,]+/).filter(Boolean);
 
@@ -42,6 +44,10 @@ export function outboundNeeds() {
     try { need([JSON.parse(p.config).instance], `ServiceNow pull (${p.source})`); } catch { /* bad config */ }
   }
   for (const s of all<{ name: string; url: string; enabled: number }>("SELECT name, url, enabled FROM posture_sources")) if (s.enabled) need([s.url], `Posture report pull: ${s.name}`);
+  // Collaboration tools: the Teams webhook's host is read from its environment variable (the URL itself is a secret).
+  for (const t of all<{ kind: string; name: string; config: string }>("SELECT kind, name, config FROM collab_targets WHERE enabled = 1")) {
+    try { const cfg = JSON.parse(t.config) as Record<string, string>; if (isOneOf(COLLAB_KINDS, t.kind)) need(targetUrls(t.kind, cfg, t.kind === "teams" ? process.env[cfg.webhookEnv ?? ""] : undefined), `Collaboration tool: ${t.name}`); } catch { /* bad config */ }
+  }
   const up = upstreamSource();
   if (up) need([up.url], "Posture targets pull from the organization above");
   const refused: { host: string; why: string }[] = [];

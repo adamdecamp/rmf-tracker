@@ -13,6 +13,7 @@ import { fwPoamOrigin } from "@/lib/frameworks";
 import { Back, Chip, Flash, Hidden, fmtDate } from "@/components/ui";
 import { Discussion } from "@/components/Discussion";
 import { OwnerPicker } from "@/components/OwnerPicker";
+import { CollabLinks } from "@/components/CollabLinks";
 import { poamLock } from "@/lib/poam-owner";
 import { frVulnsForPoam } from "@/lib/fedramp-ver";
 import { poamMismatch } from "@/lib/fedramp-ver-core";
@@ -108,6 +109,7 @@ export default async function PoamItem({ params, searchParams }: { params: Promi
             {canWork && <form action={uploadArtifact} style={{ marginTop: 8 }}><Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="poam_id" value={p.id} /><Hidden name="category" value="POA&M Evidence" /><input type="file" name="file" aria-label="POA&M closure evidence files" multiple required style={{ marginBottom: 6 }} /><button className="sm">Upload</button></form>}
           </div>
           <OwnerPicker systemId={sys.id} back={back} kind="poam" poamId={p.id} ownerId={p.owner_id} canEdit={canWork} what="POA&M item" />
+          <CollabLinks systemId={sys.id} recordType="poam" recordId={p.id} back={back} canPush={canWork} />
           <Discussion u={me} systemId={sys.id} entity="poam" record={String(p.id)} back={back} label={`POA&M #${p.id}`} />
         </div>
       </div>

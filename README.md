@@ -1293,6 +1293,8 @@ Every printable report of a system (the SSP, SAR, POA&M, security assessment pla
 
 API connectors are read-only, run only in connected mode against allow-listed hosts, and take secrets from `RMF_INTEG_*` environment variables. Setup, supported formats, vendor caveats and the per-product status matrix are in [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
+**Collaboration tools.** Administrators can connect Atlassian Jira (Cloud and Data Center), ServiceNow ITSM and Change, Microsoft Teams (commercial, GCC, GCC High) and SharePoint or OneDrive (commercial, GCC High, DoD) under Administration → Collaboration tools. Editors open a Jira issue or ServiceNow incident or change request from a POA&M item or change request and read its status and approval back; Teams channels get notices when a review, closure or change needs someone; evidence is imported from, and copied to, a SharePoint folder. Every connection is off until turned on, runs only in connected mode to allow-listed hosts, sends a summary unless set otherwise, and is audited. Built from vendor API documentation, not yet run against live services: see [docs/COLLABORATION.md](docs/COLLABORATION.md).
+
 ## API for scripts and integrations
 
 A small REST API lets scripts read from the app and feed scans into it, for example an ACAS server pushing each week's results. It is **off by default**; an administrator turns it on under **Settings & data → API access** and sets the longest token lifetime (90 days by default, at most 365).
