@@ -2,7 +2,7 @@
 
 The Integrations area (sidebar → **Integrations**) receives findings from security tools, normalizes them into one data model, correlates them across tools, and shows them by asset, finding and system. Every source record is kept as reported, next to the normalized values.
 
-This page covers what is built and how to set it up. The **Catalog and status** tab in the app shows the same status matrix as the one at the end of this page.
+This page covers what is built and how to set it up. Outbound collaboration tools (Jira, ServiceNow ITSM and Change, Teams, SharePoint) are in [COLLABORATION.md](COLLABORATION.md). The **Catalog and status** tab in the app shows the same status matrix as the one at the end of this page.
 
 ## What "status" means
 

@@ -77,7 +77,7 @@ That covers all three products with only verified interfaces. Product-specific p
 
 - **First:** OSCAL (POA&M and assessment results import), which also covers Xacta.
 - **POA&M owner:** chosen per system.
-- **Writes to GRC tools:** no. Connectors stay read-only, and RAMP exports OSCAL for the GRC tool to import. Section 4.3 item 2 is therefore read-only, and its write option is dropped.
+- **Writes to GRC tools:** no. Connectors stay read-only, and RAMP exports OSCAL for the GRC tool to import. Section 4.3 item 2 is therefore read-only, and its write option is dropped. (2026-12-16: this still holds for GRC records. Opening ITSM tickets, incidents and change requests that point back to RAMP records, which RAMP keeps owning, was asked for separately and is in [COLLABORATION.md](COLLABORATION.md).)
 - **Who applies an import plan:** the system's ISSO or a RAMP admin.
 
 The questions as asked:

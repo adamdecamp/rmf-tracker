@@ -2,12 +2,13 @@ import Link from "next/link";
 import { loadSystem } from "@/lib/page";
 import { all } from "@/lib/db";
 import { systemStats, systemControls } from "@/lib/systems";
-import { daysUntil } from "@/lib/rmf";
+import { daysUntil, EDITOR_ROLES } from "@/lib/rmf";
 import { auditEvidence } from "@/lib/audit-status";
 import { changeAction, disposeSystem } from "@/app/actions";
 import { changesFor, changeById, nextStep, emergencyOverdue, EMERGENCY_DAYS } from "@/lib/changes";
 import { sodSettings } from "@/lib/sod";
 import { ChangePanel } from "@/components/ChangePanel";
+import { CollabLinks } from "@/components/CollabLinks";
 import { TaskList } from "@/components/TaskList";
 import { disposalPicture } from "@/lib/disposal";
 import { Back, Chip, Flash, Hidden, Kpi, fmtDate } from "@/components/ui";
@@ -61,7 +62,7 @@ export default async function Monitor({ params, searchParams }: { params: Promis
           </table></div>
           <p className="small" style={{ padding: "8px 16px" }}><Link href={`/systems/${sys.id}/assess`}>Plan a continuous monitoring assessment</Link> using the “due within 30 days” scope.</p>
         </div>
-        {cur ? <ChangePanel sysId={sys.id} c={cur} back={`${back}?change=${cur.id}#change`} can={(r) => can(r as never)} userId={u.id} sod={sodSettings().reviews} /> : edit ? (
+        {cur ? <><ChangePanel sysId={sys.id} c={cur} back={`${back}?change=${cur.id}#change`} can={(r) => can(r as never)} userId={u.id} sod={sodSettings().reviews} /><CollabLinks systemId={sys.id} recordType="change" recordId={cur.id} back={`${back}?change=${cur.id}#change`} canPush={can([...EDITOR_ROLES, "SCA"])} /></> : edit ? (
           <form action={changeAction} className="card" id="change">
             <Back to={back} /><Hidden name="system_id" value={sys.id} /><Hidden name="op" value="create" />
             <h2>Request a change (M-1, CM-3)</h2>
