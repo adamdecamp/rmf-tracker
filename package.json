@@ -31,14 +31,14 @@
     "test:integration": "node --experimental-strip-types --no-warnings --import ./tests/harness/register.mjs --test tests/integration/*.test.ts"
   },
   "dependencies": {
-    "next": "16.5.1",
+    "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
